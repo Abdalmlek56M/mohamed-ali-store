@@ -28,6 +28,8 @@ What sells: **the price and the deal**. The shop's posts put the product name an
 ## 3. Concept: "the counter"
 The site is the shop's counter: things are laid out like **price tags and tickets**, dense and readable, the way a good shop shows stock, not like a magazine. Lists over card grids, numbers big, words few. Every screen answers one question fast: *what is it, is it new or used, how much, how do I get it.*
 
+**Different does not mean plain.** Every page must look finished and premium: strong hierarchy, real product photos treated well (consistent tiles, good cropping), rich detail in the small things (tabular prices, aligned numbers, careful spacing, the diagonal used with intent), several clearly different section formats on a page instead of one repeated block. A customer should find it the best-looking computer shop site in Egypt, and unlike any other.
+
 ## 4. Experience (the new structure)
 - **Navigation (store):**
   - Desktop ≥ 1024 px: a **category rail** fixed on the start side (vertical list of top categories with counts, the current one marked; collapses to icons). Header is one line: logo, a wide search field, account, and the **cart as a total in EGP** (not an icon with a count). No dropdown menus in the header.
@@ -37,17 +39,32 @@ The site is the shop's counter: things are laid out like **price tags and ticket
   - Desktop: a dense grid **without boxes** — photo on a flat tile, name under it, a price bar with the condition. No hover effects that move or swap anything.
   - Sold out: greyed with the price struck, kept in lists after available items.
 - **Deals and bundles = tickets:** a ticket shape (diagonal cut corner) with the bundle name, its parts as a short list, one total, and the optional add-ons as small lines with their own price ("+ 128 GB M.2 — 700").
-- **Home:** opens directly on a **deals board** (tickets for current offers and bundles), then **"وصل جديد"** as a compact dated list, then the **category directory** as text columns with counts. Nothing else is required; no slogan block, no promo sections.
+- **Home** (a full, rich page — every section a different format, none from the old home):
+  1. **Deals board**: one large featured ticket (the main offer or bundle: photo, parts list, total, add-ons, real end date from the API if it has one) beside a column of smaller tickets.
+  2. **"وصل النهاردة / الأسبوع ده"**: a dated feed of new arrivals as price-tag rows grouped by day.
+  3. **Shop by budget**: price bands ("أقل من 2,000" · "2,000–5,000" · …) each showing its count and three cheapest items; each band opens the catalog with that price filter.
+  4. **Ready builds as spec sheets**: builds side by side as comparison columns (processor, graphics, memory, storage, price) with the cheapest and the strongest marked.
+  5. **Brands**: a strip of brand logos from the API that opens the catalog by brand.
+  6. **Category directory**: text columns with counts.
+  7. **The shop**: address, hours, WhatsApp and Facebook as one band with a map link.
 - **Search:** results appear in a full-width panel under the field (items as price-tag rows, categories as text), with recent searches.
 - **Catalog:** a **filter bar** across the top (each filter is a button that opens a small panel: condition, price, brand, category specs); active filters show as removable pills in the same bar; result count and sort at the end of the bar. Phone: one "تصفية" button opens a full screen filter page. Items load more on scroll over API paging; the URL keeps the state.
 - **Product page:** phone is one column with a **fixed bottom bar** (price + add to cart + WhatsApp). Desktop: large gallery on the start side, a **ticket** purchase panel on the end side (price, condition, warranty from the item, stock, context prices as plain choices), then a full-width spec table, FAQs and related items as price-tag rows.
 - **Builder:** a vertical **checklist** (one line per slot: empty, chosen with price, or not compatible), choosing a slot opens a full screen picker with price-tag rows; the total, power estimate and compatibility state stay in a bar at the bottom. No drawing of the PC case: delete the old drawing completely (`CaseBlueprint.tsx`, `blueprint-geometry.ts`, `blueprint-shapes.ts`, `blueprint-state.ts`, their tests, `app/blueprint.css` and every reference). Saved/shared builds, the quote page and "add all to cart" stay.
 - **Cart:** a page, not a side drawer. Adding an item shows a short bar at the bottom ("أُضيفت للسلة · عرض السلة"). Checkout is one page with numbered sections and a fixed total bar on phone.
-- **Account:** horizontal tabs at the top (scroll on phone), an overview first (latest order and its tracking, warranties ending soon, saved builds). Tracking `/t/[token]` as a vertical timeline.
+- **Account:** horizontal tabs at the top (scroll on phone), an overview first (latest order and its tracking, warranties ending soon, saved builds). **Orders** as a list of receipt rows (date, number, total, state square); **order detail** looks like a receipt (lines, totals, payment, delivery) with its tracking timeline beside it. **Warranties** as rows with the end date and days left in numbers.
+- **Tracking** `/t/[token]`: a large current state at the top (what happens next, when), then the vertical timeline, then the items as a receipt.
+- **Builds** (`/builds`, `/builds/[code]`, `/customer-builds`, `/b/[token]`): list = spec-sheet columns or rows (never picture cards); build page = a ticket with every part as a price-tag row and one total, plus the comparison with similar builds.
+- **Footer:** one compact band: the shop (address, hours, WhatsApp, map link, Facebook and Instagram from settings), payment marks, then a small line with policies and FAQ links, and the credit line **"Developed by 3bdalmlek"** linking to `https://www.facebook.com/3bdalmlekz` (opens in a new tab, `rel="noopener"`), in both languages as written.
 - **Documents:** invoice and quote print well on A4 in black and white, with the logo.
 - **States:** skeletons shaped like the real rows, empty and error states with one action.
 - **Motion:** minimal and instant-feeling (≤ 150 ms fades and colour changes). No sliding indicators, no lifts, no parallax, nothing that loops.
 - **Admin:** its own new layout — an **icon rail** on the start side with labels on hover, a top bar with the page title, search and the user; full-width tables with sticky headers; forms as full pages with a fixed save bar. Same workflows and permissions, new look and structure.
+  - **Dashboard**: today first (new orders, waiting payment, to prepare, cash per account) as large numbers, then the period figures, then lists of what needs action.
+  - **Orders**: a **board by status** (New → Confirmed → Preparing → Shipped → Delivered) on desktop with cards you open into a full order page; a status-tabbed list on phone. The order page is a receipt with the next action as the main button.
+  - **Customers**: a searchable table; the customer page is a profile header (name, phone, totals, blacklist state) with tabs for orders, warranties, requests, builds and notes.
+  - **Inventory and products**: the table with photo, name, condition, price, stock age; item page as a full form with photos at the top.
+  - **POS**: a two-pane screen (search and price-tag rows on one side, the receipt on the other) built for a keyboard and a scanner.
 
 ## 4.1 Every element is new (not only pages)
 Phase 0 restyled the old primitives in place; that is not enough. Each element below gets a new shape and behaviour. The old version of the whole UI is the commit `08e15c9` (`git show 08e15c9:<path>`, or run it in a separate worktree): before closing a phase, put the old and new screens side by side; if an element reads as "the same thing, recoloured", redo it.
