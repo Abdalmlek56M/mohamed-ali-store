@@ -1,0 +1,63 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  backupFileName, backupStatusKey, backupSucceeded, backupTriggerKey, canReset, exportableDatasets, exportFileName, formatBytes, toggleResetSection, trashKindKey
+} from "./system-rules.ts";
+
+describe("trash kinds", () => {
+  it("knows the kinds and leaves others as they are", () => {
+    assert.equal(trashKindKey("faq"), "faq");
+    assert.equal(trashKindKey("future-kind"), null);
+  });
+});
+
+describe("reset sections", () => {
+  it("ticks business with customers and unticks customers with business", () => {
+    assert.deepEqual(toggleResetSection([], "customers"), ["customers", "business"]);
+    assert.deepEqual(toggleResetSection(["customers", "business"], "business"), []);
+    assert.deepEqual(toggleResetSection(["business", "customers"], "customers"), ["business"]);
+    assert.deepEqual(toggleResetSection(["business"], "content"), ["business", "content"]);
+  });
+
+  it("needs a section and the exact word", () => {
+    assert.equal(canReset(["content"], "تصفير"), true);
+    assert.equal(canReset(["content"], " Reset "), true);
+    assert.equal(canReset(["content"], "RESET"), true);
+    assert.equal(canReset(["content"], "صفر"), false);
+    assert.equal(canReset(["content"], "res"), false);
+    assert.equal(canReset([], "تصفير"), false);
+  });
+});
+
+describe("export", () => {
+  it("lists only the datasets the person may export", () => {
+    assert.deepEqual(exportableDatasets((permission) => ["Sales.ViewOrders", "Customers.View"].includes(permission)), ["orders", "customers"]);
+    assert.deepEqual(exportableDatasets(() => false), []);
+  });
+
+  it("builds the file name, leaving out empty dates", () => {
+    assert.equal(exportFileName("orders", "2026-11-01", "2026-11-30", "xlsx"), "mas-orders-2026-11-01-2026-11-30.xlsx");
+    assert.equal(exportFileName("audit", "", "", "csv"), "mas-audit.csv");
+  });
+});
+
+describe("backups", () => {
+  it("names the download and formats the size", () => {
+    assert.equal(backupFileName("a.zip", "1"), "a.zip");
+    assert.equal(backupFileName(null, "1"), "mas-backup-1.zip");
+    assert.equal(formatBytes(512), "512 B");
+    assert.equal(formatBytes(5 * 1024 * 1024), "5.0 MB");
+    assert.equal(formatBytes(120 * 1024 * 1024), "120 MB");
+  });
+});
+
+describe("backup runs", () => {
+  it("labels known triggers and statuses and offers actions only on a finished backup", () => {
+    assert.equal(backupTriggerKey("BeforeReset"), "BeforeReset");
+    assert.equal(backupTriggerKey("Later"), null);
+    assert.equal(backupStatusKey("Failed"), "Failed");
+    assert.equal(backupStatusKey("Running"), null);
+    assert.equal(backupSucceeded({ status: "Succeeded" }), true);
+    assert.equal(backupSucceeded({ status: "Failed" }), false);
+  });
+});

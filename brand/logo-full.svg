@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" role="img" aria-label="Mohamed Ali Computer Store">
+  <rect width="960" height="960" fill="#03080F"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="262" y="212" width="446" height="336" rx="40" stroke="#1B8FFF" stroke-width="26"/>
+    <path d="M330 335V500M340 335L468 440M478 332L560 264" stroke="#1B8FFF" stroke-width="34"/>
+    <path d="M442 495L612 330L626 336V500M502 500L578 432" stroke="#86DCFF" stroke-width="34"/>
+  </g>
+  <path d="M478 548h22v66h-22zM362 614h252l26 32H336z" fill="#1B8FFF"/>
+  <!-- Wordmark uses Montserrat (Black / SemiBold), the same face as the original logo. -->
+  <text x="480" y="732" text-anchor="middle" fill="#1B8FFF" font-family="Montserrat, Arial Black, sans-serif" font-weight="900" font-size="82" letter-spacing="1">MOHAMED ALI</text>
+  <circle cx="190" cy="782" r="7" fill="#1B8FFF"/>
+  <text x="480" y="790" text-anchor="middle" fill="#86DCFF" font-family="Montserrat, Arial, sans-serif" font-weight="600" font-size="34" letter-spacing="14">COMPUTER STORE</text>
+  <circle cx="770" cy="782" r="7" fill="#1B8FFF"/>
+</svg>

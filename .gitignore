@@ -1,0 +1,46 @@
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+!.env.preview.example
+
+# .NET
+**/bin/
+**/obj/
+*.user
+*.suo
+.vs/
+
+# Node / Next.js
+**/node_modules/
+**/.next/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/e2e/.auth/
+.playwright-browsers/
+npm-debug.log*
+
+# Local data and temporary output
+.backups/
+.dotnet-home/
+.packages/
+.template-hive/
+*.tmp
+
+# Archives and generated review output (never versioned)
+*.zip
+*.zip.sha256
+archive/
+docs/review/
+**/TestResults/
+*.log
+.opencode/
+**/next-env.d.ts
+**/*.tsbuildinfo
+
+# Local media and data written by the API at runtime (uploads, demo photos)
+src/Host/HardwareStore.Api/App_Data/
+
+# Brand files for the owner (exported, not source)
+brand-kit/

@@ -1,0 +1,13 @@
+{
+  "name": "mas",
+  "private": true,
+  "description": "Mohamed Ali frontend workspace (storefront and shared packages). The .NET backend lives in src/.",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @mas/web",
+    "build": "npm run build -w @mas/web",
+    "lint": "npm run lint -w @mas/web",
+    "typecheck": "npm run typecheck -w @mas/web && npm run typecheck -w @mas/api-client",
+    "test": "npm test -w @mas/web -w @mas/api-client"
+  }
+}

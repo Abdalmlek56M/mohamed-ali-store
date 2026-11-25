@@ -1,0 +1,13 @@
+description = "Start a UI phase from docs/ui/brief.md. Usage: /phase 0"
+prompt = """
+Start phase {{args}} of docs/ui/brief.md.
+
+1. Read GEMINI.md, docs/ui/brief.md, docs/ui/progress.md and docs/01-business.md.
+2. Create the branch ui/phase-{{args}}-<short-name> from the latest main.
+3. Before writing code, list the files you will change and the components you will create or reuse, in a short plan. Then do it.
+4. Work page by page; commit after each finished page or component group.
+5. Finish with /check, look at every page of the phase at 360 px and 1440 px in dark and light, Arabic and English, and fix what looks wrong.
+6. Add the phase entry to docs/ui/progress.md (done, left, needs owner, needs backend) and commit it.
+
+Do not start the next phase. Do not merge or push to main.
+"""

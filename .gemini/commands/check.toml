@@ -1,0 +1,19 @@
+description = "Run the web app checks (typecheck, lint, unit tests, build) and fix what fails."
+prompt = """
+These are the results of the web app checks, run in apps/web:
+
+Typecheck:
+!{cd apps/web && npm run typecheck 2>&1 | tail -n 40}
+
+Lint:
+!{cd apps/web && npm run lint 2>&1 | tail -n 40}
+
+Unit tests:
+!{cd apps/web && npm test 2>&1 | tail -n 40}
+
+Production build:
+!{cd apps/web && npm run build 2>&1 | tail -n 40}
+
+If anything failed, fix the cause in the code (never silence a rule, never use any or ts-ignore), then run the failing check again.
+Follow GEMINI.md. Report in three lines: what passed, what you fixed, what is still red.
+"""
