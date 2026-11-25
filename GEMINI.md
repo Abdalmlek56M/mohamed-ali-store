@@ -9,6 +9,10 @@ Read before any work, in this order:
 4. `docs/04-engineering-standards.md` and `docs/02-architecture.md §7 Frontend`.
 5. `apps/web/AGENTS.md` if present — Next.js 16 differs from older versions; read the guide in `node_modules/next/dist/docs/` before using an API you are not sure about.
 
+## Skills (in `.gemini/skills/`)
+- `frontend-design`: use for every visual decision. The identity in `docs/ui/brief.md §2` is fixed and wins over any suggestion in the skill (colours, fonts, shape).
+- `vercel-react-best-practices`: use when writing or reviewing React / Next.js code (server vs client components, data fetching, bundle size, re-renders).
+
 ## What you may change
 - Everything that decides how the web app **looks and feels**: `apps/web/src/app/**` page markup, `apps/web/src/components/**`, the `*.tsx` view files in `apps/web/src/features/**`, `apps/web/src/app/globals.css`, fonts, icons, motion, `apps/web/messages/*.json` (text).
 - New presentational components, as long as each one has one job and is reused instead of copied.
