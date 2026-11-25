@@ -180,7 +180,7 @@ export async function Footer({ storefront }: { storefront: StorefrontData }) {
       </div>
 
       <div className="shell">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pb-[calc(4.75rem+env(safe-area-inset-bottom))] pt-5 text-xs md:pb-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pb-[calc(8rem+env(safe-area-inset-bottom))] pt-5 text-xs md:pb-16">
           <div className="flex flex-wrap items-center gap-3">
             <span>{t("copyright", { year: new Date().getFullYear() })}</span>
             {storefront.domain ? <span className="ltr-text text-xs text-fg">{storefront.domain}</span> : null}

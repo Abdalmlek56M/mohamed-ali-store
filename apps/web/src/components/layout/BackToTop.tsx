@@ -31,7 +31,7 @@ export function BackToTop() {
       type="button"
       aria-label={t("backToTop")}
       onClick={scrollTop}
-      className="back-to-top press floating-lift fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] start-4 z-30 flex size-11 items-center justify-center rounded-sm border border-line-strong bg-panel text-fg transition-colors hover:border-blue hover:text-blue-text md:bottom-6 md:start-6"
+      className="back-to-top press floating-lift fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] end-4 z-30 flex size-11 items-center justify-center rounded-sm border border-line-strong bg-panel text-fg transition-colors hover:border-blue hover:text-blue-text md:bottom-6 md:end-auto md:start-6"
     >
       <ArrowUpIcon />
     </button>

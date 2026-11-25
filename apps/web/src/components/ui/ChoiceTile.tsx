@@ -24,7 +24,7 @@ function TileBody({ icon: TileIconComponent, label, note, badge, selected, compa
     <>
       <span
         aria-hidden="true"
-        className={`flex ${compact ? "size-6 max-sm:hidden" : "size-9"} shrink-0 items-center justify-center rounded-sm transition-colors duration-150 ${selected ? "bg-blue text-on-blue" : "bg-panel-raised text-muted"}`}
+        className={`flex ${compact ? "size-6 max-sm:hidden" : "size-9"} shrink-0 items-center justify-center rounded-sm transition-colors duration-150 ${selected ? "accent-strong" : "bg-panel-raised text-muted"}`}
       >
         <TileIconComponent size={compact ? 14 : 18} />
       </span>

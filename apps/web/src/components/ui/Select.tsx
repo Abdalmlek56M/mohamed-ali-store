@@ -55,7 +55,7 @@ export function Select<T extends string>({
             const chosen = options.find((option) => option.value === event.target.value);
             if (chosen) onChange(chosen.value);
           }}
-          className={`${fieldClass} appearance-none pe-10`}
+          className={`${fieldClass} md:appearance-none md:bg-none md:pe-10`}
         >
           {options.map((option) => (
             <option key={option.value} value={option.value} disabled={option.disabled}>
@@ -63,7 +63,7 @@ export function Select<T extends string>({
             </option>
           ))}
         </select>
-        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 end-3 flex items-center text-muted">
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 end-3 hidden items-center text-muted md:flex [@media(pointer:coarse)]:hidden">
           <ChevronDownIcon size={16} />
         </span>
       </span>

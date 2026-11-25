@@ -494,6 +494,13 @@ body {
   border-color: var(--danger);
 }
 
+select.select-clean {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  background-image: none;
+}
+
 .ltr-text {
   direction: ltr;
   unicode-bidi: isolate;

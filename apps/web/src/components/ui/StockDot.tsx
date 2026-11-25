@@ -1,6 +1,6 @@
 /**
  * Stock state indicator: solid green dot when available, red dot when sold out.
- * Outlined flat surface (no backdrop-blur, no infinite ping animation — `brief.md §3 & §4`).
+ * Outlined flat surface (`brief.md §3 & §4`: solid panel, zero looping ping animation).
  */
 export function StockDot({ available, label }: { available: boolean; label: string }) {
   return (

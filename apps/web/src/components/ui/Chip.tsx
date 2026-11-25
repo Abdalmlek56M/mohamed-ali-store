@@ -5,7 +5,7 @@ import { CloseIcon } from "./icons";
 export type ChipIcon = ComponentType<{ size?: number }>;
 
 const CHIP_BASE =
-  "chip inline-flex min-h-9 max-sm:min-h-11 shrink-0 items-center gap-1.5 rounded-sm border border-line-strong bg-panel px-3 text-[13px] font-bold text-fg select-none disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-disabled-text";
+  "chip inline-flex min-h-9 max-sm:min-h-11 max-w-full items-center gap-1.5 rounded-sm border border-line-strong bg-panel px-3 text-[13px] font-bold text-fg select-none disabled:cursor-not-allowed disabled:border-line disabled:bg-disabled disabled:text-disabled-text";
 
 export interface ChipProps {
   selected?: boolean;

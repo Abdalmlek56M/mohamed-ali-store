@@ -23,8 +23,7 @@ export function Header({ storefront }: { storefront: StorefrontData }) {
     <header className="site-header sticky top-0 z-40 border-b border-line bg-panel text-fg">
       <div className="shell flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 md:min-h-16 md:flex-nowrap md:gap-x-5 md:py-2.5">
         <Link href="/" aria-label={t("home")} className="press order-1 flex shrink-0 text-fg">
-          <Logo size="sm" className="md:hidden" />
-          <Logo size="md" className="hidden md:inline-flex" />
+          <Logo size="md" />
         </Link>
 
         <nav aria-label={t("navLabel")} className="hidden items-center gap-1 md:order-2 md:flex">

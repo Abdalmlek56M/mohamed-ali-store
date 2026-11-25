@@ -142,7 +142,7 @@ function Entries({
           <>
             <span
               aria-hidden="true"
-              className={`flex size-9 shrink-0 items-center justify-center rounded-sm ${entry.read ? "bg-panel-raised text-muted" : "bg-blue text-on-blue"}`}
+              className={`flex size-9 shrink-0 items-center justify-center rounded-sm ${entry.read ? "bg-panel-raised text-muted" : "accent-strong"}`}
             >
               <EntryIcon size={17} />
             </span>

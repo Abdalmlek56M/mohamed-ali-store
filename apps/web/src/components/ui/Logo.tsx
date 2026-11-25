@@ -9,7 +9,11 @@ export interface LogoProps {
   className?: string;
 }
 
-const SIZE_WIDTHS = { sm: 96, md: 124, lg: 152 } as const;
+const SIZE_CLASSES = {
+  sm: { svg: "size-7", text: "text-[15px]" },
+  md: { svg: "size-8 md:size-9", text: "text-base md:text-[18px]" },
+  lg: { svg: "size-10 md:size-11", text: "text-lg md:text-[21px]" }
+} as const;
 
 /**
  * The store mark from `brand/logo-mark.svg` & `brand/logo-full.svg`:
@@ -18,15 +22,22 @@ const SIZE_WIDTHS = { sm: 96, md: 124, lg: 152 } as const;
 export function Logo({ width, size = "md", variant = "horizontal", className = "" }: LogoProps) {
   const t = useTranslations("meta");
   const locale = useLocale();
-  const baseWidth = width ?? SIZE_WIDTHS[size];
-  const markSize = variant === "mark" ? baseWidth : Math.max(28, Math.round(baseWidth * 0.3));
-  const titleSize = Math.max(15, Math.round(baseWidth * 0.145));
   const mono = variant === "mono";
   const primaryStroke = mono ? "currentColor" : "#1B8FFF";
   const accentStroke = mono ? "currentColor" : "#86DCFF";
 
+  const customMarkPx = width !== undefined ? (variant === "mark" ? width : Math.max(26, Math.round(width * 0.3))) : undefined;
+  const customTitlePx = width !== undefined ? Math.max(14, Math.round(width * 0.145)) : undefined;
+  const scale = SIZE_CLASSES[size];
+
   const mark = (
-    <svg width={markSize} height={markSize} viewBox="235 175 500 500" aria-hidden="true" className="shrink-0">
+    <svg
+      width={customMarkPx}
+      height={customMarkPx}
+      viewBox="235 175 500 500"
+      aria-hidden="true"
+      className={`shrink-0${customMarkPx === undefined ? ` ${scale.svg}` : ""}`}
+    >
       <g fill="none" strokeLinecap="round" strokeLinejoin="round">
         <rect x="262" y="212" width="446" height="336" rx="40" stroke={primaryStroke} strokeWidth="26" />
         <path d="M330 335V500M340 335L468 440M478 332L560 264" stroke={primaryStroke} strokeWidth="34" />
@@ -37,15 +48,15 @@ export function Logo({ width, size = "md", variant = "horizontal", className = "
   );
 
   if (variant === "mark") {
-    return <span className={`inline-flex shrink-0 items-center ${className}`}>{mark}</span>;
+    return <span className={`${className || "inline-flex"} shrink-0 items-center`}>{mark}</span>;
   }
 
   return (
-    <span className={`inline-flex shrink-0 items-center gap-2.5 leading-none ${className}`}>
+    <span className={`${className || "inline-flex"} shrink-0 items-center gap-2 leading-none`}>
       {mark}
       <span
-        className={locale === "en" ? "font-black uppercase tracking-tight" : "font-extrabold"}
-        style={{ fontSize: titleSize }}
+        className={`${locale === "en" ? "font-black uppercase tracking-tight" : "font-extrabold"}${customTitlePx === undefined ? ` ${scale.text}` : ""}`}
+        style={customTitlePx !== undefined ? { fontSize: customTitlePx } : undefined}
       >
         {locale === "en" ? "MOHAMED ALI" : t("shortName")}
       </span>

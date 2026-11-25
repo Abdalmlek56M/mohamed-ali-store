@@ -40,11 +40,11 @@ export function Tabs<T extends string>({ items, value, onChange, ariaLabel, clas
     else if (event.key === "Home") nextIndex = 0;
     else if (event.key === "End") nextIndex = items.length - 1;
 
-    if (nextIndex >= 0 && items[nextIndex]) {
+    const candidate = nextIndex >= 0 ? items[nextIndex] : undefined;
+    if (candidate) {
       event.preventDefault();
-      const next = items[nextIndex];
-      onChange(next.value);
-      document.getElementById(`${baseId}-tab-${next.value}`)?.focus();
+      onChange(candidate.value);
+      document.getElementById(`${baseId}-tab-${candidate.value}`)?.focus();
     }
   }
 
@@ -74,7 +74,7 @@ export function Tabs<T extends string>({ items, value, onChange, ariaLabel, clas
               aria-selected={active}
               data-active={active}
               onClick={() => onChange(item.value)}
-              className={`relative flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3.5 text-sm font-bold transition-colors ${active ? "text-fg" : "text-muted hover:text-fg"}`}
+              className={`relative flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-bold transition-colors sm:gap-2 sm:px-3.5 sm:text-sm ${active ? "text-fg" : "text-muted hover:text-fg"}`}
             >
               {Icon ? (
                 <span aria-hidden="true" className={active ? "text-blue-text" : "text-muted"}>
