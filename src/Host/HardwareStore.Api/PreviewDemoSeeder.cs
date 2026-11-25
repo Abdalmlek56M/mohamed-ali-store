@@ -107,9 +107,9 @@ internal sealed partial class PreviewDemoSeeder
         {
             var storeInfo = admin.StoreInfo with
             {
-                PickupAddress = "شارع البيطاش الرئيسي، العجمي، الإسكندرية",
+                PickupAddress = "سوق الكمبيوتر، برج البركة، الدور الأول، شارع الأديب محمد زيتون، سموحة، الإسكندرية",
                 PickupHours = "كل يوم من 12 الظهر لـ 10 بالليل",
-                PickupInstructions = "كلّمنا قبل ما تيجي عشان نجهّز الطلب."
+                PickupInstructions = "قدام بوابة نادي سموحة، الدور الأول شمال السلم."
             };
             admin = await settings.UpdateSectionAsync(storeInfo, admin.RowVersion, ownerId, cancellationToken);
         }

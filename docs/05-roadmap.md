@@ -9,11 +9,11 @@ The backend (catalog, inventory, purchases, builds, PC builder, orders, POS, war
 ## Phase 2 — Launch
 - [ ] Server: compose stack beside the existing one on the shared VPS (own names and ports), host nginx block, TLS, domain `mohamedalistore.com`.
 - [ ] Accounts: Google sign-in client, sending email (domain), Search Console, analytics, Meta pixel — all new, nothing shared with any other site.
-- [ ] Data: categories, brands, settings (store name, WhatsApp number, payment methods, policies), stock import.
+- [ ] Data: categories, brands, settings (store name, address, WhatsApp number, social links, payment methods), policies written by the owner (warranty included), stock import.
 - [ ] Off-site backups, uptime check, error tracking.
 - [ ] Soft launch with real customers, then public launch.
 
 ## Later
 - Returns screen in the admin (API exists: `GET /admin/retail/returns`).
 - Customer tiers, reviews, campaigns (decisions needed from the owner when the step arrives).
-- Payment gateway (Paymob / Fawry) when the owner decides.
+- Payments online: bank transfer as a checkout method (like InstaPay / wallet: settings switch + account details shown at checkout), then cards through a payment gateway (Paymob or another, the owner picks). The shop already takes every method in person (POS).
