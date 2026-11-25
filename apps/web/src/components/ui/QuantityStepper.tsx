@@ -8,16 +8,23 @@ interface QuantityStepperProps {
   min?: number;
   max: number;
   onChange: (value: number) => void;
-  /** The group's accessible name ("الكمية"). */
   label: string;
   decreaseLabel: string;
   increaseLabel: string;
-  /** `sm` fits a cart row; `md` fits a purchase panel. */
   size?: "sm" | "md";
 }
 
-/** Minus / count / plus with two labelled icon buttons; it never lets the count leave `min..max`. */
-export function QuantityStepper({ value, min = 1, max, onChange, label, decreaseLabel, increaseLabel, size = "md" }: QuantityStepperProps) {
+/** Minus / count / plus stepper with Montserrat tabular figures. */
+export function QuantityStepper({
+  value,
+  min = 1,
+  max,
+  onChange,
+  label,
+  decreaseLabel,
+  increaseLabel,
+  size = "md"
+}: QuantityStepperProps) {
   const countClass = size === "sm" ? "min-w-6 text-sm" : "min-w-8 text-base";
   return (
     <div role="group" aria-label={label} className="flex items-center gap-1.5">
@@ -29,7 +36,9 @@ export function QuantityStepper({ value, min = 1, max, onChange, label, decrease
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
       />
-      <span dir="ltr" className={`text-center font-mono font-semibold tabular-nums ${countClass}`}>{value}</span>
+      <span dir="ltr" className={`price-num text-center font-bold ${countClass}`}>
+        {value}
+      </span>
       <IconButton
         icon={PlusIcon}
         label={increaseLabel}

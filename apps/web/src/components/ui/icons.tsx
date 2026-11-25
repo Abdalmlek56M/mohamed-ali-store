@@ -658,10 +658,9 @@ export const PlugIcon = (p: IconProps) => (
     <path d="M12 17v4" />
   </Icon>
 );
-export const SparkleIcon = (p: IconProps) => (
+export const HomeIcon = (p: IconProps) => (
   <Icon {...p}>
-    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z" />
-    <path d="M19 16l.7 1.8 1.8.7-1.8.7L19 21l-.7-1.8-1.8-.7 1.8-.7z" />
+    <path d="M3 10.5L12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6h-5v6H4a1 1 0 0 1-1-1z" />
   </Icon>
 );
 export const WifiIcon = (p: IconProps) => (

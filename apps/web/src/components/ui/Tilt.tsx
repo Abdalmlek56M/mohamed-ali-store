@@ -1,33 +1,6 @@
-"use client";
+import type { ReactNode } from "react";
 
-import type { PointerEvent, ReactNode } from "react";
-
-/** The most a tile leans toward the pointer, in degrees. */
-const MAX_DEGREES = 3;
-const MOTION_OK = "(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)";
-
-/**
- * A wrapper that leans its content a few degrees toward the pointer (`.tilt` in globals.css reads the two CSS variables).
- * Mouse and pen only: touch screens and people who asked for less motion never see it.
- */
+/** Plain pass-through wrapper kept until Phase 1 replaces home tiles (`brief.md §4`: purposeful motion only, no 3D card tilt). */
 export function Tilt({ children, className = "" }: { children: ReactNode; className?: string }) {
-  function lean(event: PointerEvent<HTMLDivElement>) {
-    if (event.pointerType === "touch" || !window.matchMedia(MOTION_OK).matches) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width - 0.5;
-    const y = (event.clientY - box.top) / box.height - 0.5;
-    event.currentTarget.style.setProperty("--tilt-x", `${(-y * MAX_DEGREES * 2).toFixed(2)}deg`);
-    event.currentTarget.style.setProperty("--tilt-y", `${(x * MAX_DEGREES * 2).toFixed(2)}deg`);
-  }
-
-  function rest(event: PointerEvent<HTMLDivElement>) {
-    event.currentTarget.style.removeProperty("--tilt-x");
-    event.currentTarget.style.removeProperty("--tilt-y");
-  }
-
-  return (
-    <div className={`tilt${className ? ` ${className}` : ""}`} onPointerMove={lean} onPointerLeave={rest}>
-      {children}
-    </div>
-  );
+  return <div className={className}>{children}</div>;
 }

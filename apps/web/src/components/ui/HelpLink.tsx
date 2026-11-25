@@ -2,14 +2,14 @@ import type { ReactNode } from "react";
 import { HelpIcon } from "@/components/ui/icons";
 import { Link } from "@/i18n/navigation";
 
-/** A small outlined pill that points a visitor who is unsure to help (the recommender). A link, never an underlined sentence. */
+/** Outlined helper link pill styled with Phase 0 tokens. */
 export function HelpLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <Link
       href={href}
-      className="press inline-flex min-h-10 w-fit items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium transition-colors hover:border-orange/50 hover:text-orange-text"
+      className="press inline-flex min-h-10 w-fit items-center gap-2 rounded-sm border border-line-strong bg-panel px-3.5 text-sm font-medium text-fg transition-colors hover:border-blue hover:text-blue-text"
     >
-      <span aria-hidden="true" className="text-orange-text"><HelpIcon size={16} /></span>
+      <span aria-hidden="true" className="text-blue-text"><HelpIcon size={16} /></span>
       {children}
     </Link>
   );

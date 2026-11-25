@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Alexandria, IBM_Plex_Mono, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { Alexandria, Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -14,33 +14,27 @@ import { siteOrigin } from "@/lib/seo/urls";
 import "../globals.css";
 import "../blueprint.css";
 
-const sans = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-plex-sans",
-  display: "swap"
-});
-
-/** Display face for page and section headings (h1/h2): geometric Arabic + Latin that matches the wordmark. */
-const display = Alexandria({
-  subsets: ["arabic", "latin"],
-  weight: ["600", "700"],
-  variable: "--font-display-face",
-  display: "swap"
-});
-
-const mono = IBM_Plex_Mono({
+/** Wordmark, Latin UI, model codes and all numbers/prices (tabular figures). */
+const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["500", "600"],
-  variable: "--font-plex-mono",
+  weight: ["500", "600", "700", "800", "900"],
+  variable: "--font-montserrat",
+  display: "swap"
+});
+
+/** Geometric Arabic face paired with Montserrat (400–500 body, 700–800 headings). */
+const alexandria = Alexandria({
+  subsets: ["arabic", "latin"],
+  weight: ["400", "500", "700", "800"],
+  variable: "--font-alexandria",
   display: "swap"
 });
 
 /** `viewportFit: "cover"` lets sticky bars pad themselves with the safe-area insets (notch, home bar). */
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
-    { media: "(prefers-color-scheme: dark)", color: "#17191D" }
+    { media: "(prefers-color-scheme: dark)", color: "#03080F" },
+    { media: "(prefers-color-scheme: light)", color: "#F5F8FC" }
   ],
   viewportFit: "cover"
 };
@@ -66,19 +60,21 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  // The theme is written by the server (from its cookie), so a page that is swapped in by a language switch is never light for a moment;
-  // the head script stays as the fallback for a first visit that only has the old local-storage choice.
   const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
-    <html lang={locale} dir={localeDirection[locale]} data-theme={theme} className={`${sans.variable} ${display.variable} ${mono.variable}`} suppressHydrationWarning>
+    <html
+      lang={locale}
+      dir={localeDirection[locale]}
+      data-theme={theme}
+      className={`${montserrat.variable} ${alexandria.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <NextIntlClientProvider>
-          {children}
-        </NextIntlClientProvider>
+        <NextIntlClientProvider>{children}</NextIntlClientProvider>
         <Analytics />
       </body>
     </html>
