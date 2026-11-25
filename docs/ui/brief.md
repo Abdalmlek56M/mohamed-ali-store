@@ -49,6 +49,34 @@ The site is the shop's counter: things are laid out like **price tags and ticket
 - **Motion:** minimal and instant-feeling (≤ 150 ms fades and colour changes). No sliding indicators, no lifts, no parallax, nothing that loops.
 - **Admin:** its own new layout — an **icon rail** on the start side with labels on hover, a top bar with the page title, search and the user; full-width tables with sticky headers; forms as full pages with a fixed save bar. Same workflows and permissions, new look and structure.
 
+## 4.1 Every element is new (not only pages)
+Phase 0 restyled the old primitives in place; that is not enough. Each element below gets a new shape and behaviour. The old version of the whole UI is the commit `08e15c9` (`git show 08e15c9:<path>`, or run it in a separate worktree): before closing a phase, put the old and new screens side by side; if an element reads as "the same thing, recoloured", redo it.
+
+| Element | New design |
+|---|---|
+| Radius scale | 6 px controls · 12 px surfaces · 20 px sheets. No pills anywhere (no fully rounded buttons, chips or badges). |
+| Buttons | Rectangular, 6 px radius, 44 px high. Primary: solid blue, dark text, icon after the label. Secondary: 2 px outline (the monitor frame). Tertiary: plain text with an underline on hover. Icon buttons are 40 px squares. |
+| Fields | Filled (`--panel-raised`), no border at rest, a 2 px bottom line; on focus a full 2 px blue outline. Label above, small and muted; help and error text under it. |
+| Selects, checkboxes, radios | Choices as full-width rows with a square marker (a diagonal tick for checked), never round radios or square tiles. Long lists open the full-screen picker on phone. |
+| Badges / tags | Text tags with one diagonal cut corner, no icons inside. "جديد": cyan fill, dark text. "مستعمل": outline only. Order and warranty states: a small coloured square + plain text. |
+| Price | Montserrat 800–900, the currency small after it; deal price in cyan with the old price struck beside it. |
+| Toasts | One line in a bar at the bottom (full width on phone, bottom-start on desktop), a coloured stripe at the start for the state, no icon, gone after 3 s, one optional action ("تراجع", "عرض السلة"). |
+| Notifications (bell) | The bell opens a full-height panel on the end side (full screen on phone): rows grouped by "اليوم / أمس / أقدم", unread rows with a blue bar at the start, "تعليم الكل كمقروء" at the top. No dropdown card. |
+| Notify me (بلغني لما يتوفر) | Inside the product ticket in place of the add button: phone field + one button on one line; after sending, the line becomes a plain confirmation. No dialog. |
+| Dialogs and confirm | Low-risk actions confirm inline (the action row turns into "متأكد؟ نعم / لا"). Destructive actions: a plain centred dialog, title + one sentence + two buttons, no icon art. |
+| Sheets | Bottom sheet on phone, end-side panel on desktop; header with title and a close button, fixed action row at the bottom. |
+| Tabs | Text tabs with a static diagonal marker under the active one; nothing slides. |
+| Product lists | Phone: price-tag rows. Desktop: flat tile grid with no boxes. One layout per screen; no grid/list toggle. Paging: "اعرض المزيد (24 من 310)". |
+| Product gallery | Desktop: vertical thumbnail strip at the start, large photo beside it. Phone: swipe with a "3 / 7" counter; tap opens a full-screen viewer. |
+| Breadcrumbs | A back link plus the category path as one small text line. |
+| Quantity | `[-] n [+]` with square buttons. |
+| Empty / error / loading | Empty: one line + one action, no illustration. Error: one line + "إعادة المحاولة". Loading: skeletons shaped like the real rows. |
+| Order tracking | Vertical timeline with squares on a line, dates in Montserrat. |
+| Admin navigation | Icon rail (labels on hover) + top bar (page title, search that opens items, orders and customers, the user). No grouped foldable sidebar, no separate command-palette look. |
+| Admin lists and tables | Full width, sticky header, no zebra, no density switch; filters use the store's filter bar; selecting rows shows a bulk-action bar at the bottom; each row has one "⋯" menu; opening a row goes to a full page, not a side drawer. |
+| Admin forms | Full pages in sections with a fixed save bar at the bottom. |
+| Admin charts | Horizontal bar lists with numbers, no donuts. |
+
 ## 5. The old design — none of this may survive
 Light "workshop white" look, IBM Plex fonts, orange accent · top info strip / news ticker · header with an icon cluster and a mega menu dropdown · draggable horizontal rails · category cards with pictures · a GPU rail · the "من أين تبدأ؟" recommender cards · the hero headline with a subline and two buttons · service cards · FAQ block on the home page · catalog filter sidebar with "إزالة الكل" beside its title · square all / new / used tiles · grid / list toggle · hover photo swap, card lift, tilt · quick view modal · product page info-box grid and accordion description card · the warranty "battery" · account side navigation with a sliding indicator · square choice tiles · the PC case drawing · circuit canvas, glows, atmosphere backgrounds · side cart drawer · admin foldable grouped sidebar · floating pulse buttons.
 
@@ -70,7 +98,7 @@ Admin (`app/[locale]/admin`): ~25 screens, new layout and look (phase 5).
 | # | Scope | Done when |
 |---|---|---|
 | 0 ✓ | Tokens, fonts, first primitives, kit page | merged |
-| 0b | **Structure**: category rail, one-line header with cart total, phone header shrink, price-tag row and flat grid tile, ticket, filter bar, bottom add-to-cart bar, account top tabs; delete old layout pieces (top strip, mega menu, cart drawer, sliding tab indicator, tilt, atmosphere) | kit page shows the new structure; no §5 item left in the shell |
+| 0b | **Structure and elements**: category rail, one-line header with cart total, phone header shrink, price-tag row and flat grid tile, ticket, filter bar, bottom add-to-cart bar, account top tabs; **every primitive redone per §4.1** (buttons, fields, choices, tags, toasts, bell panel, dialogs, sheets, tabs, quantity, states); delete old layout pieces (top strip, mega menu, cart drawer, sliding tab indicator, tilt, atmosphere) | kit page shows every §4.1 element; side-by-side with `08e15c9` shows nothing recoloured; no §5 item left in the shell |
 | 1 | Home, catalog, product page, search | §4 for these pages; 360 / 768 / 1440 px, both themes, AR + EN |
 | 2 | Builds, build page, builder (no drawing), quote, shared and community builds | builder flow done end to end |
 | 3 | Cart page, checkout, success, tracking, invoice, login | an order can be placed and tracked on a phone width |
@@ -79,4 +107,4 @@ Admin (`app/[locale]/admin`): ~25 screens, new layout and look (phase 5).
 | 6 | Polish: accessibility, Lighthouse mobile (performance ≥ 90, accessibility and SEO 100 on home, catalog, product), Playwright e2e green | reviewed and merged |
 
 ## 9. Checks at the end of every phase
-Run from `apps/web`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. Then open the pages of the phase at 360 and 1440 px in dark and light, Arabic and English, check §5 item by item, and fix what is wrong before writing `docs/ui/progress.md`. Local run: `docs/06-operations.md`. If port 3100 is busy on this machine, use 3190.
+Run from `apps/web`: `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`. Then open the pages of the phase at 360 and 1440 px in dark and light, Arabic and English, check §4.1 and §5 item by item against the old version (`08e15c9`), and fix what is wrong before writing `docs/ui/progress.md`. Local run: `docs/06-operations.md`. If port 3100 is busy on this machine, use 3190.
