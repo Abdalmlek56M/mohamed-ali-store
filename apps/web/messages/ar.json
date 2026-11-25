@@ -151,7 +151,27 @@
     "searchResults": "نتائج البحث",
     "searchEmpty": "لا توجد قطع مطابقة لـ «{query}».",
     "searchFailed": "تعذّر البحث الآن. اضغط Enter لعرض النتائج.",
-    "searchAll": "كل نتائج «{query}»"
+    "searchAll": "كل نتائج «{query}»",
+    "recentSearches": "عمليات بحث سابقة",
+    "clearRecent": "مسح",
+    "categoriesMatch": "الأقسام",
+    "buildsMatch": "التجميعات"
+  },
+  "bottomNav": {
+    "label": "التنقل الرئيسي",
+    "home": "الرئيسية",
+    "categories": "الأقسام",
+    "builder": "البيلدر",
+    "cart": "السلة",
+    "account": "حسابي"
+  },
+  "paymentMarks": {
+    "label": "وسائل الدفع المتاحة",
+    "cash": "الدفع عند الاستلام",
+    "instaPay": "InstaPay",
+    "wallet": "محافظ إلكترونية",
+    "card": "بطاقات بنكية",
+    "fawry": "فوري"
   },
   "locale": {
     "switchAria": "اختيار اللغة",

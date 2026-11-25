@@ -5,19 +5,32 @@ import { MoonIcon, SunIcon } from "@/components/ui/icons";
 import { HEADER_ICON_BUTTON, STRIP_BUTTON } from "./nav-links";
 import { setTheme, useTheme } from "./use-theme";
 
-/** Switches the light and dark themes; `strip` draws it small for the dark top strip. */
-export function ThemeToggle({ className = "", strip = false }: { className?: string; strip?: boolean }) {
+/**
+ * Switches between dark and light themes (`brief.md §6`).
+ * Used with `showLabel` in the Footer and Account page; icon-only variant remains available where needed.
+ */
+export function ThemeToggle({
+  className = "",
+  strip = true,
+  showLabel = false
+}: {
+  className?: string;
+  strip?: boolean;
+  showLabel?: boolean;
+}) {
   const t = useTranslations("header");
   const theme = useTheme();
+  const nextLabel = theme === "dark" ? t("lightMode") : t("darkMode");
 
   return (
     <button
       type="button"
-      aria-label={theme === "dark" ? t("lightMode") : t("darkMode")}
+      aria-label={nextLabel}
       onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-      className={`${strip ? STRIP_BUTTON : HEADER_ICON_BUTTON} ${className}`}
+      className={`${strip || showLabel ? STRIP_BUTTON : HEADER_ICON_BUTTON}${className ? ` ${className}` : ""}`}
     >
-      {theme === "dark" ? <SunIcon size={strip ? 16 : 20} /> : <MoonIcon size={strip ? 16 : 20} />}
+      {theme === "dark" ? <SunIcon size={16} /> : <MoonIcon size={16} />}
+      {showLabel ? <span>{nextLabel}</span> : null}
     </button>
   );
 }

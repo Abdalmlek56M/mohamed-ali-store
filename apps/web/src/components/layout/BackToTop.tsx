@@ -14,7 +14,7 @@ function subscribe(onChange: () => void): () => void {
 const isScrolled = () => window.scrollY > SHOW_AFTER_PX;
 const isScrolledOnServer = () => false;
 
-/** Round arrow at the bottom start corner (bottom-right in Arabic), shown once the page is scrolled. */
+/** Outlined scroll-to-top button; clears the mobile BottomTabBar (`bottom-18` on phone, `bottom-6` on desktop). */
 export function BackToTop() {
   const t = useTranslations();
   const visible = useSyncExternalStore(subscribe, isScrolled, isScrolledOnServer);
@@ -31,7 +31,7 @@ export function BackToTop() {
       type="button"
       aria-label={t("backToTop")}
       onClick={scrollTop}
-      className="back-to-top floating-lift fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] start-4 z-30 flex h-12 w-12 items-center justify-center rounded-full border border-line bg-surface text-ink shadow-lift transition-colors hover:border-orange hover:text-orange-text md:bottom-6 md:start-6"
+      className="back-to-top press floating-lift fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] start-4 z-30 flex size-11 items-center justify-center rounded-sm border border-line-strong bg-panel text-fg transition-colors hover:border-blue hover:text-blue-text md:bottom-6 md:start-6"
     >
       <ArrowUpIcon />
     </button>

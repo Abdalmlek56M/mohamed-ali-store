@@ -151,7 +151,27 @@
     "searchResults": "Search results",
     "searchEmpty": "No parts match “{query}”.",
     "searchFailed": "Search is unavailable right now. Press Enter to see the results.",
-    "searchAll": "All results for “{query}”"
+    "searchAll": "All results for “{query}”",
+    "recentSearches": "Recent searches",
+    "clearRecent": "Clear",
+    "categoriesMatch": "Categories",
+    "buildsMatch": "Builds"
+  },
+  "bottomNav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "categories": "Categories",
+    "builder": "Builder",
+    "cart": "Cart",
+    "account": "Account"
+  },
+  "paymentMarks": {
+    "label": "Available payment methods",
+    "cash": "Cash on delivery",
+    "instaPay": "InstaPay",
+    "wallet": "Mobile wallets",
+    "card": "Bank cards",
+    "fawry": "Fawry"
   },
   "locale": {
     "switchAria": "Choose language",
