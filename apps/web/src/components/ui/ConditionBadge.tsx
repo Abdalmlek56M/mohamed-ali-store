@@ -1,9 +1,8 @@
 import { useTranslations } from "next-intl";
-import { StatusBadge } from "./StatusBadge";
-import { conditionTone } from "./status-badge-rules";
+import { Badge } from "./Badge";
 
-/** "جديد" (orange) or "مستعمل" (graphite): the only two condition labels customers ever see. */
+/** "جديد" (brand blue) or "مستعمل" (neutral panel): the ONLY two condition labels customers ever see (`01-business.md §2`). */
 export function ConditionBadge({ condition }: { condition: "New" | "Used" }) {
   const t = useTranslations("common.condition");
-  return <StatusBadge tone={conditionTone(condition)}>{t(condition)}</StatusBadge>;
+  return <Badge tone={condition === "New" ? "primary" : "neutral"}>{t(condition)}</Badge>;
 }

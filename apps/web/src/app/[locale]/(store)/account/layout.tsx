@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { AccountShell } from "@/features/account/AccountShell";
+import { loadStorefront } from "@/lib/storefront";
 
-export default function AccountLayout({ children }: { children: ReactNode }) {
-  return <AccountShell>{children}</AccountShell>;
+export default async function AccountLayout({ children }: { children: ReactNode }) {
+  const storefront = await loadStorefront();
+  return <AccountShell englishEnabled={storefront.englishEnabled}>{children}</AccountShell>;
 }

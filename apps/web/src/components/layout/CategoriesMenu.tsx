@@ -4,8 +4,8 @@ import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { CategoryIcon } from "@/components/ui/category-icon";
 import { ChevronDownIcon, ChevronStartIcon, ImagePlaceholderIcon } from "@/components/ui/icons";
+import { Price } from "@/components/ui/Price";
 import { Link } from "@/i18n/navigation";
-import { formatEgp } from "@/lib/format";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 import { localizedName } from "@/lib/localized-name";
 import { mediaUrl } from "@/lib/media";
@@ -16,10 +16,8 @@ import { conditionLinks } from "./mega-menu-rules";
 import { categoryHref } from "./nav-links";
 import { useCategoryStock, type CategoryStock } from "./use-category-stock";
 
-/** The hovered category's newest available items; placeholders while loading, nothing when it has none. */
 function FeaturedItems({ stock, onPick }: { stock: CategoryStock | null | undefined; onPick: () => void }) {
   const t = useTranslations("header");
-  const locale = useLocale();
   if (stock === null || stock?.items.length === 0) return null;
 
   return (
@@ -27,21 +25,34 @@ function FeaturedItems({ stock, onPick }: { stock: CategoryStock | null | undefi
       <h3 className="m-0 type-label font-bold">{t("megaLatest")}</h3>
       <ul className="m-0 grid list-none grid-cols-3 gap-3 p-0">
         {stock === undefined
-          ? [0, 1, 2].map((index) => <li key={index} aria-hidden="true" className="aspect-[4/5] animate-pulse rounded-control bg-paper" />)
+          ? [0, 1, 2].map((index) => <li key={index} aria-hidden="true" className="aspect-[4/5] animate-pulse rounded-sm bg-panel-raised" />)
           : stock.items.map((item) => (
               <li key={item.code} className="flex">
-                <Link href={productPath(item.slug)} onClick={onPick} className="press group flex w-full flex-col overflow-hidden rounded-control border border-line transition-colors hover:border-orange/60">
-                  <span className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-paper text-muted">
+                <Link
+                  href={productPath(item.slug)}
+                  onClick={onPick}
+                  className="press group flex w-full flex-col overflow-hidden rounded-sm border border-line bg-canvas transition-colors hover:border-blue"
+                >
+                  <span className="flex aspect-[4/3] items-center justify-center overflow-hidden bg-panel-raised text-muted">
                     {item.thumbnailStorageKey ? (
                       // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
-                      <img src={mediaUrl(item.thumbnailStorageKey)} alt="" width={200} height={150} loading="lazy" className="product-photo h-full w-full object-cover transition-transform duration-300 ease-out group-hover:scale-105" />
+                      <img
+                        src={mediaUrl(item.thumbnailStorageKey)}
+                        alt=""
+                        width={200}
+                        height={150}
+                        loading="lazy"
+                        className="product-photo h-full w-full object-cover transition-transform duration-200 ease-out group-hover:scale-[1.03]"
+                      />
                     ) : (
                       <ImagePlaceholderIcon />
                     )}
                   </span>
                   <span className="flex flex-1 flex-col gap-1.5 p-2.5">
-                    <span dir="ltr" className="line-clamp-2 text-start text-xs font-bold leading-snug [unicode-bidi:isolate]">{item.modelName}</span>
-                    <span className="mt-auto text-sm font-bold text-orange-text">{formatEgp(cardPrice(item), locale)}</span>
+                    <span dir="ltr" className="line-clamp-2 text-start text-xs font-bold leading-snug text-fg [unicode-bidi:isolate]">
+                      {item.modelName}
+                    </span>
+                    <Price amount={cardPrice(item)} size="sm" tone="deal" className="mt-auto" />
                   </span>
                 </Link>
               </li>
@@ -51,14 +62,12 @@ function FeaturedItems({ stock, onPick }: { stock: CategoryStock | null | undefi
   );
 }
 
-/** Hover intent: open after a short rest on the trigger, close after a short grace period so the pointer can cross into the panel. */
 const OPEN_DELAY = 90;
 const CLOSE_DELAY = 220;
 
 /**
- * "كل الأقسام" mega menu: a compact panel under the trigger. Main categories with their icons on the start side; beside them
- * the hovered (or focused) category's new/used links (only where it has used stock), its sub-categories and its newest items.
- * Opens on hover with a mouse, on click or tap otherwise; Escape or a press outside closes it.
+ * Desktop two-column categories panel (`brief.md §4`: "Categories open as ... a two-column panel on desktop").
+ * Column 1: main categories with 2px icons. Column 2: subcategories, new/used shortcuts, and newest items.
  */
 export function CategoriesMenu({ categories }: { categories: MenuCategory[] }) {
   const t = useTranslations("header");
@@ -105,14 +114,19 @@ export function CategoriesMenu({ categories }: { categories: MenuCategory[] }) {
           clearTimer();
           setOpen((value) => !value);
         }}
-        className="flex min-h-11 items-center gap-1 rounded-full px-3 text-[15px] font-medium transition-colors hover:bg-paper aria-expanded:bg-paper"
+        className="press flex min-h-11 items-center gap-1.5 rounded-sm border border-line-strong bg-panel-raised px-3.5 text-sm font-bold text-fg transition-colors hover:border-blue aria-expanded:border-blue"
       >
         {t("allCategories")}
-        <span className="transition-transform duration-200 [[aria-expanded=true]>&]:rotate-180"><ChevronDownIcon size={16} /></span>
+        <span className="transition-transform duration-150 [[aria-expanded=true]>&]:rotate-180">
+          <ChevronDownIcon size={16} />
+        </span>
       </button>
       {open ? (
-        <div id="categories-panel" className="mega-in absolute start-0 top-full z-30 mt-2 w-[min(840px,calc(100vw-48px))] rounded-panel border border-line bg-surface text-ink shadow-lift">
-          <div className="grid grid-cols-[236px_minmax(0,1fr)] gap-6 p-4">
+        <div
+          id="categories-panel"
+          className="mega-in absolute start-0 top-full z-30 mt-2 w-[min(820px,calc(100vw-48px))] rounded-lg border border-line-strong bg-panel text-fg"
+        >
+          <div className="grid grid-cols-[240px_minmax(0,1fr)] gap-6 p-4">
             <ul className="m-0 flex max-h-[min(64vh,460px)] list-none flex-col gap-1 overflow-y-auto overscroll-contain border-e border-line p-0 pe-4">
               {categories.map((category) => {
                 const current = category.slug === active.slug;
@@ -124,14 +138,20 @@ export function CategoriesMenu({ categories }: { categories: MenuCategory[] }) {
                       onPointerEnter={() => setActiveSlug(category.slug)}
                       onFocus={() => setActiveSlug(category.slug)}
                       aria-current={current ? "true" : undefined}
-                      className={`group flex min-h-11 items-center gap-3 rounded-control px-2.5 text-sm font-bold transition-colors ${current ? "bg-paper text-ink" : "text-ink-muted hover:bg-paper/60 hover:text-ink"}`}
+                      className={`group flex min-h-11 items-center gap-3 rounded-sm px-2.5 text-sm font-bold transition-colors ${
+                        current ? "bg-blue-soft text-fg" : "text-muted hover:bg-panel-raised hover:text-fg"
+                      }`}
                     >
-                      <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition-colors ${current ? "accent-strong" : "bg-orange-soft text-orange-text"}`}>
-                        <CategoryIcon slug={category.slug} icon={category.icon} size={18} />
+                      <span
+                        className={`flex size-8 shrink-0 items-center justify-center rounded-sm transition-colors ${
+                          current ? "bg-blue text-on-blue" : "bg-panel-raised text-blue-text"
+                        }`}
+                      >
+                        <CategoryIcon slug={category.slug} icon={category.icon} size={17} />
                       </span>
                       <span className="min-w-0 flex-1 truncate">{localizedName(category, locale)}</span>
                       {category.children.length > 0 ? (
-                        <span aria-hidden="true" className={`flex transition-opacity ltr:-scale-x-100 ${current ? "opacity-100 text-orange-text" : "opacity-0"}`}>
+                        <span aria-hidden="true" className={`flex transition-opacity ltr:-scale-x-100 ${current ? "text-blue-text opacity-100" : "opacity-0"}`}>
                           <ChevronStartIcon size={16} />
                         </span>
                       ) : null}
@@ -143,38 +163,48 @@ export function CategoriesMenu({ categories }: { categories: MenuCategory[] }) {
             <div key={active.slug} className="mega-pane flex min-w-0 flex-col gap-4 py-1">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="m-0 type-section-title">{localizedName(active, locale)}</h2>
-                <Link href={categoryHref(active.slug)} onClick={close} className="press inline-flex min-h-9 items-center gap-1.5 rounded-full border border-input-line px-3.5 text-[13px] font-bold transition-colors hover:border-orange hover:text-orange-text">
+                <Link
+                  href={categoryHref(active.slug)}
+                  onClick={close}
+                  className="press inline-flex min-h-9 items-center gap-1.5 rounded-sm border border-line-strong px-3 text-[13px] font-bold text-fg transition-colors hover:border-blue hover:text-blue-text"
+                >
                   {t("seeAll", { name: localizedName(active, locale) })}
-                  <span aria-hidden="true" className="flex ltr:-scale-x-100"><ChevronStartIcon size={16} /></span>
+                  <span aria-hidden="true" className="flex ltr:-scale-x-100">
+                    <ChevronStartIcon size={16} />
+                  </span>
                 </Link>
               </div>
               {links.length > 0 ? (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   {links.map((condition) => (
                     <Link
                       key={condition}
                       href={`${categoryHref(active.slug)}&condition=${condition}`}
                       onClick={close}
-                      className="press flex min-h-10 flex-1 basis-[150px] items-center justify-between gap-2 rounded-control bg-orange-soft px-3 text-sm font-bold text-orange-text transition-[filter] hover:brightness-[0.97]"
+                      className="press flex min-h-10 flex-1 basis-[150px] items-center justify-between gap-2 rounded-sm border border-blue/40 bg-blue-soft px-3 text-sm font-bold text-blue-text transition-colors hover:border-blue"
                     >
                       {t(condition === "New" ? "conditionNew" : "conditionUsed", { name: localizedName(active, locale) })}
-                      <span aria-hidden="true" className="flex ltr:-scale-x-100"><ChevronStartIcon size={16} /></span>
+                      <span aria-hidden="true" className="flex ltr:-scale-x-100">
+                        <ChevronStartIcon size={16} />
+                      </span>
                     </Link>
                   ))}
                 </div>
               ) : null}
               {active.children.length > 0 ? (
-                <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-1.5 p-0">
+                <ul className="m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-2 p-0">
                   {active.children.map((child) => (
                     <li key={child.slug}>
                       <Link
                         href={categoryHref(child.slug)}
                         onClick={close}
-                        className="press flex min-h-11 flex-col justify-center gap-0.5 rounded-control border border-line px-3 py-2 transition-colors hover:border-orange/60 hover:bg-paper"
+                        className="press flex min-h-11 flex-col justify-center gap-0.5 rounded-sm border border-line bg-canvas px-3 py-2 transition-colors hover:border-blue hover:bg-panel-raised"
                       >
-                        <b className="text-sm">{localizedName(child, locale)}</b>
+                        <b className="text-sm text-fg">{localizedName(child, locale)}</b>
                         {child.children.length > 0 ? (
-                          <span className="truncate text-xs text-ink-muted">{child.children.map((grandchild) => localizedName(grandchild, locale)).join(" · ")}</span>
+                          <span className="truncate text-xs text-muted">
+                            {child.children.map((grandchild) => localizedName(grandchild, locale)).join(" · ")}
+                          </span>
                         ) : null}
                       </Link>
                     </li>

@@ -2,103 +2,126 @@ import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 
 /**
- * The storefront button set. Every action on the site is one of these variants:
- * - `primary`: the one main action of a screen (graphite).
- * - `accent`: a buying action (orange).
- * - `secondary`: other actions (outlined).
- * - `ghost`: quiet actions inside rows and toolbars.
- * - `danger`: deletes, cancellations and other destructive actions.
- * A disabled button turns flat grey (`.btn-off` in globals.css), whatever its variant; the rules are in docs/design/storefront-kit.md.
- *
- * Use `IconButton` when the action is clear from its icon (it requires a `label`), and `ButtonLink` for a link that
- * looks like a button. Words stay for the one main action of a screen; everything else can be an icon with a tip.
+ * Storefront button primitive (`brief.md §2 & §6`):
+ * - `primary`: brand blue (#1B8FFF) with dark ink text (#03080F — 6.16:1 AA contrast).
+ * - `accent`: alias of `primary` kept for Phases 1–4 backward compatibility.
+ * - `secondary`: crisp outlined panel surface (`border-line-strong`, outlines over shadows).
+ * - `ghost`: quiet toolbar / row action.
+ * - `danger`: destructive action.
+ * - `whatsapp`: direct WhatsApp action.
  */
-export type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "danger";
-export type ButtonSize = "md" | "sm";
+export type ButtonVariant = "primary" | "accent" | "secondary" | "ghost" | "danger" | "whatsapp";
+export type ButtonSize = "sm" | "md" | "lg";
 export type ButtonIcon = ComponentType<{ size?: number }>;
 
 const BASE =
-  "press inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control font-bold select-none max-sm:min-h-11 " +
-  "[transition:background-color_150ms_ease,border-color_150ms_ease,color_150ms_ease,box-shadow_150ms_ease,transform_110ms_var(--ease-out)] " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange " +
+  "press inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm font-bold select-none max-sm:min-h-11 " +
+  "[transition:background-color_150ms_ease,border-color_150ms_ease,color_150ms_ease,transform_150ms_var(--ease-out)] " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue " +
   "disabled:cursor-not-allowed aria-disabled:pointer-events-none";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "btn-off surface-strong hover:brightness-110",
-  accent: "btn-off accent-strong buy-sweep",
-  secondary: "btn-off border border-input-line bg-surface text-ink hover:border-ink-muted hover:bg-paper",
-  ghost: "btn-off-quiet text-ink-muted hover:bg-line hover:text-ink",
-  danger: "btn-off bg-error text-white hover:bg-error-hover"
+  primary: "btn-off border border-blue bg-blue text-on-blue hover:border-blue-hover hover:bg-blue-hover",
+  accent: "btn-off border border-blue bg-blue text-on-blue hover:border-blue-hover hover:bg-blue-hover",
+  secondary: "btn-off border border-line-strong bg-panel text-fg hover:border-blue hover:bg-panel-raised",
+  ghost: "btn-off-quiet text-muted hover:bg-panel-raised hover:text-fg",
+  danger: "btn-off border border-danger bg-danger text-on-danger hover:border-danger-hover hover:bg-danger-hover",
+  whatsapp: "btn-off border border-whatsapp bg-whatsapp text-white hover:brightness-105"
 };
 
 const SIZES: Record<ButtonSize, { label: string; square: string; icon: number }> = {
+  sm: { label: "h-9 px-3 text-[13px]", square: "size-9 max-sm:size-11", icon: 16 },
   md: { label: "h-11 px-4 text-sm", square: "size-11", icon: 18 },
-  sm: { label: "h-9 px-3 text-[13px]", square: "size-9 max-sm:size-11", icon: 16 }
+  lg: { label: "h-12 px-5 text-[15px]", square: "size-12", icon: 20 }
 };
 
-/** The classes of a button-looking control (for a file `label`, a `summary` or another element that cannot be a button). */
-export function buttonClass({ variant = "primary", size = "md", iconOnly = false }: { variant?: ButtonVariant; size?: ButtonSize; iconOnly?: boolean } = {}): string {
+/** Shared button classes for controls rendered as `<label>`, `<summary>`, or custom links. */
+export function buttonClass({
+  variant = "primary",
+  size = "md",
+  iconOnly = false
+}: {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  iconOnly?: boolean;
+} = {}): string {
   return `${BASE} ${VARIANTS[variant]} ${iconOnly ? SIZES[size].square : SIZES[size].label}`;
 }
 
-/** The icon size that matches a button size, for an icon used outside `Button`. */
 export const buttonIconSize = (size: ButtonSize = "md") => SIZES[size].icon;
 
-function Spinner({ size }: { size: number }) {
+function BusyMark({ size }: { size: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="2.5" />
+      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" />
     </svg>
   );
 }
 
 type NativeButton = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">;
 
-interface ButtonProps extends NativeButton {
+export interface ButtonProps extends NativeButton {
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: ButtonIcon;
-  /** Shows a spinner in place of the icon and disables the button while the action runs. */
   loading?: boolean;
-  /** Drop the label and show only the icon; `label` then becomes the accessible name and the hover tip. */
   iconOnly?: boolean;
-  /** The accessible name of an icon-only button. */
   label?: string;
   children?: ReactNode;
 }
 
-/** A storefront action: icon + label. Defaults to `type="button"`, so only a real submit says `type="submit"`. */
-export function Button({ variant = "primary", size = "md", icon: Icon, loading = false, iconOnly = false, label, disabled, className, type = "button", children, ...rest }: ButtonProps) {
+/** Action button; defaults to `type="button"`. */
+export function Button({
+  variant = "primary",
+  size = "md",
+  icon: Icon,
+  loading = false,
+  iconOnly = false,
+  label,
+  disabled,
+  className,
+  type = "button",
+  children,
+  ...rest
+}: ButtonProps) {
   const iconSize = SIZES[size].icon;
-  const accessible = iconOnly ? label : undefined;
   return (
     <button
       type={type}
-      aria-label={accessible}
+      aria-label={iconOnly ? label : undefined}
       data-tip={iconOnly ? label : undefined}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={`${iconOnly ? "tip " : ""}${buttonClass({ variant, size, iconOnly })}${className ? ` ${className}` : ""}`}
       {...rest}
     >
-      {loading ? <Spinner size={iconSize} /> : Icon ? <Icon size={iconSize} /> : null}
+      {loading ? <BusyMark size={iconSize} /> : Icon ? <Icon size={iconSize} /> : null}
       {iconOnly ? null : children}
     </button>
   );
 }
 
-interface IconButtonProps extends NativeButton {
+export interface IconButtonProps extends NativeButton {
   icon: ButtonIcon;
-  /** Read by screen readers and shown as the hover tip. */
   label: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   loading?: boolean;
 }
 
-/** An icon-only action, with the label as `aria-label` and as the hover tip. */
-export function IconButton({ icon: Icon, label, variant = "ghost", size = "md", loading = false, disabled, className, type = "button", ...rest }: IconButtonProps) {
+/** Icon-only button with mandatory accessible `label` and desktop hover tooltip. */
+export function IconButton({
+  icon: Icon,
+  label,
+  variant = "ghost",
+  size = "md",
+  loading = false,
+  disabled,
+  className,
+  type = "button",
+  ...rest
+}: IconButtonProps) {
   const iconSize = SIZES[size].icon;
   return (
     <button
@@ -110,32 +133,41 @@ export function IconButton({ icon: Icon, label, variant = "ghost", size = "md", 
       className={`tip ${buttonClass({ variant, size, iconOnly: true })}${className ? ` ${className}` : ""}`}
       {...rest}
     >
-      {loading ? <Spinner size={iconSize} /> : <Icon size={iconSize} />}
+      {loading ? <BusyMark size={iconSize} /> : <Icon size={iconSize} />}
     </button>
   );
 }
 
-interface ButtonLinkProps {
+export interface ButtonLinkProps {
   href: string;
   variant?: ButtonVariant;
   size?: ButtonSize;
   icon?: ButtonIcon;
   iconOnly?: boolean;
-  /** The accessible name of an icon-only link. */
   label?: string;
-  /** Opens in a new tab with `rel="noreferrer"` (WhatsApp, social links). */
   external?: boolean;
-  /** A file download link. */
   download?: boolean;
   prefetch?: boolean;
   className?: string;
-  /** Runs after the link is followed (closing a sheet, for example). */
   onClick?: () => void;
   children?: ReactNode;
 }
 
-/** A link that looks like a button (navigation never needs a `<button>`). */
-export function ButtonLink({ href, variant = "primary", size = "md", icon: Icon, iconOnly = false, label, external = false, download = false, prefetch, className, onClick, children }: ButtonLinkProps) {
+/** Navigation link styled as a button. */
+export function ButtonLink({
+  href,
+  variant = "primary",
+  size = "md",
+  icon: Icon,
+  iconOnly = false,
+  label,
+  external = false,
+  download = false,
+  prefetch,
+  className,
+  onClick,
+  children
+}: ButtonLinkProps) {
   const iconSize = SIZES[size].icon;
   const classes = `${iconOnly ? "tip " : ""}${buttonClass({ variant, size, iconOnly })}${className ? ` ${className}` : ""}`;
   const body = (
@@ -160,7 +192,14 @@ export function ButtonLink({ href, variant = "primary", size = "md", icon: Icon,
     );
   }
   return (
-    <Link href={href} prefetch={prefetch} aria-label={iconOnly ? label : undefined} data-tip={iconOnly ? label : undefined} onClick={onClick} className={classes}>
+    <Link
+      href={href}
+      prefetch={prefetch}
+      aria-label={iconOnly ? label : undefined}
+      data-tip={iconOnly ? label : undefined}
+      onClick={onClick}
+      className={classes}
+    >
       {body}
     </Link>
   );

@@ -11,18 +11,17 @@ function subscribe(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
-const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
-const readServer = (): Theme => "light";
+const read = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
+const readServer = (): Theme => "dark";
 
 /** Applies a theme to the page and remembers it for the next visit (cookie for the server, local storage as the fallback). */
 export function setTheme(next: Theme): void {
   document.documentElement.dataset.theme = next;
-  // The cookie is what the server writes into the page, so a new page (a language switch) paints in the same theme.
   document.cookie = themeCookie(next);
   try {
     window.localStorage.setItem(THEME_STORAGE_KEY, next);
   } catch {
-    // Storage unavailable: the choice lasts for this page only.
+    // Storage unavailable: the choice lasts for this page and cookie only.
   }
 }
 

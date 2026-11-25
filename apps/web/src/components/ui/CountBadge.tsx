@@ -1,9 +1,9 @@
-/** The small orange count on a header control (cart, notifications); the exact count belongs in the control's label. */
+/** Numeric count badge on cart and notification controls (Montserrat tabular figures, brand blue fill). */
 export function CountBadge({ children, className = "" }: { children: string | number; className?: string }) {
   return (
     <span
       aria-hidden="true"
-      className={`badge-pop absolute -top-0.5 end-0 flex h-5 min-w-5 items-center justify-center rounded-full accent-strong px-1.5 font-mono text-[11px] font-semibold leading-none ring-2 ring-paper ${className}`}
+      className={`badge-pop price-num absolute -top-0.5 end-0 flex h-5 min-w-5 items-center justify-center rounded-sm bg-blue px-1.5 text-[11px] font-extrabold leading-none text-on-blue ring-2 ring-panel ${className}`}
     >
       {children}
     </span>

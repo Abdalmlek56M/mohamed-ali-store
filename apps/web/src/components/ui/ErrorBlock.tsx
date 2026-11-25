@@ -2,25 +2,28 @@ import { AlertIcon } from "./icons";
 import { Button } from "./Button";
 import { Card } from "./Card";
 
-interface ErrorBlockProps {
+export interface ErrorBlockProps {
   message: string;
-  /** The retry action; omit on a page that cannot retry by itself. */
   onRetry?: () => void;
   retryLabel?: string;
   className?: string;
 }
 
-/** A failed load, in a card: what happened and one retry action. Used by every list and panel. */
+/** Failed load block (`brief.md §4 & §6`): clear alert message and one retry button. */
 export function ErrorBlock({ message, onRetry, retryLabel, className }: ErrorBlockProps) {
   return (
-    <Card className={`items-start gap-3 ${className ?? ""}`} padding="md">
+    <Card className={`items-start gap-3 border-danger/40 ${className ?? ""}`} padding="md">
       <div role="alert" className="flex items-start gap-3">
-        <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error/10 text-error-text">
+        <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-sm bg-danger-soft text-danger-text">
           <AlertIcon size={18} />
         </span>
-        <p className="m-0 text-sm font-bold leading-6">{message}</p>
+        <p className="m-0 pt-1 text-sm font-bold leading-6 text-fg">{message}</p>
       </div>
-      {onRetry && retryLabel ? <Button variant="secondary" onClick={onRetry}>{retryLabel}</Button> : null}
+      {onRetry && retryLabel ? (
+        <Button variant="secondary" size="sm" onClick={onRetry}>
+          {retryLabel}
+        </Button>
+      ) : null}
     </Card>
   );
 }
