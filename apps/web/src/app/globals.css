@@ -213,7 +213,7 @@
   --color-danger-soft: var(--danger-soft);
   --color-sale: var(--sale);
   --color-sale-soft: var(--sale-soft);
-  --color-price: var(--price);
+  --color-price-ink: var(--price);
   --color-focus: var(--focus);
   --color-whatsapp: var(--whatsapp);
   --color-whatsapp-soft: var(--whatsapp-soft);
@@ -583,6 +583,18 @@ body {
       font-size: max(16px, 1em);
     }
   }
+}
+
+/* Skeleton placeholder surface; pair with animate-shimmer. */
+@utility skeleton {
+  background-color: var(--surface-3);
+  background-image: linear-gradient(90deg, transparent 0%, var(--surface-2) 50%, transparent 100%);
+  background-size: 200% 100%;
+}
+
+/* A modal dialog or drawer locks the page scroll. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
 }
 
 /* Arabic never uses letter-spacing or uppercase (unlayered so it beats utilities). */
