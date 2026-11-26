@@ -1,7 +1,7 @@
 "use client";
 
 import { Heart, ShoppingCart, User } from "lucide-react";
-import { useEffect, useState, type FormEventHandler } from "react";
+import { useEffect, useState, type FormEventHandler, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import type { HeaderCounter } from "./bar-types";
 import { BrandLogo } from "./BrandLogo";
@@ -13,6 +13,10 @@ import { BAR_CONTAINER, cx, ICON_STROKE } from "./variants";
 interface MainHeaderProps {
   logoHref: string;
   searchPlaceholder: string;
+  /** Replaces the plain search field (live suggestions). */
+  searchField?: ReactNode;
+  /** Extra controls before the account button (notifications). */
+  actions?: ReactNode;
   searchCategories?: SearchCategory[];
   searchAction?: string;
   onSearch?: FormEventHandler<HTMLFormElement>;
@@ -25,7 +29,7 @@ interface MainHeaderProps {
 }
 
 /** 76 px sticky header: logo, big search, account, wishlist and cart. Compacts to 56 px on scroll. */
-export function MainHeader({ logoHref, searchPlaceholder, searchCategories, searchAction, onSearch, account, wishlist, cart, compact, className }: MainHeaderProps) {
+export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, searchCategories, searchAction, onSearch, account, wishlist, cart, compact, className }: MainHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -43,14 +47,19 @@ export function MainHeader({ logoHref, searchPlaceholder, searchCategories, sear
         <Link href={logoHref} className="shrink-0 rounded-sm text-text">
           <BrandLogo size={small ? "sm" : "md"} />
         </Link>
-        <SearchField
-          placeholder={searchPlaceholder}
-          categories={searchCategories}
-          action={searchAction}
-          onSubmit={onSearch}
-          className="max-w-3xl flex-1"
-        />
+        {searchField ? (
+          <div className="min-w-0 max-w-3xl flex-1">{searchField}</div>
+        ) : (
+          <SearchField
+            placeholder={searchPlaceholder}
+            categories={searchCategories}
+            action={searchAction}
+            onSubmit={onSearch}
+            className="max-w-3xl flex-1"
+          />
+        )}
         <div className="flex shrink-0 items-center gap-1">
+          {actions}
           <IconButton icon={User} label={account.label} href={account.href} />
           <IconButton icon={Heart} label={wishlist.label} href={wishlist.href} count={wishlist.count} />
           <Link

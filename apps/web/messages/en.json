@@ -6,105 +6,88 @@
   },
   "home": {
     "hero": {
-      "title": "Your next PC,",
-      "titleAccent": "part by part.",
-      "subtitle": "New and used parts, and ready builds. We assemble and clean your PC, and buy or trade in your old one.",
-      "browse": "Browse products",
-      "recommend": "Recommend a build",
-      "startHere": "Where do you start?",
-      "paths": {
-        "part": {
-          "title": "I know the part I want",
-          "body": "Search by model or browse the categories"
-        },
-        "build": {
-          "title": "I want a complete PC",
-          "body": "Ready-made builds by use and budget"
-        },
-        "builder": {
-          "title": "I want to pick every part",
-          "body": "Build your PC and check compatibility"
-        },
-        "unsure": {
-          "title": "Not sure",
-          "body": "Tell us your use and budget"
-        }
+      "label": "Featured",
+      "sliderLabel": "Current offers",
+      "viewOffer": "View Offer",
+      "builder": {
+        "title": "Build Your PC",
+        "text": "Pick the parts one by one, see at once if they fit, then order or send the build to us.",
+        "cta": "Start Building"
+      },
+      "builds": {
+        "title": "Ready Builds",
+        "cta": "View Builds"
+      }
+    },
+    "features": {
+      "delivery": {
+        "title": "Delivery across Egypt",
+        "text": "To every governorate"
+      },
+      "pickup": {
+        "title": "Pickup in the shop",
+        "text": "Collect your order from us"
+      },
+      "cash": {
+        "title": "Cash on delivery",
+        "text": "Pay when it arrives"
+      },
+      "payment": {
+        "title": "Several ways to pay"
       }
     },
     "categories": {
-      "title": "What part are you after?"
+      "title": "Shop by Category"
+    },
+    "offers": {
+      "title": "Offers",
+      "view": "View"
+    },
+    "latest": {
+      "title": "New Arrivals",
+      "group": "Condition",
+      "all": "All",
+      "new": "New",
+      "used": "Used"
+    },
+    "builds": {
+      "title": "Ready Builds",
+      "badge": "Ready PC",
+      "view": "View Build",
+      "promo": {
+        "title": "Build Your PC",
+        "text": "Choose each part and the site checks the fit for you.",
+        "cta": "Open the Builder"
+      }
+    },
+    "budget": {
+      "title": "Shop by Budget",
+      "under": "Under {amount}",
+      "range": "{min} – {max}",
+      "over": "{amount} and above",
+      "view": "View items"
+    },
+    "brands": {
+      "title": "Brands"
+    },
+    "faq": {
+      "title": "Common Questions",
+      "text": "Short answers to what customers ask us most.",
+      "ask": "Ask on WhatsApp"
+    },
+    "card": {
+      "buildIt": "Build It"
     },
     "rail": {
       "scrollLeft": "Scroll left",
       "scrollRight": "Scroll right"
     },
-    "gpus": {
-      "title": "Your PC starts with the graphics card",
-      "seeAll": "See all cards"
-    },
-    "latest": {
-      "title": "Just arrived",
-      "group": "Product type",
-      "all": "All"
-    },
     "recommend": {
-      "eyebrow": "Can't decide?",
-      "title": "Recommend a build",
-      "usageLegend": "What will you use it for?",
-      "budgetLegend": "Your rough budget",
       "budgets": {
         "low": "Under 20K",
         "mid": "20K – 35K",
         "high": "Over 35K"
-      },
-      "send": "Send on WhatsApp",
-      "message": {
-        "base": "I'd like a build recommendation.",
-        "usage": "Use: {usage}.",
-        "budget": "Budget: {budget}."
-      },
-      "stepsLabel": "Recommendation steps",
-      "steps": {
-        "usage": "Use",
-        "budget": "Budget",
-        "send": "Send"
-      },
-      "sendLegend": "Check your choices, then send them to us",
-      "any": "Not set",
-      "edit": "Change {step}",
-      "back": "Back",
-      "skip": "Skip"
-    },
-    "builderPromo": {
-      "eyebrow": "Know what you want?",
-      "title": "Build your own PC",
-      "body": "Pick the parts one by one and the site tells you if something doesn't fit. Then send it to us on WhatsApp or save it as a PDF.",
-      "start": "Start building"
-    },
-    "services": {
-      "title": "Our services",
-      "trade": {
-        "title": "Trade in your PC",
-        "body": "Send us your old part, get an offer, and its value comes off the new one."
-      },
-      "request": {
-        "title": "Request a part we don't have",
-        "body": "Tell us the model and we'll find it. The price is confirmed with you before you pay."
-      },
-      "assemble": {
-        "title": "Assembly with your parts",
-        "body": "Bring your parts. We put them together, power it up, and hand you a working PC."
-      },
-      "maintain": {
-        "title": "Cleaning and maintenance",
-        "body": "Full cleaning and new thermal paste, with temperatures measured before and after.",
-        "example": "Illustrative example"
       }
-    },
-    "faq": {
-      "title": "What customers ask us",
-      "body": "If yours isn't here, <link>send it on WhatsApp</link>.",
-      "bodyNoLink": "What people ask most."
     }
   },
   "notFound": {
@@ -124,41 +107,8 @@
   },
   "header": {
     "home": "Mohamed Ali Computer Store — Home",
-    "navLabel": "Categories rail",
-    "allCategories": "All categories",
-    "collapseRail": "Collapse category rail",
-    "expandRail": "Expand category rail",
-    "seeAll": "All {name}",
-    "conditionNew": "{name} — New",
-    "conditionUsed": "{name} — Used",
-    "megaLatest": "Latest arrivals",
-    "used": "Used",
-    "new": "New",
-    "builds": "Ready builds",
-    "builder": "PC Builder",
-    "services": "Shop services",
-    "searchLabel": "Search by model or code",
-    "searchPlaceholder": "Search by part name or model (e.g. RTX 4060)",
-    "account": "Account",
-    "menu": "Categories",
     "darkMode": "Dark theme",
-    "lightMode": "Light theme",
-    "searchResults": "Instant search matches",
-    "searchEmpty": "No parts match “{query}”.",
-    "searchFailed": "Suggestions unavailable right now — press Enter to search.",
-    "searchAll": "View all matches for “{query}”",
-    "recentSearches": "Searched recently",
-    "clearRecent": "Clear history",
-    "categoriesMatch": "In categories",
-    "buildsMatch": "In builds"
-  },
-  "bottomNav": {
-    "label": "Primary bottom bar",
-    "home": "Home",
-    "categories": "Categories",
-    "builder": "Builder",
-    "cart": "Cart",
-    "account": "Account"
+    "lightMode": "Light theme"
   },
   "paymentMarks": {
     "label": "Accepted payment methods",
@@ -336,6 +286,10 @@
       "lowCard": "Low stock",
       "discountCard": "Discount and old price",
       "noWishlist": "Without wishlist button",
+      "noImageNote": "No photo: the large icon fills the end area (banners the owner has no picture for).",
+      "rangeCaption": "View items",
+      "rangeUnder": "Under 5,000 EGP",
+      "rangeMid": "5,000 – 15,000 EGP",
       "sliderNote": "Autoplay every 6 seconds. It pauses on hover and focus, never runs with reduced motion, and swipes on phones.",
       "cartNote": "Quantity and remove are live.",
       "summaryNote": "Delivery cost is calculated from your address.",
@@ -457,40 +411,9 @@
     "englishAria": "English",
     "switchLabel": "العربية"
   },
-  "footer": {
-    "tagline": "New and used PC parts, bundles, and ready builds.",
-    "shop": {
-      "title": "Categories",
-      "new": "New",
-      "used": "Used",
-      "builds": "Builds",
-      "builder": "PC Builder",
-      "customerBuilds": "Customer builds"
-    },
-    "allProducts": "All parts",
-    "warrantyLookup": "Warranty lookup",
-    "faq": "FAQ",
-    "help": "Help",
-    "contact": "Shop details",
-    "map": "View on map",
-    "copyright": "© {year} Mohamed Ali Computer Store",
-    "platforms": {
-      "WhatsApp": "WhatsApp",
-      "Telegram": "Telegram",
-      "Facebook": "Facebook",
-      "Instagram": "Instagram",
-      "TikTok": "TikTok",
-      "YouTube": "YouTube"
-    },
-    "phone": "Mobile",
-    "email": "Email",
-    "feedback": "Complaints & feedback"
-  },
   "backToTop": "Scroll to top",
   "cart": {
     "title": "Cart",
-    "titleWithCount": "Cart ({count})",
-    "buttonAria": "{count, plural, =0 {Cart is empty} one {Cart — # item} other {Cart — # items}}",
     "empty": "No items in your cart yet",
     "browse": "Browse available stock",
     "remove": "Remove",
@@ -502,10 +425,7 @@
     "shippingNote": "Calculated by governorate at checkout",
     "total": "Total",
     "checkout": "Proceed to checkout",
-    "viewCart": "View cart",
     "removedNotice": "A sold-out item was removed from your cart",
-    "added": "Added to cart ·",
-    "openCart": "View cart",
     "add": "Add to cart",
     "whatsApp": {
       "cta": "Order on WhatsApp",
@@ -5822,6 +5742,64 @@
   "freeShipping": {
     "free": "Free",
     "hint": "Add {amount} to get free shipping"
+  },
+  "site": {
+    "topBar": {
+      "whatsapp": "WhatsApp",
+      "visitShop": "Visit our shop"
+    },
+    "social": {
+      "facebook": "Facebook",
+      "instagram": "Instagram"
+    },
+    "controls": {
+      "language": "العربية",
+      "darkTheme": "Dark theme",
+      "lightTheme": "Light theme"
+    },
+    "header": {
+      "signIn": "Sign In",
+      "myAccount": "My Account",
+      "wishlist": "Wishlist",
+      "cart": "Cart"
+    },
+    "search": {
+      "placeholder": "Search by part name or model",
+      "recent": "Recent searches",
+      "clearRecent": "Clear",
+      "inCategories": "In categories",
+      "inBuilds": "Builds",
+      "results": "Search suggestions",
+      "empty": "No results for “{query}”",
+      "failed": "Suggestions are unavailable. Press Enter to search.",
+      "viewAll": "View all results for “{query}”"
+    },
+    "nav": {
+      "builds": "Ready Builds",
+      "builder": "Build Your PC",
+      "used": "Used",
+      "sell": "Sell Your Device",
+      "newIn": "New {name}",
+      "usedIn": "Used {name}"
+    },
+    "footer": {
+      "tagline": "New and used PC parts and ready builds.",
+      "shop": "Shop",
+      "service": "Customer Service",
+      "policies": "Policies",
+      "account": "My Account",
+      "allProducts": "All Products",
+      "contactWhatsApp": "Contact on WhatsApp",
+      "faq": "FAQ",
+      "services": "Shop Services",
+      "feedback": "Complaints and Feedback",
+      "warranty": "Warranty Lookup",
+      "contact": "Contact"
+    },
+    "toast": {
+      "added": "Added to cart",
+      "viewCart": "View Cart"
+    }
   },
   "ds": {
     "clear": "Clear",

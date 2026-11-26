@@ -14,6 +14,7 @@ import { OrderSummary } from "@/components/ds/OrderSummary";
 import { ProductCard } from "@/components/ds/ProductCard";
 import { ProductRail } from "@/components/ds/ProductRail";
 import { PromoBanner } from "@/components/ds/PromoBanner";
+import { RangeTile } from "@/components/ds/RangeTile";
 import { demoBanners, demoCategories, DEMO_CART, DEMO_DEALS, DEMO_PRODUCTS, LONG_NAME_PRODUCT } from "./demo-data";
 import { KitBlock, KitCell, KitSection } from "./KitSection";
 
@@ -109,6 +110,22 @@ export function KitCommerce() {
           <PromoBanner size="md" tone="light" title={t("d.banner.gpuTitle")} text={t("d.banner.gpuText")} ctaLabel={t("d.banner.gpuCta")} href="/" imageSrc={GPU_PHOTO} />
         </div>
         <PromoBanner size="lg" tone="navy" title={t("d.banner.gpuTitle")} text={t("d.banner.gpuText")} ctaLabel={t("d.banner.gpuCta")} href="/" imageSrc={GPU_PHOTO} />
+      </KitBlock>
+
+      <KitBlock title="PromoBanner · no photo" note={t("d.noImageNote")}>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <PromoBanner size="sm" tone="brand" icon="builder" title={t("d.banner.buildTitle")} ctaLabel={t("d.banner.buildCta")} href="/" />
+          <PromoBanner size="sm" tone="light" icon="builds" title={t("d.banner.buildsTitle")} ctaLabel={t("d.banner.buildsCta")} href="/" />
+          <PromoBanner size="md" tone="navy" icon="offers" title={t("d.banner.gpuTitle")} text={t("d.banner.gpuText")} ctaLabel={t("d.banner.gpuCta")} href="/" />
+          <PromoBanner size="md" tone="light" icon="shop" title={t("d.banner.sellTitle")} text={t("d.banner.sellText")} ctaLabel={t("d.banner.sellCta")} href="/" />
+        </div>
+      </KitBlock>
+
+      <KitBlock title="RangeTile">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <RangeTile label={t("d.rangeUnder")} caption={t("d.rangeCaption")} href="/" icon={Wallet} />
+          <RangeTile label={t("d.rangeMid")} caption={t("d.rangeCaption")} href="/" icon={Wallet} />
+        </div>
       </KitBlock>
 
       <KitBlock title="FeatureItem">

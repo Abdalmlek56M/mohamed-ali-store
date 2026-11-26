@@ -22,7 +22,7 @@ test("a new customer orders a part for pickup and follows it from the tracking l
   await expect(page.getByRole("heading", { level: 1, name: model })).toBeVisible();
 
   await page.getByRole("button", { name: ar.cart.add, exact: true }).click();
-  await expect(page.getByRole("status").filter({ hasText: ar.cart.added })).toBeVisible();
+  await expect(page.getByText(ar.site.toast.added)).toBeVisible();
 
   await page.goto("/ar/cart");
   await expect(page.getByText(model).first()).toBeVisible();

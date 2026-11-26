@@ -1,4 +1,4 @@
-import { Clock, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
@@ -12,12 +12,12 @@ export interface FooterColumn {
 }
 
 export interface FooterContact {
-  kind: "address" | "phone" | "email" | "hours";
+  kind: "address" | "phone" | "whatsapp" | "email" | "hours";
   label: string;
   href?: string;
 }
 
-const CONTACT_ICONS = { address: MapPin, phone: Phone, email: Mail, hours: Clock } as const;
+const CONTACT_ICONS = { address: MapPin, phone: Phone, whatsapp: MessageCircle, email: Mail, hours: Clock } as const;
 
 /** The credit line is the same in both languages. */
 const CREDIT_HREF = "https://www.facebook.com/3bdalmlekz";
@@ -32,15 +32,17 @@ interface FooterProps {
   /** Payment marks (never listed in a sentence). */
   payments?: ReactNode;
   year: number;
+  /** Anchor id (the top bar's "Visit our shop" link points here). */
+  id?: string;
   className?: string;
 }
 
 const LINK = "rounded-xs transition-colors duration-120 ease-standard hover:text-cyan";
 
-export function Footer({ logoHref, tagline, columns, contactTitle, contacts, social, payments, year, className }: FooterProps) {
+export function Footer({ logoHref, tagline, columns, contactTitle, contacts, social, payments, year, id, className }: FooterProps) {
   const t = useTranslations("ds");
   return (
-    <footer className={cx("bg-bar text-body text-on-bar", className)}>
+    <footer id={id} className={cx("bg-bar text-body text-on-bar", className)}>
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-10 py-12")}>
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="flex flex-col items-start gap-4">
@@ -67,17 +69,18 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
             ) : null}
           </div>
 
+          {contacts.length > 0 ? (
           <div className="flex flex-col gap-3">
             <h2 className="font-display text-h4 text-on-bar">{contactTitle}</h2>
             <ul className="flex flex-col gap-2.5 text-on-bar-2">
               {contacts.map((contact) => {
                 const Icon = CONTACT_ICONS[contact.kind];
-                const content = contact.kind === "phone" || contact.kind === "email" ? <span dir="ltr">{contact.label}</span> : contact.label;
+                const content = contact.kind === "phone" || contact.kind === "email" || contact.kind === "whatsapp" ? <span dir="ltr">{contact.label}</span> : contact.label;
                 return (
                   <li key={contact.kind + contact.label} className="flex items-start gap-2.5">
                     <Icon className="mt-0.5 size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
                     {contact.href ? (
-                      <a href={contact.href} className={LINK}>
+                      <a href={contact.href} {...(contact.kind === "whatsapp" ? { target: "_blank", rel: "noopener" } : {})} className={LINK}>
                         {content}
                       </a>
                     ) : (
@@ -88,6 +91,7 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
               })}
             </ul>
           </div>
+          ) : null}
 
           {payments ? (
             <div className="flex flex-col gap-3">
