@@ -104,7 +104,7 @@ function Swatches({ theme, title }: { theme: "light" | "dark"; title: string }) 
         {ROLES.map(([name, swatch]) => (
           <li key={name} className="flex flex-col gap-1">
             <span className={`h-10 rounded-sm border border-border-strong ${swatch}`} />
-            <span className="font-mono text-caption text-text-2">{name}</span>
+            <span dir="ltr" className="font-mono text-caption text-text-2">{name}</span>
           </li>
         ))}
       </ul>
@@ -127,7 +127,7 @@ export function KitFoundations() {
         <div className="flex flex-col gap-4">
           {SCALES.map((scale) => (
             <div key={scale.name}>
-              <p className="mb-1 font-mono text-caption text-text-2">{scale.name}</p>
+              <p dir="ltr" className="mb-1 font-mono text-caption text-text-2">{scale.name}</p>
               <ul className="grid grid-cols-11 overflow-hidden rounded-sm border border-border">
                 {scale.classes.map((swatch, index) => (
                   <li key={swatch} className={`flex h-12 items-end justify-center pb-1 text-overline text-text-3 ${swatch}`}>
@@ -144,7 +144,7 @@ export function KitFoundations() {
         <ul className="divide-y divide-border rounded-md border border-border bg-surface">
           {TYPE_SCALE.map(([token, spec, classes]) => (
             <li key={token} className="flex flex-col gap-1 p-3 sm:flex-row sm:items-baseline sm:gap-6">
-              <span className="w-40 shrink-0 font-mono text-caption text-text-3">
+              <span dir="ltr" className="w-40 shrink-0 font-mono text-caption text-text-3">
                 {token} · {spec}
               </span>
               <span className={`min-w-0 text-text ${classes}`}>{token.startsWith("price") ? "12,499" : t("found.typeSample")}</span>
@@ -157,7 +157,7 @@ export function KitFoundations() {
         <ul className="flex flex-col gap-2">
           {SPACING.map(([step, width]) => (
             <li key={step} className="flex items-center gap-3">
-              <span className="w-16 font-mono text-caption text-text-3">{step * 4}px</span>
+              <span dir="ltr" className="w-16 font-mono text-caption text-text-3">{step * 4}px</span>
               <span className={`h-3 rounded-xs bg-primary ${width}`} />
             </li>
           ))}
@@ -169,7 +169,7 @@ export function KitFoundations() {
           {RADII.map(([name, radius]) => (
             <li key={name} className="flex flex-col items-center gap-2">
               <span className={`size-16 border border-border-strong bg-surface-3 ${radius}`} />
-              <span className="font-mono text-caption text-text-3">{name}</span>
+              <span dir="ltr" className="font-mono text-caption text-text-3">{name}</span>
             </li>
           ))}
         </ul>
@@ -180,7 +180,7 @@ export function KitFoundations() {
           {SHADOWS.map(([name, shadow]) => (
             <li key={name} className="flex flex-col items-center gap-2">
               <span className={`size-20 rounded-md border border-border bg-surface ${shadow}`} />
-              <span className="font-mono text-caption text-text-3">{name}</span>
+              <span dir="ltr" className="font-mono text-caption text-text-3">{name}</span>
             </li>
           ))}
         </ul>
@@ -199,7 +199,7 @@ export function KitFoundations() {
                   <Icon key={index} className={size} strokeWidth={ICON_STROKE} aria-hidden="true" />
                 ))}
               </span>
-              <span className="font-mono text-caption text-text-3">{name}</span>
+              <span dir="ltr" className="font-mono text-caption text-text-3">{name}</span>
             </li>
           ))}
         </ul>

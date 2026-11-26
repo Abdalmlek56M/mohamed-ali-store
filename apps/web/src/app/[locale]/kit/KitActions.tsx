@@ -24,7 +24,7 @@ export function KitActions() {
             <tbody className="divide-y divide-border">
               {VARIANTS.map((variant) => (
                 <tr key={variant}>
-                  <th scope="row" className="p-3 text-start font-mono text-caption font-medium text-text-3">
+                  <th scope="row" dir="ltr" className="p-3 text-start font-mono text-caption font-medium text-text-3">
                     {variant}
                   </th>
                   <td className="p-3">

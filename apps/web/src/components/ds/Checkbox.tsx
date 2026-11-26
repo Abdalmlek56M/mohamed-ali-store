@@ -5,11 +5,13 @@ import { cx } from "./variants";
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> {
   label: string;
+  /** Keeps the label for assistive technology only (table selection). */
+  hideLabel?: boolean;
   helper?: string;
   error?: string;
 }
 
-export function Checkbox({ label, helper, error, id: idProp, className, ...rest }: CheckboxProps) {
+export function Checkbox({ label, hideLabel, helper, error, id: idProp, className, ...rest }: CheckboxProps) {
   const generated = useId();
   const id = idProp ?? generated;
   return (
@@ -33,7 +35,7 @@ export function Checkbox({ label, helper, error, id: idProp, className, ...rest 
             aria-hidden="true"
           />
         </span>
-        <span className="flex flex-col">
+        <span className={cx("flex flex-col", hideLabel && "sr-only")}>
           {label}
           {helper && !error ? (
             <span id={`${id}-helper`} className="text-caption text-text-3">

@@ -27,7 +27,7 @@ export function KitDisplay() {
         <div className="flex flex-col gap-3">
           {(["soft", "solid"] as const).map((appearance) => (
             <div key={appearance} className="flex flex-wrap items-center gap-3">
-              <span className="w-12 font-mono text-caption text-text-3">{appearance}</span>
+              <span dir="ltr" className="w-12 font-mono text-caption text-text-3">{appearance}</span>
               {TONES.map((tone) => (
                 <Badge key={tone} tone={tone} appearance={appearance}>
                   {tone}
@@ -39,7 +39,7 @@ export function KitDisplay() {
             </div>
           ))}
           <div className="flex flex-wrap items-center gap-3">
-            <span className="w-12 font-mono text-caption text-text-3">{t("section.commerce")}</span>
+            <span dir="ltr" className="w-12 font-mono text-caption text-text-3">{t("section.commerce")}</span>
             <Badge tone="brand">{t("s.new")}</Badge>
             <Badge>{t("s.used")}</Badge>
             <Badge tone="sale" appearance="solid" icon={Percent}>

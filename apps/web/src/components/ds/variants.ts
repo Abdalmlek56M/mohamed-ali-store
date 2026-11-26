@@ -25,3 +25,6 @@ export const NATIVE_CONTROL_STATE =
 /** Focus ring for a wrapper whose inner control owns the focus. */
 export const WRAPPER_FOCUS =
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
+
+/** Content column of the bars: full-bleed background, content up to 1440 px with the page gutters. */
+export const BAR_CONTAINER = "mx-auto w-full max-w-360 px-4 md:px-6 lg:px-8";

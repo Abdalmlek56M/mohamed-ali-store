@@ -1,0 +1,78 @@
+"use client";
+
+import { Heart, ShoppingCart, User } from "lucide-react";
+import { useEffect, useState, type FormEventHandler } from "react";
+import { Link } from "@/i18n/navigation";
+import type { HeaderCounter } from "./bar-types";
+import { BrandLogo } from "./BrandLogo";
+import { IconButton } from "./IconButton";
+import { Price } from "./Price";
+import { SearchField, type SearchCategory } from "./SearchField";
+import { BAR_CONTAINER, cx, ICON_STROKE } from "./variants";
+
+interface MainHeaderProps {
+  logoHref: string;
+  searchPlaceholder: string;
+  searchCategories?: SearchCategory[];
+  searchAction?: string;
+  onSearch?: FormEventHandler<HTMLFormElement>;
+  account: HeaderCounter;
+  wishlist: HeaderCounter;
+  cart: HeaderCounter & { total?: number };
+  /** Forces the compact (56 px) state; leave unset to compact after scrolling. */
+  compact?: boolean;
+  className?: string;
+}
+
+/** 76 px sticky header: logo, big search, account, wishlist and cart. Compacts to 56 px on scroll. */
+export function MainHeader({ logoHref, searchPlaceholder, searchCategories, searchAction, onSearch, account, wishlist, cart, compact, className }: MainHeaderProps) {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled((current) => (current ? window.scrollY > 24 : window.scrollY > 96));
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const small = compact ?? scrolled;
+
+  return (
+    <header className={cx("sticky top-0 z-40 border-b border-border bg-surface transition-shadow duration-200 ease-standard", small && "shadow-sm", className)}>
+      <div className={cx(BAR_CONTAINER, "flex items-center gap-6 transition-[height] duration-200 ease-standard", small ? "h-14" : "h-19")}>
+        <Link href={logoHref} className="shrink-0 rounded-sm text-text">
+          <BrandLogo size={small ? "sm" : "md"} />
+        </Link>
+        <SearchField
+          placeholder={searchPlaceholder}
+          categories={searchCategories}
+          action={searchAction}
+          onSubmit={onSearch}
+          className="max-w-3xl flex-1"
+        />
+        <div className="flex shrink-0 items-center gap-1">
+          <IconButton icon={User} label={account.label} href={account.href} />
+          <IconButton icon={Heart} label={wishlist.label} href={wishlist.href} count={wishlist.count} />
+          <Link
+            href={cart.href}
+            className="relative ms-1 inline-flex h-10 items-center gap-2 rounded-sm px-2 text-text transition-colors duration-120 ease-standard hover:bg-surface-3"
+          >
+            <span className="relative">
+              <ShoppingCart className="size-6" strokeWidth={ICON_STROKE} aria-hidden="true" />
+              {cart.count ? (
+                <span aria-hidden="true" className="absolute -end-2 -top-2 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 font-price text-caption font-semibold text-on-primary">
+                  {cart.count > 99 ? "99+" : cart.count}
+                </span>
+              ) : null}
+            </span>
+            <span className="hidden flex-col xl:flex">
+              <span className="text-caption text-text-3">{cart.label}</span>
+              {cart.total !== undefined ? <Price amount={cart.total} size="sm" /> : null}
+            </span>
+            <span className="sr-only xl:hidden">{cart.label}</span>
+          </Link>
+        </div>
+      </div>
+    </header>
+  );
+}

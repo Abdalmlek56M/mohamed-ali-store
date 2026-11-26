@@ -603,6 +603,14 @@ body {
   }
 }
 
+/* Horizontal scrollers (product rails) hide the scrollbar. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 /* Skeleton placeholder surface; pair with animate-shimmer. */
 @utility skeleton {
   background-color: var(--surface-3);
