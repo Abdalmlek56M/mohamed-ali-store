@@ -27,6 +27,7 @@ const STATUS_COMPONENTS = new Set([
 ]);
 
 const RADIO_OWNERS = new Set([
+  "components/ui/ChoiceRow.tsx",
   "components/ui/ChoiceTile.tsx",
   "features/checkout/form-parts.tsx",
   "features/product/PurchasePanel.tsx",
@@ -74,10 +75,9 @@ describe("design kit rules", () => {
       violations(handMade, (name) => STATUS_COMPONENTS.has(name) || name === "features/admin/AdminSidebar.tsx" || name.startsWith("app/[locale]/kit/")),
       []
     );
-    assert.deepEqual(violations((line) => line.includes("rounded-[4px]")), [], "the old square tag shape is gone");
   });
 
-  it("builds every choice between options from ChoiceTile, not from a hand-made radio card", () => {
+  it("builds every choice between options from ChoiceRow (or legacy ChoiceTile until migrated), never hand-made radios", () => {
     assert.deepEqual(
       violations((line) => line.includes('type="radio"'), (name) => name.startsWith("features/admin/") || RADIO_OWNERS.has(name)),
       []
@@ -85,11 +85,15 @@ describe("design kit rules", () => {
     assert.deepEqual(violations((line) => /choice-card/.test(line), (name) => name === "components/ui/ChoiceTile.tsx"), []);
   });
 
-  it("bans glassmorphism, gradients, sparkles and legacy orange classes in Phase 0 components", () => {
-    const phase0 = (name: string) => name.startsWith("components/ui/") || name.startsWith("components/layout/");
-    const banned = /backdrop-blur|bg-gradient-|SparkleIcon|✨|\b(bg|text|border|outline)-orange\b|orange-soft|orange-text|on-orange/;
+  it("bans rounded-full pills, glassmorphism, gradients, sparkles and legacy orange classes in Phase 0/0b components", () => {
+    const counterComponents = (name: string) =>
+      (name.startsWith("components/ui/") && name !== "components/ui/ChoiceTile.tsx") ||
+      name.startsWith("components/layout/") ||
+      name.startsWith("components/store/") ||
+      name === "features/notifications/NotificationBell.tsx";
+    const banned = /rounded-full|backdrop-blur|bg-gradient-|SparkleIcon|✨|\b(bg|text|border|outline)-orange\b|orange-soft|orange-text|on-orange/;
     assert.deepEqual(
-      violations((line, name) => phase0(name) && banned.test(line)),
+      violations((line, name) => counterComponents(name) && banned.test(line)),
       []
     );
   });

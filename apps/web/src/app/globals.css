@@ -1,41 +1,36 @@
 @import "tailwindcss";
 
 /*
- * Mohamed Ali Computer Store — Design System Tokens (docs/ui/brief.md §2)
- * Dark theme is the default (a monitor glowing in a dark room: #03080F / #0A1422 / #1B8FFF / #86DCFF).
+ * Mohamed Ali Computer Store — "The Counter" Design System (docs/ui/brief.md §2, §3, §4)
+ * Dark theme is the default (#03080F / #0A1422 / #16263A / #1B8FFF / #86DCFF).
  * Light theme (#F5F8FC / #FFFFFF / #0B1422) is equally finished and defaults on `/admin`.
+ * Motion: <= 150ms fades and colour changes ONLY. Zero sliding indicators, zero card lifts, zero hover swaps, zero loops.
  */
 :root,
 [data-theme="dark"] {
-  /* Fixed brand identity constants from brand/logo-mark.svg & logo-full.svg */
   --brand-ink: #03080f;
   --brand-paper: #f5f8fc;
 
-  /* Active theme surfaces & borders */
   --canvas: #03080f;
   --panel: #0a1422;
   --panel-raised: #0f1d30;
   --line: #16263a;
   --line-strong: #253e5c;
 
-  /* Typography colours (WCAG AAA on #03080F & #0A1422) */
   --text: #e8f1fb;
   --text-muted: #8ca3be;
 
-  /* Primary brand blue (#1B8FFF): actions, links, focus, active states */
   --blue: #1b8fff;
   --blue-hover: #3ca0ff;
   --blue-soft: rgba(27, 143, 255, 0.14);
   --blue-text: #1b8fff;
   --on-blue: #03080f;
 
-  /* Secondary logo cyan (#86DCFF): prices, highlights, deal moments ONLY */
   --cyan: #86dcff;
   --cyan-soft: rgba(134, 220, 255, 0.14);
   --cyan-text: #86dcff;
   --on-cyan: #03080f;
 
-  /* Status tokens (AA contrast, cool-toned to sit with the blues) */
   --success: #2bd98a;
   --success-soft: rgba(43, 217, 138, 0.14);
   --on-success: #03080f;
@@ -54,7 +49,6 @@
   --disabled-text: #59708a;
   --whatsapp: #1fa855;
 
-  /* Spacing rhythm: 4 / 8 / 12 / 16 / 24 / 32 */
   --rhythm-1: 4px;
   --rhythm-2: 8px;
   --rhythm-3: 12px;
@@ -104,8 +98,8 @@
   --error-hover: var(--danger-hover);
   --glow-blue: var(--blue);
   --photo-backdrop: #d7e2ee;
-  --shadow-soft: 0 2px 8px rgba(0, 0, 0, 0.28);
-  --shadow-lift: 0 8px 24px -8px rgba(0, 0, 0, 0.45);
+  --shadow-soft: none;
+  --shadow-lift: none;
 }
 
 [data-theme="light"] {
@@ -172,12 +166,11 @@
   --error: var(--danger);
   --error-text: var(--danger-text);
   --error-hover: var(--danger-hover);
-  --shadow-soft: 0 1px 3px rgba(11, 20, 34, 0.06);
-  --shadow-lift: 0 8px 20px -8px rgba(11, 20, 34, 0.14);
+  --shadow-soft: none;
+  --shadow-lift: none;
 }
 
 @theme inline {
-  /* Canonical Phase 0 design tokens */
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
   --color-panel-raised: var(--panel-raised);
@@ -215,18 +208,17 @@
   --color-disabled-text: var(--disabled-text);
   --color-whatsapp: var(--whatsapp);
 
-  /* Typography: Montserrat first (all Latin & numbers), Alexandria fallback (all Arabic) */
   --font-sans: var(--font-montserrat), var(--font-alexandria), sans-serif;
   --font-display: var(--font-montserrat), var(--font-alexandria), sans-serif;
   --font-mono: var(--font-montserrat), monospace;
 
-  /* One corner radius scale ONLY: 10 / 16 / 24 (brief.md §2) */
-  --radius-sm: 10px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-control: 10px;
-  --radius-card: 16px;
-  --radius-panel: 24px;
+  /* Strict radius scale (brief.md §4.1): 6 px controls · 12 px surfaces · 20 px sheets — NO pills anywhere */
+  --radius-sm: 6px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
+  --radius-control: 6px;
+  --radius-card: 12px;
+  --radius-panel: 20px;
 
   /* —— LEGACY TAILWIND COLOR ALIASES — REMOVE IN PHASE 5 —— */
   --color-paper: var(--paper);
@@ -259,7 +251,6 @@
 
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --dir: 1;
 }
 
@@ -327,16 +318,6 @@ body {
     -webkit-user-select: none;
   }
 
-  button:not(:disabled),
-  .press {
-    transition: transform 150ms var(--ease-out);
-  }
-
-  button:not(:disabled):active,
-  .press:active {
-    transform: scale(0.98);
-  }
-
   /* Keep touch inputs >= 16px so mobile browsers never auto-zoom on focus. */
   @media (pointer: coarse) {
     input,
@@ -347,45 +328,44 @@ body {
   }
 }
 
-/* —— Page container: max 1440px, 16px gutter at 360px, fluid up to 48px —— */
 @utility shell {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1360px;
   margin-inline: auto;
-  padding-inline: clamp(16px, 3.2vw, 48px);
+  padding-inline: clamp(16px, 2.5vw, 32px);
 }
 
-/* —— Strict Type Scale (Montserrat + Alexandria) —— */
+/* —— Type Scale —— */
 @utility type-display-title {
   font-family: var(--font-display);
-  font-size: 22px;
+  font-size: 20px;
   line-height: 1.3;
   font-weight: 800;
   letter-spacing: -0.015em;
   text-wrap: balance;
 
   @media (min-width: 768px) {
-    font-size: 30px;
+    font-size: 26px;
   }
 }
 
 @utility type-page-title {
   font-family: var(--font-display);
-  font-size: 26px;
+  font-size: 24px;
   line-height: 1.28;
   font-weight: 800;
   letter-spacing: -0.015em;
   text-wrap: balance;
 
   @media (min-width: 768px) {
-    font-size: 30px;
+    font-size: 28px;
   }
 }
 
 @utility type-section-title {
   font-family: var(--font-display);
-  font-size: 17px;
-  line-height: 1.38;
+  font-size: 16px;
+  line-height: 1.35;
   font-weight: 700;
   letter-spacing: -0.005em;
   text-wrap: balance;
@@ -393,7 +373,7 @@ body {
 
 @utility type-value {
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.45;
   font-weight: 700;
 }
 
@@ -421,18 +401,106 @@ body {
   color: var(--on-blue);
 }
 
-/* —— Signature 45° Diagonal Details from the M Logo (brief.md §2) —— */
+/* —— Signature 45° Diagonal Geometry from the Mark (brief.md §2, §3, §4) —— */
 
-/* 1. Diagonal cut on the deal / highlight badge (inline-end corner cut at 45°) */
-.diagonal-badge {
-  clip-path: polygon(0 0, calc(100% - 8px) 0, 100% 8px, 100% 100%, 0 100%);
+/* 1. Ticket container: 45° cut corner with continuous 1.5px outline */
+.ticket-frame {
+  padding: 1.5px;
+  background: var(--line-strong);
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
+  transition: background-color 140ms ease;
 }
 
-[dir="rtl"] .diagonal-badge {
-  clip-path: polygon(8px 0, 100% 0, 100% 100%, 0 100%, 0 8px);
+[dir="rtl"] .ticket-frame {
+  clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px);
 }
 
-/* 2. Diagonal divider: crisp horizontal rule with a 45° M-stroke accent notch at inline-start */
+.ticket-frame-featured {
+  background: var(--blue);
+}
+
+.ticket-body {
+  background: var(--panel);
+  clip-path: polygon(0 0, calc(100% - 17.5px) 0, 100% 17.5px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .ticket-body {
+  clip-path: polygon(17.5px 0, 100% 0, 100% 100%, 0 100%, 0 17.5px);
+}
+
+/* 2. Diagonal cut text tags (brief.md §4.1: one diagonal cut corner, no icons) */
+.diagonal-badge,
+.tag-cut-cyan {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background: var(--cyan);
+  color: var(--on-cyan);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .diagonal-badge,
+[dir="rtl"] .tag-cut-cyan {
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
+}
+
+/* Outline-only diagonal cut tag ("مستعمل" & neutral tags) — continuous 1.5px stroke across the 45° cut */
+.tag-cut-frame {
+  display: inline-flex;
+  padding: 1.5px;
+  background: var(--tag-border, var(--line-strong));
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .tag-cut-frame {
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
+}
+
+.tag-cut-frame-blue {
+  --tag-border: var(--blue);
+}
+
+.tag-cut-body {
+  display: inline-flex;
+  align-items: center;
+  padding: 3.5px 8.5px;
+  background: var(--tag-bg, var(--panel));
+  color: var(--tag-fg, var(--text));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 6.5px) 0, 100% 6.5px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .tag-cut-body {
+  clip-path: polygon(6.5px 0, 100% 0, 100% 100%, 0 100%, 0 6.5px);
+}
+
+/* Static 45° diagonal marker under active text tab (brief.md §4.1: nothing slides) */
+.tab-diagonal-active {
+  position: relative;
+}
+
+.tab-diagonal-active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--blue);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+
+[dir="rtl"] .tab-diagonal-active::after {
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 3px 100%);
+}
+
+/* 3. Diagonal divider */
 .diagonal-divider {
   position: relative;
   height: 1px;
@@ -443,23 +511,18 @@ body {
   content: "";
   position: absolute;
   inset-inline-start: 0;
-  top: -2px;
-  width: 28px;
-  height: 4px;
+  top: -1.5px;
+  width: 24px;
+  height: 3px;
   background: var(--blue);
-  clip-path: polygon(0 0, calc(100% - 4px) 0, 100% 100%, 0 100%);
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 0 100%);
 }
 
 [dir="rtl"] .diagonal-divider::before {
-  clip-path: polygon(4px 0, 100% 0, 100% 100%, 0 100%);
+  clip-path: polygon(3px 0, 100% 0, 100% 100%, 0 100%);
 }
 
-/* 3. Active-tab marker with 45° angled ends */
-.tab-marker-diagonal {
-  clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 100%, 0 100%);
-}
-
-/* —— Disabled buttons: flat surface & outline, never dimmed opacity —— */
+/* —— Disabled buttons —— */
 .btn-off:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
   background-color: var(--disabled);
   border-color: var(--line);
@@ -474,31 +537,47 @@ body {
   filter: none;
 }
 
-/* —— Focus & Form Controls —— */
+/* —— Focus & Counter Filled Form Controls (brief.md §4.1) —— */
 :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
-:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) {
-  transition: border-color 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+.counter-field {
+  background-color: var(--panel-raised);
+  border-top: 0;
+  border-inline: 0;
+  border-bottom: 2px solid var(--line-strong);
+  border-radius: 6px 6px 0 0;
+  transition: border-color 140ms ease, background-color 140ms ease, outline-color 140ms ease;
 }
 
-:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea):focus-visible {
-  outline: none;
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px var(--blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .counter-field:hover:not(:disabled, :focus, :focus-visible, [aria-invalid="true"]) {
+    border-bottom-color: var(--text-muted);
+  }
 }
 
-:where(input, select, textarea)[aria-invalid="true"] {
-  border-color: var(--danger);
+.counter-field:focus,
+.counter-field:focus-visible {
+  border-bottom-color: transparent;
+  border-radius: 6px;
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  box-shadow: none;
 }
 
-select.select-clean {
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
-  background-image: none;
+.counter-field[aria-invalid="true"],
+.counter-field[data-invalid="true"] {
+  border-bottom-color: var(--danger);
+}
+
+.counter-field[aria-invalid="true"]:focus,
+.counter-field[aria-invalid="true"]:focus-visible,
+.counter-field[data-invalid="true"]:focus,
+.counter-field[data-invalid="true"]:focus-visible {
+  border-bottom-color: transparent;
+  outline-color: var(--danger);
 }
 
 .ltr-text {
@@ -513,121 +592,27 @@ select.select-clean {
   max-width: 100%;
 }
 
-/* —— Mobile sticky / bottom-tab-bar clearance —— */
-@media (max-width: 767px) {
-  body:has([data-sticky-bar="md"]) .floating-lift {
-    bottom: calc(8.25rem + env(safe-area-inset-bottom));
-  }
-}
-
-@media (max-width: 1023px) {
-  body:has([data-sticky-bar="lg"]) .floating-lift {
-    bottom: calc(8.25rem + env(safe-area-inset-bottom));
-  }
-}
-
-/* —— Interactive Cards: Outlines over shadows, 2px lift on desktop pointer only (brief.md §2 & §4) —— */
-.lift {
-  transition: transform 180ms var(--ease-out), border-color 180ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .lift:hover {
-    transform: translateY(-2px);
-    border-color: var(--blue);
-  }
-
-  .lift:hover img {
-    transform: scale(1.02);
-  }
-}
-
-.lift img {
-  transition: transform 200ms var(--ease-out);
-}
-
-/* —— Short purposeful CSS transitions (150–250ms, zero loops) —— */
+/* —— Minimal Instant Motion (<= 150ms fades and colour changes ONLY — brief.md §4) —— */
 @keyframes fade-in {
   from {
     opacity: 0;
   }
 }
 
-@keyframes pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(var(--pop-y, -4px)) scale(0.98);
-  }
-}
-
-@keyframes sheet-in {
-  from {
-    transform: translate(var(--sheet-x, 0), var(--sheet-y, 100%));
-  }
-}
-
-@keyframes rise-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-.admin-dialog[open] {
-  animation: pop-in 180ms var(--ease-out);
-  --pop-y: 4px;
-}
-
-.admin-dialog[open]::backdrop {
-  animation: fade-in 180ms ease;
-}
-
+.fade-instant,
 .pop-down,
-.pop-up {
-  animation: pop-in 160ms var(--ease-out);
-}
-
-.pop-down {
-  transform-origin: top;
-}
-
-.pop-up {
-  --pop-y: 4px;
-  transform-origin: bottom;
-}
-
-.toast-in {
-  --pop-y: -8px;
-  animation: pop-in 180ms var(--ease-out);
-}
-
-.mega-in {
-  transform-origin: top;
-  animation: pop-in 180ms var(--ease-out);
-}
-
-.mega-pane {
-  animation: fade-in 150ms ease;
-}
-
+.pop-up,
+.toast-in,
+.mega-in,
+.mega-pane,
 .part-row,
-.tab-rise {
-  animation: rise-in 180ms var(--ease-out) both;
-}
-
-.back-to-top {
-  --pop-y: 8px;
-  animation: pop-in 180ms var(--ease-out);
-}
-
-@keyframes badge-pop {
-  from {
-    transform: scale(0.6);
-  }
-}
-
-.badge-pop {
-  animation: badge-pop 160ms var(--ease-out);
+.tab-rise,
+.back-to-top,
+.admin-dialog[open],
+.admin-dialog[open]::backdrop,
+dialog[data-sheet][open],
+dialog[data-sheet][open]::backdrop {
+  animation: fade-in 140ms ease;
 }
 
 /* —— Hover tooltip on icon-only controls (pointer devices only) —— */
@@ -652,21 +637,21 @@ select.select-clean {
   .tip:focus-visible::after {
     content: attr(data-tip);
     position: absolute;
-    bottom: calc(100% + 8px);
+    bottom: calc(100% + 6px);
     left: 50%;
-    z-index: 20;
-    padding: 5px 10px;
+    z-index: 30;
+    padding: 4px 8px;
     border-radius: var(--radius-sm);
     border: 1px solid var(--line-strong);
     background: var(--panel-raised);
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
-    line-height: 1.4;
+    line-height: 1.35;
     white-space: nowrap;
     pointer-events: none;
     transform: translateX(var(--tip-x, -50%));
-    animation: fade-in 150ms ease 250ms both;
+    animation: fade-in 120ms ease 200ms both;
   }
 
   .data-table td:last-child .tip::after {
@@ -676,143 +661,15 @@ select.select-clean {
   }
 }
 
-/* —— Horizontal rails —— */
-.strip-fade {
-  mask-image: linear-gradient(to right, transparent 0, #000 var(--fade-left, 28px), #000 calc(100% - var(--fade-right, 28px)), transparent 100%);
-}
-
-.rail {
-  scroll-snap-type: x mandatory;
-  scroll-behavior: smooth;
-}
-
-.rail > li {
-  scroll-snap-align: start;
-}
-
-@media (pointer: fine) {
-  .rail {
-    cursor: grab;
-  }
-}
-
-.rail[data-dragging] {
-  scroll-snap-type: none;
-  scroll-behavior: auto;
-  cursor: grabbing;
-  user-select: none;
-}
-
-.rail[data-dragging] a {
-  pointer-events: none;
-}
-
-/* —— Sheet / Dialog animations (180–220ms) —— */
-dialog[data-sheet][open] {
-  animation: sheet-in 200ms var(--ease-drawer);
-}
-
-dialog[data-sheet][open]::backdrop {
-  animation: fade-in 180ms ease-out;
-}
-
-dialog[data-sheet="center"][open] {
-  animation: pop-in 180ms var(--ease-out);
-  --pop-y: 4px;
-}
-
-dialog[data-sheet="side"][data-edge="end"] {
-  --sheet-x: calc(var(--dir) * 100%);
-  --sheet-y: 0;
-}
-
-dialog[data-sheet="side"][data-edge="start"] {
-  --sheet-x: calc(var(--dir) * -100%);
-  --sheet-y: 0;
-}
-
-@media (min-width: 768px) {
-  dialog[data-sheet="bottom"][data-edge="end"] {
-    --sheet-x: calc(var(--dir) * 100%);
-    --sheet-y: 0;
-  }
-
-  dialog[data-sheet="bottom"][data-edge="start"] {
-    --sheet-x: calc(var(--dir) * -100%);
-    --sheet-y: 0;
-  }
-}
-
-/* —— Sliding Tabs & Diagonal Tab Marker —— */
-.tabs-slide {
-  position: relative;
-}
-
-.tabs-slide [data-active="true"] {
-  color: var(--ind-fg, var(--text));
-}
-
-.tabs-slide:not([data-indicator]) [data-active="true"] {
-  background: var(--ind-bg, var(--blue-soft));
-}
-
-.tab-indicator {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: var(--ind-w, 0);
-  height: var(--ind-h, 0);
-  transform: translate(var(--ind-x, 0), var(--ind-y, 0));
-  border-radius: var(--ind-radius, var(--radius-sm));
-  background: var(--ind-bg, var(--blue-soft));
-  opacity: 0;
-  pointer-events: none;
-}
-
-.tabs-bar > .tab-indicator::before {
-  content: "";
-  position: absolute;
-  inset-block: 8px;
-  inset-inline-start: 0;
-  width: 3px;
-  background: var(--blue);
-  clip-path: polygon(0 2px, 100% 0, 100% 100%, 0 calc(100% - 2px));
-}
-
-@media (max-width: 767px) {
-  .tabs-bar > .tab-indicator::before {
-    inset-block: auto 0;
-    inset-inline: 10px;
-    width: auto;
-    height: 3px;
-    clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 100%, 0 100%);
-  }
-}
-
-.tabs-slide[data-indicator] > .tab-indicator {
-  opacity: 1;
-}
-
-.tabs-slide[data-indicator="slide"] > .tab-indicator {
-  transition:
-    transform 200ms var(--ease-out),
-    width 200ms var(--ease-out),
-    height 200ms var(--ease-out);
-}
-
-/* —— Chips & Choice Tiles —— */
+/* —— Chips & Legacy Choice Cards (zero lift, <= 150ms colour only) —— */
 .chip {
-  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms var(--ease-out);
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .chip:hover:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--blue);
   }
-}
-
-.chip:active:not(:disabled, [aria-disabled="true"]) {
-  transform: scale(0.97);
 }
 
 .chip[aria-pressed="true"],
@@ -830,7 +687,7 @@ dialog[data-sheet="side"][data-edge="start"] {
 }
 
 .choice-card {
-  transition: border-color 160ms ease, background-color 160ms ease, transform 160ms var(--ease-out);
+  transition: border-color 140ms ease, background-color 140ms ease;
 }
 
 .choice-card[aria-pressed="true"],
@@ -849,18 +706,17 @@ dialog[data-sheet="side"][data-edge="start"] {
 
 @media (hover: hover) and (pointer: fine) {
   .choice-card:not(:disabled):hover {
-    transform: translateY(-2px);
     border-color: var(--blue);
   }
 }
 
-/* —— Unmigrated helper classes kept calm (no loops, no orange glow) until Phases 1–4 —— */
+/* —— Builder power & status squares (static, sharp, zero pills) —— */
 .status-dot {
   display: inline-block;
   flex-shrink: 0;
-  width: 10px;
-  height: 10px;
-  border-radius: 9999px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
   background: var(--dot, var(--success));
 }
 
@@ -877,46 +733,7 @@ dialog[data-sheet="side"][data-edge="start"] {
 }
 
 .power-fill {
-  transition: width 220ms var(--ease-out), background-color 180ms ease;
-}
-
-.battery {
-  position: relative;
-  height: 20px;
-  padding: 2px;
-  border: 2px solid var(--line-strong);
-  border-radius: 6px;
-}
-
-.battery::after {
-  content: "";
-  position: absolute;
-  inset-block: 4px;
-  inset-inline-end: -7px;
-  width: 4px;
-  border-radius: 2px;
-  background: var(--line-strong);
-}
-
-.battery-fill {
-  height: 100%;
-  border-radius: 3px;
-  background: var(--success);
-  transform: scaleX(var(--charge, 0));
-  transform-origin: left;
-}
-
-[dir="rtl"] .battery-fill {
-  transform-origin: right;
-}
-
-.battery[data-tone="warn"] .battery-fill {
-  background: var(--warning);
-}
-
-.battery[data-tone="low"] .battery-fill,
-.battery[data-tone="empty"] .battery-fill {
-  background: var(--danger-text);
+  transition: width 150ms ease, background-color 140ms ease;
 }
 
 [data-theme="dark"] .photo-frame {
@@ -927,53 +744,16 @@ dialog[data-sheet="side"][data-edge="start"] {
   mix-blend-mode: multiply;
 }
 
-[data-theme="dark"] .product-photo {
-  filter: brightness(0.94);
-}
-
 .sold-out-photo img {
-  filter: grayscale(0.8) brightness(0.9);
-  opacity: 0.65;
-}
-
-.swap-photo {
-  opacity: 0;
-  transition: opacity 220ms ease;
-}
-
-.main-photo {
-  transition: opacity 220ms ease;
-}
-
-.photo-swap-host:hover .swap-photo[data-loaded] {
-  opacity: 1;
-}
-
-.photo-swap-host:has(.swap-photo[data-loaded]):hover .main-photo {
-  opacity: 0;
+  filter: grayscale(0.85);
+  opacity: 0.6;
 }
 
 .gallery-photo-in {
-  animation: fade-in 200ms ease both;
+  animation: fade-in 140ms ease both;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .zoom-photo {
-    cursor: zoom-in;
-    overflow: hidden;
-  }
-
-  .zoom-photo img {
-    transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%);
-    transition: transform 160ms var(--ease-out);
-  }
-
-  .zoom-photo:hover img {
-    transform: scale(2);
-  }
-}
-
-/* —— Reduced Motion: ALL animations & transitions off (brief.md §4 & GEMINI.md) —— */
+/* —— Reduced Motion: ALL animations & transitions off —— */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -986,14 +766,6 @@ dialog[data-sheet="side"][data-edge="start"] {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-
-  .lift:hover,
-  .press:active,
-  button:active,
-  .choice-card:hover,
-  .zoom-photo:hover img {
-    transform: none !important;
   }
 }
 

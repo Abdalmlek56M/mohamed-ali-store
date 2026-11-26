@@ -3,24 +3,52 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button, IconButton, type ButtonIcon } from "@/components/ui/Button";
-import { ModalSheet } from "@/components/ui/ModalSheet";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { InlineConfirm } from "@/components/ui/InlineConfirm";
 
 interface ConfirmButtonProps {
   label: string;
-  /** The icon before the label (unlink, delete, sign out), from the shared icon set. */
   icon: ButtonIcon;
   onConfirm: () => void;
   busy?: boolean;
-  /** Icon-only button (the label becomes its accessible name and hover tip); for actions on a row. */
   iconOnly?: boolean;
+  /** When true, opens the plain centred destructive `ConfirmDialog`; otherwise confirms inline (`"متأكد؟ نعم / لا"`). */
+  destructive?: boolean;
   className?: string;
 }
 
-/** An action that asks "are you sure?" in a window in the middle of the screen before it runs (delete, unlink, sign out of a device). */
-export function ConfirmButton({ label, icon, onConfirm, busy = false, iconOnly = false, className = "" }: ConfirmButtonProps) {
+/**
+ * Account action confirmation (`brief.md §4.1`):
+ * - Low-risk actions (sign out, device sign out, unlink) confirm inline (`"متأكد؟ نعم / لا"`).
+ * - Destructive actions (`destructive={true}`) open `ConfirmDialog` (title + one sentence + two buttons, no icon art).
+ */
+export function ConfirmButton({
+  label,
+  icon,
+  onConfirm,
+  busy = false,
+  iconOnly = false,
+  destructive = false,
+  className = ""
+}: ConfirmButtonProps) {
   const t = useTranslations("account.state");
-  const [asking, setAsking] = useState(false);
-  const close = () => setAsking(false);
+  const [open, setOpen] = useState(false);
+
+  if (!destructive) {
+    return (
+      <InlineConfirm
+        label={label}
+        icon={icon}
+        iconOnly={iconOnly}
+        busy={busy}
+        questionLabel={t("sureShort")}
+        yesLabel={t("yes")}
+        noLabel={t("no")}
+        onConfirm={onConfirm}
+        className={className}
+      />
+    );
+  }
 
   return (
     <>
@@ -31,35 +59,34 @@ export function ConfirmButton({ label, icon, onConfirm, busy = false, iconOnly =
           variant="secondary"
           size="sm"
           aria-haspopup="dialog"
-          onClick={() => setAsking(true)}
-          className={`border border-line text-ink-muted hover:border-error hover:bg-error/10 hover:text-error-text ${className}`}
+          onClick={() => setOpen(true)}
+          className={`text-danger-text hover:border-danger ${className}`}
         />
       ) : (
-        <Button type="button" variant="secondary" size="sm" icon={icon} aria-haspopup="dialog" onClick={() => setAsking(true)} className={`text-error-text ${className}`}>
+        <Button
+          variant="secondary"
+          size="sm"
+          icon={icon}
+          aria-haspopup="dialog"
+          onClick={() => setOpen(true)}
+          className={`text-danger-text hover:border-danger ${className}`}
+        >
           {label}
         </Button>
       )}
-      <ModalSheet open={asking} onClose={close} label={label} edge="center">
-        <div className="flex flex-col gap-4 p-5">
-          <h2 className="type-section-title m-0">{label}</h2>
-          <p className="m-0 text-sm text-ink-muted">{t("sure")}</p>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button type="button" variant="ghost" onClick={close}>{t("cancel")}</Button>
-            <Button
-              type="button"
-              variant="danger"
-              icon={icon}
-              loading={busy}
-              onClick={() => {
-                close();
-                onConfirm();
-              }}
-            >
-              {t("confirm")}
-            </Button>
-          </div>
-        </div>
-      </ModalSheet>
+      <ConfirmDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={label}
+        body={t("sure")}
+        confirmLabel={t("confirm")}
+        cancelLabel={t("cancel")}
+        busy={busy}
+        onConfirm={() => {
+          setOpen(false);
+          onConfirm();
+        }}
+      />
     </>
   );
 }

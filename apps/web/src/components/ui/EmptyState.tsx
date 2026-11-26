@@ -1,25 +1,28 @@
 import type { ComponentType, ReactNode } from "react";
-import { Card } from "./Card";
-import { EmptyIcon } from "./EmptyIcon";
 
 export interface EmptyStateProps {
-  icon: ComponentType<{ size?: number }>;
+  /** Kept optional for unmigrated Phase 1–4 callers; `brief.md §4.1` forbids empty-state illustrations/icons. */
+  icon?: ComponentType<{ size?: number }>;
   title: string;
   help?: string;
   action?: ReactNode;
   className?: string;
 }
 
-/** Empty state for any list or page: outlined icon, clear factual title, one short line, and at most one action. */
-export function EmptyState({ icon, title, help, action, className }: EmptyStateProps) {
+/**
+ * Counter empty state (`brief.md §4.1`):
+ * One concise line + one action — NO illustration or icon circle.
+ */
+export function EmptyState({ title, help, action, className = "" }: EmptyStateProps) {
   return (
-    <Card className={`items-start gap-3 ${className ?? ""}`} padding="lg">
-      <EmptyIcon icon={icon} />
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 type-section-title">{title}</h2>
-        {help ? <p className="m-0 max-w-[52ch] text-sm leading-6 text-muted">{help}</p> : null}
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-md border border-line bg-panel px-4 py-3.5 text-sm ${className}`}
+    >
+      <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+        <b className="font-extrabold text-fg">{title}</b>
+        {help ? <span className="text-muted">{help}</span> : null}
       </div>
-      {action}
-    </Card>
+      {action ? <div className="shrink-0">{action}</div> : null}
+    </div>
   );
 }

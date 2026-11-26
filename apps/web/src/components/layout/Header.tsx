@@ -1,61 +1,63 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
 import { UserIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
 import { AccountLink } from "@/features/auth/AccountLink";
-import { CartButton } from "@/features/cart/CartButton";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
+import { Link } from "@/i18n/navigation";
 import type { StorefrontData } from "@/lib/storefront";
-import { CategoriesMenu } from "./CategoriesMenu";
-import { HEADER_ICON_BUTTON, HEADER_ICON_CLUSTER, NAV_LINKS } from "./nav-links";
+import { CartTotalLink } from "./CartTotalLink";
+import { HEADER_ICON_BUTTON } from "./nav-links";
 import { SearchForm } from "./SearchForm";
 
+const SHRINK_SCROLL_PX = 24;
+
+function subscribeScroll(onChange: () => void): () => void {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+const readScrolled = () => window.scrollY > SHRINK_SCROLL_PX;
+const readScrolledServer = () => false;
+
 /**
- * Sticky slim header (`brief.md §4` + owner mobile spec):
- * - Mobile (`< md`, down to 360px): Row 1 = Logo + NotificationBell only; Row 2 = full-width SearchForm.
- *   Navigation, Cart, and Account sit in `BottomTabBar`; Theme & Language live in Footer and Account.
- * - Desktop (`md:+`): Single row with Logo, Categories two-column panel (+ direct nav links at `xl`), always-visible SearchForm, Notifications, Account, and Cart.
+ * Counter Header (`brief.md §4`):
+ * - Desktop ≥ 1024px (`lg`): Strictly ONE line — Logo, wide Search field, Account, and Cart as a total in EGP. Zero dropdown menus.
+ * - Phone `< 1024px`: Shrinks to the Search field alone after the first scroll (`scrollY > 24`).
  */
 export function Header({ storefront }: { storefront: StorefrontData }) {
   const t = useTranslations("header");
+  const scrolled = useSyncExternalStore(subscribeScroll, readScrolled, readScrolledServer);
 
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-line bg-panel text-fg">
-      <div className="shell flex flex-wrap items-center gap-x-4 gap-y-2 py-2.5 md:min-h-16 md:flex-nowrap md:gap-x-5 md:py-2.5">
-        <Link href="/" aria-label={t("home")} className="press order-1 flex shrink-0 text-fg">
-          <Logo size="md" />
-        </Link>
-
-        <nav aria-label={t("navLabel")} className="hidden items-center gap-1 md:order-2 md:flex">
-          <CategoriesMenu categories={storefront.categories} />
-          <div className="hidden items-center gap-0.5 xl:flex">
-            {NAV_LINKS.map((link) => (
-              <Link
-                key={link.key}
-                href={link.href}
-                className={`press flex min-h-11 items-center whitespace-nowrap rounded-sm px-3 text-sm font-bold transition-colors hover:bg-panel-raised ${
-                  link.emphasis ? "text-blue-text" : "text-fg"
-                }`}
-              >
-                {t(link.key)}
-              </Link>
-            ))}
+    <header className="sticky top-0 z-40 border-b border-line bg-panel text-fg">
+      <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 lg:h-14 lg:flex-nowrap lg:gap-x-6 lg:px-6 lg:py-0">
+        <div
+          className={`order-1 flex w-full items-center justify-between lg:w-auto lg:justify-start ${
+            scrolled ? "hidden lg:flex" : "flex"
+          }`}
+        >
+          <Link href="/" aria-label={t("home")} className="flex shrink-0 text-fg">
+            <Logo size="sm" />
+          </Link>
+          <div className="flex items-center lg:hidden">
+            <NotificationBell />
           </div>
-        </nav>
+        </div>
 
-        <div className="order-3 w-full min-w-0 md:order-3 md:ms-auto md:w-auto md:max-w-[460px] md:flex-1">
+        <div className="order-2 w-full min-w-0 lg:mx-auto lg:max-w-[640px] lg:flex-1">
           <SearchForm categories={storefront.categories} />
         </div>
 
-        <div className={`order-2 ms-auto shrink-0 md:order-4 md:ms-0 ${HEADER_ICON_CLUSTER}`}>
+        <div className="order-3 hidden shrink-0 items-center gap-2 lg:flex">
           <NotificationBell />
-          <AccountLink ariaLabel={t("account")} className={`${HEADER_ICON_BUTTON} hidden md:flex xl:px-3`}>
-            <UserIcon />
-            <span className="hidden text-sm font-bold xl:inline">{t("account")}</span>
+          <AccountLink ariaLabel={t("account")} className={`${HEADER_ICON_BUTTON} px-2.5`}>
+            <UserIcon size={18} />
+            <span className="text-xs font-bold">{t("account")}</span>
           </AccountLink>
-          <div className="hidden md:flex">
-            <CartButton />
-          </div>
+          <CartTotalLink />
         </div>
       </div>
     </header>

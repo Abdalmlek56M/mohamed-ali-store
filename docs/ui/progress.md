@@ -3,7 +3,8 @@
 One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done, left, needs owner, needs backend.
 
 ## Needs backend
-(nothing yet)
+- `availableCount` في `CategoryView`: عدد القطع المتاحة في القسم والأقسام اللي تحته.
+- `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`): رابط موقع المحل على الخريطة لعرضه في الفوتر الجديد.
 
 ## Needs owner
 (nothing yet)
@@ -25,3 +26,17 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Phase 1–4 storefront page redesigns; Phase 5 admin reskin + removal of temporary legacy orange CSS variable aliases; Phase 6 polish, Lighthouse, and Playwright pass (note: the 6 pre-existing `CaseBlueprint.tsx` ESLint errors remain until Phase 2 deletes the case drawing per brief).
 - **Needs owner:** (nothing)
 - **Needs backend:** (nothing)
+
+## Phase 0b — Structure and elements (`ui/phase-0b-structure`)
+- **Branch:** `ui/phase-0b-structure`
+- **Done:**
+  - Rebuilt the storefront shell around **"The Counter"** (`docs/ui/brief.md §4`): fixed desktop start-side `CategoryRail` (collapsible to icons, displays `availableCount` when present and hides cleanly when absent without extra API calls), single-line `Header` with `CartTotalLink` in EGP and phone scroll-shrink to search field alone, full-screen `CategoriesScreen` from `BottomTabBar`, `AddedToCartBar` bottom toast replacing the side cart drawer, `AccountTopTabs` horizontal top tabs, and the single-band compact `Footer` with store facts from settings, active `PaymentMarks`, policies/FAQ, and the `"Developed by 3bdalmlek"` credit link.
+  - Wired customer-side warranty hiding behind `controls.warrantyEnabled` (`storefront.warrantyEnabled`, `warranty-visibility-rules.ts` + tests): hides `/warranty` (404), `/account/warranties` (404), the account warranties tab, and footer warranty links while keeping all admin warranty screens and components intact.
+  - Rebuilt every `§4.1` primitive and element so nothing resembles `08e15c9`: `6 / 12 / 20 px` radius scale with zero `rounded-full` pills; `44px` rectangular `Button` (primary trailing icon after label, `2px` monitor-frame secondary outline, plain-text hover-underline `tertiary`, `40px` square `IconButton`); filled `--panel-raised` `Field` & `Select` (`2px` bottom line at rest, full `2px` `--blue` outline on focus, full-screen searchable mobile picker on long lists); full-width `ChoiceRow`s (`18×18px` square marker + 45° diagonal tick, leaving legacy `ChoiceTile` untouched until callers migrate); 45° diagonal cut `ConditionBadge` & `Badge` (`"جديد"` cyan fill + dark ink, `"مستعمل"` continuous outline only, zero icons inside); `StatusBadge` as `8px` coloured squares + plain text; `Price` with currency small after the figure; 3s single-line bottom `ToastBar`; full-height end-side `NotificationBell` panel grouped into `"اليوم"` / `"أمس"` / `"أقدم"` (`notification-groups-rules.ts` + tests) with unread `--blue` start stripe; single-line `InlineNotifyMe` (visitor phone-only, signed-in auto-name); `InlineConfirm` (`"متأكد؟ نعم / لا"`) + plain centred `ConfirmDialog`; `Sheet` with pinned bottom action bar; static diagonal-marker `Tabs`; square `QuantityStepper` (`[- n +]`); `BreadcrumbLine`; one-line icon-free `EmptyState` & `ErrorBlock`; row/tile `Skeleton`s; `PriceTagRow`, `FlatItemTile`, `Ticket`, `FilterBar`, `CategoryDirectory`, `LoadMoreBar`, `CounterGallery`, `OrderTimeline`, and `HorizontalBarList`.
+  - Deleted dead legacy shell and atmosphere files after verifying zero imports: `components/atmosphere/*`, `TopBar.tsx`, `CategoriesMenu.tsx`, `CategoriesSheet.tsx`, `FloatingContact.tsx`, `CartDrawer.tsx`, `CartToast.tsx`, `CartButton.tsx`, `Tilt.tsx`, `EmptyIcon.tsx`, `use-tab-indicator.ts`, `mega-menu-rules.ts` (+ test), and `use-category-stock.ts`.
+  - Rewrote shell/primitive strings in `messages/ar.json` and `messages/en.json` (including `paymentMarks.bankTransfer`), removed `"بطاقة منتج ترتفع 2px"`, rebuilt `/[locale]/kit` + `KitMatrix` to showcase every `§4.1` element, and verified `typecheck`, unit tests, `lint` (0 warnings, only the 6 pre-existing `CaseBlueprint.tsx` errors), `next build`, and live browser QA at `360px` and `1440px` in Dark & Light, AR & EN.
+- **Left:**
+  - Phase 0c owner design approval on `/[locale]/kit/pages` (home, catalog, product static full-page designs); Phases 1–4 storefront pages + deletion of remaining legacy view primitives (`ChoiceTile`, `ModalSheet`, `CaseBlueprint`, etc.) once their last callers migrate; Phase 5 admin & `/[locale]/cashier` + removal of legacy CSS aliases; Phase 6 Lighthouse & Playwright pass.
+- **Needs owner:** (nothing — Phase 0c next)
+- **Needs backend:**
+  - `availableCount` في `CategoryView` و `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`) مسجّلان بالأعلى.

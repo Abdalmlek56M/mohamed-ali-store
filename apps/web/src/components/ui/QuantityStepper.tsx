@@ -14,7 +14,10 @@ interface QuantityStepperProps {
   size?: "sm" | "md";
 }
 
-/** Minus / count / plus stepper with Montserrat tabular figures. */
+/**
+ * Counter `[-] n [+]` stepper (`brief.md §4.1`):
+ * Two square 2 px-outlined buttons flanking a tabular Montserrat 800 count.
+ */
 export function QuantityStepper({
   value,
   min = 1,
@@ -25,9 +28,9 @@ export function QuantityStepper({
   increaseLabel,
   size = "md"
 }: QuantityStepperProps) {
-  const countClass = size === "sm" ? "min-w-6 text-sm" : "min-w-8 text-base";
+  const boxSize = size === "sm" ? "h-9 max-sm:h-10 min-w-9 text-sm" : "h-10 min-w-10 text-base";
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-1.5">
+    <div role="group" aria-label={label} className="inline-flex items-center gap-1">
       <IconButton
         icon={MinusIcon}
         label={decreaseLabel}
@@ -36,7 +39,10 @@ export function QuantityStepper({
         disabled={value <= min}
         onClick={() => onChange(Math.max(min, value - 1))}
       />
-      <span dir="ltr" className={`price-num text-center font-bold ${countClass}`}>
+      <span
+        dir="ltr"
+        className={`price-num inline-flex items-center justify-center rounded-sm border border-line bg-panel-raised px-2 font-extrabold text-fg ${boxSize}`}
+      >
         {value}
       </span>
       <IconButton

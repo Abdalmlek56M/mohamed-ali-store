@@ -11,15 +11,16 @@ const PADDING: Record<CardPadding, string> = {
 
 export interface CardClassOptions {
   padding?: CardPadding;
+  /** Highlights border colour on hover (`≤ 150ms`); NEVER lifts or moves (`brief.md §4 & §5`). */
   interactive?: boolean;
   layout?: "flex" | "grid";
   className?: string;
 }
 
-/** Shared card surface: `--panel` background, crisp `--line` outline, `16px` (`rounded-md`) corners, outlines over shadows. */
+/** Shared bordered surface container: `--panel` background, crisp `--line` outline, zero shadows, zero hover lift. */
 export function cardClass({ padding = "md", interactive = false, layout = "flex", className = "" }: CardClassOptions = {}): string {
   const base = layout === "grid" ? "grid min-w-0 rounded-md" : "flex min-w-0 flex-col rounded-md";
-  return `${base} border border-line bg-panel ${PADDING[padding]}${interactive ? " lift" : ""}${className ? ` ${className}` : ""}`;
+  return `${base} border border-line bg-panel ${PADDING[padding]}${interactive ? " transition-colors duration-150 hover:border-blue" : ""}${className ? ` ${className}` : ""}`;
 }
 
 type CardElement = "section" | "article" | "div" | "li" | "aside" | "nav";
@@ -38,7 +39,6 @@ export interface CardProps {
   children?: ReactNode;
 }
 
-/** Bordered surface container with optional header row (`brief.md §2 & §6`). */
 export function Card({
   title,
   icon: Icon,
