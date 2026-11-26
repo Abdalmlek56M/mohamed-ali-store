@@ -33,6 +33,8 @@ export interface SiteHeaderProps {
   social: SocialLink[];
   /** Both languages are on: the language switch is shown. */
   englishEnabled: boolean;
+  /** Shows "Sell Your Device" (the services offer switch). */
+  servicesEnabled: boolean;
   categories: SiteCategory[];
   /** The menu categories, for matching typed text in the search. */
   menuCategories: MenuCategory[];
@@ -41,7 +43,7 @@ export interface SiteHeaderProps {
 const MENU_ROW = "flex h-11 items-center gap-3 rounded-sm px-2 text-body font-medium text-text hover:bg-surface-3";
 
 /** Everything above the page: top bar, header and nav bar from lg up; one compact header with a menu drawer below. */
-export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref, hours, social, englishEnabled, categories, menuCategories }: SiteHeaderProps) {
+export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref, hours, social, englishEnabled, servicesEnabled, categories, menuCategories }: SiteHeaderProps) {
   const t = useTranslations("site");
   const pathname = usePathname();
   const params = useSearchParams();
@@ -54,7 +56,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
     { label: t("nav.builds"), href: "/builds" },
     { label: t("nav.builder"), href: "/builder" },
     { label: t("nav.used"), href: "/products?condition=Used" },
-    { label: t("nav.sell"), href: "/services#sell" }
+    ...(servicesEnabled ? [{ label: t("nav.sell"), href: "/services#sell" }] : [])
   ].map((link) => ({ ...link, active: isNavLinkActive(link.href, pathname, params) }));
 
   const navCategories: NavCategory[] = categories.map(({ iconKey, ...category }) => ({ ...category, icon: CATEGORY_LUCIDE[iconKey] }));

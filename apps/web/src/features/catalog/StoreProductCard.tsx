@@ -2,18 +2,18 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { ProductCard } from "@/components/ds/ProductCard";
+import { ProductCard, type ProductCardVariant } from "@/components/ds/ProductCard";
 import { useCart } from "@/features/cart/cart-context";
 import { favouriteStore } from "@/features/favourites/favourite-store";
 import { NotifyMeSheet } from "@/features/requests/NotifyMeSheet";
 import type { ItemCardModel } from "./item-card-rules";
 
 /**
- * A store item as a design-system product card with the catalog card's behaviour: the button adds the item to the cart,
+ * A store item as a design-system product card (grid or list) with the catalog card's behaviour: the button adds the item to the cart,
  * asks to be told when it is back (sold out) or opens the builder (a part sold only inside a build); the heart saves it.
  */
-export function HomeProductCard({ model, sizes }: { model: ItemCardModel; sizes?: string }) {
-  const t = useTranslations("home.card");
+export function StoreProductCard({ model, sizes, variant }: { model: ItemCardModel; sizes?: string; variant?: ProductCardVariant }) {
+  const t = useTranslations("catalog.card");
   const { add } = useCart();
   const saved = useSyncExternalStore(favouriteStore.subscribe, favouriteStore.getSnapshot, favouriteStore.getServerSnapshot).includes(model.code);
   const [notifyOpen, setNotifyOpen] = useState(false);
@@ -27,6 +27,7 @@ export function HomeProductCard({ model, sizes }: { model: ItemCardModel; sizes?
         onToggleWishlist={() => void favouriteStore.toggle(model.code).catch(() => undefined)}
         onAddToCart={action.kind === "cart" ? () => add(action.line) : undefined}
         onNotify={action.kind === "notify" ? () => setNotifyOpen(true) : undefined}
+        variant={variant}
         sizes={sizes}
         className="h-full"
       />

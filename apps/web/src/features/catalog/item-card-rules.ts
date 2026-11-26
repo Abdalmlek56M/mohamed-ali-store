@@ -43,13 +43,13 @@ export interface ItemCardModel {
   code: string;
 }
 
-/** From this many units or fewer the stock line says "Only N left". */
+/** From this many units or fewer a NEW item's stock line says "Only N left" (a used part is always one piece, so never). */
 export const LOW_STOCK_MAX = 2;
 const SPEC_SEPARATOR = " · ";
 
-function stockOf(available: number): Pick<ProductCardData, "stock" | "stockCount"> {
+function stockOf(available: number, used: boolean): Pick<ProductCardData, "stock" | "stockCount"> {
   if (available <= 0) return { stock: "out" };
-  return available <= LOW_STOCK_MAX ? { stock: "low", stockCount: available } : { stock: "in" };
+  return !used && available <= LOW_STOCK_MAX ? { stock: "low", stockCount: available } : { stock: "in" };
 }
 
 /**
@@ -81,7 +81,7 @@ export function toItemCard(item: CardItem, context: CardContext): ItemCardModel 
     ...(spec ? { spec } : {}),
     price,
     condition: condition === "New" ? "new" : "used",
-    ...stockOf(item.available)
+    ...stockOf(item.available, item.condition === "Used")
   };
 
   const action: CardAction = soldOut

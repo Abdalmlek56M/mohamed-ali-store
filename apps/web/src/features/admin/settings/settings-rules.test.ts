@@ -214,4 +214,12 @@ describe("controls", () => {
     assert.equal(value.minimumOrderAmount, 0);
     assert.deepEqual(value.homepageSections, [{ key: "offers", visible: false }, { key: "hero", visible: true }]);
   });
+
+  it("sends the warranty and services switches back as they were (a save never turns them off by leaving them out)", () => {
+    const form = controlsForm({ warrantyEnabled: true, servicesEnabled: true, homepageSections: [] });
+    assert.deepEqual([form.warrantyEnabled, form.servicesEnabled], [true, true]);
+    const value = controlsValue(form);
+    assert.deepEqual([value.warrantyEnabled, value.servicesEnabled], [true, true]);
+    assert.deepEqual([controlsForm({ homepageSections: [] }).warrantyEnabled, controlsForm({ homepageSections: [] }).servicesEnabled], [false, false]);
+  });
 });

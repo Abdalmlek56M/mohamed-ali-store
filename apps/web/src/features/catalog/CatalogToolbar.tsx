@@ -1,94 +1,91 @@
-import type { ReactNode } from "react";
-import { getLocale, getTranslations } from "next-intl/server";
-import { Link } from "@/i18n/navigation";
-import { categoryBySlug, effectiveSpecs, type CategoryNode } from "@/lib/categories";
-import { localizedName } from "@/lib/localized-name";
-import type { Brand } from "@/lib/storefront";
-import { activeFilters, catalogHref, type CatalogState, type SortKey } from "./catalog-query";
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { LayoutGrid, List, SlidersHorizontal } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { Drawer } from "@/components/ds/Drawer";
+import { IconButton } from "@/components/ds/IconButton";
+import { Select } from "@/components/ds/Select";
 import { CatalogClickTracker } from "./CatalogClickTracker";
-import { FiltersDrawer } from "./FiltersDrawer";
-import { SortSelect } from "./SortSelect";
-import { ViewToggle } from "./ViewToggle";
-import { CloseIcon } from "@/components/ui/icons";
+import { catalogHref, type CatalogState, type SortKey, type ViewMode } from "./catalog-query";
+import { useCatalogNavigate } from "./use-catalog-navigate";
 
 const SORT_KEYS: readonly SortKey[] = ["newest", "price_asc", "price_desc"];
+const VIEWS: readonly { mode: ViewMode; icon: typeof LayoutGrid }[] = [
+  { mode: "grid", icon: LayoutGrid },
+  { mode: "list", icon: List }
+];
 
 interface CatalogToolbarProps {
   state: CatalogState;
-  tree: CategoryNode[];
-  brands: Brand[];
-  total: number;
-  /** The filter panel, shown inside the mobile drawer. */
-  panel: ReactNode;
-  queryKey: string;
+  /** The filters, shown in the drawer on phone and tablet (the sidebar has its own copy on desktop). */
+  filters: ReactNode;
+  activeCount: number;
 }
 
-/** Above the grid: the mobile filter button, removable chips of the active filters, the result count and the sort select. */
-export async function CatalogToolbar({ state, tree, brands, total, panel, queryKey }: CatalogToolbarProps) {
-  const t = await getTranslations("catalog");
-  const tc = await getTranslations("common.condition");
-  const locale = await getLocale();
-  const filters = activeFilters(state);
-
-  function label(filter: ReturnType<typeof activeFilters>[number]): string {
-    switch (filter.kind) {
-      case "search":
-        return t("chips.search", { query: filter.value });
-      case "category": {
-        const category = categoryBySlug(tree, filter.value);
-        return category ? localizedName(category, locale) : filter.value;
-      }
-      case "brand":
-        return brands.find((brand) => brand.slug === filter.value)?.name ?? filter.value;
-      case "condition":
-        return tc(filter.value === "New" ? "New" : "Used");
-      case "stock":
-        return t("chips.inStock");
-      case "price":
-        return state.min !== null && state.max !== null
-          ? t("chips.priceBetween", { min: state.min, max: state.max })
-          : state.min !== null
-            ? t("chips.priceFrom", { min: state.min })
-            : t("chips.priceTo", { max: state.max ?? 0 });
-      case "spec": {
-        const category = state.category ? categoryBySlug(tree, state.category) : undefined;
-        const specs = category ? effectiveSpecs(tree, category.id) : [];
-        const name = specs.find((s) => s.key === filter.specKey)?.name ?? filter.specKey ?? "";
-        return `${name}: ${filter.value}`;
-      }
-    }
-  }
+/** Above the results: the Filters button (phone and tablet), the sort select and the grid / list switch. */
+export function CatalogToolbar({ state, filters, activeCount }: CatalogToolbarProps) {
+  const t = useTranslations("catalog");
+  const go = useCatalogNavigate();
+  const queryKey = JSON.stringify(state);
+  const [openedAt, setOpenedAt] = useState<string | null>(null);
+  const close = () => setOpenedAt(null);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
-      <CatalogClickTracker queryKey={JSON.stringify(state)} />
-      <div className="flex flex-wrap items-center gap-2">
-        <FiltersDrawer queryKey={queryKey} activeCount={filters.length}>{panel}</FiltersDrawer>
-        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0 text-[13px]">
-          {filters.map((filter) => {
-            const text = label(filter);
-            return (
-              <li key={filter.id}>
-                <Link
-                  href={catalogHref(state, filter.clear)}
-                  aria-label={t("chips.remove", { label: text })}
-                  className="flex min-h-9 items-center gap-1.5 rounded-full surface-strong px-3 transition-colors duration-150 motion-reduce:transition-none"
-                >
-                  <span dir="auto" className="[unicode-bidi:isolate]">{text}</span>
-                  <CloseIcon size={14} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+    <div className="flex items-center justify-between gap-3">
+      <CatalogClickTracker queryKey={queryKey} />
+      <div className="shrink-0 lg:hidden">
+        <Button variant="outline" iconStart={SlidersHorizontal} aria-haspopup="dialog" onClick={() => setOpenedAt(queryKey)}>
+          {t("filters.open")}
+          {activeCount > 0 ? (
+            <Badge tone="brand" appearance="solid">
+              <bdi className="font-price">{activeCount}</bdi>
+            </Badge>
+          ) : null}
+        </Button>
+        {/* The drawer closes by itself when a filter changes the query. */}
+        <Drawer
+          open={openedAt === queryKey}
+          onClose={close}
+          title={t("filters.title")}
+          side="start"
+          footer={
+            <Button fullWidth onClick={close}>
+              {t("filters.show")}
+            </Button>
+          }
+        >
+          {openedAt === null ? null : filters}
+        </Drawer>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <span className="text-sm text-ink-muted">{t("resultCount", { count: total })}</span>
-        <ViewToggle state={state} />
-        <SortSelect
-          current={state.sort}
-          options={SORT_KEYS.map((key) => ({ value: key, label: t(`sort.${key}`), href: catalogHref(state, { sort: key }) }))}
-        />
+      <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
+        <Select
+          label={t("sort.label")}
+          hideLabel
+          value={state.sort}
+          onChange={(event) => go(catalogHref(state, { sort: event.target.value as SortKey }))}
+          wrapperClassName="min-w-0 flex-1 sm:w-60 sm:flex-none"
+        >
+          {SORT_KEYS.map((key) => (
+            <option key={key} value={key}>
+              {t(`sort.${key}`)}
+            </option>
+          ))}
+        </Select>
+        <div role="group" aria-label={t("view.label")} className="flex shrink-0 gap-1">
+          {VIEWS.map(({ mode, icon }) => (
+            <IconButton
+              key={mode}
+              icon={icon}
+              label={t(`view.${mode}`)}
+              variant={state.view === mode ? "secondary" : "outline"}
+              href={catalogHref(state, { view: mode })}
+              aria-current={state.view === mode ? "true" : undefined}
+            />
+          ))}
+        </div>
       </div>
     </div>
   );

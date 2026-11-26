@@ -21,7 +21,7 @@ describe("brand logo placement", () => {
     .sort();
 
   it("is drawn only on the product page and in the filter", () => {
-    assert.deepEqual(users, ["app/[locale]/(store)/p/[slug]/page.tsx", "features/catalog/FilterPanel.tsx"]);
+    assert.deepEqual(users, ["app/[locale]/(store)/p/[slug]/page.tsx", "features/catalog/CatalogFilters.tsx"]);
   });
 
   it("never reaches a product card", () => {

@@ -64,6 +64,8 @@ export interface StorefrontData {
   showSoldOut: boolean;
   /** Customer-side warranty visibility (`controls.warrantyEnabled`, default false; admin keeps all warranty screens). */
   warrantyEnabled: boolean;
+  /** The services offer (`controls.servicesEnabled`, default false): the services page and the sell / trade-in / service forms. */
+  servicesEnabled: boolean;
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -89,6 +91,7 @@ const FALLBACK: StorefrontData = {
   },
   showSoldOut: true,
   warrantyEnabled: false,
+  servicesEnabled: false,
   categories: [],
   categoryTree: [],
   brands: []
@@ -178,6 +181,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       },
       showSoldOut: settings.controls.showSoldOut ?? true,
       warrantyEnabled: settings.controls.warrantyEnabled ?? false,
+      servicesEnabled: settings.controls.servicesEnabled ?? false,
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

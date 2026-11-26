@@ -1,6 +1,8 @@
 import { absoluteUrl } from "@/lib/seo/urls";
+import { loadStorefront } from "@/lib/storefront";
 
-export const dynamic = "force-static";
+/** Rebuilt at most hourly: pages switched off in the settings (services, warranty lookup) are left out. */
+export const revalidate = 3600;
 
 const LINKS: [string, string][] = [
   ["القطع (الكتالوج) / Parts catalog", "/products"],
@@ -15,7 +17,9 @@ const LINKS: [string, string][] = [
 ];
 
 /** A short map of the store for AI assistants (llmstxt.org); Google Search does not use it. */
-export function GET() {
+export async function GET() {
+  const { servicesEnabled, warrantyEnabled } = await loadStorefront();
+  const links = LINKS.filter(([, path]) => (path !== "/services" || servicesEnabled) && (path !== "/warranty" || warrantyEnabled));
   const body = [
     "# Mohamed Ali Computer Store",
     "",
@@ -25,7 +29,7 @@ export function GET() {
     "كل قطعة ليها صفحة على /p/<اسم-الموديل> فيها السعر والحالة (جديد أو مستعمل) والتوفر. / Every part has a page at /p/<model-name> with its price, condition (new or used) and availability.",
     "",
     "## Pages",
-    ...LINKS.map(([label, path]) => `- [${label}](${absoluteUrl(path)})`),
+    ...links.map(([label, path]) => `- [${label}](${absoluteUrl(path)})`),
     "",
     `Sitemap: ${absoluteUrl("/sitemap.xml")}`,
     ""

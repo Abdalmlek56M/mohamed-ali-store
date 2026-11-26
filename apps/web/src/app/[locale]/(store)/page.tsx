@@ -14,7 +14,7 @@ import { FeatureStrip } from "@/features/home/FeatureStrip";
 import { HomeFaq } from "@/features/home/HomeFaq";
 import { HomeHero } from "@/features/home/HomeHero";
 import { featureFacts, runningOffers, toOfferProducts, toOfferSlides, toReadyBuildCards } from "@/features/home/home-rules";
-import { toItemCard, type CardContext, type ItemCardModel } from "@/features/home/item-card-rules";
+import { toItemCard, type CardContext, type ItemCardModel } from "@/features/catalog/item-card-rules";
 import { ItemRail, OffersRail } from "@/features/home/ItemRails";
 import { loadCategoryRails, loadHomeBuilds, loadOffers } from "@/features/home/load-home";
 import { NewArrivals } from "@/features/home/NewArrivals";

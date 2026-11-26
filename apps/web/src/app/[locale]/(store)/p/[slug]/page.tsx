@@ -2,29 +2,33 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { FaqList } from "@/components/ui/FaqList";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { HelpIcon } from "@/components/ui/icons";
+import { Badge } from "@/components/ds/Badge";
+import { Accordion } from "@/components/ds/Accordion";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { StockLine } from "@/components/ds/StockLine";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { categoryHref } from "@/components/layout/nav-links";
 import { BrandMark } from "@/features/catalog/BrandMark";
+import { toItemCard, type CardContext } from "@/features/catalog/item-card-rules";
+import { loadShippingRates } from "@/features/checkout/load-shipping-rates";
+import { brandHref, featureFacts } from "@/features/home/home-rules";
 import { metaDescription, productDescription } from "@/features/product/description";
-import { DescriptionCard } from "@/features/product/DescriptionCard";
-import { Gallery } from "@/features/product/Gallery";
-import { ProductInfoBoxes } from "@/features/product/ProductInfoBoxes";
-import { PurchasePanel } from "@/features/product/PurchasePanel";
+import { ProductDescription } from "@/features/product/ProductDescription";
+import { ProductDetails, type DetailsSection } from "@/features/product/ProductDetails";
+import { ProductGallery } from "@/features/product/ProductGallery";
+import { ProductIconActions } from "@/features/product/ProductIconActions";
+import { ProductItemRail } from "@/features/product/ProductItemRail";
+import { PurchaseBox } from "@/features/product/PurchaseBox";
+import { PurchaseFeatures } from "@/features/product/PurchaseFeatures";
 import { cardPrice } from "@/features/product/price-options";
-import { RelatedItems } from "@/features/product/RelatedItems";
-import { SoldOutAlternatives } from "@/features/product/SoldOutAlternatives";
 import { loadRelatedItems } from "@/features/product/load-related-items";
-import { SpecsTable } from "@/features/product/SpecsTable";
+import { productStock } from "@/features/product/product-rules";
+import { SpecTable } from "@/features/product/SpecTable";
 import { loadItem } from "@/features/product/load-item";
 import { soldOutAlternatives } from "@/features/product/related-items";
 import { specRows } from "@/features/product/spec-rows";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { permanentRedirect } from "@/i18n/navigation";
+import { Link, permanentRedirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
 import { categoryPath, effectiveSpecs } from "@/lib/categories";
 import { localizedName } from "@/lib/localized-name";
@@ -72,8 +76,8 @@ export default async function ProductPage({ params }: Props) {
   // Upper case, an MA code or a slug from before a rename in the URL: send it to the one canonical address.
   if (slug !== item.slug) permanentRedirect({ href: productPath(item.slug), locale });
 
-  const t = await getTranslations("product");
-  const storefront = await loadStorefront();
+  const [t, td] = await Promise.all([getTranslations("product"), getTranslations("ds")]);
+  const [storefront, shipping] = await Promise.all([loadStorefront(), loadShippingRates()]);
   const trail = item.categoryId ? categoryPath(storefront.categoryTree, item.categoryId) : [];
   const [faqs, related] = await Promise.all([
     loadItemFaqs(item.code),
@@ -85,6 +89,14 @@ export default async function ProductPage({ params }: Props) {
   const soldOut = item.available <= 0;
   const url = absoluteUrl(localizedPath(locale, productPath(item.slug)));
   const description = productDescription(item, locale);
+  const rows = specRows(item.specs, defs, { yes: t("specValue.yes"), no: t("specValue.no") });
+  const stock = productStock(item.available, condition);
+  const context: CardContext = {
+    tree: storefront.categoryTree,
+    brandNames: Object.fromEntries(storefront.brands.map((entry) => [entry.id, entry.name])),
+    warrantyEnabled: storefront.warrantyEnabled
+  };
+  const cards = (items: typeof related) => items.flatMap((entry) => toItemCard(entry, context) ?? []);
   const structuredData = [
     productJsonLd({
       name: item.modelName, url, images: item.photos.map((photo) => absoluteUrl(mediaUrl(photo.storageKey))), price: cardPrice(item),
@@ -98,34 +110,62 @@ export default async function ProductPage({ params }: Props) {
       { name: item.modelName }
     ])
   ];
-  const availability = soldOut ? t("soldOut") : condition === "Used" ? t("availableUsed") : t("availableNew", { count: item.available });
+
+  const sections: DetailsSection[] = [
+    ...(description ? [{ id: "description", label: t("description"), content: <ProductDescription text={description} /> }] : []),
+    ...(rows.length > 0 ? [{ id: "specs", label: t("specs"), content: <SpecTable rows={rows} /> }] : []),
+    ...(faqs.length > 0
+      ? [{
+          id: "questions",
+          label: t("questions"),
+          content: (
+            <Accordion
+              className="max-w-3xl"
+              items={faqs.map((faq) => ({ id: faq.id, title: faq.question, content: <p className="whitespace-pre-line text-body text-text-2">{faq.answer}</p> }))}
+            />
+          )
+        }]
+      : [])
+  ];
 
   return (
-    <div className="pb-44 md:pb-0">
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 pt-4 pb-24 md:gap-12 md:pt-6 md:pb-12")}>
       <JsonLd data={structuredData} />
-      <PageHeader
-        breadcrumb={[{ label: t("home"), href: "/" }, ...trail.map((node) => ({ label: localizedName(node, locale), href: `/products?category=${encodeURIComponent(node.slug)}` })), { label: item.modelName }]}
-        breadcrumbLabel={t("breadcrumb")}
-        title={item.modelName}
-        titleDir="ltr"
-        eyebrow={brand ? <><BrandMark logoStorageKey={brand.logoStorageKey} /><span dir="ltr">{brand.name}</span></> : undefined}
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            <ConditionBadge condition={condition} />
-            <StatusBadge tone={soldOut ? "neutral" : "success"}>{availability}</StatusBadge>
-          </div>
-        }
+      <Breadcrumbs
+        items={[
+          { label: t("home"), href: "/" },
+          ...trail.map((node) => ({ label: localizedName(node, locale), href: `/products?category=${encodeURIComponent(node.slug)}` })),
+          { label: item.modelName }
+        ]}
       />
 
-      <section className="grid shell items-start gap-6 pb-8 md:grid-cols-2 md:gap-10">
-        <Gallery photos={item.photos} alt={item.modelName} favourite={{ code: item.code, modelName: item.modelName }} />
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
-          <PurchasePanel
+      <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[11fr_9fr] lg:gap-10">
+        <ProductGallery photos={item.photos} alt={item.modelName} />
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-2">
+              {brand ? (
+                <Link href={brandHref(brand.slug)} aria-label={t("brandLink", { brand: brand.name })} dir="auto" className="flex items-center gap-2 self-start text-overline uppercase text-text-3 hover:text-link">
+                  <BrandMark logoStorageKey={brand.logoStorageKey} size="sm" />
+                  {brand.name}
+                </Link>
+              ) : null}
+              <h1 dir="auto" className="font-display text-h2 text-text md:text-h1">
+                <bdi>{item.modelName}</bdi>
+              </h1>
+            </div>
+            <ProductIconActions code={item.code} name={item.modelName} url={url} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
+            <StockLine status={stock.status} count={stock.count} />
+          </div>
+          <PurchaseBox
             item={{
               code: item.code,
               modelName: item.modelName,
               condition,
-              warrantyLabel: item.warrantyLabel,
+              warrantyLabel: storefront.warrantyEnabled ? item.warrantyLabel : null,
               thumbnailStorageKey: item.photos[0]?.thumbnailStorageKey ?? null,
               available: item.available,
               prices: item.prices,
@@ -133,24 +173,15 @@ export default async function ProductPage({ params }: Props) {
             }}
             whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.product }}
             pageUrl={siteUrl(storefront.domain, productPath(item.slug))}
+            locale={locale}
           />
+          <PurchaseFeatures facts={featureFacts(storefront, shipping?.governorates.length ?? 0, 0)} />
         </div>
-      </section>
-
-      {soldOut ? <SoldOutAlternatives items={soldOutAlternatives(related)} /> : null}
-
-      <div className="flex shell flex-col gap-6">
-        <ProductInfoBoxes warrantyLabel={item.warrantyLabel} storefront={storefront} />
-        {description ? <DescriptionCard text={description} /> : null}
-        <SpecsTable rows={specRows(item.specs, defs, { yes: t("specValue.yes"), no: t("specValue.no") })} />
-        {faqs.length > 0 ? (
-          <Card title={t("faqs")} icon={HelpIcon} padding="md">
-            <FaqList entries={faqs} plain />
-          </Card>
-        ) : null}
       </div>
 
-      <RelatedItems items={related} moreHref={moreHref} />
+      {soldOut ? <ProductItemRail title={t("alternatives.title")} models={cards(soldOutAlternatives(related))} /> : null}
+      <ProductDetails sections={sections} />
+      <ProductItemRail title={t("relatedTitle")} href={moreHref} models={cards(related)} />
     </div>
   );
 }

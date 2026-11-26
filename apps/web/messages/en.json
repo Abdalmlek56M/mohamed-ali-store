@@ -75,9 +75,6 @@
       "text": "Short answers to what customers ask us most.",
       "ask": "Ask on WhatsApp"
     },
-    "card": {
-      "buildIt": "Build It"
-    },
     "rail": {
       "scrollLeft": "Scroll left",
       "scrollRight": "Scroll right"
@@ -235,7 +232,6 @@
       "longProductName": "MSI GeForce RTX 4060 Ti Gaming X Trio 16GB GDDR6 Graphics Card",
       "description": "Description",
       "specs": "Specifications",
-      "delivery": "Delivery",
       "soon": "Coming soon",
       "tabContent": "Panel content for the selected tab.",
       "brand": "Brand",
@@ -483,40 +479,37 @@
       "used": "Used parts",
       "search": "Results for \"{query}\""
     },
-    "subtitle": "New and used parts, each with its condition and warranty.",
-    "recommendLink": "Not sure? Tell us how you will use it",
-    "conditionGroup": "Product type",
-    "all": "All",
-    "resultCount": "{count} products",
+    "products": "{count, plural, one {product} other {products}}",
     "filters": {
-      "title": "Filter",
-      "clearAll": "Clear all",
-      "open": "Filter",
+      "title": "Filters",
+      "clearAll": "Clear All",
+      "open": "Filters",
+      "show": "Show Results",
       "panelLabel": "Filters",
       "condition": "Condition",
       "category": "Category",
-      "price": "Price (EGP)",
-      "min": "From",
-      "max": "To",
+      "allCategories": "All Categories",
+      "price": "Price",
+      "priceRange": "Range",
       "apply": "Apply",
       "availability": "Availability",
       "inStock": "In stock only",
-      "allStock": "All",
-      "brand": "Brand"
+      "brand": "Brand",
+      "showMore": "Show {count} more",
+      "showLess": "Show less"
     },
     "chips": {
       "search": "Search: {query}",
       "priceBetween": "{min} – {max} EGP",
       "priceFrom": "From {min} EGP",
       "priceTo": "Up to {max} EGP",
-      "remove": "Remove filter {label}",
       "inStock": "In stock only"
     },
     "sort": {
       "label": "Sort",
       "newest": "Newest",
-      "price_asc": "Price: low to high",
-      "price_desc": "Price: high to low"
+      "price_asc": "Price, low to high",
+      "price_desc": "Price, high to low"
     },
     "pagination": {
       "label": "Pages",
@@ -524,16 +517,22 @@
     },
     "empty": {
       "title": "No results",
-      "body": "Try removing some filters or searching for another word.",
-      "clear": "Clear filters"
+      "searchTitle": "No results for \"{query}\"",
+      "body": "Try removing a filter or searching for another word.",
+      "clear": "Clear Filters",
+      "noneTitle": "Nothing to show yet",
+      "noneBody": "No products are listed here right now."
     },
-    "loadFailed": "Products could not be loaded now. Please try again shortly.",
-    "banner": {
-      "title": "Did not find what you are looking for?",
-      "body": "Send us the model and we will look for it. The price and time are confirmed with you before payment.",
-      "cta": "Request a part"
+    "loadFailed": "Products could not be loaded. Please try again shortly.",
+    "requestPart": {
+      "title": "Can't find the part you need?",
+      "body": "Send us the model and we will look for it. We confirm the price and delivery time with you before you pay.",
+      "cta": "Request a Part"
     },
-    "loading": "Loading products…",
+    "card": {
+      "buildIt": "Build It"
+    },
+    "loading": "Loading products",
     "view": {
       "label": "Layout",
       "grid": "Grid view",
@@ -542,10 +541,6 @@
   },
   "product": {
     "home": "Home",
-    "breadcrumb": "Breadcrumb",
-    "soldOut": "Sold out",
-    "availableUsed": "Available: one piece",
-    "availableNew": "Available: {count}",
     "gallery": {
       "photo": "Photo {number}",
       "open": "Open the full-size photo",
@@ -565,8 +560,6 @@
       "withBoardHelp": "When bought with a motherboard from Mohamed Ali",
       "aloneHelp": "Buying the part on its own",
       "save": "Save {amount}",
-      "hint": "The price is lower when you buy other parts with it.",
-      "price": "Price",
       "total": "Total"
     },
     "quantity": {
@@ -574,7 +567,6 @@
       "decrease": "Decrease quantity",
       "increase": "Increase quantity"
     },
-    "buyNow": "Buy now",
     "askWhatsApp": "Ask about it on WhatsApp",
     "whatsApp": "Hello Mohamed Ali, I would like to ask about {item} ({code}).",
     "fitsMyPc": "Will it fit your PC? Try it in “Build your PC”",
@@ -583,30 +575,21 @@
       "cta": "Build your PC"
     },
     "specs": "Specifications",
-    "faqs": "Questions about this product",
-    "info": {
-      "warranty": "Warranty",
-      "warrantyLink": "What the warranty covers",
-      "returns": "Returns",
-      "returnsLink": "Returns and exchanges terms",
-      "pickupTitle": "Pickup and shipping",
-      "pickupFrom": "From the store",
-      "title": "Purchase information",
-      "shippingEverywhere": "To every governorate"
-    },
-    "orderWhatsApp": "Order it on WhatsApp",
+    "orderWhatsApp": "Buy on WhatsApp",
     "brandLink": "All {brand} products",
     "relatedTitle": "Related products",
-    "relatedMore": "View more",
     "alternatives": {
-      "title": "Available now instead",
-      "lead": "Items from the same category that are in stock."
+      "title": "Available now instead"
     },
     "specValue": {
       "yes": "Yes",
       "no": "No"
     },
-    "description": "Description"
+    "description": "Description",
+    "questions": "Questions",
+    "details": "Product details",
+    "share": "Share",
+    "linkCopied": "Link copied"
   },
   "builds": {
     "title": "Ready-made builds",
@@ -5267,6 +5250,10 @@
         "showCountdown": "Show the offer countdown on products",
         "guestCheckout": "Order without an account",
         "guestCheckoutHint": "Off means the customer must sign in before ordering.",
+        "warranty": "Warranty for customers",
+        "warrantyHint": "Off hides the warranty lookup, the warranty in the account, on invoices and in emails. The admin keeps every warranty either way.",
+        "services": "Services and selling devices",
+        "servicesHint": "Off hides the services page and the sell, trade-in, upgrade and service forms. Requests already received stay in the inbox.",
         "minimumOrder": "Minimum order amount",
         "homepageTitle": "Homepage section order",
         "homepageHint": "Drag each section by its grip to change the order, or focus the grip and press the up and down arrows, and choose what shows.",

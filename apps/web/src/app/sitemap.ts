@@ -60,7 +60,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     settle(policyPaths(), "policies")
   ]);
   const paths = [
-    ...STATIC_PATHS,
+    // Pages switched off in the store settings are not listed (they answer 404).
+    ...STATIC_PATHS.filter((path) => (path !== "/services" || storefront.servicesEnabled) && (path !== "/warranty" || storefront.warrantyEnabled)),
     ...categoryPaths(storefront.categoryTree),
     ...policies,
     ...builds.map((code) => `/builds/${code}`),

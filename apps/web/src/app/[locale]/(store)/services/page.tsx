@@ -19,7 +19,7 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  if (!hasLocale(routing.locales, locale)) return {};
+  if (!hasLocale(routing.locales, locale) || !(await loadStorefront()).servicesEnabled) return {};
   const t = await getTranslations({ locale, namespace: "services" });
   return { title: t("title"), ...(await pageSeo(locale, "/services")) };
 }
@@ -28,8 +28,10 @@ export default async function ServicesPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const t = await getTranslations("services");
   const storefront = await loadStorefront();
+  // The services offer is switched off in settings (default): the page does not exist for customers.
+  if (!storefront.servicesEnabled) notFound();
+  const t = await getTranslations("services");
   const whatsApp = { number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.general };
 
   return (
