@@ -52,14 +52,14 @@ public sealed class WarrantyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixt
     // ---------------------------------------------------------------- switch
 
     [Fact]
-    public async Task While_the_warranty_is_off_delivery_issues_none_and_the_public_pages_are_not_found()
+    public async Task While_the_warranty_is_hidden_delivery_still_issues_it_for_the_admin_and_the_customer_pages_are_not_found()
     {
         var database = await fixture.CreateDatabaseAsync();
         var retail = database.CreateRetailServices(warrantyEnabled: false);
         var userId = Guid.NewGuid();
         var (item, _) = await SoldAsync(retail, Line("Off GPU"), userId: userId);
 
-        Assert.Equal(0, await AdminTotalAsync(retail));
+        Assert.Equal(1, await AdminTotalAsync(retail));
         Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.LookupAsync(item.Code)));
         Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.EnsureEnabledAsync()));
         Assert.Empty(await retail.Warranties.ListMineAsync(userId));

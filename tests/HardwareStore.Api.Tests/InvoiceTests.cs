@@ -345,7 +345,7 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
     }
 
     [Fact]
-    public async Task While_the_warranty_is_off_the_invoice_hides_it_and_the_public_warranty_endpoints_answer_not_found()
+    public async Task While_the_warranty_is_hidden_the_invoice_hides_it_the_customer_endpoints_answer_not_found_and_the_admin_still_sees_it()
     {
         await using var env = await Env.StartAsync(fixture, warrantyOn: false);
         var (customer, customerId) = await env.SignedInAsync("buyer");
@@ -361,7 +361,7 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
             part => Assert.Equal((null, null, null), (part.WarrantyLabel, part.WarrantyEndsAtUtc, part.WarrantyStatus)));
         Assert.Equal(HttpStatusCode.NotFound, (await env.Anonymous.GetAsync($"/api/v1/warranty/lookup?q={item.Code}")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await customer.GetAsync("/api/v1/warranties/mine")).StatusCode);
-        Assert.Equal(0, (await Env.GetAsync<PagedResult<WarrantyAdminView>>(env.Staff, $"{AdminRoot}/warranties")).Total);
+        Assert.Equal(1, (await Env.GetAsync<PagedResult<WarrantyAdminView>>(env.Staff, $"{AdminRoot}/warranties")).Total);
     }
 
     [Fact]

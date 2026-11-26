@@ -42,7 +42,7 @@ public sealed record RetailTestServices(
         var zone = RetailSales.BusinessZone;
         var reports = new BusinessReportService(factory, zone);
         var recurring = new RecurringExpenseService(factory, time);
-        return new(new(factory, time), new(factory, time), new(factory, time), new(factory, time), new(factory, time, warranty),
+        return new(new(factory, time), new(factory, time), new(factory, time), new(factory, time), new(factory, time),
             new(factory, time, zone), new(factory, time, zone), new(factory, time, zone), new(factory, time, zone), new(factory, time, zone),
             new(factory, reports, time), new(factory), new(factory), new(factory, reports, time, zone), reports, new(factory, time), new(factory),
             new(factory, time), new(factory, time), new(factory, time), new(factory, time, zone), new(factory, time, warranty),

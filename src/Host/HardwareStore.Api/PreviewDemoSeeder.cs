@@ -92,7 +92,7 @@ internal sealed partial class PreviewDemoSeeder
     private StockItemAdminService StockItems => new(retailFactory, clock);
     private AssemblyService Assemblies => new(retailFactory, clock);
     private OrderService Orders => new(retailFactory, clock);
-    private OrderStatusService Statuses => new(retailFactory, clock, new StoreWarrantyPolicy(Settings));
+    private OrderStatusService Statuses => new(retailFactory, clock);
     private OrderPaymentService Payments => new(retailFactory, clock, businessZone);
     private PosService Pos => new(retailFactory, clock, businessZone);
     private MoneyAccountService Money => new(retailFactory, clock, businessZone);

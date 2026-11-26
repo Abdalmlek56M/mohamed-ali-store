@@ -5,10 +5,9 @@ namespace HardwareStore.Modules.Retail;
 /// <summary>Issues and voids warranties from the order and return workflows (runs inside the caller's transaction).</summary>
 internal static class WarrantyRegistry
 {
-    /// <summary>Delivery starts (nothing while the shop gives no warranty) the warranty of every sold unit that had one when its stock was claimed.</summary>
-    public static async Task IssueForOrderAsync(RetailDbContext db, StoreOrder order, DateTimeOffset now, bool warrantyEnabled, CancellationToken cancellationToken)
+    /// <summary>Delivery starts the warranty of every sold unit that had one when its stock was claimed.</summary>
+    public static async Task IssueForOrderAsync(RetailDbContext db, StoreOrder order, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        if (!warrantyEnabled) return;
         var components = order.Items.SelectMany(item => item.Components.Where(c => c.WarrantyLabel is not null).Select(c => (Item: item, Component: c))).ToList();
         if (components.Count == 0) return;
         var unitIds = components.Select(entry => entry.Component.UnitId).ToList();

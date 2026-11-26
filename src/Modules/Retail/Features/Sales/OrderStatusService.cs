@@ -5,7 +5,7 @@ namespace HardwareStore.Modules.Retail;
 /// <summary>
 /// Order status workflow. Confirm claims stock and starts the reservation, cancel releases it, complete posts partner earnings.
 /// </summary>
-public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, IWarrantyPolicy warrantyPolicy)
+public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<OrderView> UpdateStatusAsync(Guid id, OrderStatusRequest request, Guid actorId, ReservationPolicy reservation, InvoicePolicy invoice,
         CancellationToken cancellationToken = default)
@@ -38,7 +38,7 @@ public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contex
             if (next == OrderStatus.Preparing) OrderRules.EnsureUpfrontPaid(order);
             if (next == OrderStatus.Delivered)
             {
-                await WarrantyRegistry.IssueForOrderAsync(db, order, now, await warrantyPolicy.IsEnabledAsync(cancellationToken), cancellationToken);
+                await WarrantyRegistry.IssueForOrderAsync(db, order, now, cancellationToken);
                 await InvoiceRegistry.IssueForOrderAsync(db, order, invoice, now, cancellationToken);
             }
             if (next == OrderStatus.Cancelled && order.Status == OrderStatus.Delivered)
