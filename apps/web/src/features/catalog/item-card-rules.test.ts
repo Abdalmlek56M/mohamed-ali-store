@@ -68,6 +68,10 @@ describe("toItemCard", () => {
     assert.equal(toItemCard(item({ available: LOW_STOCK_MAX + 1 }), context)?.card.stock, "in");
   });
 
+  it("never warns about low stock on a used part (always one piece)", () => {
+    assert.equal(toItemCard(item({ available: 1, condition: "Used" }), context)?.card.stock, "in");
+  });
+
   it("copes with no photo, no brand, no category and used items", () => {
     const model = toItemCard(item({ thumbnailStorageKey: null, brandId: null, categoryId: null, condition: "Used" }), context);
     assert.ok(model);
