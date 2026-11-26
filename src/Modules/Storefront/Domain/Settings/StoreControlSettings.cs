@@ -26,6 +26,11 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     public bool GuestCheckoutEnabled { get; init; }
     /// <summary>The shop gives no warranty while this is off (default): no warranty page, no new warranty records, none on invoices or emails.</summary>
     public bool WarrantyEnabled { get; init; }
+    /// <summary>
+    /// The "our services" offer while this is off (default): no services page and no sell, trade-in, upgrade or service requests from
+    /// customers. The admin inbox keeps every request; turning it back on restores the page and the forms.
+    /// </summary>
+    public bool ServicesEnabled { get; init; }
     public decimal MinimumOrderAmount { get; init; }
     public IReadOnlyList<HomepageSection> HomepageSections { get; init; } =
         HomepageSectionKey.All.Select(key => new HomepageSection { Key = key }).ToArray();

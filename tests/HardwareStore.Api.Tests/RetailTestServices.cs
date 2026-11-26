@@ -68,6 +68,18 @@ public static class WarrantySwitch
     }
 }
 
+/// <summary>Switches the services offer (sell, trade-in, upgrade and service requests); off by default.</summary>
+public static class ServicesSwitch
+{
+    public static async Task SetAsync(IServiceProvider services, bool enabled, Guid actorId)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
+        var current = await settings.GetAdminAsync();
+        await settings.UpdateSectionAsync(current.Controls with { ServicesEnabled = enabled }, current.RowVersion, actorId);
+    }
+}
+
 /// <summary>Partner helpers for tests.</summary>
 public static class RetailPartners
 {

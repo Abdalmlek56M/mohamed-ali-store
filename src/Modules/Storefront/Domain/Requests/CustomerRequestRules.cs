@@ -53,6 +53,10 @@ public static class CustomerRequestRules
         };
     }
 
+    /// <summary>Requests that belong to the services offer; customers can send them only while <c>ServicesEnabled</c> is on.</summary>
+    public static bool ServiceOffer(string? type) =>
+        type is CustomerRequestType.Sell or CustomerRequestType.TradeIn or CustomerRequestType.Upgrade or CustomerRequestType.Service;
+
     public static bool OffersAllowed(string type) =>
         type is CustomerRequestType.Sell or CustomerRequestType.TradeIn or CustomerRequestType.Upgrade;
 

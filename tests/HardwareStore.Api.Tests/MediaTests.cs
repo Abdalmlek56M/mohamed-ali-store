@@ -29,6 +29,7 @@ public sealed class MediaPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
         public required HttpClient Admin { get; init; }
         public required HttpClient Anonymous { get; init; }
         public required RetailTestServices Retail { get; init; }
+        public required Guid AdminId { get; init; }
 
         public async ValueTask DisposeAsync()
         {
@@ -57,7 +58,7 @@ public sealed class MediaPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
             services.RemoveAll<CatalogMediaOptions>();
             services.AddSingleton(new CatalogMediaOptions { RootPath = root });
         });
-        await EmailCodeSignInTests.CreateAccountAsync(database, "media-admin@example.test", verified: true, active: true, "media-role",
+        var adminId = await EmailCodeSignInTests.CreateAccountAsync(database, "media-admin@example.test", verified: true, active: true, "media-role",
             "System.StoreSettings", "Inventory.StockAdjust", "Inventory.View", "Requests.View", "Finance.ManageExpenses", "Finance.ViewReports");
         var admin = factory.CreatePreflightedClient(new() { HandleCookies = true });
         await TestSignIn.SignInAsync(admin, factory.Services, "media-admin@example.test");
@@ -65,7 +66,8 @@ public sealed class MediaPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
         {
             Database = database, Factory = factory, Clock = clock, Root = root, Admin = admin,
             Anonymous = factory.CreatePreflightedClient(new() { HandleCookies = true }),
-            Retail = database.CreateRetailServices(clock)
+            Retail = database.CreateRetailServices(clock),
+            AdminId = adminId
         };
     }
 
@@ -240,6 +242,7 @@ public sealed class MediaPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
     public async Task A_customer_attaches_up_to_five_private_photos_with_the_token_from_the_receipt()
     {
         await using var env = await StartAsync();
+        await ServicesSwitch.SetAsync(env.Factory.Services, true, env.AdminId);
         var sell = new { type = "Sell", name = "Ahmed", phone = "01012345678", modelName = "RTX 3060", partType = "GPU" };
 
         var first = await SubmitAsync(env, sell);
