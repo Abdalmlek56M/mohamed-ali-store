@@ -871,44 +871,6 @@ html:has(dialog[open]:modal) {
   filter: none;
 }
 
-/* —— Focus & Counter Filled Form Controls (brief.md §4.1) —— */
-.counter-field {
-  background-color: var(--panel-raised);
-  border-top: 0;
-  border-inline: 0;
-  border-bottom: 2px solid var(--line-strong);
-  border-radius: 6px 6px 0 0;
-  transition: border-color 140ms ease, background-color 140ms ease, outline-color 140ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .counter-field:hover:not(:disabled, :focus, :focus-visible, [aria-invalid="true"]) {
-    border-bottom-color: var(--text-muted);
-  }
-}
-
-.counter-field:focus,
-.counter-field:focus-visible {
-  border-bottom-color: transparent;
-  border-radius: 6px;
-  outline: 2px solid var(--blue);
-  outline-offset: -2px;
-  box-shadow: none;
-}
-
-.counter-field[aria-invalid="true"],
-.counter-field[data-invalid="true"] {
-  border-bottom-color: var(--danger);
-}
-
-.counter-field[aria-invalid="true"]:focus,
-.counter-field[aria-invalid="true"]:focus-visible,
-.counter-field[data-invalid="true"]:focus,
-.counter-field[data-invalid="true"]:focus-visible {
-  border-bottom-color: transparent;
-  outline-color: var(--danger);
-}
-
 .ltr-text {
   direction: ltr;
   unicode-bidi: isolate;

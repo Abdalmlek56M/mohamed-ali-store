@@ -40,3 +40,14 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Needs owner:** (nothing — Phase 0c next)
 - **Needs backend:**
   - `availableCount` في `CategoryView` و `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`) مسجّلان بالأعلى.
+
+## Phase 1a — Site frame (`ui/phase-1-shell-home`)
+- **Done:**
+  - New frame in `components/site/` (`SiteFrame`, `SiteHeader`, `SiteSearch`, `SiteBarControls`, `SitePaymentMarks`, `AddedToCartToast`, `site-nav-rules.ts` + test), built from the `ds` bars and wired to `loadStorefront()`: top bar (phone, "WhatsApp", address cut at 48 characters, Facebook/Instagram, language only when `englishEnabled`, theme), sticky main header with live search suggestions (photo, name, price, matching categories, builds, recent searches), notification bell, wishlist count, cart count and total, nav bar with the mega menu (sub-categories from `categoryTree` plus "New {name}" / "Used {name}" links), phone header with a drawer, and the full footer. The store layout now renders `SiteFrame`.
+  - Added optional slots to the `ds` bars so real data fits: `MainHeader.searchField` / `actions`, `MobileHeader.searchField` / `actions` / `menuExtra` / `menuFooter` (a function receives the close callback), `SearchField.inputProps`, a `whatsapp` kind in `Footer` contacts, and the footer contact column hides when empty.
+  - "Added to cart" is now the `ds` toast with a "View Cart" action (same `addedModel` signal). Warranty links show only when `warrantyEnabled`.
+  - Deleted `SiteShell`, `Header`, `CategoryRail`, `BottomTabBar`, layout `Footer`, `SearchForm`, `CartTotalLink`, `PlatformIcon`, `CategoriesScreen`, `AddedToCartBar`, `ToastBar`, `PriceTagRow`, the `.counter-field` CSS, and the `bottomNav` / `footer` messages plus the unused `header` and `cart` keys. All new copy is under `site` in both languages.
+- **Routes used:** `/builds`, `/builder`, `/products` (with `category` and `condition`), `/services#sell`, `/faq`, `/feedback`, `/policies/{slug}` (published only), `/warranty` (only when on), `/account`, `/account/favourites`, `/cart`, `/login`.
+- **Routes missing (links dropped):** Offers, Bundles (no route), order tracking (only `/t/{token}` exists; there is no lookup page).
+- **Left:** the notification bell trigger still uses the old styling (`features/notifications`); the footer shows the same number twice when phone and WhatsApp are equal.
+- **Needs backend:** social links for Telegram, TikTok and YouTube have no icon in `SocialIcon`, so only Facebook and Instagram show; an offers route and a bundles route if the owner wants those links.

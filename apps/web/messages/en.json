@@ -124,41 +124,8 @@
   },
   "header": {
     "home": "Mohamed Ali Computer Store — Home",
-    "navLabel": "Categories rail",
-    "allCategories": "All categories",
-    "collapseRail": "Collapse category rail",
-    "expandRail": "Expand category rail",
-    "seeAll": "All {name}",
-    "conditionNew": "{name} — New",
-    "conditionUsed": "{name} — Used",
-    "megaLatest": "Latest arrivals",
-    "used": "Used",
-    "new": "New",
-    "builds": "Ready builds",
-    "builder": "PC Builder",
-    "services": "Shop services",
-    "searchLabel": "Search by model or code",
-    "searchPlaceholder": "Search by part name or model (e.g. RTX 4060)",
-    "account": "Account",
-    "menu": "Categories",
     "darkMode": "Dark theme",
-    "lightMode": "Light theme",
-    "searchResults": "Instant search matches",
-    "searchEmpty": "No parts match “{query}”.",
-    "searchFailed": "Suggestions unavailable right now — press Enter to search.",
-    "searchAll": "View all matches for “{query}”",
-    "recentSearches": "Searched recently",
-    "clearRecent": "Clear history",
-    "categoriesMatch": "In categories",
-    "buildsMatch": "In builds"
-  },
-  "bottomNav": {
-    "label": "Primary bottom bar",
-    "home": "Home",
-    "categories": "Categories",
-    "builder": "Builder",
-    "cart": "Cart",
-    "account": "Account"
+    "lightMode": "Light theme"
   },
   "paymentMarks": {
     "label": "Accepted payment methods",
@@ -457,40 +424,9 @@
     "englishAria": "English",
     "switchLabel": "العربية"
   },
-  "footer": {
-    "tagline": "New and used PC parts, bundles, and ready builds.",
-    "shop": {
-      "title": "Categories",
-      "new": "New",
-      "used": "Used",
-      "builds": "Builds",
-      "builder": "PC Builder",
-      "customerBuilds": "Customer builds"
-    },
-    "allProducts": "All parts",
-    "warrantyLookup": "Warranty lookup",
-    "faq": "FAQ",
-    "help": "Help",
-    "contact": "Shop details",
-    "map": "View on map",
-    "copyright": "© {year} Mohamed Ali Computer Store",
-    "platforms": {
-      "WhatsApp": "WhatsApp",
-      "Telegram": "Telegram",
-      "Facebook": "Facebook",
-      "Instagram": "Instagram",
-      "TikTok": "TikTok",
-      "YouTube": "YouTube"
-    },
-    "phone": "Mobile",
-    "email": "Email",
-    "feedback": "Complaints & feedback"
-  },
   "backToTop": "Scroll to top",
   "cart": {
     "title": "Cart",
-    "titleWithCount": "Cart ({count})",
-    "buttonAria": "{count, plural, =0 {Cart is empty} one {Cart — # item} other {Cart — # items}}",
     "empty": "No items in your cart yet",
     "browse": "Browse available stock",
     "remove": "Remove",
@@ -502,10 +438,7 @@
     "shippingNote": "Calculated by governorate at checkout",
     "total": "Total",
     "checkout": "Proceed to checkout",
-    "viewCart": "View cart",
     "removedNotice": "A sold-out item was removed from your cart",
-    "added": "Added to cart ·",
-    "openCart": "View cart",
     "add": "Add to cart",
     "whatsApp": {
       "cta": "Order on WhatsApp",
@@ -5822,6 +5755,63 @@
   "freeShipping": {
     "free": "Free",
     "hint": "Add {amount} to get free shipping"
+  },
+  "site": {
+    "topBar": {
+      "whatsapp": "WhatsApp"
+    },
+    "social": {
+      "facebook": "Facebook",
+      "instagram": "Instagram"
+    },
+    "controls": {
+      "language": "العربية",
+      "darkTheme": "Dark theme",
+      "lightTheme": "Light theme"
+    },
+    "header": {
+      "signIn": "Sign In",
+      "myAccount": "My Account",
+      "wishlist": "Wishlist",
+      "cart": "Cart"
+    },
+    "search": {
+      "placeholder": "Search by part name or model",
+      "recent": "Recent searches",
+      "clearRecent": "Clear",
+      "inCategories": "In categories",
+      "inBuilds": "Builds",
+      "results": "Search suggestions",
+      "empty": "No results for “{query}”",
+      "failed": "Suggestions are unavailable. Press Enter to search.",
+      "viewAll": "View all results for “{query}”"
+    },
+    "nav": {
+      "builds": "Ready Builds",
+      "builder": "Build Your PC",
+      "used": "Used",
+      "sell": "Sell Your Device",
+      "newIn": "New {name}",
+      "usedIn": "Used {name}"
+    },
+    "footer": {
+      "tagline": "New and used PC parts and ready builds.",
+      "shop": "Shop",
+      "service": "Customer Service",
+      "policies": "Policies",
+      "account": "My Account",
+      "allProducts": "All Products",
+      "contactWhatsApp": "Contact on WhatsApp",
+      "faq": "FAQ",
+      "services": "Shop Services",
+      "feedback": "Complaints and Feedback",
+      "warranty": "Warranty Lookup",
+      "contact": "Contact"
+    },
+    "toast": {
+      "added": "Added to cart",
+      "viewCart": "View Cart"
+    }
   },
   "ds": {
     "clear": "Clear",

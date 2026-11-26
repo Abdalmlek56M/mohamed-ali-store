@@ -124,41 +124,8 @@
   },
   "header": {
     "home": "الرئيسية — Mohamed Ali Computer Store",
-    "navLabel": "قائمة الأقسام",
-    "allCategories": "جميع الأقسام",
-    "collapseRail": "طيّ قائمة الأقسام",
-    "expandRail": "فتح قائمة الأقسام",
-    "seeAll": "كل قطع {name}",
-    "conditionNew": "{name} — جديد",
-    "conditionUsed": "{name} — مستعمل",
-    "megaLatest": "أحدث القطع",
-    "used": "مستعمل",
-    "new": "جديد",
-    "builds": "التجميعات الجاهزة",
-    "builder": "جمّع جهازك",
-    "services": "خدمات المحل",
-    "searchLabel": "ابحث بالموديل أو الكود",
-    "searchPlaceholder": "ابحث باسم القطعة أو الموديل (مثل RTX 4060)",
-    "account": "حسابي",
-    "menu": "الأقسام",
     "darkMode": "الوضع الداكن",
-    "lightMode": "الوضع الفاتح",
-    "searchResults": "نتائج البحث الفوري",
-    "searchEmpty": "لا توجد نتائج مطابقة لـ «{query}».",
-    "searchFailed": "تعذّر جلب الاقتراحات الآن — اضغط Enter للبحث.",
-    "searchAll": "عرض كل نتائج «{query}»",
-    "recentSearches": "بحثت عنه مؤخرًا",
-    "clearRecent": "مسح السجل",
-    "categoriesMatch": "في الأقسام",
-    "buildsMatch": "في التجميعات"
-  },
-  "bottomNav": {
-    "label": "شريط التنقل السفلي",
-    "home": "الرئيسية",
-    "categories": "الأقسام",
-    "builder": "البيلدر",
-    "cart": "السلة",
-    "account": "حسابي"
+    "lightMode": "الوضع الفاتح"
   },
   "paymentMarks": {
     "label": "وسائل الدفع المتاحة",
@@ -457,40 +424,9 @@
     "englishAria": "English",
     "switchLabel": "EN"
   },
-  "footer": {
-    "tagline": "قطع كمبيوتر جديدة ومستعملة، باندلز، وتجميعات جاهزة.",
-    "shop": {
-      "title": "الأقسام",
-      "new": "جديد",
-      "used": "مستعمل",
-      "builds": "التجميعات",
-      "builder": "جمّع جهازك",
-      "customerBuilds": "تجميعات العملاء"
-    },
-    "allProducts": "جميع القطع",
-    "warrantyLookup": "الاستعلام عن الضمان",
-    "faq": "الأسئلة الشائعة",
-    "help": "المساعدة",
-    "contact": "بيانات المحل",
-    "map": "الموقع على الخريطة",
-    "copyright": "© {year} Mohamed Ali Computer Store",
-    "platforms": {
-      "WhatsApp": "واتساب",
-      "Telegram": "تليجرام",
-      "Facebook": "فيسبوك",
-      "Instagram": "إنستجرام",
-      "TikTok": "تيك توك",
-      "YouTube": "يوتيوب"
-    },
-    "phone": "الموبايل",
-    "email": "البريد الإلكتروني",
-    "feedback": "الشكاوى والمقترحات"
-  },
   "backToTop": "العودة لأعلى الصفحة",
   "cart": {
     "title": "السلة",
-    "titleWithCount": "السلة ({count})",
-    "buttonAria": "{count, plural, =0 {السلة فارغة} other {السلة — # قطع}}",
     "empty": "لا توجد قطع في السلة حاليًا",
     "browse": "تصفح القطع المتاحة",
     "remove": "حذف",
@@ -502,10 +438,7 @@
     "shippingNote": "يُحدد حسب المحافظة في خطوة الدفع",
     "total": "الإجمالي",
     "checkout": "إتمام الطلب",
-    "viewCart": "عرض السلة",
     "removedNotice": "نفدت إحدى القطع وأُزيلت تلقائيًا من السلة",
-    "added": "أُضيفت للسلة ·",
-    "openCart": "عرض السلة",
     "add": "أضف للسلة",
     "whatsApp": {
       "cta": "اطلب على واتساب",
@@ -5822,6 +5755,63 @@
   "freeShipping": {
     "free": "مجاني",
     "hint": "أضف {amount} للحصول على شحن مجاني"
+  },
+  "site": {
+    "topBar": {
+      "whatsapp": "واتساب"
+    },
+    "social": {
+      "facebook": "فيسبوك",
+      "instagram": "إنستغرام"
+    },
+    "controls": {
+      "language": "English",
+      "darkTheme": "المظهر الداكن",
+      "lightTheme": "المظهر الفاتح"
+    },
+    "header": {
+      "signIn": "تسجيل الدخول",
+      "myAccount": "حسابي",
+      "wishlist": "المفضلة",
+      "cart": "السلة"
+    },
+    "search": {
+      "placeholder": "ابحث باسم القطعة أو الموديل",
+      "recent": "عمليات البحث الأخيرة",
+      "clearRecent": "مسح",
+      "inCategories": "في الأقسام",
+      "inBuilds": "التجميعات",
+      "results": "اقتراحات البحث",
+      "empty": "لا توجد نتائج عن «{query}»",
+      "failed": "الاقتراحات غير متاحة حاليًا. اضغط Enter للبحث.",
+      "viewAll": "عرض كل النتائج عن «{query}»"
+    },
+    "nav": {
+      "builds": "تجميعات جاهزة",
+      "builder": "ابنِ جهازك",
+      "used": "مستعمل",
+      "sell": "بيع جهازك",
+      "newIn": "{name} جديد",
+      "usedIn": "{name} مستعمل"
+    },
+    "footer": {
+      "tagline": "قطع كمبيوتر جديدة ومستعملة وتجميعات جاهزة.",
+      "shop": "التسوق",
+      "service": "خدمة العملاء",
+      "policies": "السياسات",
+      "account": "حسابي",
+      "allProducts": "كل المنتجات",
+      "contactWhatsApp": "تواصل عبر واتساب",
+      "faq": "الأسئلة الشائعة",
+      "services": "خدمات المتجر",
+      "feedback": "الشكاوى والملاحظات",
+      "warranty": "الاستعلام عن الضمان",
+      "contact": "تواصل معنا"
+    },
+    "toast": {
+      "added": "تمت الإضافة إلى السلة",
+      "viewCart": "عرض السلة"
+    }
   },
   "ds": {
     "clear": "مسح",

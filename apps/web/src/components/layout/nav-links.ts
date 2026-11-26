@@ -1,23 +1,6 @@
-export interface NavLink {
-  key: "used" | "new" | "builds" | "builder" | "services";
-  href: string;
-  emphasis?: boolean;
-}
-
-/** Desktop header links after "All categories", in display order. */
-export const NAV_LINKS: readonly NavLink[] = [
-  { key: "used", href: "/products?condition=Used" },
-  { key: "new", href: "/products?condition=New" },
-  { key: "builds", href: "/builds" },
-  { key: "builder", href: "/builder" },
-  { key: "services", href: "/services", emphasis: true }
-];
-
 export function categoryHref(slug: string): string {
   return `/products?category=${encodeURIComponent(slug)}`;
 }
-
-export const HEADER_ICON_CLUSTER = "flex shrink-0 items-center gap-1.5";
 
 /** Header control (44px touch target, 10px radius, crisp hover). */
 export const HEADER_ICON_BUTTON =
