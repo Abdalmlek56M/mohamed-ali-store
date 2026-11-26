@@ -1,5 +1,7 @@
 # Design system — Mohamed Ali Computer Store
 
+**Version 1.0 · 26 Nov 2026 · waiting for the owner's approval.** Live reference: `/kit` (English) and `/ar/kit` (Arabic) on any running build. Code: `apps/web/src/components/ds/`, tokens: `apps/web/src/app/globals.css`.
+
 Owner decision, 26 Nov 2026: the presentation layer is rebuilt from scratch on this system. Every page, bar and
 component is built only from the tokens and components below. **This file wins over `brief.md §2` and `§4.1`** wherever
 they disagree. The brief still gives the page list, the store structure (§3–§4) and the business rules.
@@ -59,6 +61,7 @@ Semantic roles (components use **only these**, never raw scale values):
 | `--price` | gray-900 | #FFFFFF | current price |
 | `--focus` | brand-500 | brand-400 | focus ring |
 | `--whatsapp` | #1FA855 | #1FA855 | WhatsApp actions only |
+| `--photo` | #FFFFFF | #F4F6F9 | product photo tiles, in both themes (white-background shots never show as boxes) |
 
 Contrast: every text/background pair is AA (4.5:1 body, 3:1 large and icons). White on `--primary` (#0A74E0) is 4.6:1.
 
@@ -104,6 +107,9 @@ Weights used: 400, 500, 600, 700, 800 only. Headings never below 600. Max line l
 - **Control heights:** `sm` 32, `md` 40 (default), `lg` 48 (main CTAs, phone purchase bar). Touch targets ≥ 44 on phone.
 - **Borders:** 1 px. 2 px only for the focus ring and the selected state of choice tiles.
 - **Z-index:** header 40, dropdown/mega menu 50, drawer 60, dialog 70, toast 80.
+- **Brand signature (the logo's 45° corner):** `cut-corner` (16 px) and `cut-corner-lg` (32 px) cut the **top-end** corner
+  (flips in Arabic). Use it only on promo banners, the banner slider and bundle photo tiles. Never on buttons, inputs,
+  product cards or admin screens: it marks offers, and it stops meaning anything if it is everywhere.
 - **Icons:** `lucide-react` only (one set, stroke 1.75). Sizes 16 (inline, badges), 20 (buttons, nav), 24 (feature
   strip, empty states). Icons inherit `currentColor`. Brand/payment marks are the only custom SVGs.
 
@@ -161,10 +167,12 @@ and states, in both themes and both directions. Old components in `components/ui
   icon + short label). Hover: border `--border-strong` + shadow `md`. Sold out: photo 60 % opacity, button becomes
   "Notify me". Variants: `grid` (default), `list` (horizontal row for search results), `compact` (mini, for carousels
   in narrow places and "recently viewed").
-- `CategoryTile` (icon or photo, name, item count), `BrandTile` (logo or name), `PromoBanner` (image + title +
-  button, 3 sizes), `BannerSlider` (autoplay 6 s, arrows, dots, pause on hover), `FeatureItem` (icon + title + line),
-  `SectionHeader` (h2 + "View all" link + optional carousel arrows), `ProductRail` (horizontal scroll with arrows and
-  snap), `CartLine`, `OrderSummary` (lines, totals, CTA), `DealCard` (bundle: photo, parts list, total, saving).
+- `CategoryTile` (icon or photo, name, item count), `BrandTile` (logo or name), `PromoBanner` (title + one line + button on the
+  start side; the photo fills the end side and fades into the banner colour; corner cut; tones navy / brand / light;
+  3 sizes), `BannerSlider` (autoplay 6 s, arrows, dots, pause on hover), `FeatureItem` (icon + title + line),
+  `SectionHeader` (h2 + "View all" link + optional controls), `ProductRail` (owns its section header;
+  scroll-snap list; arrows sit in the header beside "View all", never over the cards, and turn off at each end), `CartLine`, `OrderSummary` (lines, totals, CTA), `DealCard` (bundle: white photo tile with the corner cut,
+  "Bundle" + saving badges, parts count, title, parts list, price, "View Deal").
 
 **Bars (the site frame)**
 - `TopBar` (`--bar-2`, 36 px): phone/WhatsApp, Smouha address, hours; end: social icons, language, theme.
@@ -194,3 +202,35 @@ Both themes, LTR and RTL, at 375 / 1024 / 1440.
 - Server components by default; client components only for interaction (slider, menu, drawer, dialog, forms).
 - Images through `next/image` with real `sizes`.
 - No new dependency besides `lucide-react` without the lead's approval.
+
+## 9. Voice and tone
+- **Who is talking:** a knowledgeable shop assistant in Smouha. Plain, sure, short. Facts, not adjectives.
+- **Buttons say what happens:** "Add to Cart", "Checkout", "Notify Me", "View Deal". Never "Click here", "Submit", "Explore".
+- **Headings name the thing:** "Graphics Cards", "Ready Builds", "Order Summary". No slogans.
+- **Numbers carry the message:** "Only 2 left", "Save 1,450 EGP", "4 parts". Never invented counts, ratings or reviews.
+- **Errors say what to do:** "Enter your full name." "Notes are limited to 300 characters."
+- **Never shown to customers:** warranty wording (hidden by the `controls.warrantyEnabled` switch), internal codes
+  (MA-xxxx), condition grades, how a price was made, a sentence listing the payment methods (they appear as marks).
+- **Arabic (`/ar`):** formal, short Arabic; the store name stays "Mohamed Ali Computer Store"; Latin model names stay Latin.
+
+## 10. Using the system
+1. **Build a screen only from `components/ds`.** If something is missing, add a component (one job, typed props,
+   all states on `/kit`) instead of styling a one-off in a page.
+2. **Colours, sizes, radius, shadows only through tokens.** A new value goes into this file first, then `globals.css`.
+3. **Every figure uses `font-price`** (prices, counts, totals); currency labels use `font-sans`.
+4. **Bars take data as props** (contacts, categories, counts from settings and the API); nothing is hard-coded.
+5. **Before a screen is done:** English and Arabic, light and dark, 375 / 1024 / 1440, keyboard focus visible, no
+   horizontal page scroll, `prefers-reduced-motion` respected, typecheck + lint + tests green.
+
+## 11. Do and don't
+| Do | Don't |
+|---|---|
+| One primary button per area; the rest outline or ghost | Two blue buttons side by side |
+| Product photos on the white `photo` tile, `object-contain` | Photos stretched, cropped or on a coloured tile |
+| Corner cut on banners and bundle tiles only | Corner cut on cards, buttons or admin |
+| Section spacing 48 (phone 32), card gap 16 | Ad-hoc margins between blocks |
+| Badges: condition, discount, stock, status | Badges for decoration ("Hot", "Best") without a real rule |
+| Navy bars + white content in light theme | Navy page backgrounds in the light theme |
+| Cyan only on navy (active nav, slider dot) | Cyan text on white |
+| Motion 120-320 ms, one thing moving at a time | Looping, glowing or bouncing effects |
+
