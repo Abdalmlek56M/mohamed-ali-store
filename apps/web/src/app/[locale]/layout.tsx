@@ -25,9 +25,9 @@ const montserrat = Montserrat({
   display: "swap"
 });
 
-/** Arabic glyphs for body and headings; Latin text falls through to Inter / Montserrat first. */
+/** Arabic face; on Arabic pages it leads the stack (Latin model names included), see `--stack-*` in globals.css. */
 const notoKufi = Noto_Kufi_Arabic({
-  subsets: ["arabic"],
+  subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-noto-kufi",
   display: "swap"

@@ -5,9 +5,9 @@ import { cx } from "./variants";
 type PriceSize = "xl" | "md" | "sm";
 
 const CURRENT: Record<PriceSize, string> = {
-  xl: "font-display text-price-xl",
-  md: "font-display text-price",
-  sm: "font-display text-price-sm"
+  xl: "font-price text-price-xl",
+  md: "font-price text-price",
+  sm: "font-price text-price-sm"
 };
 
 const CURRENCY: Record<PriceSize, string> = { xl: "text-h4", md: "text-small", sm: "text-caption" };
@@ -34,11 +34,11 @@ export function Price({ amount, previousAmount, size = "md", showSaving = false,
     <div className={cx("flex flex-col gap-0.5", className)}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className={cx(CURRENT[size], "tabular-nums", soldOut ? "text-text-3 line-through" : "text-price-ink")}>
-          <bdi>{formatAmount(amount)}</bdi> <span className={cx(CURRENCY[size], "font-semibold")}>{currency}</span>
+          <bdi>{formatAmount(amount)}</bdi> <span className={cx(CURRENCY[size], "font-sans font-semibold")}>{currency}</span>
         </span>
         {previousAmount !== undefined && previousAmount > amount ? (
-          <span className="font-display text-price-sm tabular-nums text-text-3 line-through">
-            <bdi>{formatAmount(previousAmount)}</bdi> {currency}
+          <span className="font-price text-price-sm tabular-nums text-text-3 line-through">
+            <bdi>{formatAmount(previousAmount)}</bdi> <span className="font-sans">{currency}</span>
           </span>
         ) : null}
       </div>
