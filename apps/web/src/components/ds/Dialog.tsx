@@ -46,7 +46,7 @@ export function Dialog({ open, onClose, title, description, size = "md", footer,
               </p>
             ) : null}
           </div>
-          <IconButton icon={X} label={t("close")} size="sm" onClick={onClose} />
+          <IconButton icon={X} label={t("close")} size="sm" tooltipSide="bottom" onClick={onClose} />
         </div>
         {children ? <div className="overflow-y-auto px-4 py-2 text-body text-text-2">{children}</div> : null}
         {footer ? <div className="mt-2 flex flex-wrap justify-end gap-2 border-t border-border bg-surface-2 p-4">{footer}</div> : null}

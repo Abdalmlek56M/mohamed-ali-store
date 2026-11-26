@@ -36,7 +36,8 @@ export function Checkbox({ label, hideLabel, helper, error, id: idProp, classNam
           />
         </span>
         <span className={cx("flex flex-col", hideLabel && "sr-only")}>
-          {label}
+          {/* One box, so a label with links (rich text) flows as one sentence instead of one flex row per part. */}
+          <span>{label}</span>
           {helper && !error ? (
             <span id={`${id}-helper`} className="text-caption text-text-3">
               {helper}
