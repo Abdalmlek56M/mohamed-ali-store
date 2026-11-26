@@ -1,4 +1,4 @@
-import { Bell, Heart, ShoppingCart } from "lucide-react";
+import { ArrowRight, Bell, Heart, ImageOff, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -7,20 +7,24 @@ import { Button } from "./Button";
 import { IconButton } from "./IconButton";
 import { Price } from "./Price";
 import { StockLine, type StockStatus } from "./StockLine";
-import { cx } from "./variants";
+import { cx, ICON_STROKE } from "./variants";
 
 export interface ProductCardData {
   id: string;
   name: string;
   href: string;
-  imageSrc: string;
+  /** Photo; without one the tile shows a neutral placeholder icon. */
+  imageSrc?: string;
   brand?: string;
   /** One spec line: "8 GB GDDR6 · 128-bit". */
   spec?: string;
   price: number;
   previousPrice?: number;
   condition?: "new" | "used";
-  stock: StockStatus;
+  /** Stock state; without it (an offer line, no stock known) the card shows no stock line. */
+  stock?: StockStatus;
+  /** Replaces the add button with a link button (a part sold only inside a build, an offer line). */
+  cta?: { href: string; label: string };
   /** Units left, for the `low` stock line. */
   stockCount?: number;
 }
@@ -60,13 +64,19 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       aria-hidden="true"
       className={cx("relative block shrink-0 overflow-hidden bg-photo", compact ? "size-16 rounded-sm" : list ? "w-32 self-stretch sm:w-48" : "aspect-square w-full")}
     >
-      <Image
-        src={product.imageSrc}
-        alt=""
-        fill
-        sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
-        className={cx("object-contain transition-transform duration-200 ease-standard group-hover/card:scale-104", compact ? "p-1" : "p-3", soldOut && "opacity-60")}
-      />
+      {product.imageSrc ? (
+        <Image
+          src={product.imageSrc}
+          alt=""
+          fill
+          sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
+          className={cx("object-contain transition-transform duration-200 ease-standard group-hover/card:scale-104", compact ? "p-1" : "p-3", soldOut && "opacity-60")}
+        />
+      ) : (
+        <span className="absolute inset-0 flex items-center justify-center text-text-3">
+          <ImageOff className={compact ? "size-6" : "size-10"} strokeWidth={ICON_STROKE} aria-hidden="true" />
+        </span>
+      )}
     </Link>
   );
 
@@ -92,7 +102,11 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     );
   }
 
-  const action = soldOut ? (
+  const action = product.cta ? (
+    <Button href={product.cta.href} variant="outline" fullWidth iconEnd={ArrowRight} flipIconEnd>
+      {product.cta.label}
+    </Button>
+  ) : soldOut ? (
     <Button variant="outline" fullWidth iconStart={Bell} onClick={onNotify ? () => onNotify(product.id) : undefined}>
       {t("notifyMe")}
     </Button>
@@ -148,7 +162,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
               {product.spec}
             </p>
           ) : null}
-          <StockLine status={product.stock} count={product.stockCount} />
+          {product.stock ? <StockLine status={product.stock} count={product.stockCount} /> : null}
         </div>
         <div className={cx("flex flex-col gap-3", list && "sm:w-56 sm:shrink-0")}>
           <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />

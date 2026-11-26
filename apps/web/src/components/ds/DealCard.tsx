@@ -1,4 +1,4 @@
-import { ArrowRight, Check } from "lucide-react";
+import { ArrowRight, Check, ImageOff } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { formatAmount } from "@/lib/format";
@@ -11,11 +11,19 @@ export interface DealCardData {
   id: string;
   title: string;
   href: string;
-  imageSrc: string;
-  /** Names of the parts in the bundle. */
+  /** Photo; without one the tile shows a neutral placeholder icon. */
+  imageSrc?: string;
+  /** Names of the parts shown in the list. */
   parts: string[];
+  /** Parts in all, when the list shows only the main ones; defaults to the list length. */
+  partCount?: number;
   price: number;
-  previousPrice: number;
+  /** Price of the parts bought one by one; the saving is shown only when it is higher. */
+  previousPrice?: number;
+  /** Badge on the photo; defaults to "Bundle". */
+  badge?: string;
+  /** Button label; defaults to "View Deal". */
+  ctaLabel?: string;
 }
 
 interface DealCardProps {
@@ -29,7 +37,7 @@ interface DealCardProps {
  */
 export function DealCard({ deal, className }: DealCardProps) {
   const t = useTranslations("ds");
-  const saving = deal.previousPrice > deal.price ? deal.previousPrice - deal.price : 0;
+  const saving = deal.previousPrice !== undefined && deal.previousPrice > deal.price ? deal.previousPrice - deal.price : 0;
 
   return (
     <article
@@ -39,16 +47,22 @@ export function DealCard({ deal, className }: DealCardProps) {
       )}
     >
       <div className="cut-corner relative aspect-4/3 overflow-hidden rounded-sm bg-photo">
-        <Image
-          src={deal.imageSrc}
-          alt=""
-          fill
-          sizes="(min-width: 1280px) 25vw, (min-width: 768px) 40vw, 100vw"
-          className="object-cover transition-transform duration-200 ease-standard group-hover/deal:scale-104 motion-reduce:transition-none"
-        />
+        {deal.imageSrc ? (
+          <Image
+            src={deal.imageSrc}
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 25vw, (min-width: 768px) 40vw, 100vw"
+            className="object-cover transition-transform duration-200 ease-standard group-hover/deal:scale-104 motion-reduce:transition-none"
+          />
+        ) : (
+          <span className="absolute inset-0 flex items-center justify-center text-text-3">
+            <ImageOff className="size-12" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </span>
+        )}
         <div className="absolute start-2 top-2 flex flex-wrap gap-1.5">
           <Badge tone="brand" appearance="solid">
-            {t("bundle")}
+            {deal.badge ?? t("bundle")}
           </Badge>
           {saving > 0 ? (
             <Badge tone="sale" appearance="solid">
@@ -60,7 +74,7 @@ export function DealCard({ deal, className }: DealCardProps) {
 
       <div className="flex flex-1 flex-col gap-3 px-1 pb-1">
         <div className="flex flex-col gap-0.5">
-          <span className="text-caption font-semibold text-text-3">{t("bundleParts", { count: deal.parts.length })}</span>
+          <span className="text-caption font-semibold text-text-3">{t("bundleParts", { count: deal.partCount ?? deal.parts.length })}</span>
           <h3 dir="auto" className="font-display text-h3 text-text">
             {deal.title}
           </h3>
@@ -78,7 +92,7 @@ export function DealCard({ deal, className }: DealCardProps) {
         <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
           <Price amount={deal.price} previousAmount={deal.previousPrice} />
           <Button href={deal.href} fullWidth iconEnd={ArrowRight} flipIconEnd>
-            {t("viewDeal")}
+            {deal.ctaLabel ?? t("viewDeal")}
           </Button>
         </div>
       </div>
