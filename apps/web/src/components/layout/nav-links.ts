@@ -1,23 +1,25 @@
+export type NavLinkKey = "offers" | "bundles" | "builds" | "builder" | "used" | "sell";
+
 export interface NavLink {
-  key: "used" | "new" | "builds" | "builder" | "services";
+  key: NavLinkKey;
   href: string;
+  /** Drawn in the accent colour (the one link that asks the customer to act). */
   emphasis?: boolean;
 }
 
-/** Desktop header links after "All categories", in display order. */
+/** Quick links of the nav bar, the phone drawer and the footer, in display order (`brief.md §4`). */
 export const NAV_LINKS: readonly NavLink[] = [
-  { key: "used", href: "/products?condition=Used" },
-  { key: "new", href: "/products?condition=New" },
+  { key: "offers", href: "/#deals" },
+  { key: "bundles", href: "/#bundles" },
   { key: "builds", href: "/builds" },
-  { key: "builder", href: "/builder" },
-  { key: "services", href: "/services", emphasis: true }
+  { key: "builder", href: "/builder", emphasis: true },
+  { key: "used", href: "/products?condition=Used" },
+  { key: "sell", href: "/services" }
 ];
 
 export function categoryHref(slug: string): string {
   return `/products?category=${encodeURIComponent(slug)}`;
 }
-
-export const HEADER_ICON_CLUSTER = "flex shrink-0 items-center gap-1.5";
 
 /** Header control (44px touch target, 10px radius, crisp hover). */
 export const HEADER_ICON_BUTTON =

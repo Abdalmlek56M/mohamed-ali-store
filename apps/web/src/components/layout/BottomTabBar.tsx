@@ -7,14 +7,14 @@ import { CartIcon, CpuIcon, GridIcon, HomeIcon, UserIcon } from "@/components/ui
 import { useSession } from "@/features/auth/use-session";
 import { useCart } from "@/features/cart/cart-context";
 import { Link, usePathname } from "@/i18n/navigation";
-import type { MenuCategory } from "@/lib/storefront";
-import { CategoriesScreen } from "./CategoriesScreen";
+import type { StorefrontData } from "@/lib/storefront";
+import { MobileMenu } from "./MobileMenu";
 
 /**
  * Mobile & tablet `< 1024px` (`lg:hidden`) bottom tab bar (`brief.md §4`):
- * الرئيسية · الأقسام (full-screen list) · البيلدر · السلة (`/cart` page) · حسابي.
+ * الرئيسية · الأقسام (side drawer) · البيلدر · السلة (`/cart` page) · حسابي.
  */
-export function BottomTabBar({ categories }: { categories: readonly MenuCategory[] }) {
+export function BottomTabBar({ storefront }: { storefront: StorefrontData }) {
   const t = useTranslations("bottomNav");
   const tCart = useTranslations("cart");
   const pathname = usePathname();
@@ -97,7 +97,7 @@ export function BottomTabBar({ categories }: { categories: readonly MenuCategory
         </div>
       </nav>
 
-      <CategoriesScreen open={categoriesOpen} onClose={() => setCategoriesOpen(false)} categories={categories} />
+      <MobileMenu open={categoriesOpen} onClose={() => setCategoriesOpen(false)} storefront={storefront} />
     </>
   );
 }

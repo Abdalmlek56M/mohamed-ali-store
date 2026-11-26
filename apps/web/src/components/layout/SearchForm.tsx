@@ -48,24 +48,36 @@ function writeStoredRecent(next: readonly string[]): void {
 }
 
 /**
- * Counter Search (`brief.md §4`):
+ * Store search (`brief.md §4`): one large field with a category select, a submit button and live suggestions.
  * Results appear in a full-width panel directly under the field:
  * - Categories as plain text links
  * - Items as compact `PriceTagRow` rows (photo, name, plain text condition, large Montserrat price)
  * - Recent searches remembered locally.
  */
-export function SearchForm({ categories = [] }: { categories?: readonly MenuCategory[] }) {
+export function SearchForm({
+  categories = [],
+  id = "header-search",
+  withCategorySelect = true
+}: {
+  categories?: readonly MenuCategory[];
+  /** Input id; unique per instance when the form is rendered twice (header and sticky bar). */
+  id?: string;
+  /** The category select at the start of the field (desktop main header only). */
+  withCategorySelect?: boolean;
+}) {
   const t = useTranslations("header");
   const locale = useLocale() as Locale;
   const router = useRouter();
   const listId = useId();
   const box = useRef<HTMLFormElement>(null);
   const [text, setText] = useState("");
+  const [categorySlug, setCategorySlug] = useState("");
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(-1);
   const [result, setResult] = useState<Suggestions | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
   const query = useDebouncedValue(suggestQuery(text), SUGGEST_DELAY_MS);
+  const categoryId = categories.find((category) => category.slug === categorySlug)?.id;
   const close = useCallback(() => setOpen(false), []);
   useDismiss(box, open, close);
 
@@ -74,7 +86,7 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
     let live = true;
     const api = browserApi();
     Promise.all([
-      unwrap(api.GET("/api/v1/store/items", { params: { query: { search: query, pageSize: SUGGEST_LIMIT } } })).then(
+      unwrap(api.GET("/api/v1/store/items", { params: { query: { search: query, pageSize: SUGGEST_LIMIT, ...(categoryId ? { categoryId } : {}) } } })).then(
         (page) => page?.items ?? [],
         () => null
       ),
@@ -88,7 +100,7 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
     return () => {
       live = false;
     };
-  }, [query]);
+  }, [query, categoryId]);
 
   function remember(term: string) {
     const next = pushRecentSearch(readStoredRecent(), term);
@@ -106,7 +118,7 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
   const items = ready ?? [];
   const builds = result !== null && result.query === current ? result.builds : [];
   const matchedCategories = current ? matchCategories(categories, current, 4) : [];
-  const allHref = `/products?search=${encodeURIComponent(current ?? "")}`;
+  const allHref = `/products?search=${encodeURIComponent(current ?? "")}${categorySlug ? `&category=${encodeURIComponent(categorySlug)}` : ""}`;
   const showRecent = open && current === null && text.trim().length === 0 && recent.length > 0;
   const showSuggestions = open && current !== null;
 
@@ -142,37 +154,59 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
       className="relative w-full min-w-0"
       onSubmit={onSubmit}
     >
-      <label htmlFor="header-search" className="sr-only">
+      <label htmlFor={id} className="sr-only">
         {t("searchLabel")}
       </label>
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-blue-text">
-        <SearchIcon size={17} />
-      </span>
-      <input
-        id="header-search"
-        type="search"
-        name="search"
-        enterKeyHint="search"
-        autoComplete="off"
-        role="combobox"
-        aria-expanded={showSuggestions || showRecent}
-        aria-controls={listId}
-        aria-autocomplete="list"
-        aria-activedescendant={showSuggestions && highlight >= 0 ? `${listId}-${highlight}` : undefined}
-        value={text}
-        onChange={(event) => {
-          setText(event.target.value);
-          setHighlight(-1);
-          setOpen(true);
-        }}
-        onFocus={() => {
-          setRecent(readStoredRecent());
-          setOpen(true);
-        }}
-        onKeyDown={onKeyDown}
-        placeholder={t("searchPlaceholder")}
-        className="counter-field h-10 w-full pe-3 ps-9 text-sm font-medium text-fg placeholder:text-muted/80"
-      />
+      <div className="flex h-11 w-full min-w-0 items-stretch overflow-hidden rounded-sm border-2 border-line-strong bg-panel-raised transition-colors duration-150 focus-within:border-blue">
+        {withCategorySelect && categories.length > 0 ? (
+          <select
+            name="category"
+            aria-label={t("searchCategory")}
+            value={categorySlug}
+            onChange={(event) => setCategorySlug(event.target.value)}
+            className="hidden max-w-[11rem] shrink-0 cursor-pointer border-0 border-e-2 border-line-strong bg-panel px-3 text-[13px] font-extrabold text-fg outline-none focus-visible:bg-panel-raised md:block"
+          >
+            <option value="">{t("allCategories")}</option>
+            {categories.map((category) => (
+              <option key={category.slug} value={category.slug}>
+                {localizedName(category, locale)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+        <input
+          id={id}
+          type="search"
+          name="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          role="combobox"
+          aria-expanded={showSuggestions || showRecent}
+          aria-controls={listId}
+          aria-autocomplete="list"
+          aria-activedescendant={showSuggestions && highlight >= 0 ? `${listId}-${highlight}` : undefined}
+          value={text}
+          onChange={(event) => {
+            setText(event.target.value);
+            setHighlight(-1);
+            setOpen(true);
+          }}
+          onFocus={() => {
+            setRecent(readStoredRecent());
+            setOpen(true);
+          }}
+          onKeyDown={onKeyDown}
+          placeholder={t("searchPlaceholder")}
+          className="h-full min-w-0 flex-1 border-0 bg-transparent px-3.5 text-sm font-medium text-fg outline-none placeholder:text-muted/80"
+        />
+        <button
+          type="submit"
+          aria-label={t("searchSubmit")}
+          className="flex w-12 shrink-0 items-center justify-center bg-blue text-on-blue transition-colors duration-150 hover:bg-blue-hover"
+        >
+          <SearchIcon size={19} />
+        </button>
+      </div>
 
       {showRecent ? (
         <div className="fade-instant absolute inset-x-0 top-full z-50 mt-1.5 w-full overflow-hidden rounded-sm border border-line-strong bg-panel p-2 text-fg">

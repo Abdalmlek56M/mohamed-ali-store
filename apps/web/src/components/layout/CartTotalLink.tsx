@@ -1,15 +1,17 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { CountBadge } from "@/components/ui/CountBadge";
+import { CartIcon } from "@/components/ui/icons";
 import { Price } from "@/components/ui/Price";
 import { useCart } from "@/features/cart/cart-context";
 import { Link } from "@/i18n/navigation";
 
 /**
- * Header cart control (`brief.md §4`):
- * Displays the cart as a live total in EGP (linking straight to `/cart`), NOT an icon with a count badge.
+ * Header cart control (`brief.md §4`): the cart icon with the item count and, on wide screens, the live total in EGP.
+ * `iconOnly` keeps just the icon and the count (phone header and the sticky bar).
  */
-export function CartTotalLink() {
+export function CartTotalLink({ iconOnly = false }: { iconOnly?: boolean }) {
   const t = useTranslations("cart");
   const { subtotal, count } = useCart();
 
@@ -17,11 +19,22 @@ export function CartTotalLink() {
     <Link
       href="/cart"
       aria-label={t("buttonAria", { count })}
-      className="inline-flex h-10 shrink-0 items-center gap-2.5 rounded-sm border-2 border-line-strong bg-panel-raised px-3.5 no-underline transition-colors duration-150 hover:border-blue"
+      className={`group flex shrink-0 items-center gap-3 text-fg no-underline transition-colors duration-150 ${
+        iconOnly
+          ? "h-11 min-w-11 justify-center rounded-sm hover:bg-panel-raised"
+          : "h-11 rounded-sm border-2 border-line-strong bg-panel-raised px-3 hover:border-blue"
+      }`}
     >
-      <span className="text-xs font-extrabold text-muted">{t("title")}</span>
-      <span aria-hidden="true" className="h-3.5 w-px bg-line-strong" />
-      <Price amount={subtotal} size="sm" tone={count > 0 ? "deal" : "muted"} />
+      <span className="relative flex text-blue-text">
+        <CartIcon size={iconOnly ? 22 : 24} />
+        {count > 0 ? <CountBadge key={count}>{count > 99 ? "99+" : count}</CountBadge> : null}
+      </span>
+      {iconOnly ? null : (
+        <span className="flex flex-col items-start gap-0.5 leading-none">
+          <span className="text-[11px] font-bold text-muted">{t("title")}</span>
+          <Price amount={subtotal} size="sm" tone={count > 0 ? "deal" : "muted"} />
+        </span>
+      )}
     </Link>
   );
 }

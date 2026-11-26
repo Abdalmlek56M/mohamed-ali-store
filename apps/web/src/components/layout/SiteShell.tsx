@@ -1,20 +1,17 @@
 import type { ReactNode } from "react";
-import { AddedToCartBar } from "@/components/store/AddedToCartBar";
+import { MiniCart } from "@/components/store/MiniCart";
 import { CartProvider } from "@/features/cart/cart-context";
 import { CategoryTreeProvider } from "@/features/catalog/category-tree-context";
 import { loadStorefront } from "@/lib/storefront";
 import { BackToTop } from "./BackToTop";
 import { BottomTabBar } from "./BottomTabBar";
-import { CategoryRail } from "./CategoryRail";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
 
 /**
- * Storefront Counter Shell (`brief.md §4 & §8`):
- * - One-line Header (shrinks to search on phone scroll)
- * - Fixed start-side `CategoryRail` on desktop >= 1024px
- * - Main page content + compact single-strip `Footer`
- * - Mobile `BottomTabBar` + short `AddedToCartBar` (no TopBar, no Mega Menu, no CartDrawer, no FloatingContact).
+ * Storefront shell (`brief.md §4`): full width. The header (top bar, main header, nav bar with the mega menu), the page and the
+ * footer span the screen; pages place their content in the `shell` container (max 1600 px). Phone: bottom tab bar.
+ * The mini cart drawer opens on add-to-cart.
  */
 export async function SiteShell({ children }: { children: ReactNode }) {
   const storefront = await loadStorefront();
@@ -22,20 +19,17 @@ export async function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <CartProvider>
-      <Header storefront={storefront} />
-      <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-[1600px]">
-        <CategoryRail categories={storefront.categories} />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <main className="min-w-0 flex-1">
-            <CategoryTreeProvider tree={storefront.categoryTree} brandNames={brandNames}>
-              {children}
-            </CategoryTreeProvider>
-          </main>
-          <Footer storefront={storefront} />
-        </div>
+      <div className="flex min-h-dvh flex-col">
+        <Header storefront={storefront} />
+        <main className="min-w-0 flex-1">
+          <CategoryTreeProvider tree={storefront.categoryTree} brandNames={brandNames}>
+            {children}
+          </CategoryTreeProvider>
+        </main>
+        <Footer storefront={storefront} />
       </div>
-      <BottomTabBar categories={storefront.categories} />
-      <AddedToCartBar />
+      <BottomTabBar storefront={storefront} />
+      <MiniCart />
       <BackToTop />
     </CartProvider>
   );
