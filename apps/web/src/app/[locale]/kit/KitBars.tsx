@@ -76,10 +76,9 @@ export function KitBars() {
 
   const topBar = (
     <TopBar
-      phone={{ label: "+20 100 000 0000", href: "tel:+201000000000" }}
-      whatsapp={{ label: "+20 100 000 0000", href: "https://wa.me/201000000000" }}
+      phone={{ label: "010 2178 4472", href: "tel:+201021784472" }}
+      whatsapp={{ label: "WhatsApp", href: "https://wa.me/201021784472" }}
       address={t("d.address")}
-      hours={t("d.hours")}
       social={DEMO_SOCIAL}
       endSlot={<TopBarControls />}
     />

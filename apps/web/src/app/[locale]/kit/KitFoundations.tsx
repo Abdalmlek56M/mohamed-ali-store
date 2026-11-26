@@ -117,7 +117,7 @@ export function KitFoundations() {
   return (
     <KitSection id="foundations" title={t("section.foundations")}>
       <KitBlock title={t("found.roles")} note={t("found.rolesNote")}>
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Swatches theme="light" title={t("themeLight")} />
           <Swatches theme="dark" title={t("themeDark")} />
         </div>

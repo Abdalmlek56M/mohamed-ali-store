@@ -56,7 +56,7 @@ export function KitDisplay() {
       </KitBlock>
 
       <KitBlock title="Price" note={t("s.priceNote")}>
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <KitCell caption="xl">
             <Price amount={12499} size="xl" />
           </KitCell>
@@ -97,7 +97,7 @@ export function KitDisplay() {
       </KitBlock>
 
       <KitBlock title="Kbd · Divider · Avatar · Tooltip">
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <KitCell caption="Kbd">
             <p className="flex items-center gap-2 text-body text-text-2">
               {t("s.press")} <Kbd>/</Kbd> {t("s.toSearch")} · <Kbd>Esc</Kbd>

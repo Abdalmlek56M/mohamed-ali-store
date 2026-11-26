@@ -97,7 +97,7 @@ export function KitAdmin() {
         <div className="overflow-x-auto rounded-lg border border-border">
           <AdminShell nav={nav} title={t("d.admin.orders")} brandHref="/" topEnd={<KitControls />} className="min-w-xl">
             <div className="flex flex-col gap-4">
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatCard label={t("d.admin.salesToday")} value={`${formatAmount(48250)} ${currency}`} icon={Receipt} delta={{ text: "12%", trend: "up" }} hint={t("d.admin.vsYesterday")} />
                 <StatCard label={t("d.admin.orders")} value="126" icon={ShoppingBag} delta={{ text: "3%", trend: "down" }} hint={t("d.admin.vsYesterday")} />
                 <StatCard label={t("d.admin.lowStock")} value="8" icon={Package} delta={{ text: "0", trend: "flat" }} />
@@ -143,7 +143,7 @@ export function KitAdmin() {
       </KitBlock>
 
       <KitBlock title="StatCard">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KitCell caption="up">
             <StatCard label={t("d.admin.salesToday")} value={`${formatAmount(48250)} ${currency}`} icon={Receipt} delta={{ text: "12%", trend: "up" }} hint={t("d.admin.vsYesterday")} />
           </KitCell>
@@ -160,7 +160,7 @@ export function KitAdmin() {
       </KitBlock>
 
       <KitBlock title={`DataTable · ${t("state.loading")} · ${t("state.empty")}`}>
-        <div className="grid gap-6 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <KitCell caption={t("state.loading")}>
             <DataTable label={t("d.admin.orders")} columns={columns} rows={[]} getRowId={(row) => row.id} loading loadingRows={4} selectedIds={[]} onSelectionChange={() => undefined} />
           </KitCell>

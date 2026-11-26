@@ -55,7 +55,7 @@ export function KitCommerce() {
       </KitBlock>
 
       <KitBlock title="ProductCard · list · compact">
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <div className="flex flex-col gap-3">
             {[products.filter((p) => p.stock !== "out")[0], products.filter((p) => p.stock === "out")[0]].map((product) =>
               product ? <ProductCard key={product.id} variant="list" product={product} onToggleWishlist={toggleWishlist} wishlisted={wishlist.includes(product.id)} onAddToCart={() => undefined} onNotify={() => undefined} /> : null
@@ -105,7 +105,7 @@ export function KitCommerce() {
       </KitBlock>
 
       <KitBlock title="PromoBanner" note="sm · md · lg">
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <PromoBanner size="sm" tone="navy" title={t("d.banner.buildsTitle")} ctaLabel={t("d.banner.buildsCta")} href="/" imageSrc={BUILD_PHOTO} />
           <PromoBanner size="sm" tone="light" title={t("d.banner.sellTitle")} ctaLabel={t("d.banner.sellCta")} href="/" imageSrc={PSU_PHOTO} />
           <PromoBanner size="md" tone="brand" title={t("d.banner.buildTitle")} text={t("d.banner.buildText")} ctaLabel={t("d.banner.buildCta")} href="/" imageSrc={BUILD_PHOTO} />
@@ -115,7 +115,7 @@ export function KitCommerce() {
       </KitBlock>
 
       <KitBlock title="FeatureItem">
-        <div className="grid gap-4 rounded-md border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 rounded-md border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
           <FeatureItem icon={Truck} title={t("d.feature.deliveryTitle")} text={t("d.feature.deliveryText")} />
           <FeatureItem icon={ShieldCheck} title={t("d.feature.warrantyTitle")} text={t("d.feature.warrantyText")} />
           <FeatureItem icon={Headset} title={t("d.feature.supportTitle")} text={t("d.feature.supportText")} />
@@ -124,7 +124,7 @@ export function KitCommerce() {
       </KitBlock>
 
       <KitBlock title="CartLine · OrderSummary" note={t("d.cartNote")}>
-        <div className="grid gap-6 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
           <div className="divide-y divide-border rounded-md border border-border bg-surface px-4 lg:col-span-2">
             {cart.map((line) => (
               <CartLine
@@ -152,7 +152,7 @@ export function KitCommerce() {
             note={t("d.summaryNote")}
           />
         </div>
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
           <KitCell caption={`${t("d.shippingFree")} · ${t("d.withDiscount")}`}>
             <OrderSummary itemCount={3} subtotal={20550} shipping={0} discount={1000} total={19550} action={<Button size="lg" fullWidth>{t("d.checkout")}</Button>} />
           </KitCell>
@@ -163,7 +163,7 @@ export function KitCommerce() {
       </KitBlock>
 
       <KitBlock title="DealCard">
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {DEMO_DEALS.map((deal) => (
             <DealCard key={deal.id} deal={deal} />
           ))}

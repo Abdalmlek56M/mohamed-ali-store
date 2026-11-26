@@ -66,7 +66,7 @@ export function SearchField({
           placeholder={placeholder}
           aria-label={t("search")}
           autoComplete="off"
-          className={cx("min-w-0 flex-1 bg-transparent px-4 text-body text-text placeholder:text-text-3", inner)}
+          className={cx("w-full min-w-0 flex-1 bg-transparent px-4 text-body text-text placeholder:text-text-3", inner)}
         />
         <button
           type="submit"

@@ -114,8 +114,6 @@ export function demoFooterColumns(t: KitT): FooterColumn[] {
 export function demoFooterContacts(t: KitT): FooterContact[] {
   return [
     { kind: "address", label: t("d.address") },
-    { kind: "phone", label: "+20 100 000 0000", href: "tel:+201000000000" },
-    { kind: "email", label: "hello@example.com", href: "mailto:hello@example.com" },
-    { kind: "hours", label: t("d.hours") }
+    { kind: "phone", label: "010 2178 4472", href: "tel:+201021784472" }
   ];
 }

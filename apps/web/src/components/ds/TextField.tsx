@@ -66,7 +66,7 @@ export function TextField({
           disabled={disabled}
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescribedBy(id, helper, error)}
-          className={cx("h-full min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-text-3 disabled:cursor-not-allowed", className)}
+          className={cx("h-full w-full min-w-0 flex-1 bg-transparent text-text outline-none placeholder:text-text-3 disabled:cursor-not-allowed", className)}
         />
         {suffixText ? <span className="shrink-0 text-text-3">{suffixText}</span> : null}
         {onClear && hasValue && !disabled ? (

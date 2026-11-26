@@ -20,7 +20,7 @@ export function KitFeedback() {
   return (
     <KitSection id="feedback" title={t("section.feedback")}>
       <KitBlock title="Alert">
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           <Alert tone="info" title={t("s.alertInfoTitle")}>
             {t("s.alertInfoText")}
           </Alert>
@@ -49,7 +49,7 @@ export function KitFeedback() {
       </KitBlock>
 
       <KitBlock title="Skeleton">
-        <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
           <KitCell caption="card">
             <Skeleton variant="card" />
           </KitCell>
@@ -72,7 +72,7 @@ export function KitFeedback() {
       </KitBlock>
 
       <KitBlock title="Spinner · Progress">
-        <div className="grid gap-6 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
           <KitCell caption="Spinner · sm / md / lg">
             <div className="flex items-center gap-4 text-primary">
               <Spinner size="sm" />
