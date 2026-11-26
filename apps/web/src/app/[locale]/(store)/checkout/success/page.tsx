@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CheckoutSteps } from "@/features/checkout/CheckoutSteps";
+import { Stepper } from "@/components/ds/Stepper";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { OrderSuccess } from "@/features/checkout/OrderSuccess";
 import { routing } from "@/i18n/routing";
 import { whatsAppNumber } from "@/lib/contact";
@@ -23,17 +24,15 @@ export default async function OrderSuccessPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const storefront = await loadStorefront();
+  const [storefront, t] = await Promise.all([loadStorefront(), getTranslations("checkout.steps")]);
 
   return (
-    <section className="shell pb-16 pt-8 md:pt-10">
-      <div className="mx-auto w-full max-w-[760px]">
-        <CheckoutSteps current={3} />
-      </div>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
+      <Stepper className="max-w-xl" current={2} steps={[{ label: t("cart") }, { label: t("checkout") }, { label: t("confirmation") }]} />
       <OrderSuccess
         whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.order }}
         transferInstructions={storefront.checkout.transferInstructions}
       />
-    </section>
+    </div>
   );
 }

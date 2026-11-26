@@ -1,8 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
-import { FormSection, OptionalPill, useFieldError, type SectionProps } from "./form-parts";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { Checkbox } from "@/components/ds/Checkbox";
+import { TextField } from "@/components/ds/TextField";
+import { CheckoutSection, useFieldError, type SectionProps } from "./form-parts";
 
 /** Name, mobile (+ WhatsApp tick), optional email with its confirmation; guests can sign in without leaving the page. */
 export function CustomerSection({ form, set, errors, showLogin, onLogin }: SectionProps & { showLogin: boolean; onLogin: () => void }) {
@@ -10,60 +13,54 @@ export function CustomerSection({ form, set, errors, showLogin, onLogin }: Secti
   const error = useFieldError(errors);
 
   return (
-    <FormSection
-      title={t("title")}
-      aside={
-        showLogin ? (
-          <span className="text-sm text-ink-muted">
-            {t("haveAccount")}{" "}
-            <button type="button" onClick={onLogin} className="text-orange-text underline hover:text-orange-text-hover">
+    <CheckoutSection number={1} title={t("title")}>
+      {showLogin ? (
+        <Alert
+          tone="info"
+          action={
+            <Button variant="outline" size="sm" onClick={onLogin}>
               {t("login")}
-            </button>
-          </span>
-        ) : undefined
-      }
-    >
-      <div className="grid gap-3.5 sm:grid-cols-2">
-        <TextField label={t("name")} name="name" value={form.name} onChange={(v) => set("name", v)} autoComplete="name" required error={error("name")} />
+            </Button>
+          }
+        >
+          {t("haveAccount")}
+        </Alert>
+      ) : null}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label={t("name")} name="name" value={form.name} onChange={(e) => set("name", e.target.value)} autoComplete="name" required error={error("name")} />
         <TextField
-          label={t("phone")} name="phone" type="tel" ltr autoComplete="tel" placeholder="01xxxxxxxxx" required
-          value={form.phone} onChange={(v) => set("phone", v)} error={error("phone")}
+          label={t("phone")} name="phone" type="tel" dir="ltr" autoComplete="tel" placeholder="01xxxxxxxxx" required
+          value={form.phone} onChange={(e) => set("phone", e.target.value)} error={error("phone")}
         />
       </div>
-      <label className="flex min-h-11 items-center gap-2.5 text-sm">
-        <input
-          type="checkbox" checked={form.phoneHasWhatsApp}
-          onChange={(event) => {
-            const checked = event.target.checked;
-            set("phoneHasWhatsApp", checked);
-            if (checked) set("whatsAppNumber", "");
-          }}
-          className="h-[18px] w-[18px] accent-orange"
-        />
-        {t("whatsApp")}
-      </label>
+      <Checkbox
+        label={t("whatsApp")} name="phoneHasWhatsApp" checked={form.phoneHasWhatsApp}
+        onChange={(e) => {
+          set("phoneHasWhatsApp", e.target.checked);
+          if (e.target.checked) set("whatsAppNumber", "");
+        }}
+      />
       {form.phoneHasWhatsApp ? null : (
-        <div className="grid gap-3.5 sm:grid-cols-2">
+        <div className="grid gap-4 sm:grid-cols-2">
           <TextField
-            label={t("whatsAppNumber")} labelEnd={<OptionalPill />} name="whatsAppNumber" type="tel" inputMode="tel"
-            ltr autoComplete="tel" placeholder="01xxxxxxxxx" value={form.whatsAppNumber}
-            onChange={(v) => set("whatsAppNumber", v)} error={error("whatsAppNumber")}
+            label={t("whatsAppNumber")} name="whatsAppNumber" type="tel" dir="ltr" autoComplete="tel" placeholder="01xxxxxxxxx"
+            value={form.whatsAppNumber} onChange={(e) => set("whatsAppNumber", e.target.value)} error={error("whatsAppNumber")}
           />
         </div>
       )}
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          label={t("email")} labelEnd={<OptionalPill />} name="email" type="email" ltr autoComplete="email"
-          value={form.email} onChange={(v) => set("email", v)}
+          label={t("email")} name="email" type="email" dir="ltr" autoComplete="email"
+          value={form.email} onChange={(e) => set("email", e.target.value)}
         />
         {form.email.trim() ? (
           <TextField
-            label={t("emailConfirm")} name="emailConfirm" type="email" ltr autoComplete="off"
-            value={form.emailConfirm} onChange={(v) => set("emailConfirm", v)} error={error("emailConfirm")}
+            label={t("emailConfirm")} name="emailConfirm" type="email" dir="ltr" autoComplete="off"
+            value={form.emailConfirm} onChange={(e) => set("emailConfirm", e.target.value)} error={error("emailConfirm")}
           />
         ) : null}
       </div>
-      <p className="m-0 text-[13px] text-ink-muted">{t("note")}</p>
-    </FormSection>
+      <p className="text-caption text-text-3">{t("note")}</p>
+    </CheckoutSection>
   );
 }

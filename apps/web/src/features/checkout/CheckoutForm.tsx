@@ -1,21 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { ShoppingCart, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useState, type ReactNode } from "react";
 import type { Schemas } from "@mas/api-client";
-import { loginHref } from "@/features/auth/auth-rules";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Skeleton } from "@/components/ds/Skeleton";
 import { useSession } from "@/features/auth/use-session";
+import { itemCount } from "@/features/cart/cart-rules";
 import { Link } from "@/i18n/navigation";
 import type { CheckoutSettings, PaymentMethods } from "@/lib/storefront";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { CartIcon, UserIcon } from "@/components/ui/icons";
 import { FIELD_ORDER, joinFieldNames, type FieldKey } from "./checkout-request";
+import { CheckoutSummary } from "./CheckoutSummary";
 import { CustomerSection } from "./CustomerSection";
 import { ExtrasSection } from "./ExtrasSection";
 import { FulfillmentSection } from "./FulfillmentSection";
-import { OrderSummary } from "./OrderSummary";
 import { PaymentSection } from "./PaymentSection";
 import { SignInSheet } from "./SignInSheet";
 import { useCheckoutForm } from "./use-checkout-form";
@@ -26,12 +27,11 @@ interface CheckoutFormProps {
   pickupEnabled: boolean;
   pickupAddress: string | null;
   governorates: Schemas["GovernorateShippingRate"][];
+  warrantyVisible: boolean;
 }
 
-const linkClass = "text-orange-text underline hover:text-orange-text-hover";
-
-/** The checkout page body: gates (empty cart, guests not allowed), the form sections and the summary. */
-export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, governorates }: CheckoutFormProps) {
+/** The checkout page body: gates (empty cart, guests not allowed), the numbered sections and the order summary. */
+export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, governorates, warrantyVisible }: CheckoutFormProps) {
   const t = useTranslations("checkout");
   const fieldNames = useTranslations("checkout.fieldNames");
   const session = useSession();
@@ -41,70 +41,94 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
     coupon, couponProblem, couponPhone, minimum, quote, formRef, submit, applyCoupon, setCouponProblem, removeCoupon
   } = useCheckoutForm(settings);
 
-  if (!mounted) return null;
-  if (placed) return <Card padding="lg"><p className="m-0 text-center text-sm">{t("redirecting")}</p></Card>;
-  if (lines.length === 0) {
+  const body = (): ReactNode => {
+    if (!mounted || (!settings.guestCheckoutEnabled && session.status === "loading")) {
+      return <Skeleton variant="block" className="h-96 w-full rounded-md" />;
+    }
+    if (placed) return <p className="py-12 text-center text-body text-text-2">{t("redirecting")}</p>;
+    if (lines.length === 0) {
+      return (
+        <EmptyState
+          className="rounded-md border border-border bg-surface"
+          icon={ShoppingCart}
+          title={t("empty")}
+          action={<Button href="/products">{t("browse")}</Button>}
+        />
+      );
+    }
+    if (!settings.guestCheckoutEnabled && session.status !== "signedIn") {
+      return (
+        <EmptyState
+          className="rounded-md border border-border bg-surface"
+          icon={UserRound}
+          title={t("loginRequired")}
+          description={t("loginHint")}
+          action={<Button onClick={() => setSigningIn(true)}>{t("loginLink")}</Button>}
+        />
+      );
+    }
+
+    const summaryProblem = problem && problem.kind !== "incomplete" ? problem : null;
+    const names = Object.fromEntries(FIELD_ORDER.map((field) => [field, fieldNames(field)])) as Record<FieldKey, string>;
+
     return (
-      <EmptyState
-        icon={CartIcon}
-        title={t("empty")}
-        action={<ButtonLink href="/products" variant="secondary">{t("browse")}</ButtonLink>}
-      />
-    );
-  }
-  if (!settings.guestCheckoutEnabled && session.status !== "signedIn") {
-    return session.status === "loading" ? null : (
-      <EmptyState
-        icon={UserIcon}
-        title={t("loginRequired")}
-        action={<ButtonLink href={loginHref("/checkout")} variant="accent">{t("loginLink")}</ButtonLink>}
-      />
-    );
-  }
-
-  const summaryProblem = problem && problem.kind !== "incomplete" ? problem : null;
-  const problemText = summaryProblem && summaryProblem.kind !== "invalid" ? t(`problems.${summaryProblem.kind}`) : null;
-  const names = Object.fromEntries(FIELD_ORDER.map((field) => [field, fieldNames(field)])) as Record<FieldKey, string>;
-
-  return (
-    <>
-      <form ref={formRef} onSubmit={submit} noValidate className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_380px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {removedNotice ? <p role="status" className="m-0 rounded-card bg-paper p-3 text-sm text-ink-muted">{t("removedNotice")}</p> : null}
+      <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+          {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
           {problem?.kind === "incomplete" ? (
-            <div role="alert" className="rounded-card border border-error bg-error/5 p-4 text-sm font-bold text-error-text">
-              <p className="m-0">{t("missingFields", { fields: joinFieldNames(problem.fields, names) })}</p>
-            </div>
+            <Alert tone="danger" title={t("missingTitle")}>
+              {t("missingFields", { fields: joinFieldNames(problem.fields, names) })}
+            </Alert>
           ) : null}
           <CustomerSection
             form={form} set={set} errors={errors} showLogin={settings.guestCheckoutEnabled && session.status === "signedOut"}
             onLogin={() => setSigningIn(true)}
           />
           <FulfillmentSection
-            form={form} set={set} errors={errors} pickupEnabled={pickupEnabled} pickupAddress={pickupAddress} governorates={governorates}
+            form={form} set={set} errors={errors} pickupEnabled={pickupEnabled} pickupAddress={pickupAddress}
+            governorates={governorates} quote={quote}
           />
           <PaymentSection form={form} set={set} errors={errors} payment={payment} settings={settings} pickupEnabled={pickupEnabled} />
           <ExtrasSection form={form} set={set} errors={errors} leadSources={settings.leadSources} />
         </div>
-        <OrderSummary
-          form={form} set={set} errors={errors} lines={lines} subtotal={subtotal} quote={quote} minimum={minimum} busy={busy}
-          freeShippingMinimum={settings.freeShippingMinimum}
-          coupon={{
-            applied: coupon, problem: couponProblem, phone: couponPhone,
-            onApplied: applyCoupon,
-            onRemoved: removeCoupon,
-            onProblem: setCouponProblem
-          }}
-          problem={
-            summaryProblem ? (
-              <div role="alert" className="flex flex-col gap-1 text-sm text-error-text">
-                {summaryProblem.kind === "invalid" ? summaryProblem.messages.map((message) => <p key={message} className="m-0">{message}</p>) : <p className="m-0">{problemText}</p>}
-                {summaryProblem.kind === "signIn" ? <Link href={loginHref("/checkout")} className={linkClass}>{t("loginLink")}</Link> : null}
-              </div>
-            ) : null
-          }
-        />
+        <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
+          <CheckoutSummary
+            form={form} set={set} errors={errors} lines={lines} count={itemCount(lines)} subtotal={subtotal} quote={quote} minimum={minimum}
+            freeShippingMinimum={settings.freeShippingMinimum} warrantyVisible={warrantyVisible} busy={busy}
+            coupon={{
+              applied: coupon, problem: couponProblem, phone: couponPhone,
+              onApplied: applyCoupon,
+              onRemoved: removeCoupon,
+              onProblem: setCouponProblem
+            }}
+            problem={
+              summaryProblem ? (
+                <Alert tone="danger">
+                  {summaryProblem.kind === "invalid" ? (
+                    <ul className="flex flex-col gap-1">
+                      {summaryProblem.messages.map((message) => <li key={message}>{message}</li>)}
+                    </ul>
+                  ) : (
+                    t(`problems.${summaryProblem.kind}`)
+                  )}
+                  {summaryProblem.kind === "gone" ? (
+                    <Link href="/cart" className="mt-1 block font-semibold text-link underline hover:no-underline">{t("backToCart")}</Link>
+                  ) : null}
+                  {summaryProblem.kind === "signIn" ? (
+                    <Button variant="outline" size="sm" className="mt-2" onClick={() => setSigningIn(true)}>{t("loginLink")}</Button>
+                  ) : null}
+                </Alert>
+              ) : null
+            }
+          />
+        </div>
       </form>
+    );
+  };
+
+  return (
+    <>
+      {body()}
       <SignInSheet open={signingIn} onClose={() => setSigningIn(false)} />
     </>
   );

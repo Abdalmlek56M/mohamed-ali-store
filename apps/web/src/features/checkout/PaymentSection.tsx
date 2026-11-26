@@ -1,13 +1,13 @@
 "use client";
 
-import type { ComponentType, ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
+import { Alert } from "@/components/ds/Alert";
+import { Amount } from "@/components/ds/Amount";
+import { ChoiceTile } from "@/components/ds/ChoiceTile";
+import { PAYMENT_ICONS } from "@/components/site/SitePaymentMarks";
 import type { CheckoutSettings, PaymentMethods } from "@/lib/storefront";
-import { formatEgp } from "@/lib/format";
-import type { PaymentMethod } from "./checkout-request";
-import { FieldAlert, FormSection, useFieldError, type SectionProps } from "./form-parts";
-import { ChoiceRadioTile } from "@/components/ui/ChoiceTile";
-import { BankIcon, CashIcon, WalletIcon } from "@/components/ui/icons";
+import { paymentOptions, upfrontNotes } from "./checkout-view-rules";
+import { CheckoutSection, GroupError, useFieldError, type SectionProps } from "./form-parts";
 import { isTransfer } from "./order-rules";
 import { TransferInstructions } from "./TransferInstructions";
 
@@ -17,58 +17,43 @@ interface PaymentSectionProps extends SectionProps {
   pickupEnabled: boolean;
 }
 
-/** What is paid before the order is prepared, for the fulfilment the customer chose, worded from the owner's settings. */
-function UpfrontNote({ settings, payment, pickup }: Pick<PaymentSectionProps, "settings" | "payment"> & { pickup: boolean }) {
-  const t = useTranslations("checkout.payment.note");
-  const locale = useLocale();
-  if (pickup) return <NoteBox>{t("pickup")}</NoteBox>;
-  const deposit = settings.depositPercent > 0;
-  if (!settings.shippingPaidUpfront && !deposit) return null;
-  const transfer = payment.instaPay || payment.wallet;
-  const percent = String(settings.depositPercent);
-  const depositText = settings.depositThreshold > 0
-    ? t("deposit", { threshold: formatEgp(settings.depositThreshold, locale), percent })
-    : t("depositAll", { percent });
-
-  return (
-    <NoteBox>
-      {settings.shippingPaidUpfront ? <b className="block text-sm text-ink">{t("shipping")}</b> : null}
-      {transfer ? `${t("transfer")} ` : ""}
-      {deposit ? `${depositText} ` : ""}
-      {payment.cash ? t("rest") : ""}
-    </NoteBox>
-  );
-}
-
-function NoteBox({ children }: { children: ReactNode }) {
-  return <div className="flex flex-col gap-1.5 rounded-card bg-paper p-3.5 text-[13px] leading-6 text-ink-muted">{children}</div>;
-}
-
-const METHODS: readonly { method: PaymentMethod; icon: ComponentType<{ size?: number }>; enabled: (payment: PaymentMethods) => boolean }[] = [
-  { method: "CashOnDelivery", icon: CashIcon, enabled: (p) => p.cash },
-  { method: "InstaPay", icon: BankIcon, enabled: (p) => p.instaPay },
-  { method: "Wallet", icon: WalletIcon, enabled: (p) => p.wallet }
-];
-
+/** The enabled payment methods as tiles with their marks, the deposit and advance-payment rules, and the transfer instructions. */
 export function PaymentSection({ form, set, errors, payment, settings, pickupEnabled }: PaymentSectionProps) {
   const t = useTranslations("checkout.payment");
   const error = useFieldError(errors);
+  const notes = upfrontNotes(settings, payment, pickupEnabled && form.fulfillment === "Pickup");
 
   return (
-    <FormSection title={t("title")}>
-      <div role="radiogroup" aria-label={t("title")} className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2.5">
-        {METHODS.filter(({ enabled }) => enabled(payment)).map(({ method, icon }) => (
-          <ChoiceRadioTile
-            key={method} name="paymentMethod" value={method} icon={icon} label={t(`methods.${method}`)}
-            selected={form.paymentMethod === method} onSelect={() => set("paymentMethod", method)}
+    <CheckoutSection number={3} title={t("title")}>
+      <div role="radiogroup" aria-label={t("title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        {paymentOptions(payment).map(({ method, mark }) => (
+          <ChoiceTile
+            key={method} name="paymentMethod" value={method} icon={PAYMENT_ICONS[mark]} title={t(`methods.${method}`)}
+            checked={form.paymentMethod === method} onChange={() => set("paymentMethod", method)}
           />
         ))}
       </div>
-      <FieldAlert>{error("paymentMethod")}</FieldAlert>
-      <UpfrontNote settings={settings} payment={payment} pickup={pickupEnabled && form.fulfillment === "Pickup"} />
-      {settings.transferInstructions && isTransfer(form.paymentMethod) ? (
-        <NoteBox><TransferInstructions text={settings.transferInstructions} /></NoteBox>
+      <GroupError>{error("paymentMethod")}</GroupError>
+      {notes.length > 0 ? (
+        <Alert tone="info">
+          <ul className="flex list-disc flex-col gap-1 ps-4">
+            {notes.map((note) => (
+              <li key={note.key}>
+                {note.key === "deposit"
+                  ? t.rich("note.deposit", { threshold: () => <Amount amount={note.threshold} className="text-text" />, percent: String(note.percent) })
+                  : note.key === "depositAll"
+                    ? t("note.depositAll", { percent: String(note.percent) })
+                    : t(`note.${note.key}`)}
+              </li>
+            ))}
+          </ul>
+        </Alert>
       ) : null}
-    </FormSection>
+      {settings.transferInstructions && isTransfer(form.paymentMethod) ? (
+        <Alert tone="info" title={t("transferTitle")}>
+          <TransferInstructions text={settings.transferInstructions} />
+        </Alert>
+      ) : null}
+    </CheckoutSection>
   );
 }

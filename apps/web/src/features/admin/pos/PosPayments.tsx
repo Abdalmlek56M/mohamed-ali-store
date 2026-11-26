@@ -2,10 +2,9 @@
 
 import { useRef, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { FormSection } from "@/features/checkout/form-parts";
 import { formatEgp } from "@/lib/format";
 import { STORE_PAYMENT_METHODS, type StorePaymentMethod } from "../orders/order-rules";
-import { MoneyInput, usePosError, type SetForm } from "./pos-parts";
+import { FormSection, MoneyInput, usePosError, type SetForm } from "./pos-parts";
 import { fillRemaining, moneyValid, paidTotal, paymentState, type PaymentRow, type PosField, type PosForm } from "./pos-rules";
 import { CloseIcon, PlusIcon, WalletIcon } from "@/components/ui/icons";
 import { Button, IconButton } from "../kit/Button";
