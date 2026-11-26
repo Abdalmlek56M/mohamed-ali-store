@@ -1,5 +1,8 @@
 import { useTranslations } from "next-intl";
 import { KitActions } from "./KitActions";
+import { KitAdmin } from "./KitAdmin";
+import { KitBars } from "./KitBars";
+import { KitCommerce } from "./KitCommerce";
 import { KitControls } from "./KitControls";
 import { KitDisplay } from "./KitDisplay";
 import { KitFeedback } from "./KitFeedback";
@@ -7,10 +10,8 @@ import { KitFoundations } from "./KitFoundations";
 import { KitForms } from "./KitForms";
 import { KitNavigation } from "./KitNavigation";
 import { KitOverlays } from "./KitOverlays";
-import { KitSection } from "./KitSection";
 
 const SECTIONS = ["foundations", "actions", "forms", "display", "navigation", "feedback", "overlays", "commerce", "bars", "admin"] as const;
-const PART_TWO = ["commerce", "bars", "admin"] as const;
 
 /** `/[locale]/kit`: every design-system token, component, variant and state, built only from `components/ds`. */
 export function KitShowcase() {
@@ -44,11 +45,9 @@ export function KitShowcase() {
         <KitNavigation />
         <KitFeedback />
         <KitOverlays />
-        {PART_TWO.map((id) => (
-          <KitSection key={id} id={id} title={t(`section.${id}`)}>
-            <p className="rounded-md border border-dashed border-border-strong p-6 text-body text-text-3">{t("partTwo")}</p>
-          </KitSection>
-        ))}
+        <KitCommerce />
+        <KitBars />
+        <KitAdmin />
       </main>
     </div>
   );
