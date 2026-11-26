@@ -10,7 +10,15 @@ const ROW =
   "press flex min-h-11 w-full items-center gap-2.5 rounded-sm border border-line-strong bg-panel px-3 text-sm font-bold text-fg transition-colors hover:border-blue hover:text-blue-text";
 
 /** Language switch preserving current pathname (shown in Footer and Account only when `englishEnabled` is true). */
-export function LocaleSwitch({ className = "", fullWidth = false }: { className?: string; fullWidth?: boolean }) {
+export function LocaleSwitch({
+  className = "",
+  fullWidth = false,
+  preserveQuery
+}: {
+  className?: string;
+  fullWidth?: boolean;
+  preserveQuery?: string;
+}) {
   const t = useTranslations("locale");
   const locale = useLocale();
   const pathname = usePathname();
@@ -18,10 +26,11 @@ export function LocaleSwitch({ className = "", fullWidth = false }: { className?
   const label = t("switchLabel");
   const aria = target === "ar" ? t("arabicAria") : t("englishAria");
   const classes = fullWidth ? ROW : STRIP_BUTTON;
+  const href = preserveQuery ? `${pathname}?${preserveQuery}` : pathname;
 
   return (
     <Link
-      href={pathname}
+      href={href}
       locale={target}
       hrefLang={target}
       lang={target}

@@ -19,10 +19,12 @@ export interface DirectoryCategory {
 export function CategoryDirectory({
   categories,
   title,
+  getCategoryHref = categoryHref,
   className = ""
 }: {
   categories: readonly DirectoryCategory[];
   title?: string;
+  getCategoryHref?: (slug: string) => string;
   className?: string;
 }) {
   const locale = useLocale();
@@ -43,7 +45,7 @@ export function CategoryDirectory({
           return (
             <div key={cat.slug} className="flex min-w-0 flex-col gap-1.5 border-s border-line ps-3">
               <Link
-                href={categoryHref(cat.slug)}
+                href={getCategoryHref(cat.slug)}
                 className="inline-flex items-baseline gap-1.5 text-sm font-extrabold text-fg transition-colors duration-150 hover:text-blue-text"
               >
                 <span className="truncate">{localizedName(cat, locale)}</span>
@@ -57,7 +59,7 @@ export function CategoryDirectory({
                     return (
                       <li key={sub.slug}>
                         <Link
-                          href={categoryHref(sub.slug)}
+                          href={getCategoryHref(sub.slug)}
                           className="inline-flex max-w-full items-baseline gap-1 text-xs text-muted transition-colors duration-150 hover:text-fg"
                         >
                           <span className="truncate">{localizedName(sub, locale)}</span>

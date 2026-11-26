@@ -736,11 +736,15 @@ dialog[data-sheet][open]::backdrop {
   transition: width 150ms ease, background-color 140ms ease;
 }
 
+.photo-frame {
+  background: var(--panel-raised);
+}
+
 [data-theme="dark"] .photo-frame {
   background: var(--photo-backdrop);
 }
 
-[data-theme="dark"] .photo-frame img {
+.photo-frame img {
   mix-blend-mode: multiply;
 }
 

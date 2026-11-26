@@ -57,7 +57,7 @@ export function FlatItemTile({
       <Link
         href={href}
         aria-label={name}
-        className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-sm border border-line bg-panel-raised text-muted transition-colors duration-150 hover:border-line-strong"
+        className="photo-frame flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-sm border border-line text-muted transition-colors duration-150 hover:border-line-strong"
       >
         {resolvedSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
@@ -65,9 +65,9 @@ export function FlatItemTile({
             src={resolvedSrc}
             alt=""
             width={320}
-            height={320}
+            height={240}
             loading="lazy"
-            className={`h-full w-full object-cover ${soldOut ? "grayscale" : ""}`}
+            className={`h-full w-full object-contain p-2.5 ${soldOut ? "grayscale" : ""}`}
           />
         ) : (
           <ImagePlaceholderIcon size={56} />

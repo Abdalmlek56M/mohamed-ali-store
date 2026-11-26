@@ -16,18 +16,26 @@ type CategoryWithOptionalCount = MenuCategory & { availableCount?: number | null
 
 function RailLinks({
   categories,
-  collapsed
+  collapsed,
+  allProductsHref = "/products",
+  getCategoryHref = categoryHref,
+  activeSlugOverride
 }: {
   categories: readonly CategoryWithOptionalCount[];
   collapsed: boolean;
+  allProductsHref?: string;
+  getCategoryHref?: (slug: string) => string;
+  activeSlugOverride?: string | null;
 }) {
   const t = useTranslations("header");
   const tf = useTranslations("footer");
   const locale = useLocale();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const activeCategorySlug = pathname === "/products" ? searchParams.get("category") : null;
-  const isAllProducts = pathname === "/products" && !activeCategorySlug;
+  const activeCategorySlug =
+    activeSlugOverride !== undefined ? activeSlugOverride : pathname === "/products" ? searchParams.get("category") : null;
+  const isAllProducts =
+    activeSlugOverride !== undefined ? activeSlugOverride === "" : pathname === "/products" && !activeCategorySlug;
 
   const rowClass = (active: boolean) =>
     `tip flex min-h-10 items-center gap-2.5 px-3 text-[13px] transition-colors duration-150 ${
@@ -43,7 +51,7 @@ function RailLinks({
       <ul className="m-0 flex list-none flex-col gap-0.5 p-0">
         <li>
           <Link
-            href="/products"
+            href={allProductsHref}
             aria-current={isAllProducts ? "page" : undefined}
             aria-label={collapsed ? tf("allProducts") : undefined}
             data-tip={collapsed ? tf("allProducts") : undefined}
@@ -63,7 +71,7 @@ function RailLinks({
           return (
             <li key={category.slug}>
               <Link
-                href={categoryHref(category.slug)}
+                href={getCategoryHref(category.slug)}
                 aria-current={active ? "page" : undefined}
                 aria-label={collapsed ? label : undefined}
                 data-tip={collapsed ? label : undefined}
@@ -132,7 +140,17 @@ function RailLinks({
  * Fixed start-side Category Rail on desktop ≥ 1024px (`brief.md §4`):
  * Vertical list of top categories (with `availableCount` when present on `CategoryView`), marks the active category, and collapses to icons.
  */
-export function CategoryRail({ categories }: { categories: readonly MenuCategory[] }) {
+export function CategoryRail({
+  categories,
+  allProductsHref,
+  getCategoryHref,
+  activeSlugOverride
+}: {
+  categories: readonly MenuCategory[];
+  allProductsHref?: string;
+  getCategoryHref?: (slug: string) => string;
+  activeSlugOverride?: string | null;
+}) {
   const t = useTranslations("header");
   const [collapsed, setCollapsed] = useState(() => {
     if (typeof window === "undefined") return false;
@@ -178,7 +196,13 @@ export function CategoryRail({ categories }: { categories: readonly MenuCategory
       </div>
 
       <Suspense fallback={null}>
-        <RailLinks categories={categories} collapsed={collapsed} />
+        <RailLinks
+          categories={categories}
+          collapsed={collapsed}
+          allProductsHref={allProductsHref}
+          getCategoryHref={getCategoryHref}
+          activeSlugOverride={activeSlugOverride}
+        />
       </Suspense>
     </aside>
   );

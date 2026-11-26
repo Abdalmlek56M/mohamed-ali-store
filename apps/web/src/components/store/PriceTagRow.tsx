@@ -55,7 +55,7 @@ export function PriceTagRow({
   const resolvedSrc = imageSrc ?? (thumbnailStorageKey ? mediaUrl(thumbnailStorageKey) : null);
 
   const thumb = (
-    <span className="flex size-[88px] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-panel-raised text-muted">
+    <span className="photo-frame flex size-[88px] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line text-muted">
       {resolvedSrc ? (
         // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
         <img
@@ -64,7 +64,7 @@ export function PriceTagRow({
           width={88}
           height={88}
           loading="lazy"
-          className={`h-full w-full object-cover ${soldOut ? "grayscale opacity-65" : ""}`}
+          className={`h-full w-full object-contain p-1.5 ${soldOut ? "grayscale opacity-65" : ""}`}
         />
       ) : (
         <ImagePlaceholderIcon size={28} />

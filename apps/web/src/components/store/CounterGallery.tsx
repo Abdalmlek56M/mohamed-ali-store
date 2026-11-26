@@ -69,7 +69,7 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
                   aria-label={t("photo", { number: idx + 1 })}
                   aria-current={selected ? "true" : undefined}
                   onClick={() => setActive(idx)}
-                  className={`relative aspect-square w-full overflow-hidden rounded-sm border-2 bg-panel p-1 transition-colors duration-150 ${
+                  className={`photo-frame relative aspect-square w-full overflow-hidden rounded-sm border-2 p-1 transition-colors duration-150 ${
                     selected ? "border-blue" : "border-line hover:border-line-strong"
                   }`}
                 >
@@ -91,15 +91,15 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
           type="button"
           aria-label={t("open")}
           onClick={() => setViewerOpen(true)}
-          className="relative aspect-[4/3] min-w-0 flex-1 cursor-zoom-in overflow-hidden rounded-md border border-line bg-panel"
+          className="photo-frame relative aspect-[4/3] min-w-0 flex-1 cursor-zoom-in overflow-hidden rounded-md border border-line"
         >
           <Image
             src={current.src}
             alt={current.alt}
             fill
-            sizes="(min-width: 1024px) 540px, 70vw"
+            sizes="(min-width: 1024px) 620px, 70vw"
             unoptimized={current.src.startsWith("data:")}
-            className="gallery-photo-in object-contain p-6"
+            className="gallery-photo-in object-contain p-3"
           />
           {images.length > 1 ? (
             <span
@@ -133,7 +133,7 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
                 setActive(idx);
                 setViewerOpen(true);
               }}
-              className="relative aspect-square w-full shrink-0 snap-center overflow-hidden bg-panel"
+              className="photo-frame relative aspect-[4/3] w-full shrink-0 snap-center overflow-hidden"
             >
               <Image
                 src={img.src}
@@ -141,7 +141,7 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
                 fill
                 sizes="100vw"
                 unoptimized={img.src.startsWith("data:")}
-                className="object-contain p-5"
+                className="object-contain p-3"
               />
             </button>
           ))}
