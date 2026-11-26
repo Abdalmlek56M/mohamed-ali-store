@@ -42,7 +42,7 @@ public sealed record OrderEmailSummary(IReadOnlyList<OrderEmailLine> Lines, deci
 /// </summary>
 public sealed record OrderEmailMessage(string Email, string FullName, string Reference, string Stage, string TrackingUrl,
     string? CourierName, string? WaybillNumber, string? InvoiceNumber = null, string? InvoiceUrl = null, OrderEmailSummary? Summary = null,
-    string? PaymentInstructions = null)
+    string? PaymentInstructions = null, bool WarrantyEnabled = true)
 {
     public const string Received = "Received";
     public const string Confirmed = "Confirmed";

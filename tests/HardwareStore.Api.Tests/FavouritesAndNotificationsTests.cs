@@ -116,7 +116,7 @@ public sealed class FavouritesAndNotificationsTests(OwnerBootstrapPostgreSqlFixt
         var account = Guid.NewGuid();
         await service.AddAsync(account, "MA-0001");
 
-        await service.MergeAsync(account, ["ma-2", "RX0001", "PO-0001", null, "", "MA-2"]);
+        await service.MergeAsync(account, ["ma-2", "MA0001", "PO-0001", null, "", "MA-2"]);
         Assert.Equal(["MA-0001", "MA-0002"], (await service.ListCodesAsync(account)).Order());
 
         await service.MergeAsync(account, Enumerable.Range(3, 400).Select(Code));

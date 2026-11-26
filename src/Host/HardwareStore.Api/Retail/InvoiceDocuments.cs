@@ -7,7 +7,8 @@ public sealed record InvoiceBranding(string StoreName, bool ShowBackgroundLogo, 
     IReadOnlyList<ContactLink> Contacts, string? PickupAddress);
 
 /// <summary>An invoice with the store branding, its public link and (when the QR is on) the warranty search link.</summary>
-public sealed record InvoiceDocument(InvoiceView Invoice, InvoiceBranding Branding, string InvoiceUrl, string? WarrantyLookupUrl);
+/// <paramref name="WarrantyEnabled"/> is off while the shop gives no warranty: the page hides the warranty column and QR.
+public sealed record InvoiceDocument(InvoiceView Invoice, InvoiceBranding Branding, string InvoiceUrl, string? WarrantyLookupUrl, bool WarrantyEnabled);
 
 public sealed record QuoteDocument(QuoteView Quote, InvoiceBranding Branding);
 
@@ -27,7 +28,7 @@ public static class InvoiceDocuments
     /// the serial numbers are removed (the public link is the customer's own document and shows everything).
     /// </summary>
     public static InvoiceDocument Build(InvoiceView invoice, StoreSettingsAdminView settings, OrderLinks links,
-        IReadOnlyDictionary<Guid, string> categoryNames, bool includeContact = true,
+        IReadOnlyDictionary<Guid, string> categoryNames, bool warrantyOn, bool includeContact = true,
         bool includeSerials = true)
     {
         var shown = invoice with
@@ -39,12 +40,15 @@ public static class InvoiceDocuments
                 Parts = line.Parts.Select(part => part with
                 {
                     SerialNumber = includeSerials ? part.SerialNumber : null,
+                    WarrantyLabel = warrantyOn ? part.WarrantyLabel : null,
+                    WarrantyEndsAtUtc = warrantyOn ? part.WarrantyEndsAtUtc : null,
+                    WarrantyStatus = warrantyOn ? part.WarrantyStatus : null,
                     Category = part.CategoryId is Guid id && categoryNames.TryGetValue(id, out var name) ? name : null
                 }).ToList()
             }).ToList()
         };
-        var branding = Branding(settings);
+        var branding = Branding(settings) with { ShowWarrantyQr = warrantyOn && settings.Invoice.ShowWarrantyQr };
         return new InvoiceDocument(shown, branding, links.InvoiceUrl(invoice.AccessToken),
-            branding.ShowWarrantyQr ? links.WarrantyLookupUrl(invoice.Number) : null);
+            branding.ShowWarrantyQr ? links.WarrantyLookupUrl(invoice.Number) : null, warrantyOn);
     }
 }

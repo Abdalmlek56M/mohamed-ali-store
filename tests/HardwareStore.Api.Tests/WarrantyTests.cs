@@ -49,6 +49,33 @@ public sealed class WarrantyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixt
         Assert.True(Math.Abs((expected - actual.Value).TotalSeconds) < 1, $"Expected about {expected:O} but was {actual:O}.");
     }
 
+    // ---------------------------------------------------------------- switch
+
+    [Fact]
+    public async Task While_the_warranty_is_hidden_delivery_still_issues_it_for_the_admin_and_the_customer_pages_are_not_found()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var retail = database.CreateRetailServices(warrantyEnabled: false);
+        var userId = Guid.NewGuid();
+        var (item, _) = await SoldAsync(retail, Line("Off GPU"), userId: userId);
+
+        Assert.Equal(1, await AdminTotalAsync(retail));
+        Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.LookupAsync(item.Code)));
+        Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.EnsureEnabledAsync()));
+        Assert.Empty(await retail.Warranties.ListMineAsync(userId));
+    }
+
+    [Fact]
+    public async Task Turning_the_warranty_on_issues_warranties_and_opens_the_lookup()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var retail = database.CreateRetailServices(warrantyEnabled: true);
+        var (item, _) = await SoldAsync(retail, Line("On GPU"));
+
+        Assert.Equal(1, await AdminTotalAsync(retail));
+        Assert.Equal(item.Code, Assert.Single((await retail.Warranties.LookupAsync(item.Code)).Items).Code);
+    }
+
     // ---------------------------------------------------------------- issue
 
     [Fact]

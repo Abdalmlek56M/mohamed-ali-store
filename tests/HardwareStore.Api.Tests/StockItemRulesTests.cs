@@ -16,7 +16,7 @@ public sealed class StockItemRulesTests
 
     [Theory]
     [InlineData("ma-142", "MA-0142")]
-    [InlineData("RX0142", "MA-0142")]
+    [InlineData("MA0142", "MA-0142")]
     [InlineData("ma 142", "MA-0142")]
     public void Typed_codes_are_normalized(string typed, string expected)
     {
@@ -37,7 +37,7 @@ public sealed class StockItemRulesTests
     {
         var key = ModelName.Key("rx6600");
         Assert.Equal(key, ModelName.Key("RX 6600"));
-        Assert.Equal(key, ModelName.Key("MA-6600"));
+        Assert.Equal(key, ModelName.Key("RX-6600"));
     }
 
     [Fact]

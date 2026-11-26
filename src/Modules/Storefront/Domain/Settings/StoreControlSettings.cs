@@ -24,6 +24,8 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     public bool ShowSoldOut { get; init; } = true;
     public bool ShowOfferCountdown { get; init; } = true;
     public bool GuestCheckoutEnabled { get; init; }
+    /// <summary>The shop gives no warranty while this is off (default): no warranty page, no new warranty records, none on invoices or emails.</summary>
+    public bool WarrantyEnabled { get; init; }
     public decimal MinimumOrderAmount { get; init; }
     public IReadOnlyList<HomepageSection> HomepageSections { get; init; } =
         HomepageSectionKey.All.Select(key => new HomepageSection { Key = key }).ToArray();

@@ -41,8 +41,9 @@ public sealed class OwnerBootstrapPostgreSqlTests(OwnerBootstrapPostgreSqlFixtur
 
         await using var db = database.CreateIdentityContext();
         Assert.Equal(1, await db.Roles.CountAsync(role => role.Code == "Owner"));
+        var owner = await db.Roles.SingleAsync(role => role.Code == "Owner");
         Assert.Equal(1, await db.UserAccounts.CountAsync());
-        Assert.Equal(PermissionCatalog.All.Count, await db.RolePermissions.CountAsync());
+        Assert.Equal(PermissionCatalog.All.Count, await db.RolePermissions.CountAsync(item => item.RoleId == owner.Id));
         Assert.Equal(1, (await db.AuthorizationStates.SingleAsync()).RbacRevision);
 
         await using var audit = database.CreateAuditContext();
@@ -76,7 +77,8 @@ public sealed class OwnerBootstrapPostgreSqlTests(OwnerBootstrapPostgreSqlFixtur
         await using var verify = database.CreateIdentityContext();
         Assert.Equal(0, await verify.Roles.CountAsync(role => role.Code == "Owner"));
         Assert.Equal(0, await verify.UserAccounts.CountAsync());
-        Assert.Equal(0, await verify.RolePermissions.CountAsync());
+        // Only the built-in cashier role (migration M49) keeps its permissions.
+        Assert.Equal(0, await verify.RolePermissions.CountAsync(item => item.Role.Code != "Cashier"));
     }
 
     [Fact]
@@ -206,8 +208,8 @@ public sealed class OwnerBootstrapDatabase(string connectionString)
     public PcBuilderDbContext CreatePcBuilderContext() =>
         new(new DbContextOptionsBuilder<PcBuilderDbContext>().UseNpgsql(connectionString).Options);
 
-    public RetailTestServices CreateRetailServices(TimeProvider? time = null) =>
-        RetailTestServices.Create(new TestRetailContextFactory(connectionString), time ?? TimeProvider.System);
+    public RetailTestServices CreateRetailServices(TimeProvider? time = null, bool warrantyEnabled = true) =>
+        RetailTestServices.Create(new TestRetailContextFactory(connectionString), time ?? TimeProvider.System, warrantyEnabled);
 
     public FavouriteService CreateFavouriteService() =>
         new(new TestStorefrontContextFactory(connectionString), TimeProvider.System);

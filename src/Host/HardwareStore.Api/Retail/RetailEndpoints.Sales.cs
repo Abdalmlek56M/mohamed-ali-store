@@ -28,7 +28,7 @@ public static partial class RetailEndpoints
     /// </summary>
     private static async Task<Ok<OrderView>> UpdateStatusAsync(Guid id, OrderStatusRequest request, HttpContext context, OrderStatusService statuses,
         StoreSettingsService settings, IdentityProfileService profiles, InvoiceService invoices, IdentityEmailOutboxWriter outbox,
-        OrderLinks links, CustomerNotificationService notifications, TimeZoneInfo businessTimeZone, CancellationToken ct)
+        OrderLinks links, CustomerNotificationService notifications, TimeZoneInfo businessTimeZone, IWarrantyPolicy warranty, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
         var store = await settings.GetAdminAsync(ct);
@@ -38,7 +38,7 @@ public static partial class RetailEndpoints
         // Same row version = the order was already in that status, so nothing changed and no email goes out again.
         if (order.Status != request.Status?.Trim() || order.RowVersion == request.RowVersion) return TypedResults.Ok(order);
         await OrderNotifications.AddAsync(notifications, order, ct);
-        if (order.Status == OrderStatus.Delivered) await OrderEmails.QueueInvoiceAsync(outbox, links, order, invoices, ct);
+        if (order.Status == OrderStatus.Delivered) await OrderEmails.QueueInvoiceAsync(outbox, links, order, invoices, await warranty.IsEnabledAsync(ct), ct);
         var stage = order.Status switch
         {
             OrderStatus.Confirmed => OrderEmailMessage.Confirmed,

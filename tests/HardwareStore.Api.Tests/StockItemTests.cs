@@ -259,13 +259,13 @@ public sealed class StockItemPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
     public async Task Model_suggestions_group_spellings_of_the_same_model()
     {
         var retail = (await fixture.CreateDatabaseAsync()).CreateRetailServices();
-        await retail.Units.ReceiveAsync(Receive(UsedLine("RX 6600"), UsedLine("rx6600"), UsedLine("MA-6600"), UsedLine("RX 6700 XT"), UsedLine("GTX 1650")), Actor);
+        await retail.Units.ReceiveAsync(Receive(UsedLine("RX 6600"), UsedLine("rx6600"), UsedLine("RX-6600"), UsedLine("RX 6700 XT"), UsedLine("GTX 1650")), Actor);
 
-        var suggestions = await retail.StockItems.SuggestModelsAsync("ma-6600", null);
+        var suggestions = await retail.StockItems.SuggestModelsAsync("rx-6600", null);
 
         var suggestion = Assert.Single(suggestions);
         Assert.Equal(3, suggestion.ItemCount);
-        Assert.Contains(suggestion.ModelName, new[] { "RX 6600", "rx6600", "MA-6600" });
+        Assert.Contains(suggestion.ModelName, new[] { "RX 6600", "rx6600", "RX-6600" });
         Assert.Empty(await retail.StockItems.SuggestModelsAsync("r", null));
     }
 

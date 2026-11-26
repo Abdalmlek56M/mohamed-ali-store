@@ -54,21 +54,22 @@ public static class OrderEmails
 
     /// <summary>Delivered: sends the invoice link (number and public URL of the invoice issued with the delivery).</summary>
     public static async Task QueueInvoiceAsync(IdentityEmailOutboxWriter outbox, OrderLinks links, OrderView order, InvoiceService invoices,
-        CancellationToken cancellationToken)
+        bool warrantyEnabled, CancellationToken cancellationToken)
     {
         if (order.CustomerEmail is null) return;
         var invoice = await invoices.FindForOrderAsync(order.Id, cancellationToken);
         if (invoice is null) return;
-        await EnqueueAsync(outbox, links, order, OrderEmailMessage.Invoiced, invoice.Value.Number, links.InvoiceUrl(invoice.Value.AccessToken), cancellationToken);
+        await EnqueueAsync(outbox, links, order, OrderEmailMessage.Invoiced, invoice.Value.Number, links.InvoiceUrl(invoice.Value.AccessToken), cancellationToken,
+            warrantyEnabled: warrantyEnabled);
     }
 
     private static async Task EnqueueAsync(IdentityEmailOutboxWriter outbox, OrderLinks links, OrderView order, string stage,
-        string? invoiceNumber, string? invoiceUrl, CancellationToken cancellationToken, string? paymentInstructions = null)
+        string? invoiceNumber, string? invoiceUrl, CancellationToken cancellationToken, string? paymentInstructions = null, bool warrantyEnabled = true)
     {
         if (order.CustomerEmail is null) return;
         await outbox.EnqueueAsync(IdentityEmailOutboxWriter.OrderUpdateKind, order.UserAccountId,
             new OrderEmailMessage(order.CustomerEmail, order.CustomerName, order.Reference, stage, links.TrackingUrl(order.TrackingToken),
-                order.CourierName, order.WaybillNumber, invoiceNumber, invoiceUrl, SummaryOf(order), paymentInstructions), cancellationToken);
+                order.CourierName, order.WaybillNumber, invoiceNumber, invoiceUrl, SummaryOf(order), paymentInstructions, warrantyEnabled), cancellationToken);
     }
 
     /// <summary>The ordered lines and the totals the customer sees on the order (the same numbers as the tracking and invoice pages).</summary>

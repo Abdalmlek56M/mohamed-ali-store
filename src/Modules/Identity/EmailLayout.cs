@@ -247,8 +247,10 @@ public static class EmailLayout
                 $"تم شحن طلبك {E(reference)} مع {E(courier)}{waybillHtml}.");
         }
         if (message.Stage == OrderEmailMessage.Invoiced)
-            return ($"تم تسليم طلبك {reference}. هذه فاتورتك، وتتضمن ضمان كل قطعة:",
-                $"تم تسليم طلبك {E(reference)}. هذه فاتورتك، وتتضمن ضمان كل قطعة:");
+            return message.WarrantyEnabled
+                ? ($"تم تسليم طلبك {reference}. هذه فاتورتك، وتتضمن ضمان كل قطعة:",
+                    $"تم تسليم طلبك {E(reference)}. هذه فاتورتك، وتتضمن ضمان كل قطعة:")
+                : ($"تم تسليم طلبك {reference}. هذه فاتورتك:", $"تم تسليم طلبك {E(reference)}. هذه فاتورتك:");
         if (message.Stage == OrderEmailMessage.Unreachable)
             return ($"حاولنا التواصل معك بخصوص طلبك {reference} ولم نتمكن من الوصول إليك. يرجى الرد علينا عبر واتساب أو الاتصال بنا في أقرب وقت لنؤكد الطلب ونجهّزه.",
                 $"حاولنا التواصل معك بخصوص طلبك {E(reference)} ولم نتمكن من الوصول إليك. يرجى الرد علينا عبر واتساب أو الاتصال بنا في أقرب وقت لنؤكد الطلب ونجهّزه.");
