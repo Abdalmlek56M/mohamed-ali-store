@@ -25,6 +25,19 @@ public sealed class CustomerRequestRulesTests
     private static void AssertStatus(int expected, Action action) =>
         Assert.Equal(expected, Assert.Throws<StorefrontException>(action).StatusCode);
 
+    [Fact]
+    public void Notify_me_takes_a_phone_alone_while_every_other_type_still_needs_a_name()
+    {
+        var draft = CustomerRequestRules.CheckSubmission(
+            Submission(CustomerRequestType.NotifyMe, request => request with { Name = null, ModelName = "RTX 3060" }), Today);
+        var spaces = CustomerRequestRules.CheckSubmission(
+            Submission(CustomerRequestType.NotifyMe, request => request with { Name = "  ", ModelName = "RTX 3060" }), Today);
+
+        Assert.Equal((string.Empty, string.Empty, "01012345678"), (draft.Name, spaces.Name, draft.Phone));
+        AssertStatus(400, () => CustomerRequestRules.CheckSubmission(
+            Submission(CustomerRequestType.Sell, request => request with { Name = null, ModelName = "RTX 3060" }), Today));
+    }
+
     [Theory]
     [InlineData(CustomerRequestType.Sell)]
     [InlineData(CustomerRequestType.TradeIn)]
