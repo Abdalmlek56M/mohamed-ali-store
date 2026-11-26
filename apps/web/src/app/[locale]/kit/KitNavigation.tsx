@@ -37,7 +37,7 @@ export function KitNavigation() {
             items={[
               { value: "description", label: t("s.description") },
               { value: "specs", label: t("s.specs"), count: 12 },
-              { value: "warranty", label: t("s.warranty") },
+              { value: "delivery", label: t("s.delivery") },
               { value: "soon", label: t("s.soon"), disabled: true }
             ]}
           />

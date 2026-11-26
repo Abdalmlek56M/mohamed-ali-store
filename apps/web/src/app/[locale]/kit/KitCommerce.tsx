@@ -1,6 +1,6 @@
 "use client";
 
-import { Headset, ShieldCheck, Truck, Wallet } from "lucide-react";
+import { Headset, Store, Truck, Wallet } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { BannerSlider } from "@/components/ds/BannerSlider";
@@ -14,7 +14,6 @@ import { OrderSummary } from "@/components/ds/OrderSummary";
 import { ProductCard } from "@/components/ds/ProductCard";
 import { ProductRail } from "@/components/ds/ProductRail";
 import { PromoBanner } from "@/components/ds/PromoBanner";
-import { SectionHeader } from "@/components/ds/SectionHeader";
 import { demoBanners, demoCategories, DEMO_CART, DEMO_DEALS, DEMO_PRODUCTS, LONG_NAME_PRODUCT } from "./demo-data";
 import { KitBlock, KitCell, KitSection } from "./KitSection";
 
@@ -70,15 +69,13 @@ export function KitCommerce() {
       </KitBlock>
 
       <KitBlock title="SectionHeader · ProductRail">
-        <div className="flex flex-col gap-4">
-          <SectionHeader title={t("d.cat.gpu")} href="/" />
-          <ProductRail
-            label={t("d.cat.gpu")}
-            items={products.map((product) => (
-              <ProductCard key={product.id} product={product} onAddToCart={() => undefined} onNotify={() => undefined} onToggleWishlist={toggleWishlist} wishlisted={wishlist.includes(product.id)} sizes="224px" />
-            ))}
-          />
-        </div>
+        <ProductRail
+          title={t("d.cat.gpu")}
+          href="/"
+          items={products.map((product) => (
+            <ProductCard key={product.id} product={product} onAddToCart={() => undefined} onNotify={() => undefined} onToggleWishlist={toggleWishlist} wishlisted={wishlist.includes(product.id)} sizes="224px" />
+          ))}
+        />
       </KitBlock>
 
       <KitBlock title="CategoryTile · BrandTile">
@@ -117,7 +114,7 @@ export function KitCommerce() {
       <KitBlock title="FeatureItem">
         <div className="grid grid-cols-1 gap-4 rounded-md border border-border bg-surface p-4 sm:grid-cols-2 lg:grid-cols-4">
           <FeatureItem icon={Truck} title={t("d.feature.deliveryTitle")} text={t("d.feature.deliveryText")} />
-          <FeatureItem icon={ShieldCheck} title={t("d.feature.warrantyTitle")} text={t("d.feature.warrantyText")} />
+          <FeatureItem icon={Store} title={t("d.feature.pickupTitle")} text={t("d.feature.pickupText")} />
           <FeatureItem icon={Headset} title={t("d.feature.supportTitle")} text={t("d.feature.supportText")} />
           <FeatureItem icon={Wallet} title={t("d.feature.payTitle")} text={t("d.feature.payText")} />
         </div>

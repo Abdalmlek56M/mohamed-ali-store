@@ -58,7 +58,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       href={product.href}
       tabIndex={-1}
       aria-hidden="true"
-      className={cx("relative block shrink-0 overflow-hidden bg-surface-2", compact ? "size-16 rounded-sm" : list ? "w-32 self-stretch sm:w-48" : "aspect-square w-full")}
+      className={cx("relative block shrink-0 overflow-hidden bg-photo", compact ? "size-16 rounded-sm" : list ? "w-32 self-stretch sm:w-48" : "aspect-square w-full")}
     >
       <Image
         src={product.imageSrc}

@@ -86,6 +86,8 @@
   --focus: var(--brand-500);
   --whatsapp: #1fa855;
   --whatsapp-soft: #e5f6ec;
+  /* Product photo tile: white in both themes, so white-background product shots never show as boxes. */
+  --photo: #ffffff;
   --on-status: #ffffff;
 
   --sh-xs: 0 1px 2px rgba(10, 20, 34, 0.06);
@@ -140,6 +142,7 @@
   --focus: var(--brand-400);
   --whatsapp: #1fa855;
   --whatsapp-soft: rgba(31, 168, 85, 0.14);
+  --photo: #f4f6f9;
   --on-status: #03080f;
 
   /* Dark theme: borders carry the elevation; only overlays get a real shadow. */
@@ -216,6 +219,7 @@
   --color-price-ink: var(--price);
   --color-focus: var(--focus);
   --color-whatsapp: var(--whatsapp);
+  --color-photo: var(--photo);
   --color-whatsapp-soft: var(--whatsapp-soft);
   --color-cyan: var(--cyan);
   --color-on-primary: var(--on-primary);
@@ -604,6 +608,34 @@ body {
 }
 
 /* Horizontal scrollers (product rails) hide the scrollbar. */
+/*
+ * Brand signature: the 45 degree cut from the logo's monitor corner, on the top-end corner. Used only on banners and
+ * bundle tiles (see docs/ui/design-system.md §4). Size through --cut; flips in right-to-left layouts.
+ */
+@utility cut-corner {
+  --cut: 16px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  &:dir(rtl) {
+    clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+@utility cut-corner-lg {
+  --cut: 32px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  &:dir(rtl) {
+    clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* Banner photo: fades into the banner colour on its start edge. */
+@utility fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 45%);
+  &:dir(rtl) {
+    mask-image: linear-gradient(to left, transparent, #000 45%);
+  }
+}
+
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {

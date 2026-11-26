@@ -76,7 +76,7 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
         touchX.current = event.touches[0]?.clientX ?? null;
       }}
       onTouchEnd={onTouchEnd}
-      className={cx("group/slider relative overflow-hidden rounded-lg", className)}
+      className={cx("group/slider cut-corner-lg relative overflow-hidden rounded-lg", className)}
     >
       <div
         className="flex transition-transform duration-300 ease-standard motion-reduce:transition-none"
@@ -92,7 +92,7 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
             inert={position !== index}
             className="w-full shrink-0"
           >
-            <PromoBanner {...slide} size="lg" priority={position === 0} className="rounded-none" />
+            <PromoBanner {...slide} size="lg" priority={position === 0} cut={false} className="rounded-none md:px-20" />
           </div>
         ))}
       </div>

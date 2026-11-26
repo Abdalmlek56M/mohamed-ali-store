@@ -31,7 +31,7 @@ export function CartLine({ line, onQuantityChange, onRemove, className }: CartLi
   const t = useTranslations("ds");
   return (
     <div className={cx("flex gap-3 py-4 sm:gap-4", className)}>
-      <Link href={line.href} aria-hidden="true" tabIndex={-1} className="relative size-20 shrink-0 overflow-hidden rounded-sm bg-surface-2 sm:size-24">
+      <Link href={line.href} aria-hidden="true" tabIndex={-1} className="relative size-20 shrink-0 overflow-hidden rounded-sm bg-photo sm:size-24">
         <Image src={line.imageSrc} alt="" fill sizes="96px" className="object-contain p-2" />
       </Link>
       <div className="flex min-w-0 flex-1 flex-col gap-2">

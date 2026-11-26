@@ -8,7 +8,7 @@ interface SectionHeaderProps {
   title: string;
   /** "View all" link target. */
   href?: string;
-  /** Carousel arrows (see ProductRail's `arrows`). */
+  /** Extra controls at the end, e.g. ProductRail's arrows. */
   actions?: ReactNode;
   className?: string;
 }
