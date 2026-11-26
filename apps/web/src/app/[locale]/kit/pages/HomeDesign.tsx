@@ -145,7 +145,7 @@ export function HomeDesign({ productHref, catalogHref, storeAddress, storeHours,
           </Link>
         </div>
 
-        <div className="grid min-w-0 items-stretch gap-5 lg:grid-cols-[1.28fr_1fr]">
+        <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-[1.28fr_1fr]">
           {/* Main Featured Bundle Ticket */}
           <Ticket
             featured
@@ -286,7 +286,7 @@ export function HomeDesign({ productHref, catalogHref, storeAddress, storeHours,
           <div className="diagonal-divider w-48" />
         </div>
 
-        <div className="grid min-w-0 gap-8 lg:grid-cols-2">
+        <div className="grid min-w-0 gap-8 xl:grid-cols-2">
           {/* Today */}
           <div className="flex min-w-0 flex-col">
             <div className="flex items-center justify-between border-b-2 border-blue pb-2.5">
@@ -429,7 +429,7 @@ export function HomeDesign({ productHref, catalogHref, storeAddress, storeHours,
           </Link>
         </div>
 
-        <div className="grid min-w-0 gap-4 lg:grid-cols-3">
+        <div className="grid min-w-0 gap-4 xl:grid-cols-3">
           {DEMO_READY_BUILDS.map((build) => {
             const highlighted = build.badge === "strongest";
             return (
@@ -546,7 +546,7 @@ export function HomeDesign({ productHref, catalogHref, storeAddress, storeHours,
         getCategoryHref={(slug) => catalogHref({ category: slug })}
       />
 
-      {/* 7. THE SHOP BAND (Smouha address, hours, WhatsApp, Facebook, Map link + shop-cover.jpg) */}
+      {/* 7. THE SHOP BAND (Smouha address, hours, WhatsApp, Facebook, Map link + shop photo) */}
       <section
         aria-labelledby="home-shop-heading"
         className="overflow-hidden rounded-md border-2 border-line-strong bg-panel"
@@ -610,7 +610,7 @@ export function HomeDesign({ productHref, catalogHref, storeAddress, storeHours,
 
           <div className="relative min-h-[210px] border-t border-line bg-canvas lg:min-h-full lg:border-s lg:border-t-0">
             <Image
-              src="/kit-demo/shop-cover.jpg"
+              src="/kit-demo/pc-interior.jpg"
               alt={t("shopCoverAlt")}
               fill
               sizes="(min-width: 1024px) 560px, 100vw"

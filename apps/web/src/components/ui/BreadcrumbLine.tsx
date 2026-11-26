@@ -17,7 +17,7 @@ export interface BreadcrumbLineProps {
 
 /**
  * Counter breadcrumb (`brief.md §4.1`):
- * A back link plus the category path as one small text line.
+ * A back link plus the category path as one small text line; a long last segment is cut at its end with an ellipsis.
  */
 export function BreadcrumbLine({
   items,
@@ -46,16 +46,19 @@ export function BreadcrumbLine({
       {items.length > 0 ? (
         <>
           <span aria-hidden="true" className="h-3 w-px shrink-0 bg-line-strong" />
-          <ol className="m-0 flex min-w-0 list-none items-center gap-1.5 overflow-x-auto whitespace-nowrap p-0 [scrollbar-width:none]">
+          <ol className="m-0 flex min-w-0 flex-1 list-none items-center gap-1.5 overflow-hidden whitespace-nowrap p-0">
             {items.map((item, index) => (
-              <li key={`${item.label}-${index}`} className="flex items-center gap-1.5">
+              <li
+                key={`${item.label}-${index}`}
+                className={`flex items-center gap-1.5 ${index === items.length - 1 ? "min-w-0 flex-1" : "shrink-0"}`}
+              >
                 {index > 0 ? <span aria-hidden="true" className="text-line-strong">›</span> : null}
                 {item.href ? (
                   <Link href={item.href} className="hover:text-fg hover:underline">
                     {item.label}
                   </Link>
                 ) : (
-                  <span aria-current="page" dir={titleDir} className="font-semibold text-fg">
+                  <span aria-current="page" dir={titleDir} className="block min-w-0 flex-1 truncate font-semibold text-fg">
                     {item.label}
                   </span>
                 )}

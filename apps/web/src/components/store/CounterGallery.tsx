@@ -125,25 +125,27 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
           className="flex snap-x snap-mandatory overflow-x-auto rounded-md border border-line bg-panel [scrollbar-width:none]"
         >
           {images.map((img, idx) => (
-            <button
-              key={`${img.src}-${idx}`}
-              type="button"
-              aria-label={t("open")}
-              onClick={() => {
-                setActive(idx);
-                setViewerOpen(true);
-              }}
-              className="photo-frame relative aspect-[4/3] w-full shrink-0 snap-center overflow-hidden"
-            >
+            <div key={`${img.src}-${idx}`} className="photo-frame relative aspect-[4/3] w-full min-w-full shrink-0 snap-center overflow-hidden">
               <Image
                 src={img.src}
                 alt={img.alt}
                 fill
                 sizes="100vw"
+                loading={idx === 0 ? "eager" : "lazy"}
+                fetchPriority={idx === 0 ? "high" : "auto"}
                 unoptimized={img.src.startsWith("data:")}
                 className="object-contain p-3"
               />
-            </button>
+              <button
+                type="button"
+                aria-label={t("open")}
+                onClick={() => {
+                  setActive(idx);
+                  setViewerOpen(true);
+                }}
+                className="absolute inset-0 h-full w-full"
+              />
+            </div>
           ))}
         </div>
         <span

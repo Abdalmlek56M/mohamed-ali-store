@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { CategoryIcon } from "@/components/ui/category-icon";
@@ -11,6 +11,22 @@ import type { MenuCategory } from "@/lib/storefront";
 import { categoryHref } from "./nav-links";
 
 const RAIL_STORAGE_KEY = "mas.railCollapsed";
+const WIDE_QUERY = "(min-width: 1280px)";
+
+function subscribeWide(onChange: () => void) {
+  const list = window.matchMedia(WIDE_QUERY);
+  list.addEventListener("change", onChange);
+  return () => list.removeEventListener("change", onChange);
+}
+
+function readWide() {
+  return window.matchMedia(WIDE_QUERY).matches;
+}
+
+/** The rail starts expanded only on wide screens; a saved choice always wins. */
+function useWideScreen() {
+  return useSyncExternalStore(subscribeWide, readWide, () => true);
+}
 
 type CategoryWithOptionalCount = MenuCategory & { availableCount?: number | null };
 
@@ -152,25 +168,26 @@ export function CategoryRail({
   activeSlugOverride?: string | null;
 }) {
   const t = useTranslations("header");
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === "undefined") return false;
+  const wide = useWideScreen();
+  const [saved, setSaved] = useState<boolean | null>(() => {
+    if (typeof window === "undefined") return null;
     try {
-      return window.localStorage.getItem(RAIL_STORAGE_KEY) === "1";
+      const value = window.localStorage.getItem(RAIL_STORAGE_KEY);
+      return value === null ? null : value === "1";
     } catch {
-      return false;
+      return null;
     }
   });
+  const collapsed = saved ?? !wide;
 
   function toggle() {
-    setCollapsed((prev) => {
-      const next = !prev;
-      try {
-        window.localStorage.setItem(RAIL_STORAGE_KEY, next ? "1" : "0");
-      } catch {
-        // Ignore storage errors.
-      }
-      return next;
-    });
+    const next = !collapsed;
+    setSaved(next);
+    try {
+      window.localStorage.setItem(RAIL_STORAGE_KEY, next ? "1" : "0");
+    } catch {
+      // Ignore storage errors.
+    }
   }
 
   return (

@@ -123,8 +123,8 @@ export function ProductDesign({ item, homeHref, catalogHref, productHref }: Prod
         />
 
         {/* Top 2-Column Stage: CounterGallery (start) + Purchase Ticket (end) */}
-        <div className="grid items-start gap-6 lg:grid-cols-[1.14fr_0.86fr] lg:gap-8">
-          <div className="flex min-w-0 flex-col gap-4">
+        <div className="grid items-start gap-6 lg:grid-cols-[1.14fr_0.86fr] lg:gap-x-8 lg:gap-y-4">
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1">
             <CounterGallery
               key={item.slug}
               images={item.photos.map((src, idx) => ({
@@ -132,12 +132,9 @@ export function ProductDesign({ item, homeHref, catalogHref, productHref }: Prod
                 alt: `${item.name} — ${idx + 1}`
               }))}
             />
-            <p className="m-0 border-s-2 border-blue ps-3.5 text-sm leading-6 text-muted">
-              {pickLocale(item.summary, locale)}
-            </p>
           </div>
 
-          <div ref={ticketRef} className="min-w-0">
+          <div ref={ticketRef} className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
             <Ticket
               featured={!item.soldOut}
               soldOut={item.soldOut}
@@ -230,6 +227,10 @@ export function ProductDesign({ item, homeHref, catalogHref, productHref }: Prod
               </div>
             </Ticket>
           </div>
+
+          <p className="m-0 min-w-0 border-s-2 border-blue ps-3.5 text-sm leading-6 text-muted lg:col-start-1 lg:row-start-2">
+            {pickLocale(item.summary, locale)}
+          </p>
         </div>
       </div>
 
