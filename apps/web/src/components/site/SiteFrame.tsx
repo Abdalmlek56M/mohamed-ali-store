@@ -69,7 +69,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
       links: [
         ...(whatsapp ? [{ label: t("footer.contactWhatsApp"), href: whatsapp.href }] : []),
         { label: t("footer.faq"), href: "/faq" },
-        { label: t("footer.services"), href: "/services" },
+        ...(storefront.servicesEnabled ? [{ label: t("footer.services"), href: "/services" }] : []),
         { label: t("footer.feedback"), href: "/feedback" },
         ...(warrantyVisible ? [{ label: t("footer.warranty"), href: "/warranty" }] : [])
       ]
@@ -104,6 +104,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
   return (
     <CartProvider>
       <SiteHeader
+        servicesEnabled={storefront.servicesEnabled}
         phone={phone}
         whatsapp={whatsapp}
         address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}

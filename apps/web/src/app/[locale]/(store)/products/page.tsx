@@ -23,6 +23,7 @@ import { required } from "@/lib/api/required";
 import { createServerApi } from "@/lib/api/server";
 import { categoryBySlug } from "@/lib/categories";
 import { routing } from "@/i18n/routing";
+import { fillTemplate, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";
 import { pageSeo } from "@/lib/seo/page-seo";
 
@@ -74,6 +75,12 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("catalog");
   const { storefront, state, category, brand } = await resolve(searchParams);
+  const shopWhatsApp = whatsAppNumber(storefront.contactLinks);
+  const requestPartHref = storefront.servicesEnabled
+    ? "/services"
+    : shopWhatsApp
+      ? whatsAppUrl(shopWhatsApp, fillTemplate(storefront.whatsAppTemplates.general, {}))
+      : "/feedback";
   const result = await loadItems(toApiQuery(state, { categoryId: category?.id ?? null, brandId: brand?.id ?? null }, storefront.showSoldOut));
   const context: CardContext = {
     tree: storefront.categoryTree,
@@ -126,7 +133,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
             )}
             {total > PAGE_SIZE ? <Pagination page={state.page} pageSize={PAGE_SIZE} total={total} hrefFor={(page) => catalogHref(state, { page })} /> : null}
           </CatalogResults>
-          <RequestPartNotice />
+          <RequestPartNotice href={requestPartHref} />
         </div>
       </div>
     </div>
