@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Alexandria, Montserrat } from "next/font/google";
+import { Inter, Montserrat, Noto_Kufi_Arabic } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -14,19 +14,22 @@ import { siteOrigin } from "@/lib/seo/urls";
 import "../globals.css";
 import "../blueprint.css";
 
-/** Wordmark, Latin UI, model codes and all numbers/prices (tabular figures). */
+/** Latin UI and body text. */
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+
+/** The logo face: headings, banner titles and prices. */
 const montserrat = Montserrat({
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800", "900"],
+  weight: ["500", "600", "700", "800"],
   variable: "--font-montserrat",
   display: "swap"
 });
 
-/** Geometric Arabic face paired with Montserrat (400–500 body, 700–800 headings). */
-const alexandria = Alexandria({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700", "800"],
-  variable: "--font-alexandria",
+/** Arabic glyphs for body and headings; Latin text falls through to Inter / Montserrat first. */
+const notoKufi = Noto_Kufi_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-noto-kufi",
   display: "swap"
 });
 
@@ -34,7 +37,7 @@ const alexandria = Alexandria({
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: dark)", color: "#03080F" },
-    { media: "(prefers-color-scheme: light)", color: "#F5F8FC" }
+    { media: "(prefers-color-scheme: light)", color: "#F4F6F9" }
   ],
   viewportFit: "cover"
 };
@@ -67,7 +70,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       lang={locale}
       dir={localeDirection[locale]}
       data-theme={theme}
-      className={`${montserrat.variable} ${alexandria.variable}`}
+      className={`${inter.variable} ${montserrat.variable} ${notoKufi.variable}`}
       suppressHydrationWarning
     >
       <head>

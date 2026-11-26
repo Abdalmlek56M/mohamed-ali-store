@@ -11,8 +11,8 @@ function subscribe(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
-const read = (): Theme => (document.documentElement.dataset.theme === "light" ? "light" : "dark");
-const readServer = (): Theme => "dark";
+const read = (): Theme => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+const readServer = (): Theme => "light";
 
 /** Applies a theme to the page and remembers it for the next visit (cookie for the server, local storage as the fallback). */
 export function setTheme(next: Theme): void {
