@@ -49,6 +49,8 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProp
   const [option, setOption] = useState<PriceOption>(() => defaultOption(offered));
   const [quantity, setQuantity] = useState(1);
   const [barVisible, setBarVisible] = useState(false);
+  const [footerInView, setFooterInView] = useState(false);
+  const showBar = barVisible && !footerInView;
   const mainAction = useRef<HTMLDivElement>(null);
 
   const choices = priceChoices(item.prices, offered);
@@ -68,6 +70,15 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProp
       if (entry) setBarVisible(showsStickyBar({ isIntersecting: entry.isIntersecting, top: entry.boundingClientRect.top }));
     });
     observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
+  // The phone bar steps aside once the footer is on screen, so it never covers the footer's last row.
+  useEffect(() => {
+    const footer = document.getElementById("site-footer");
+    if (!footer) return;
+    const observer = new IntersectionObserver(([entry]) => setFooterInView(Boolean(entry?.isIntersecting)));
+    observer.observe(footer);
     return () => observer.disconnect();
   }, []);
 
@@ -136,11 +147,11 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProp
       </div>
 
       <div
-        aria-hidden={!barVisible}
-        inert={!barVisible}
+        aria-hidden={!showBar}
+        inert={!showBar}
         className={cx(
           "fixed inset-x-0 bottom-0 z-30 flex items-center gap-3 border-t border-border bg-surface px-4 pt-3 pb-safe shadow-lg transition-transform duration-200 ease-standard motion-reduce:transition-none md:hidden",
-          barVisible ? "translate-y-0" : "translate-y-full"
+          showBar ? "translate-y-0" : "translate-y-full"
         )}
       >
         <Price amount={unitPrice * count} size="md" soldOut={soldOut} className="min-w-0 shrink-0" />
