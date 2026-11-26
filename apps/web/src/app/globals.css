@@ -612,6 +612,11 @@ body {
  * Brand signature: the 45 degree cut from the logo's monitor corner, on the top-end corner. Used only on banners and
  * bundle tiles (see docs/ui/design-system.md §4). Size through --cut; flips in right-to-left layouts.
  */
+/* Bottom padding of a bar fixed to the screen edge: 12 px, or the phone's home-bar inset when that is larger. */
+@utility pb-safe {
+  padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+}
+
 @utility cut-corner {
   --cut: 16px;
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);

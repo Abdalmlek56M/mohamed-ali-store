@@ -232,7 +232,6 @@
       "longProductName": "MSI GeForce RTX 4060 Ti Gaming X Trio 16GB GDDR6 Graphics Card",
       "description": "Description",
       "specs": "Specifications",
-      "delivery": "Delivery",
       "soon": "Coming soon",
       "tabContent": "Panel content for the selected tab.",
       "brand": "Brand",
@@ -542,10 +541,6 @@
   },
   "product": {
     "home": "Home",
-    "breadcrumb": "Breadcrumb",
-    "soldOut": "Sold out",
-    "availableUsed": "Available: one piece",
-    "availableNew": "Available: {count}",
     "gallery": {
       "photo": "Photo {number}",
       "open": "Open the full-size photo",
@@ -565,8 +560,6 @@
       "withBoardHelp": "When bought with a motherboard from Mohamed Ali",
       "aloneHelp": "Buying the part on its own",
       "save": "Save {amount}",
-      "hint": "The price is lower when you buy other parts with it.",
-      "price": "Price",
       "total": "Total"
     },
     "quantity": {
@@ -574,7 +567,6 @@
       "decrease": "Decrease quantity",
       "increase": "Increase quantity"
     },
-    "buyNow": "Buy now",
     "askWhatsApp": "Ask about it on WhatsApp",
     "whatsApp": "Hello Mohamed Ali, I would like to ask about {item} ({code}).",
     "fitsMyPc": "Will it fit your PC? Try it in “Build your PC”",
@@ -583,30 +575,21 @@
       "cta": "Build your PC"
     },
     "specs": "Specifications",
-    "faqs": "Questions about this product",
-    "info": {
-      "warranty": "Warranty",
-      "warrantyLink": "What the warranty covers",
-      "returns": "Returns",
-      "returnsLink": "Returns and exchanges terms",
-      "pickupTitle": "Pickup and shipping",
-      "pickupFrom": "From the store",
-      "title": "Purchase information",
-      "shippingEverywhere": "To every governorate"
-    },
-    "orderWhatsApp": "Order it on WhatsApp",
+    "orderWhatsApp": "Buy on WhatsApp",
     "brandLink": "All {brand} products",
     "relatedTitle": "Related products",
-    "relatedMore": "View more",
     "alternatives": {
-      "title": "Available now instead",
-      "lead": "Items from the same category that are in stock."
+      "title": "Available now instead"
     },
     "specValue": {
       "yes": "Yes",
       "no": "No"
     },
-    "description": "Description"
+    "description": "Description",
+    "questions": "Questions",
+    "details": "Product details",
+    "share": "Share",
+    "linkCopied": "Link copied"
   },
   "builds": {
     "title": "Ready-made builds",

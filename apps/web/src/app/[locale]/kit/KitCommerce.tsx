@@ -135,6 +135,10 @@ export function KitCommerce() {
           <FeatureItem icon={Headset} title={t("d.feature.supportTitle")} text={t("d.feature.supportText")} />
           <FeatureItem icon={Wallet} title={t("d.feature.payTitle")} text={t("d.feature.payText")} />
         </div>
+        <div className="mt-4 flex max-w-sm flex-col gap-3 rounded-md border border-border bg-surface p-4">
+          <FeatureItem size="sm" icon={Truck} title={t("d.feature.deliveryTitle")} text={t("d.feature.deliveryText")} />
+          <FeatureItem size="sm" icon={Store} title={t("d.feature.pickupTitle")} text={t("d.feature.pickupText")} />
+        </div>
       </KitBlock>
 
       <KitBlock title="CartLine · OrderSummary" note={t("d.cartNote")}>

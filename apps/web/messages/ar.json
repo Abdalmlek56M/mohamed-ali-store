@@ -232,7 +232,6 @@
       "longProductName": "MSI GeForce RTX 4060 Ti Gaming X Trio 16GB GDDR6 كرت شاشة",
       "description": "الوصف",
       "specs": "المواصفات",
-      "delivery": "التوصيل",
       "soon": "قريبًا",
       "tabContent": "محتوى اللوحة للتبويب المحدد.",
       "brand": "العلامة التجارية",
@@ -542,10 +541,6 @@
   },
   "product": {
     "home": "الرئيسية",
-    "breadcrumb": "مسار الصفحة",
-    "soldOut": "نفدت الكمية",
-    "availableUsed": "متاحة: قطعة واحدة",
-    "availableNew": "متاح: {count}",
     "gallery": {
       "photo": "الصورة {number}",
       "open": "فتح الصورة بالحجم الكامل",
@@ -565,8 +560,6 @@
       "withBoardHelp": "عند شرائها مع لوحة أم من Mohamed Ali",
       "aloneHelp": "شراء القطعة وحدها",
       "save": "وفّر {amount}",
-      "hint": "ينخفض السعر عند شراء قطع أخرى معها.",
-      "price": "السعر",
       "total": "الإجمالي"
     },
     "quantity": {
@@ -574,7 +567,6 @@
       "decrease": "قلّل الكمية",
       "increase": "زوّد الكمية"
     },
-    "buyNow": "اشترِ الآن",
     "askWhatsApp": "استفسر عنها عبر واتساب",
     "whatsApp": "مرحبًا Mohamed Ali، أود الاستفسار عن {item} ({code}).",
     "fitsMyPc": "هل تتوافق مع جهازك؟ جرّبها في «جمّع جهازك»",
@@ -583,30 +575,21 @@
       "cta": "جمّع جهازك"
     },
     "specs": "المواصفات",
-    "faqs": "أسئلة عن هذا المنتج",
-    "info": {
-      "warranty": "الضمان",
-      "warrantyLink": "ما الذي يغطيه الضمان؟",
-      "returns": "الاسترجاع",
-      "returnsLink": "شروط الاسترجاع والاستبدال",
-      "pickupTitle": "الاستلام والشحن",
-      "pickupFrom": "من المحل",
-      "title": "معلومات الشراء",
-      "shippingEverywhere": "لكل المحافظات"
-    },
-    "orderWhatsApp": "اطلبها على واتساب",
+    "orderWhatsApp": "اشترِ عبر واتساب",
     "brandLink": "كل منتجات {brand}",
     "relatedTitle": "قد يعجبك أيضًا",
-    "relatedMore": "عرض المزيد",
     "alternatives": {
-      "title": "بدائل متاحة الآن",
-      "lead": "قطع من القسم نفسه متوفرة حاليًا."
+      "title": "بدائل متاحة الآن"
     },
     "specValue": {
       "yes": "نعم",
       "no": "لا"
     },
-    "description": "وصف المنتج"
+    "description": "وصف المنتج",
+    "questions": "أسئلة وأجوبة",
+    "details": "تفاصيل المنتج",
+    "share": "مشاركة",
+    "linkCopied": "تم نسخ الرابط"
   },
   "builds": {
     "title": "تجميعات جاهزة",
