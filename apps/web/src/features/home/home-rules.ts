@@ -111,7 +111,6 @@ export interface FeatureFacts {
   /** Shipping rates exist (at least one governorate). */
   hasShippingRates: boolean;
   pickupEnabled: boolean;
-  pickupAddress: string | null;
   cashOnDelivery: boolean;
   /** How many payment methods the store accepts. */
   paymentMethodCount: number;
@@ -119,14 +118,13 @@ export interface FeatureFacts {
 
 /** The facts behind the feature strip, from the storefront settings and the shipping rates (`null` when they did not load). */
 export function featureFacts(
-  store: { pickupEnabled: boolean; pickupAddress: string | null; payment: { cash: boolean } },
+  store: { pickupEnabled: boolean; payment: { cash: boolean } },
   governorateCount: number,
   paymentMethodCount: number
 ): FeatureFacts {
   return {
     hasShippingRates: governorateCount > 0,
     pickupEnabled: store.pickupEnabled,
-    pickupAddress: store.pickupAddress,
     cashOnDelivery: store.payment.cash,
     paymentMethodCount
   };

@@ -57,7 +57,7 @@ describe("offer products", () => {
 });
 
 describe("feature strip", () => {
-  const facts = { hasShippingRates: true, pickupEnabled: true, pickupAddress: "Smouha", cashOnDelivery: true, paymentMethodCount: 3 };
+  const facts = { hasShippingRates: true, pickupEnabled: true, cashOnDelivery: true, paymentMethodCount: 3 };
   it("shows only the facts that are true", () => {
     assert.deepEqual(activeFeatures(facts), ["delivery", "pickup", "cash", "payment"]);
     assert.deepEqual(activeFeatures({ ...facts, hasShippingRates: false, cashOnDelivery: false, paymentMethodCount: 1 }), ["pickup"]);

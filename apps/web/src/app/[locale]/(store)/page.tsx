@@ -20,7 +20,6 @@ import { loadCategoryRails, loadHomeBuilds, loadOffers } from "@/features/home/l
 import { NewArrivals } from "@/features/home/NewArrivals";
 import { newestItems } from "@/features/home/newest-items";
 import { ReadyBuilds } from "@/features/home/ReadyBuilds";
-import { ShopBand } from "@/features/home/ShopBand";
 import { loadShippingRates } from "@/features/checkout/load-shipping-rates";
 import { routing } from "@/i18n/routing";
 import { fillTemplate, findLink, Platform, SOCIAL_PLATFORMS, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
@@ -112,7 +111,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         <BudgetBands />
         <BrandsRail brands={storefront.brands} />
         <HomeFaq entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />
-        <ShopBand storefront={storefront} />
       </div>
     </>
   );

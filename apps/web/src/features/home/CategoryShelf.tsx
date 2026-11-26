@@ -15,7 +15,7 @@ export async function CategoryShelf({ categories }: { categories: readonly MenuC
   return (
     <section className="flex flex-col gap-4">
       <SectionHeader title={t("title")} href="/products" />
-      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 md:gap-4 lg:grid-cols-6 xl:grid-cols-8">
+      <ul className="grid grid-cols-3 gap-3 sm:grid-cols-4 md:gap-4 lg:grid-cols-6 xl:grid-cols-8">
         {categories.map((category) => (
           <li key={category.id}>
             <CategoryTile

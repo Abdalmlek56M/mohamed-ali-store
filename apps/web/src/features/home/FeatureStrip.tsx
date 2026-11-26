@@ -20,7 +20,7 @@ export function FeatureStrip({ facts, payments }: { facts: FeatureFacts; payment
           <FeatureItem
             icon={ICONS[key]}
             title={t(`${key}.title`)}
-            text={key === "pickup" ? (facts.pickupAddress ?? t("pickup.text")) : key === "payment" ? undefined : t(`${key}.text`)}
+            text={key === "payment" ? undefined : t(`${key}.text`)}
           >
             {key === "payment" ? <PaymentMarkChips methods={payments} /> : null}
           </FeatureItem>

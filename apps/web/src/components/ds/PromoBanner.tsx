@@ -52,7 +52,7 @@ export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "bui
   const Icon = ICONS[icon];
   return (
     <div className={cx("relative flex items-center overflow-hidden rounded-lg", TONES[tone], scale.box, cut && scale.cut, className)}>
-      <div className="relative z-10 flex w-3/5 flex-col items-start gap-3 sm:w-1/2">
+      <div className={cx("relative z-10 flex flex-col items-start gap-3 sm:w-1/2", imageSrc ? "w-3/5" : "w-full")}>
         <h3 className={cx("font-display text-balance", scale.title)}>{title}</h3>
         {text && size !== "sm" ? <p className="max-w-prose text-body opacity-90">{text}</p> : null}
         <Button href={href} variant={tone === "brand" ? "secondary" : "primary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd>
@@ -64,7 +64,7 @@ export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "bui
           <Image src={imageSrc} alt="" fill sizes="(min-width: 1024px) 45vw, 60vw" priority={priority} className="object-cover" />
         </div>
       ) : (
-        <div aria-hidden="true" className={cx("absolute inset-y-0 end-0 flex items-center justify-center opacity-30", scale.image)}>
+        <div aria-hidden="true" className={cx("absolute inset-y-0 end-0 hidden items-center justify-center opacity-30 sm:flex", scale.image)}>
           <Icon className={scale.icon} strokeWidth={ICON_STROKE} />
         </div>
       )}
