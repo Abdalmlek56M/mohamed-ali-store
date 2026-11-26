@@ -239,7 +239,7 @@ public sealed class AuditChangeSetTests
             new AuditFieldChange("Name", JsonValue.Create("Intel"), JsonValue.Create(12))
         };
 
-        Assert.Equal([brand, category, other], AuditChanges.LinkedIds(changes).Order());
+        Assert.Equal(new[] { brand, category, other }.Order(), AuditChanges.LinkedIds(changes).Order());
     }
 
     [Fact]

@@ -134,9 +134,10 @@ public sealed class RetailAuthorizationMatrixTests(OwnerBootstrapPostgreSqlFixtu
     public async Task Warranty_routes_follow_their_permissions_and_the_lookup_is_public()
     {
         var database = await fixture.CreateDatabaseAsync();
-        await CreateUserAsync(database, "order-viewer", ["Sales.ViewOrders"]);
+        var viewerId = await CreateUserAsync(database, "order-viewer", ["Sales.ViewOrders"]);
         await CreateUserAsync(database, "return-clerk", ["Sales.ProcessReturn"]);
         await using var factory = CreateFactory(database.ConnectionString);
+        await WarrantySwitch.SetAsync(factory.Services, true, viewerId);
         var voidUrl = $"/api/v1/admin/retail/warranties/{Guid.NewGuid()}/void";
 
         using var anonymous = factory.CreatePreflightedClient(new() { HandleCookies = true });

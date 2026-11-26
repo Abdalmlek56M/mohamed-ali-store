@@ -16,6 +16,7 @@ public static partial class RetailEndpoints
     private static async Task<Ok<IReadOnlyList<WarrantyAccountView>>> ListMyWarrantiesAsync(HttpContext context, WarrantyService warranties, CancellationToken ct)
     {
         var accountId = context.RequireUserId();
+        await warranties.EnsureEnabledAsync(ct);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(await warranties.ListMineAsync(accountId, ct));
     }

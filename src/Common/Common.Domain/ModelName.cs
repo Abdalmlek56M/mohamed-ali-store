@@ -4,7 +4,7 @@ namespace HardwareStore.Common.Domain;
 
 /// <summary>
 /// Free-text hardware model names. The owner types any model; the system matches spellings
-/// through one key, so "rx6600", "RX 6600" and "MA-6600" are the same model.
+/// through one key, so "rx6600", "RX 6600" and "RX-6600" are the same model.
 /// </summary>
 public static class ModelName
 {

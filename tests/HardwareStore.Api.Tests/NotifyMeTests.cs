@@ -181,7 +181,7 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
         var sold = await env.SoldOutAsync("RX 6600");
         var first = await env.SubscribedAsync(model: "RX 6600");
 
-        var spelling = await env.SubscribedAsync(model: "ma-6600");
+        var spelling = await env.SubscribedAsync(model: "rx-6600");
         var byCode = await env.SubscribedAsync(itemCode: sold.Code);
         var otherPhone = await env.SubscribedAsync(model: "RX 6600", phone: "01111111111");
         var otherModel = await env.SubscribedAsync(model: "RX 6700");
@@ -227,7 +227,7 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
         Assert.Equal(0, await env.RunJobAsync());
 
         await env.PublishedAsync("RX 6600", "Used", price: 900m);
-        var cheaper = await env.PublishedAsync("MA-6600", "Used", price: 700m);
+        var cheaper = await env.PublishedAsync("RX-6600", "Used", price: 700m);
         Assert.Equal(1, await env.RunJobAsync());
 
         Assert.Equal(cheaper.Code, (await env.StoredAsync(code)).AvailableItemCode);
@@ -322,7 +322,7 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
         var viewer = await env.SignedInAsync("viewer", "Requests.View");
         var sold = await env.SoldOutAsync("RX 6600", Gpus);
         var old = await env.SubscribedAsync(itemCode: sold.Code, phone: "01000000001");
-        await env.SubscribedAsync(model: "ma-6600", phone: "01000000002");
+        await env.SubscribedAsync(model: "rx-6600", phone: "01000000002");
         await env.SubscribedAsync(model: "RX6600", phone: "01000000003");
         await env.SubscribedAsync(model: "Ryzen 5 5600", phone: "01000000004");
         await env.PublishedAsync("Ryzen 5 5600");

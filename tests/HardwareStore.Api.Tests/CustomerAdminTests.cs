@@ -379,6 +379,7 @@ public sealed class CustomerAdminTests(OwnerBootstrapPostgreSqlFixture fixture) 
         }
         await using var factory = CreateFactory(database.ConnectionString);
         using var admin = await SupportAsync(database, factory);
+        await WarrantySwitch.SetAsync(factory.Services, true, customer);
         var retail = database.CreateRetailServices();
         await DeliveredAsync(retail, "Alice GPU", "01055555555", customer);
         await DeliveredAsync(retail, "Guest GPU", AlicePhone, pos: true);

@@ -456,6 +456,8 @@ public static class ApiErrorMessages
         ["code"] = "الرمز",
         ["condition"] = "الحالة",
         ["image"] = "الصورة",
+        ["iconKey"] = "أيقونة القسم",
+        ["The category icon is not one of the ready icons."] = "أيقونة القسم ليست من الأيقونات الجاهزة.",
         ["kind"] = "النوع",
         ["media"] = "الوسائط",
         ["parentId"] = "الفئة الأم",
@@ -577,6 +579,7 @@ public static class ApiErrorMessages
     public static readonly IReadOnlyList<(string English, string Arabic)> Templates =
     [
         // --- Specific messages first (the first template that matches wins)
+        ("Add between 1 and {1} identical builds at a time.", "أضف من 1 إلى {1} تجميعات مطابقة في المرة الواحدة."),
         ("A build can have at most {1} parts.", "يمكن أن تحتوي التجميعة على {1} قطعة كحد أقصى."),
         ("A build can have at most {1} photos.", "يمكن أن تحتوي التجميعة على {1} صورة كحد أقصى."),
         ("A build has at most {1} parts.", "تحتوي التجميعة على {1} قطعة كحد أقصى."),

@@ -7,14 +7,21 @@ namespace HardwareStore.Modules.Retail;
 /// Warranty registry: the public lookup (item code or serial only), a customer's own warranties and the
 /// admin list with manual voiding (sticker removed or damaged).
 /// </summary>
-public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
+public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, IWarrantyPolicy policy)
 {
     private const int PageSize = 50;
     private const int LookupLimit = 100;
     private const string PublicLookupHint = "Search by the item code on the Mohamed Ali sticker or the serial number. Your full warranty list is in your account.";
 
+    /// <summary>The public warranty pages do not exist while the shop gives no warranty.</summary>
+    public async Task EnsureEnabledAsync(CancellationToken cancellationToken = default)
+    {
+        if (!await policy.IsEnabledAsync(cancellationToken)) throw new RetailException(404, "Warranty was not found.");
+    }
+
     public async Task<WarrantyLookupResult> LookupAsync(string? query, CancellationToken cancellationToken = default)
     {
+        await EnsureEnabledAsync(cancellationToken);
         var (kind, value) = WarrantyRules.ParseLookup(query);
         if (!WarrantyRules.IsPublicLookup(kind)) throw new RetailException(400, PublicLookupHint);
         var now = timeProvider.GetUtcNow();
@@ -23,8 +30,10 @@ public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFa
         return new WarrantyLookupResult(rows.Select(w => PublicView(w, now)).ToList());
     }
 
+    /// <summary>The customer's own warranties (empty while the shop gives no warranty).</summary>
     public async Task<IReadOnlyList<WarrantyAccountView>> ListMineAsync(Guid userId, CancellationToken cancellationToken = default)
     {
+        if (!await policy.IsEnabledAsync(cancellationToken)) return [];
         var now = timeProvider.GetUtcNow();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.Warranties.AsNoTracking().Where(w => w.UserAccountId == userId).OrderByDescending(w => w.StartsAtUtc).ThenBy(w => w.Code)

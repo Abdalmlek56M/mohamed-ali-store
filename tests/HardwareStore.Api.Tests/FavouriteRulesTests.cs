@@ -7,7 +7,7 @@ public sealed class FavouriteRulesTests
 {
     [Theory]
     [InlineData("ma-12", "MA-0012")]
-    [InlineData("RX0012", "MA-0012")]
+    [InlineData("MA0012", "MA-0012")]
     [InlineData(" ma 142 ", "MA-0142")]
     [InlineData("MA-12345", "MA-12345")]
     [InlineData("bld-7", "BLD-07")]

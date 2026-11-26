@@ -8699,6 +8699,65 @@
         ]
       }
     },
+    "/api/v1/admin/retail/assemblies/{id}/copies": {
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Catalog.ManageProducts\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssemblyCopyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AssemblyView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/retail/assemblies/{id}/allocations": {
       "put": {
         "tags": [
@@ -12431,6 +12490,62 @@
         ]
       }
     },
+    "/api/v1/admin/retail/units/{id}/stock-value": {
+      "put": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Inventory.StockAdjust\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitStockValueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnitView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/identity/users": {
       "get": {
         "tags": [
@@ -16033,121 +16148,6 @@
           }
         ]
       }
-    },
-    "/api/v1/admin/retail/units/{id}/stock-value": {
-      "put": {
-        "tags": [
-          "admin/retail"
-        ],
-        "description": "Permission: \u0060Inventory.StockAdjust\u0060.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/UnitStockValueRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/UnitView"
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error (ProblemDetails).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ]
-      }
-    },
-    "/api/v1/admin/retail/assemblies/{id}/copies": {
-      "post": {
-        "tags": [
-          "admin/retail"
-        ],
-        "description": "Permission: \u0060Catalog.ManageProducts\u0060.",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AssemblyCopyRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "array",
-                  "items": {
-                    "$ref": "#/components/schemas/AssemblyView"
-                  }
-                }
-              }
-            }
-          },
-          "default": {
-            "description": "Error (ProblemDetails).",
-            "content": {
-              "application/problem\u002Bjson": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "sessionCookie": []
-          }
-        ]
-      }
     }
   },
   "components": {
@@ -16974,6 +16974,18 @@
             "items": {
               "$ref": "#/components/schemas/AssemblyAllocationInput"
             }
+          }
+        }
+      },
+      "AssemblyCopyRequest": {
+        "required": [
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -23153,7 +23165,8 @@
           "invoice",
           "branding",
           "invoiceUrl",
-          "warrantyLookupUrl"
+          "warrantyLookupUrl",
+          "warrantyEnabled"
         ],
         "type": "object",
         "properties": {
@@ -23171,6 +23184,9 @@
               "null",
               "string"
             ]
+          },
+          "warrantyEnabled": {
+            "type": "boolean"
           }
         }
       },
@@ -30354,6 +30370,9 @@
           "guestCheckoutEnabled": {
             "type": "boolean"
           },
+          "warrantyEnabled": {
+            "type": "boolean"
+          },
           "minimumOrderAmount": {
             "type": "number",
             "format": "double"
@@ -31378,6 +31397,17 @@
           }
         }
       },
+      "UnitStockValueRequest": {
+        "required": [
+          "excluded"
+        ],
+        "type": "object",
+        "properties": {
+          "excluded": {
+            "type": "boolean"
+          }
+        }
+      },
       "UnitView": {
         "required": [
           "id",
@@ -32192,29 +32222,6 @@
           },
           "backInStock": {
             "type": "string"
-          }
-        }
-      },
-      "UnitStockValueRequest": {
-        "required": [
-          "excluded"
-        ],
-        "type": "object",
-        "properties": {
-          "excluded": {
-            "type": "boolean"
-          }
-        }
-      },
-      "AssemblyCopyRequest": {
-        "required": [
-          "count"
-        ],
-        "type": "object",
-        "properties": {
-          "count": {
-            "type": "integer",
-            "format": "int32"
           }
         }
       }

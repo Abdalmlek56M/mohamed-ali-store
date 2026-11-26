@@ -1,6 +1,7 @@
 using HardwareStore.Modules.Retail;
 using HardwareStore.Modules.Storefront;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace HardwareStore.Api.Tests;
@@ -35,16 +36,35 @@ public sealed record RetailTestServices(
     DashboardService Dashboard,
     CouponService Coupons)
 {
-    public static RetailTestServices Create(IDbContextFactory<RetailDbContext> factory, TimeProvider time)
+    public static RetailTestServices Create(IDbContextFactory<RetailDbContext> factory, TimeProvider time, bool warrantyEnabled = true)
     {
+        var warranty = new FixedWarrantyPolicy(warrantyEnabled);
         var zone = RetailSales.BusinessZone;
         var reports = new BusinessReportService(factory, zone);
         var recurring = new RecurringExpenseService(factory, time);
-        return new(new(factory, time), new(factory, time), new(factory, time), new(factory, time), new(factory, time),
+        return new(new(factory, time), new(factory, time), new(factory, time), new(factory, time), new(factory, time, warranty),
             new(factory, time, zone), new(factory, time, zone), new(factory, time, zone), new(factory, time, zone), new(factory, time, zone),
             new(factory, reports, time), new(factory), new(factory), new(factory, reports, time, zone), reports, new(factory, time), new(factory),
-            new(factory, time), new(factory, time), new(factory, time), new(factory, time, zone), new(factory, time),
+            new(factory, time), new(factory, time), new(factory, time), new(factory, time, zone), new(factory, time, warranty),
             new(factory, time, zone), new(factory, time), recurring, new(factory, reports, recurring, time), new(factory, time));
+    }
+}
+
+/// <summary>A warranty switch fixed for a test.</summary>
+public sealed class FixedWarrantyPolicy(bool enabled) : IWarrantyPolicy
+{
+    public Task<bool> IsEnabledAsync(CancellationToken cancellationToken = default) => Task.FromResult(enabled);
+}
+
+/// <summary>Switches the store warranty setting through the real settings service (HTTP-level tests; warranty is off by default).</summary>
+public static class WarrantySwitch
+{
+    public static async Task SetAsync(IServiceProvider services, bool enabled, Guid actorId)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
+        var current = await settings.GetAdminAsync();
+        await settings.UpdateSectionAsync(current.Controls with { WarrantyEnabled = enabled }, current.RowVersion, actorId);
     }
 }
 

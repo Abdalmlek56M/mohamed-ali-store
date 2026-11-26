@@ -23,9 +23,24 @@ public sealed class StoreSettingsPostgreSqlTests(StoreAdminPostgreSqlFixture fix
         Assert.Equal(10_000m, settings.Payment.DepositThreshold);
         Assert.Equal(10m, settings.Payment.DepositPercent);
         Assert.False(settings.Reviews.Enabled);
+        Assert.False(settings.Controls.WarrantyEnabled);
+        Assert.False((await service.GetPublicAsync()).Controls.WarrantyEnabled);
         Assert.Equal(9, settings.LeadSources.Sources.Count);
         Assert.Equal(4, settings.WarrantyOptions.Options.Count);
         Assert.Equal(HomepageSectionKey.All, settings.Controls.HomepageSections.Select(section => section.Key));
+    }
+
+    [Fact]
+    public async Task The_warranty_switch_round_trips_to_the_admin_and_public_views()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var service = database.CreateStoreSettingsService();
+        var initial = await service.GetAdminAsync();
+
+        await service.UpdateSectionAsync(initial.Controls with { WarrantyEnabled = true }, initial.RowVersion, await CreateActorAsync(database));
+
+        Assert.True((await service.GetAdminAsync()).Controls.WarrantyEnabled);
+        Assert.True((await service.GetPublicAsync()).Controls.WarrantyEnabled);
     }
 
     [Fact]

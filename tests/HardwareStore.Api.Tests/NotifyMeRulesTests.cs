@@ -74,7 +74,7 @@ public sealed class NotifyMeRulesTests
     public void A_typed_model_is_cleaned_and_keyed_like_the_stock_so_spellings_match()
     {
         var spaced = NotifyMeRules.Target(null, "  RX   6600 ", null);
-        var dashed = NotifyMeRules.Target(null, "ma-6600", null);
+        var dashed = NotifyMeRules.Target(null, "rx-6600", null);
 
         Assert.Equal(new NotifyMeTarget(null, "RX 6600", "rx6600", null), spaced);
         Assert.Equal(spaced.ModelKey, dashed.ModelKey);
@@ -114,7 +114,7 @@ public sealed class NotifyMeRulesTests
         {
             Entry("rx6600", "rx6600", Now.AddDays(-3), categoryId: Gpus),
             Entry("rx6600", "RX 6600", Now.AddDays(-1), CustomerRequestStatus.Following, "MA-0042"),
-            Entry("rx6600", "MA-6600", Now.AddDays(-2), CustomerRequestStatus.Closed, "MA-0042", Now.AddDays(-1)),
+            Entry("rx6600", "RX-6600", Now.AddDays(-2), CustomerRequestStatus.Closed, "MA-0042", Now.AddDays(-1)),
             Entry("ryzen55600", "Ryzen 5 5600", Now.AddHours(-1))
         };
 

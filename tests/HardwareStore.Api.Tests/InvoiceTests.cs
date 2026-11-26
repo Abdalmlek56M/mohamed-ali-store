@@ -38,7 +38,7 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         public Guid StaffId { get; private set; }
         public HttpClient Anonymous => NewClient();
 
-        public static async Task<Env> StartAsync(OwnerBootstrapPostgreSqlFixture fixture)
+        public static async Task<Env> StartAsync(OwnerBootstrapPostgreSqlFixture fixture, bool warrantyOn = true)
         {
             var database = await fixture.CreateDatabaseAsync();
             var env = new Env(database, new IdentityLoginApiFactory(database.ConnectionString, configureTestServices: services =>
@@ -51,6 +51,7 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
                 services.AddDbContextFactory<StorefrontDbContext>(options => options.UseNpgsql(database.ConnectionString));
             }));
             (env.Staff, env.StaffId) = await env.SignedInAsync("staff", FullStaff);
+            if (warrantyOn) await WarrantySwitch.SetAsync(env.Factory.Services, true, env.StaffId);
             return env;
         }
 
@@ -341,6 +342,38 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
         var found = Assert.Single((await Env.GetAsync<PagedResult<WarrantyAdminView>>(env.Staff, $"{AdminRoot}/warranties?q={query}")).Items);
         Assert.Equal((item.Code, order.Reference, number), (found.Code, found.OrderReference, found.InvoiceNumber));
+    }
+
+    [Fact]
+    public async Task While_the_warranty_is_off_the_invoice_hides_it_and_the_public_warranty_endpoints_answer_not_found()
+    {
+        await using var env = await Env.StartAsync(fixture, warrantyOn: false);
+        var (customer, customerId) = await env.SignedInAsync("buyer");
+        var (item, order) = await env.DeliveredAsync("Off invoice GPU", userId: customerId);
+        var token = (await env.InvoiceOfAsync(order)).Invoice.AccessToken;
+
+        var document = await Env.GetAsync<InvoiceDocument>(env.Anonymous, $"/api/v1/invoices/{token}");
+
+        Assert.False(document.WarrantyEnabled);
+        Assert.Null(document.WarrantyLookupUrl);
+        Assert.False(document.Branding.ShowWarrantyQr);
+        Assert.All(document.Invoice.Lines.SelectMany(line => line.Parts),
+            part => Assert.Equal((null, null, null), (part.WarrantyLabel, part.WarrantyEndsAtUtc, part.WarrantyStatus)));
+        Assert.Equal(HttpStatusCode.NotFound, (await env.Anonymous.GetAsync($"/api/v1/warranty/lookup?q={item.Code}")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await customer.GetAsync("/api/v1/warranties/mine")).StatusCode);
+        Assert.Equal(0, (await Env.GetAsync<PagedResult<WarrantyAdminView>>(env.Staff, $"{AdminRoot}/warranties")).Total);
+    }
+
+    [Fact]
+    public async Task While_the_warranty_is_on_the_invoice_flag_is_set()
+    {
+        await using var env = await Env.StartAsync(fixture);
+        var (_, order) = await env.DeliveredAsync("On invoice GPU");
+
+        var document = await env.InvoiceOfAsync(order);
+
+        Assert.True(document.WarrantyEnabled);
+        Assert.NotNull(document.WarrantyLookupUrl);
     }
 
     // ---------------------------------------------------------------- lists
