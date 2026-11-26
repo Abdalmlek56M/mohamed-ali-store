@@ -1,17 +1,75 @@
-import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { Chip } from "@/components/ui/Chip";
-import { CartIcon, CpuIcon } from "@/components/ui/icons";
+import { ChoiceSquareMarker } from "@/components/ui/ChoiceRow";
+import { CartIcon } from "@/components/ui/icons";
 
 const CELLS = [
-  { theme: "dark", dir: "rtl", heading: "Dark · RTL (العربية)", name: "AMD Ryzen 5 5600 + B550M Bundle", condition: "مستعمل", deal: "عرض باندل", spec: "128 GB M.2", addonPrice: "700 ج.م", cta: "أضف للسلة", price: "8,950", currency: "ج.م" },
-  { theme: "light", dir: "rtl", heading: "Light · RTL (العربية)", name: "NVIDIA GeForce RTX 4060 8GB", condition: "جديد", deal: "سعر خاص", spec: "650W PSU", addonPrice: "2,100 ج.م", cta: "أضف للسلة", price: "16,400", currency: "ج.م" },
-  { theme: "dark", dir: "ltr", heading: "Dark · LTR (English)", name: "AMD Ryzen 5 5600 + B550M Bundle", condition: "Used", deal: "Bundle deal", spec: "128 GB M.2", addonPrice: "+ EGP 700", cta: "Add to cart", price: "8,950", currency: "EGP" },
-  { theme: "light", dir: "ltr", heading: "Light · LTR (English)", name: "NVIDIA GeForce RTX 4060 8GB", condition: "New", deal: "Special offer", spec: "650W PSU", addonPrice: "+ EGP 2,100", cta: "Add to cart", price: "16,400", currency: "EGP" }
+  {
+    theme: "dark",
+    dir: "rtl",
+    heading: "Dark · RTL (العربية)",
+    name: "AMD Ryzen 5 5600 + B550M + Tower Cooler",
+    condition: "مستعمل",
+    isNew: false,
+    deal: "عرض باندل",
+    addon: "+ 128 GB NVMe M.2",
+    addonPrice: "700 ج.م",
+    state: "متاح للتسليم",
+    cta: "أضف للسلة",
+    price: "8,950",
+    oldPrice: "9,600",
+    currency: "ج.م"
+  },
+  {
+    theme: "light",
+    dir: "rtl",
+    heading: "Light · RTL (العربية)",
+    name: "MSI GeForce RTX 4060 VENTUS 2X 8GB OC",
+    condition: "جديد",
+    isNew: true,
+    deal: "سعر عرض",
+    addon: "+ 650W 80+ Bronze PSU",
+    addonPrice: "2,100 ج.م",
+    state: "متاح في الفرع",
+    cta: "أضف للسلة",
+    price: "16,400",
+    oldPrice: "17,200",
+    currency: "ج.م"
+  },
+  {
+    theme: "dark",
+    dir: "ltr",
+    heading: "Dark · LTR (English)",
+    name: "AMD Ryzen 5 5600 + B550M + Tower Cooler",
+    condition: "Used",
+    isNew: false,
+    deal: "Bundle offer",
+    addon: "+ 128 GB NVMe M.2",
+    addonPrice: "700 EGP",
+    state: "Ready to ship",
+    cta: "Add to cart",
+    price: "8,950",
+    oldPrice: "9,600",
+    currency: "EGP"
+  },
+  {
+    theme: "light",
+    dir: "ltr",
+    heading: "Light · LTR (English)",
+    name: "MSI GeForce RTX 4060 VENTUS 2X 8GB OC",
+    condition: "New",
+    isNew: true,
+    deal: "Special rate",
+    addon: "+ 650W 80+ Bronze PSU",
+    addonPrice: "2,100 EGP",
+    state: "In stock",
+    cta: "Add to cart",
+    price: "16,400",
+    oldPrice: "17,200",
+    currency: "EGP"
+  }
 ] as const;
 
-/** Simultaneous 2×2 matrix rendering primitives across Dark/Light themes and RTL/LTR directions. */
+/** Simultaneous 2×2 matrix rendering Counter tickets, 45° cut tags, square choices, and trailing-icon buttons across Dark/Light × RTL/LTR. */
 export function KitMatrix() {
   return (
     <div className="grid min-w-0 gap-4 md:grid-cols-2">
@@ -20,44 +78,61 @@ export function KitMatrix() {
           key={`${cell.theme}-${cell.dir}`}
           data-theme={cell.theme}
           dir={cell.dir}
-          className="min-w-0 overflow-hidden rounded-lg border border-line bg-canvas p-3 text-fg sm:p-4"
+          className="min-w-0 overflow-hidden rounded-md border border-line bg-canvas p-3 text-fg sm:p-4"
         >
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span dir="ltr" className="price-num text-xs font-extrabold text-muted">{cell.heading}</span>
-            <Badge tone="deal">{cell.deal}</Badge>
+            <span dir="ltr" className="price-num text-xs font-extrabold text-muted">
+              {cell.heading}
+            </span>
+            <span className="inline-flex items-center gap-2 text-xs font-bold text-fg">
+              <span aria-hidden="true" className="size-2 shrink-0 rounded-[2px] bg-success" />
+              <span>{cell.state}</span>
+            </span>
           </div>
-          <Card padding="sm" interactive className="gap-3">
-            <div className="flex flex-wrap items-start justify-between gap-2">
-              <span dir="ltr" className="min-w-0 flex-1 text-start text-sm font-extrabold text-fg [unicode-bidi:isolate]">
-                {cell.name}
-              </span>
-              <Badge tone={cell.theme === "light" ? "primary" : "neutral"}>{cell.condition}</Badge>
-            </div>
-            <div className="diagonal-divider" />
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <Chip selected icon={CpuIcon} meta={cell.dir === "rtl" ? <span>{cell.addonPrice}</span> : <bdi dir="ltr">{cell.addonPrice}</bdi>}>
-                <bdi dir="ltr">{cell.spec}</bdi>
-              </Chip>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              <span className="inline-flex items-baseline gap-1 text-cyan-text">
-                {cell.dir === "rtl" ? (
-                  <>
-                    <span dir="ltr" className="price-num text-xl font-black leading-none sm:text-2xl">{cell.price}</span>
-                    <span className="text-xs font-bold">{cell.currency}</span>
-                  </>
+
+          <article className="ticket-frame ticket-frame-featured">
+            <div className="ticket-body flex flex-col gap-3 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-2 pe-2">
+                <span dir="ltr" className="min-w-0 flex-1 text-start text-sm font-extrabold text-fg [unicode-bidi:isolate]">
+                  {cell.name}
+                </span>
+                {cell.isNew ? (
+                  <span className="tag-cut-cyan">{cell.condition}</span>
                 ) : (
-                  <>
-                    <span className="price-num text-xs font-bold">{cell.currency}</span>
-                    <span dir="ltr" className="price-num text-xl font-black leading-none sm:text-2xl">{cell.price}</span>
-                  </>
+                  <span className="tag-cut-frame">
+                    <span className="tag-cut-body">{cell.condition}</span>
+                  </span>
                 )}
-              </span>
-              <Button variant="primary" size="sm" icon={CartIcon}>
-                {cell.cta}
-              </Button>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 rounded-sm border-2 border-blue bg-blue-soft px-3 py-2 text-xs font-bold text-fg">
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <ChoiceSquareMarker checked />
+                  <bdi dir="ltr" className="truncate">{cell.addon}</bdi>
+                </span>
+                <span dir="ltr" className="price-num shrink-0 font-extrabold text-cyan-text">
+                  {cell.addonPrice}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
+                <span className="inline-flex flex-wrap items-baseline gap-2">
+                  <span className="inline-flex items-baseline gap-1 text-cyan-text">
+                    <span dir="ltr" className="price-num text-xl font-black leading-none sm:text-2xl">
+                      {cell.price}
+                    </span>
+                    <span className="price-num text-xs font-bold opacity-85">{cell.currency}</span>
+                  </span>
+                  <span dir="ltr" className="price-num text-xs font-semibold text-muted line-through">
+                    {cell.oldPrice}
+                  </span>
+                </span>
+                <Button variant="primary" size="md" icon={CartIcon}>
+                  {cell.cta}
+                </Button>
+              </div>
             </div>
-          </Card>
+          </article>
         </div>
       ))}
     </div>
