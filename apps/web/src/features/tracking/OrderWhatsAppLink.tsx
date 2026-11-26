@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import type { ButtonSize } from "@/components/ui/Button";
-import { fillTemplate, whatsAppUrl } from "@/lib/contact";
+import { MessageCircle } from "lucide-react";
+import { Button } from "@/components/ds/Button";
+import type { Size } from "@/components/ds/variants";
+import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 
 export interface OrderWhatsApp {
   /** Store WhatsApp number (digits); none = no link. */
@@ -15,7 +16,7 @@ interface OrderWhatsAppLinkProps {
   reference: string;
   label: string;
   variant?: "solid" | "outline";
-  size?: ButtonSize;
+  size?: Size;
   className?: string;
 }
 
@@ -25,5 +26,9 @@ export function OrderWhatsAppLink({ whatsApp, reference, label, variant = "solid
   if (!whatsApp.number) return null;
   const text = fillTemplate(whatsApp.template, { order: reference }) || t("whatsAppMessage", { reference });
 
-  return <WhatsAppButton href={whatsAppUrl(whatsApp.number, text)} variant={variant} size={size} className={className}>{label}</WhatsAppButton>;
+  return (
+    <Button href={whatsAppUrl(whatsApp.number, text)} {...NEW_TAB} variant={variant === "solid" ? "whatsapp" : "outline"} size={size} iconStart={MessageCircle} className={className}>
+      {label}
+    </Button>
+  );
 }

@@ -1,10 +1,10 @@
 import { Check } from "lucide-react";
-import { useId, type InputHTMLAttributes } from "react";
+import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { fieldDescribedBy } from "./FieldShell";
 import { cx } from "./variants";
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "size"> {
-  label: string;
+  label: ReactNode;
   /** Keeps the label for assistive technology only (table selection). */
   hideLabel?: boolean;
   helper?: string;

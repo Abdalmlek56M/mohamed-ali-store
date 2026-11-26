@@ -5,6 +5,7 @@ import type { SocialLink } from "@/components/ds/SocialIcon";
 import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
 import { enabledPaymentMethods } from "@/components/ui/payment-marks-rules";
 import { CartProvider } from "@/features/cart/cart-context";
+import { MiniCart } from "@/features/cart/MiniCart";
 import { CategoryTreeProvider } from "@/features/catalog/category-tree-context";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
 import { Platform, contactHref, displayPhone, findLink, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
@@ -132,6 +133,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
         payments={payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
         year={new Date().getFullYear()}
       />
+      <MiniCart freeShippingMinimum={storefront.checkout.freeShippingMinimum} warrantyVisible={warrantyVisible} />
       <AddedToCartToast />
       <BackToTop />
     </CartProvider>

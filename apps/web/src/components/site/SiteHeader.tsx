@@ -14,6 +14,7 @@ import { TopBar } from "@/components/ds/TopBar";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { useSession } from "@/features/auth/use-session";
 import { useCart } from "@/features/cart/cart-context";
+import { opensMiniCart } from "@/features/cart/cart-view-rules";
 import { favouriteStore } from "@/features/favourites/favourite-store";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { Link, usePathname } from "@/i18n/navigation";
@@ -84,7 +85,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
         actions={<NotificationBell />}
         account={account}
         wishlist={{ href: "/account/favourites", label: t("header.wishlist"), count: hearts.length }}
-        cart={{ ...cartEntry, total: cart.subtotal }}
+        cart={{ ...cartEntry, total: cart.subtotal, onOpen: opensMiniCart(pathname, true) ? cart.open : undefined }}
         className="hidden lg:block"
       />
       <NavBar categories={navCategories} links={links} className="hidden lg:block" />
