@@ -40,3 +40,19 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Needs owner:** (nothing — Phase 0c next)
 - **Needs backend:**
   - `availableCount` في `CategoryView` و `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`) مسجّلان بالأعلى.
+
+## Phase 0c — Owner approval designs (`ui/phase-0c-pages`)
+- **Branch:** `ui/phase-0c-pages`
+- **Done:**
+  - Added `apps/web/public/kit-demo/` to `.gitignore` prior to committing so local demo photography is never tracked or pushed.
+  - Built `/[locale]/kit/pages` (`noindex`, dev-only) inside the complete Counter storefront shell (`Header` with `CartTotalLink` in EGP, collapsible `CategoryRail` with counts, compact `Footer`, `BottomTabBar`, and `AddedToCartBar`) with a slim approval switcher across **Home**, **Catalog**, **Product (in-stock)**, and **Product (sold-out)**, using ONLY Phase 0b components and real `/kit-demo/*` hardware photos.
+  - **Home (`HomeDesign.tsx`)**: All 7 distinct `§4` section formats — (1) Deals board with featured multi-photo bundle `Ticket` + end date + interactive add-ons + side column of smaller deal tickets, (2) Dated arrivals feed (`وصل النهاردة` / `الأسبوع ده`) as `PriceTagRow`s with sold-out items greyed & struck at the end, (3) Shop by budget bands showing available counts and the 3 cheapest items per band, (4) Ready builds as side-by-side spec-sheet comparison columns marking `الأقل سعرًا` and `الأقوى أداءً`, (5) Typographic brand wordmark strip (ready to display Admin API brand logos when present), (6) `CategoryDirectory` text columns with counts, and (7) Smouha shop band with `shop-cover.jpg`, address, hours, WhatsApp, phone, map link, and social icons.
+  - **Catalog (`CatalogDesign.tsx`)**: `BreadcrumbLine`, subcategory `Chip`s, full `FilterBar` (Condition, Price range, Brand, VRAM, In-stock only, removable active pills, result count & sort; mobile `"تصفية"` full-screen `100dvh` filter page), `PriceTagRow` list on phone and 4-column boxless `FlatItemTile` grid on desktop (zero grid/list switch, sold-out items sorted last), and `LoadMoreBar`.
+  - **Product (`ProductDesign.tsx`)**: Desktop 2-column `CounterGallery` (vertical thumbnails at start) + purchase `Ticket` (brand eyebrow, model name, `ConditionBadge`, `StockDot`, `ChoiceRadioRow` context prices, live `Price`, `QuantityStepper`, Add to cart & WhatsApp — or single-line `InlineNotifyMe` when sold out; zero `MA-xxxx` codes and zero warranty lines while `warrantyEnabled = false`), full-width 2-column technical spec ledger table, flat border-separated FAQs, related `PriceTagRow`s, and a phone fixed bottom purchase bar (`price + add to cart + WhatsApp`).
+  - Verified `npm run typecheck`, `npm test` (`903/903`), `npm run lint` (0 warnings, only the 6 pre-existing `CaseBlueprint.tsx` errors), `npm run build`, and live browser QA across all screens at `360×800` and `1440×900` in Dark & Light, AR & EN with zero horizontal overflow.
+- **Left:**
+  - Owner review & approval of `/[locale]/kit/pages` before starting Phase 1 (wiring Home, Catalog, Product, and Search to the live API).
+- **Needs owner:**
+  - اعتماد تصميم الصفحات الثلاث على `/kit/pages` و `/en/kit/pages` قبل بدء Phase 1.
+- **Needs backend:**
+  - `availableCount` في `CategoryView` و `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`) مسجّلان بالأعلى.
