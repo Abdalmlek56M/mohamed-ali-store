@@ -31,7 +31,7 @@ If a screen needs data the API does not return, **stop and write it in `docs/ui/
 - Banned: hype and filler ("اكتشف عالم", "تجربة لا مثيل لها", "ارتقِ بتجربتك", "Unleash", "Elevate", "seamless"), emoji in UI text, exclamation marks in labels, invented numbers or reviews.
 
 ## Rebuild, never restyle
-- The existing screens belong to another store's design. The result must not resemble it at all (see `docs/ui/brief.md §5`).
+- The existing screens started from another store's design. Common store patterns are fine; that store's identity (colours, fonts, component shapes, sentences) must not come back (see `docs/ui/brief.md §3` and `§5`). The store is full-width, rich and commercial, never app-like or plain.
 - Do not edit an old view component into a new one. Design the screen again from the brief, build it with new components, then delete the old component and its CSS once nothing uses it.
 - You may drop purely decorative home-page sections. You may not drop a feature that has its own route or API.
 
