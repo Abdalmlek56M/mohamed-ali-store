@@ -1,5 +1,7 @@
 # UI brief — Mohamed Ali Computer Store
 
+> **26 Nov 2026:** the UI restarts on `docs/ui/design-system.md` (English first at `/`, Arabic at `/ar`, light store theme with navy bars, Inter + Montserrat + Noto Kufi Arabic, `lucide-react` icons). That file wins over §2 and §4.1 below; the store structure (§3–§4), pages (§7) and business rules here still apply.
+
 The screens in `apps/web` come from **another store's design**. This site must not look or feel like that store in any way: someone who opens both must think they are two unrelated sites built by two different teams. Same data and routes, **different product**: new layout, new navigation, new page structure, new components, new interactions, new design system.
 
 **Restyling is not enough.** Recolouring an old component, renaming it, or keeping its structure with new tokens counts as a failure. Each screen is designed again from the customer's task, then built with new components; the old view component is deleted once nothing uses it. §5 lists the old design's signatures: none of them may survive.

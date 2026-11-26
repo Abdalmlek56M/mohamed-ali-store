@@ -1,176 +1,342 @@
 @import "tailwindcss";
 
 /*
- * Mohamed Ali Computer Store — "The Counter" Design System (docs/ui/brief.md §2, §3, §4)
- * Dark theme is the default (#03080F / #0A1422 / #16263A / #1B8FFF / #86DCFF).
- * Light theme (#F5F8FC / #FFFFFF / #0B1422) is equally finished and defaults on `/admin`.
- * Motion: <= 150ms fades and colour changes ONLY. Zero sliding indicators, zero card lifts, zero hover swaps, zero loops.
+ * Mohamed Ali Computer Store — design tokens (docs/ui/design-system.md §2–§5).
+ * Light is the default theme (store and admin); dark is complete and selectable via [data-theme="dark"].
+ * Components use only the semantic role utilities (bg-surface, text-text-2, border-border, ...).
  */
-:root,
-[data-theme="dark"] {
-  --brand-ink: #03080f;
-  --brand-paper: #f5f8fc;
 
-  --canvas: #03080f;
-  --panel: #0a1422;
-  --panel-raised: #0f1d30;
-  --line: #16263a;
-  --line-strong: #253e5c;
+/* —— Raw scales (both themes) —— */
+:root {
+  --brand-50: #EAF4FF;
+  --brand-100: #D3E8FF;
+  --brand-200: #A8D2FF;
+  --brand-300: #6FB5FF;
+  --brand-400: #3CA0FF;
+  --brand-500: #1B8FFF;
+  --brand-600: #0A74E0;
+  --brand-700: #075BB3;
+  --brand-800: #0A4A8C;
+  --brand-900: #0C3B6E;
+  --brand-950: #072447;
 
-  --text: #e8f1fb;
-  --text-muted: #8ca3be;
+  --navy-50: #E9EEF5;
+  --navy-100: #CDD8E6;
+  --navy-200: #9DB0C8;
+  --navy-300: #6B84A3;
+  --navy-400: #46607F;
+  --navy-500: #2D4462;
+  --navy-600: #1E3250;
+  --navy-700: #16263A;
+  --navy-800: #10203A;
+  --navy-900: #0A1422;
+  --navy-950: #03080F;
 
-  --blue: #1b8fff;
-  --blue-hover: #3ca0ff;
-  --blue-soft: rgba(27, 143, 255, 0.14);
-  --blue-text: #1b8fff;
-  --on-blue: #03080f;
+  --gray-50: #F4F6F9;
+  --gray-100: #E9EDF2;
+  --gray-200: #D8DFE8;
+  --gray-300: #BAC5D3;
+  --gray-400: #8D9BAE;
+  --gray-500: #66768C;
+  --gray-600: #4B5A6F;
+  --gray-700: #354357;
+  --gray-800: #212D3D;
+  --gray-900: #131C29;
+  --gray-950: #0B111A;
 
   --cyan: #86dcff;
-  --cyan-soft: rgba(134, 220, 255, 0.14);
-  --cyan-text: #86dcff;
-  --on-cyan: #03080f;
+}
+
+/* —— Semantic roles: LIGHT (default) —— */
+:root,
+[data-theme="light"] {
+  --bg: var(--gray-50);
+  --surface: #ffffff;
+  --surface-2: var(--gray-50);
+  --surface-3: var(--gray-100);
+  --border: var(--gray-200);
+  --border-strong: var(--gray-300);
+  --text: var(--gray-900);
+  --text-2: var(--gray-600);
+  --text-3: #5a6a80; /* between gray-500 and gray-600: 5.1:1 on gray-50 */
+
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-700);
+  --primary-soft: var(--brand-50);
+  --on-primary: #ffffff;
+  --secondary: var(--navy-900);
+  --secondary-hover: var(--navy-800);
+  --on-secondary: #ffffff;
+  --link: var(--brand-700);
+
+  --bar: var(--navy-900);
+  --bar-2: var(--navy-950);
+  --on-bar: #e8f1fb;
+  --on-bar-2: var(--navy-300);
+
+  --success: #0f7a3d;
+  --success-soft: #e7f7ee;
+  --warning: #985a00;
+  --warning-soft: #fff4e0;
+  --danger: #c42331;
+  --danger-soft: #fdecee;
+  --sale: #c42331;
+  --sale-soft: #fdecee;
+  --price: var(--gray-900);
+  --focus: var(--brand-500);
+  --whatsapp: #14803f;
+  --whatsapp-soft: #e5f6ec;
+  /* Product photo tile: white in both themes, so white-background product shots never show as boxes. */
+  --photo: #ffffff;
+  --on-status: #ffffff;
+
+  --sh-xs: 0 1px 2px rgba(10, 20, 34, 0.06);
+  --sh-sm: 0 1px 3px rgba(10, 20, 34, 0.08), 0 1px 2px rgba(10, 20, 34, 0.04);
+  --sh-md: 0 6px 16px -4px rgba(10, 20, 34, 0.12);
+  --sh-lg: 0 16px 40px -8px rgba(10, 20, 34, 0.2);
+  --scrim: rgba(10, 20, 34, 0.5);
+
+  /* used only by the legacy aliases below */
+  --danger-hover: #b8222e;
+  --on-success: #ffffff;
+  --on-warning: #ffffff;
+  --cyan-text: var(--link);
+  --cyan-soft: rgba(134, 220, 255, 0.28);
+}
+
+/* —— Semantic roles: DARK —— */
+[data-theme="dark"] {
+  --bg: var(--navy-950);
+  --surface: var(--navy-900);
+  --surface-2: #0f1d30;
+  --surface-3: var(--navy-700);
+  --border: var(--navy-700);
+  --border-strong: #253e5c;
+  --text: #e8f1fb;
+  --text-2: var(--navy-200);
+  --text-3: #7b93b1; /* 5.4:1 on surface-2 */
+
+  --primary: var(--brand-600);
+  --primary-hover: var(--brand-500);
+  --primary-soft: rgba(27, 143, 255, 0.14);
+  --on-primary: #ffffff;
+  --secondary: var(--navy-700);
+  --secondary-hover: var(--navy-600);
+  --on-secondary: #e8f1fb;
+  --link: var(--brand-400);
+
+  --bar: var(--navy-950);
+  --bar-2: #000000;
+  --on-bar: #e8f1fb;
+  --on-bar-2: var(--navy-300);
 
   --success: #2bd98a;
   --success-soft: rgba(43, 217, 138, 0.14);
-  --on-success: #03080f;
-
   --warning: #f5b731;
   --warning-soft: rgba(245, 183, 49, 0.15);
-  --on-warning: #03080f;
-
-  --danger: #e5394b;
-  --danger-hover: #c92a3b;
-  --danger-text: #ff6b7a;
+  --danger: #ff6b7a;
   --danger-soft: rgba(255, 107, 122, 0.14);
-  --on-danger: #ffffff;
+  --sale: #ff6b7a;
+  --sale-soft: rgba(255, 107, 122, 0.14);
+  --price: #ffffff;
+  --focus: var(--brand-400);
+  --whatsapp: #14803f;
+  --whatsapp-soft: rgba(31, 168, 85, 0.14);
+  --photo: #f4f6f9;
+  --on-status: #03080f;
 
-  --disabled: #111d2d;
-  --disabled-text: #59708a;
-  --whatsapp: #1fa855;
+  /* Dark theme: borders carry the elevation; only overlays get a real shadow. */
+  --sh-xs: none;
+  --sh-sm: none;
+  --sh-md: none;
+  --sh-lg: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+  --scrim: rgba(0, 0, 0, 0.65);
 
-  --rhythm-1: 4px;
-  --rhythm-2: 8px;
-  --rhythm-3: 12px;
-  --rhythm-4: 16px;
-  --rhythm-5: 24px;
-  --rhythm-6: 32px;
-
-  /* Builder blueprint steel tokens — kept ONLY until Phase 2 deletes blueprint.css */
-  --pc-black: #050607;
-  --pc-steel-950: #0f1114;
-  --pc-steel-900: #1a1d22;
-  --pc-steel-850: #23262c;
-  --pc-steel-800: #2c3138;
-  --pc-steel-700: #3a3f47;
-  --pc-steel-600: #4a5059;
-  --pc-steel-500: #5a616b;
-  --pc-steel-400: #6b727c;
-  --pc-steel-300: #8a919c;
-  --pc-steel-200: #9aa1ab;
-  --pc-white: #f4f5f7;
-
-  /* —— LEGACY ALIASES FOR PHASES 1–4 UNMIGRATED PAGES & ADMIN — REMOVE COMPLETELY IN PHASE 5 —— */
-  --paper: var(--canvas);
-  --surface: var(--panel);
-  --ink: var(--text);
-  --ink-muted: var(--text-muted);
-  --muted: var(--text-muted);
-  --field: var(--canvas);
-  --input-line: var(--line-strong);
-  --header-line: var(--line);
-  --sand: var(--line);
-  --carbon: #16263a;
-  --carbon-hover: #213754;
-  --on-carbon: #e8f1fb;
-  --chrome: #060d18;
-  --feature: var(--panel);
-  --feature-line: var(--line-strong);
-  --footer-text: var(--text-muted);
-  --footer-line: var(--line);
-  --orange: var(--blue);
-  --orange-soft: var(--blue-soft);
-  --orange-text: var(--blue-text);
-  --orange-text-hover: var(--blue-hover);
-  --on-orange: var(--on-blue);
-  --error: var(--danger);
-  --error-text: var(--danger-text);
-  --error-hover: var(--danger-hover);
-  --glow-blue: var(--blue);
-  --photo-backdrop: #d7e2ee;
-  --shadow-soft: none;
-  --shadow-lift: none;
+  --danger-hover: #c92a3b;
+  --on-success: #03080f;
+  --on-warning: #03080f;
+  --cyan-text: var(--cyan);
+  --cyan-soft: rgba(134, 220, 255, 0.14);
 }
 
-[data-theme="light"] {
-  --canvas: #f5f8fc;
-  --panel: #ffffff;
-  --panel-raised: #eef4fa;
-  --line: #d7e2ee;
-  --line-strong: #b3c5da;
+/* —— Type scale values; phone sizes switch through the custom properties (design-system.md §3) —— */
+:root {
+  --fs-display: 40px;
+  --lh-display: 48px;
+  --fs-h1: 30px;
+  --lh-h1: 38px;
+  --fs-h2: 24px;
+  --lh-h2: 32px;
+  --fs-price-xl: 32px;
+}
 
-  --text: #0b1422;
-  --text-muted: #4a5e75;
+@media (max-width: 639px) {
+  :root {
+    --fs-display: 28px;
+    --lh-display: 36px;
+    --fs-h1: 24px;
+    --lh-h1: 32px;
+    --fs-h2: 20px;
+    --lh-h2: 28px;
+    --fs-price-xl: 26px;
+  }
+}
 
-  --blue: #1b8fff;
-  --blue-hover: #0d7be8;
-  --blue-soft: rgba(27, 143, 255, 0.11);
-  --blue-text: #0062cc;
-  --on-blue: #03080f;
-
-  --cyan: #86dcff;
-  --cyan-soft: rgba(134, 220, 255, 0.28);
-  --cyan-text: #0058b8;
-  --on-cyan: #0b1422;
-
-  --success: #0e7a46;
-  --success-soft: rgba(14, 122, 70, 0.11);
-  --on-success: #ffffff;
-
-  --warning: #9e6300;
-  --warning-soft: rgba(158, 99, 0, 0.12);
-  --on-warning: #ffffff;
-
-  --danger: #c81e32;
-  --danger-hover: #a61728;
-  --danger-text: #c81e32;
-  --danger-soft: rgba(200, 30, 50, 0.10);
-  --on-danger: #ffffff;
-
-  --disabled: #e6eef6;
-  --disabled-text: #6d8199;
-
-  /* —— LEGACY ALIASES (LIGHT) — REMOVE COMPLETELY IN PHASE 5 —— */
-  --paper: var(--canvas);
-  --surface: var(--panel);
-  --ink: var(--text);
-  --ink-muted: var(--text-muted);
-  --muted: var(--text-muted);
-  --field: var(--canvas);
-  --input-line: var(--line-strong);
-  --header-line: var(--line);
-  --sand: var(--line);
-  --carbon: #0b1422;
-  --carbon-hover: #16263a;
-  --on-carbon: #f5f8fc;
-  --chrome: #0a1422;
-  --feature: var(--panel);
-  --feature-line: var(--line-strong);
-  --footer-text: #8ca3be;
-  --footer-line: #16263a;
-  --orange: var(--blue);
-  --orange-soft: var(--blue-soft);
-  --orange-text: var(--blue-text);
-  --orange-text-hover: var(--blue-hover);
-  --on-orange: var(--on-blue);
-  --error: var(--danger);
-  --error-text: var(--danger-text);
-  --error-hover: var(--danger-hover);
-  --shadow-soft: none;
-  --shadow-lift: none;
+/* Motion values (utilities: duration-120 / duration-200 / duration-300, ease-standard / ease-exit). */
+:root {
+  --duration-fast: 120ms;
+  --duration-base: 200ms;
+  --duration-slow: 320ms;
 }
 
 @theme inline {
+  /* Semantic colour roles → utilities (bg-surface, text-text-2, border-border-strong, bg-primary, ...) */
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-text: var(--text);
+  --color-text-2: var(--text-2);
+  --color-text-3: var(--text-3);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-soft: var(--primary-soft);
+  --color-link: var(--link);
+  --color-bar: var(--bar);
+  --color-bar-2: var(--bar-2);
+  --color-on-bar: var(--on-bar);
+  --color-on-bar-2: var(--on-bar-2);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-sale: var(--sale);
+  --color-sale-soft: var(--sale-soft);
+  --color-price-ink: var(--price);
+  --color-focus: var(--focus);
+  --color-whatsapp: var(--whatsapp);
+  --color-photo: var(--photo);
+  --color-whatsapp-soft: var(--whatsapp-soft);
+  --color-cyan: var(--cyan);
+  --color-on-primary: var(--on-primary);
+  --color-on-status: var(--on-status);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-on-secondary: var(--on-secondary);
+  --color-scrim: var(--scrim);
+
+  /* Raw scales */
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-brand-200: var(--brand-200);
+  --color-brand-300: var(--brand-300);
+  --color-brand-400: var(--brand-400);
+  --color-brand-500: var(--brand-500);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-800: var(--brand-800);
+  --color-brand-900: var(--brand-900);
+  --color-brand-950: var(--brand-950);
+
+  --color-navy-50: var(--navy-50);
+  --color-navy-100: var(--navy-100);
+  --color-navy-200: var(--navy-200);
+  --color-navy-300: var(--navy-300);
+  --color-navy-400: var(--navy-400);
+  --color-navy-500: var(--navy-500);
+  --color-navy-600: var(--navy-600);
+  --color-navy-700: var(--navy-700);
+  --color-navy-800: var(--navy-800);
+  --color-navy-900: var(--navy-900);
+  --color-navy-950: var(--navy-950);
+
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  --color-gray-950: var(--gray-950);
+
+  /* Families */
+  /* Resolved at runtime (see --stack-* below) so Arabic pages can put the Arabic face first. */
+  --font-sans: var(--stack-sans);
+  --font-display: var(--stack-display);
+  /* Figures only (prices, counts): Montserrat in both languages. */
+  --font-price: var(--font-montserrat), system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  /* Type scale: text-display ... text-price-sm */
+  --text-display: var(--fs-display);
+  --text-display--line-height: var(--lh-display);
+  --text-display--font-weight: 800;
+  --text-h1: var(--fs-h1);
+  --text-h1--line-height: var(--lh-h1);
+  --text-h1--font-weight: 700;
+  --text-h2: var(--fs-h2);
+  --text-h2--line-height: var(--lh-h2);
+  --text-h2--font-weight: 700;
+  --text-h3: 18px;
+  --text-h3--line-height: 26px;
+  --text-h3--font-weight: 700;
+  --text-h4: 16px;
+  --text-h4--line-height: 24px;
+  --text-h4--font-weight: 600;
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+  --text-body: 14px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-small: 13px;
+  --text-small--line-height: 20px;
+  --text-small--font-weight: 400;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 500;
+  --text-overline: 11px;
+  --text-overline--line-height: 16px;
+  --text-overline--font-weight: 600;
+  --text-overline--letter-spacing: 0.06em;
+  --text-price-xl: var(--fs-price-xl);
+  --text-price-xl--line-height: 36px;
+  --text-price-xl--font-weight: 800;
+  --text-price: 18px;
+  --text-price--line-height: 24px;
+  --text-price--font-weight: 700;
+  --text-price-sm: 14px;
+  --text-price-sm--line-height: 20px;
+  --text-price-sm--font-weight: 600;
+
+  /* Radius: xs 4 · sm 6 · md 8 · lg 12 · full */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Shadows (navy-tinted; none in dark except lg) */
+  --shadow-xs: var(--sh-xs);
+  --shadow-sm: var(--sh-sm);
+  --shadow-md: var(--sh-md);
+  --shadow-lg: var(--sh-lg);
+
+  /* Easing */
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* —— LEGACY radius, colour and shadow names for unmigrated pages — remove with the legacy pages —— */
+  --radius-control: 6px;
+  --radius-card: 12px;
+  --radius-panel: 20px;
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
   --color-panel-raised: var(--panel-raised);
@@ -178,51 +344,22 @@
   --color-line-strong: var(--line-strong);
   --color-fg: var(--text);
   --color-muted: var(--text-muted);
-
   --color-blue: var(--blue);
   --color-blue-hover: var(--blue-hover);
   --color-blue-soft: var(--blue-soft);
   --color-blue-text: var(--blue-text);
   --color-on-blue: var(--on-blue);
-
-  --color-cyan: var(--cyan);
   --color-cyan-soft: var(--cyan-soft);
   --color-cyan-text: var(--cyan-text);
   --color-on-cyan: var(--on-cyan);
-
-  --color-success: var(--success);
-  --color-success-soft: var(--success-soft);
   --color-on-success: var(--on-success);
-
-  --color-warning: var(--warning);
-  --color-warning-soft: var(--warning-soft);
   --color-on-warning: var(--on-warning);
-
-  --color-danger: var(--danger);
   --color-danger-hover: var(--danger-hover);
   --color-danger-text: var(--danger-text);
-  --color-danger-soft: var(--danger-soft);
   --color-on-danger: var(--on-danger);
-
   --color-disabled: var(--disabled);
   --color-disabled-text: var(--disabled-text);
-  --color-whatsapp: var(--whatsapp);
-
-  --font-sans: var(--font-montserrat), var(--font-alexandria), sans-serif;
-  --font-display: var(--font-montserrat), var(--font-alexandria), sans-serif;
-  --font-mono: var(--font-montserrat), monospace;
-
-  /* Strict radius scale (brief.md §4.1): 6 px controls · 12 px surfaces · 20 px sheets — NO pills anywhere */
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
-  --radius-control: 6px;
-  --radius-card: 12px;
-  --radius-panel: 20px;
-
-  /* —— LEGACY TAILWIND COLOR ALIASES — REMOVE IN PHASE 5 —— */
   --color-paper: var(--paper);
-  --color-surface: var(--surface);
   --color-carbon: var(--carbon);
   --color-carbon-hover: var(--carbon-hover);
   --color-on-carbon: var(--on-carbon);
@@ -245,11 +382,130 @@
   --color-error: var(--error);
   --color-error-text: var(--error-text);
   --color-error-hover: var(--error-hover);
-  --shadow-soft: var(--shadow-soft);
-  --shadow-lift: var(--shadow-lift);
+  --shadow-soft: none;
+  --shadow-lift: none;
 }
 
+/* Keyframes behind the animate-* utilities used by overlays, toasts and skeletons (all off under reduced motion). */
+@theme {
+  --animate-fade-in: ds-fade-in 120ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-pop: ds-pop 200ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-from-start: ds-from-start 200ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-from-end: ds-from-end 200ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-toast-in: ds-toast-in 200ms cubic-bezier(0.2, 0, 0, 1);
+  --animate-shimmer: ds-shimmer 1.4s linear infinite;
+
+  @keyframes ds-fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes ds-pop {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+  }
+
+  @keyframes ds-from-start {
+    from {
+      transform: translateX(calc(var(--dir) * -100%));
+    }
+  }
+
+  @keyframes ds-from-end {
+    from {
+      transform: translateX(calc(var(--dir) * 100%));
+    }
+  }
+
+  @keyframes ds-toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+
+  @keyframes ds-shimmer {
+    from {
+      background-position: 200% 0;
+    }
+    to {
+      background-position: -200% 0;
+    }
+  }
+}
+
+/* ===== LEGACY ALIASES — old variable names still used by unmigrated pages, mapped to the new roles. Remove with the legacy pages. ===== */
 :root {
+  --canvas: var(--bg);
+  --panel: var(--surface);
+  --panel-raised: var(--surface-2);
+  --line: var(--border);
+  --line-strong: var(--border-strong);
+  --text-muted: var(--text-2);
+
+  --blue: var(--primary);
+  --blue-hover: var(--primary-hover);
+  --blue-soft: var(--primary-soft);
+  --blue-text: var(--link);
+  --on-blue: #ffffff;
+  --on-cyan: #03080f;
+  --danger-text: var(--danger);
+  --on-danger: #ffffff;
+  --disabled: var(--surface-3);
+  --disabled-text: var(--text-3);
+
+  --paper: var(--bg);
+  --ink: var(--text);
+  --ink-muted: var(--text-2);
+  --muted: var(--text-2);
+  --field: var(--bg);
+  --input-line: var(--border-strong);
+  --header-line: var(--border);
+  --sand: var(--border);
+  --carbon: var(--secondary);
+  --carbon-hover: var(--secondary-hover);
+  --on-carbon: var(--on-secondary);
+  --chrome: var(--bar);
+  --feature: var(--surface);
+  --feature-line: var(--border-strong);
+  --footer-text: var(--on-bar-2);
+  --footer-line: var(--navy-800);
+  --orange: var(--primary);
+  --orange-soft: var(--primary-soft);
+  --orange-text: var(--link);
+  --orange-text-hover: var(--primary-hover);
+  --on-orange: #ffffff;
+  --error: var(--danger);
+  --error-text: var(--danger);
+  --error-hover: var(--danger-hover);
+  --glow-blue: var(--primary);
+  --photo-backdrop: var(--gray-200);
+  --shadow-soft: none;
+  --shadow-lift: none;
+
+  --rhythm-1: 4px;
+  --rhythm-2: 8px;
+  --rhythm-3: 12px;
+  --rhythm-4: 16px;
+  --rhythm-5: 24px;
+  --rhythm-6: 32px;
+
+  /* Builder blueprint steel tokens (blueprint.css) */
+  --pc-black: #050607;
+  --pc-steel-950: #0f1114;
+  --pc-steel-900: #1a1d22;
+  --pc-steel-850: #23262c;
+  --pc-steel-800: #2c3138;
+  --pc-steel-700: #3a3f47;
+  --pc-steel-600: #4a5059;
+  --pc-steel-500: #5a616b;
+  --pc-steel-400: #6b727c;
+  --pc-steel-300: #8a919c;
+  --pc-steel-200: #9aa1ab;
+  --pc-white: #f4f5f7;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dir: 1;
 }
@@ -259,22 +515,41 @@
 }
 
 html {
-  background: var(--canvas);
+  background: var(--bg);
   color: var(--text);
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   overflow-x: clip;
 }
 
-html[data-theme="light"] {
-  color-scheme: light;
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/*
+ * Font stacks. next/font adds an Arial-based "… Fallback" face after Inter and Montserrat; Arial also has Arabic, so on
+ * Arabic pages it would catch every Arabic letter before Noto Kufi. Arabic pages therefore start with Noto Kufi (its
+ * Latin is clean for model names); figures keep Montserrat through font-price.
+ */
+:root {
+  --stack-sans: var(--font-inter), var(--font-noto-kufi), system-ui, sans-serif;
+  --stack-display: var(--font-montserrat), var(--font-noto-kufi), system-ui, sans-serif;
+}
+
+html:lang(ar) {
+  --stack-sans: var(--font-noto-kufi), system-ui, sans-serif;
+  --stack-display: var(--font-noto-kufi), system-ui, sans-serif;
 }
 
 body {
   margin: 0;
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 22px;
   min-height: 100vh;
   min-height: 100dvh;
   overflow-x: clip;
@@ -289,18 +564,22 @@ body {
   h2,
   h3 {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
     text-wrap: balance;
   }
 
   ::selection {
-    background: var(--blue);
-    color: var(--on-blue);
+    background: var(--primary);
+    color: #ffffff;
   }
 
   input,
   textarea {
-    caret-color: var(--blue);
+    caret-color: var(--primary);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
   }
 
   button,
@@ -326,6 +605,61 @@ body {
       font-size: max(16px, 1em);
     }
   }
+}
+
+/* Horizontal scrollers (product rails) hide the scrollbar. */
+/*
+ * Brand signature: the 45 degree cut from the logo's monitor corner, on the top-end corner. Used only on banners and
+ * bundle tiles (see docs/ui/design-system.md §4). Size through --cut; flips in right-to-left layouts.
+ */
+@utility cut-corner {
+  --cut: 16px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  &:dir(rtl) {
+    clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+@utility cut-corner-lg {
+  --cut: 32px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  &:dir(rtl) {
+    clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% 100%, 0 100%);
+  }
+}
+
+/* Banner photo: fades into the banner colour on its start edge. */
+@utility fade-start {
+  mask-image: linear-gradient(to right, transparent, #000 45%);
+  &:dir(rtl) {
+    mask-image: linear-gradient(to left, transparent, #000 45%);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Skeleton placeholder surface; pair with animate-shimmer. */
+@utility skeleton {
+  background-color: var(--surface-3);
+  background-image: linear-gradient(90deg, transparent 0%, var(--surface-2) 50%, transparent 100%);
+  background-size: 200% 100%;
+}
+
+/* A modal dialog or drawer locks the page scroll. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
+
+/* Arabic never uses letter-spacing or uppercase (unlayered so it beats utilities). */
+:lang(ar),
+:lang(ar) *:not(:lang(en)) {
+  letter-spacing: 0 !important;
+  text-transform: none !important;
 }
 
 @utility shell {
@@ -538,11 +872,6 @@ body {
 }
 
 /* —— Focus & Counter Filled Form Controls (brief.md §4.1) —— */
-:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
 .counter-field {
   background-color: var(--panel-raised);
   border-top: 0;

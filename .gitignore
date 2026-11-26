@@ -44,3 +44,9 @@ src/Host/HardwareStore.Api/App_Data/
 
 # Brand files for the owner (exported, not source)
 brand-kit/
+
+# Demo photos for local reviews (licensed, not ours to ship)
+apps/web/public/kit-demo/
+
+# Design system PDF (19 MB, rebuilt from docs/ui/design-system.md; shared with the owner, not versioned)
+brand/Mohamed-Ali-Design-System.pdf

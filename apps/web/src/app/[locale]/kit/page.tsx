@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-/** Hidden `/[locale]/kit` page (`brief.md §6 Phase 0`): dev-only, `noindex`, showcases every primitive in both themes and directions. */
+/** Hidden `/[locale]/kit` page: dev-only, `noindex`, shows every design-system component and state (docs/ui/design-system.md §6–§7). */
 export default async function KitPage({ params }: Props) {
   if (process.env.NODE_ENV === "production") notFound();
   const { locale } = await params;

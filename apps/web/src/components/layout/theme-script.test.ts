@@ -3,8 +3,6 @@ import { describe, it } from "node:test";
 import {
   THEME_COOKIE,
   THEME_INIT_SCRIPT,
-  defaultThemeForPath,
-  isAdminPath,
   parseTheme,
   themeCookie
 } from "./theme-script.ts";
@@ -32,25 +30,12 @@ function run(cookie: string, stored: string | null, pathname = "/") {
 }
 
 describe("theme", () => {
-  it("recognises explicit light and dark values and defaults storefront to dark", () => {
+  it("recognises explicit light and dark values and defaults to light", () => {
     assert.equal(parseTheme("dark"), "dark");
     assert.equal(parseTheme("light"), "light");
-    assert.equal(parseTheme("blue"), "dark");
-    assert.equal(parseTheme(undefined), "dark");
-    assert.equal(parseTheme(undefined, "light"), "light");
-  });
-
-  it("detects admin paths across locales for the default theme", () => {
-    assert.equal(isAdminPath("/admin"), true);
-    assert.equal(isAdminPath("/admin/orders"), true);
-    assert.equal(isAdminPath("/en/admin"), true);
-    assert.equal(isAdminPath("/ar/admin/pos"), true);
-    assert.equal(isAdminPath("/products"), false);
-    assert.equal(isAdminPath("/admin-help"), false);
-    assert.equal(defaultThemeForPath("/"), "dark");
-    assert.equal(defaultThemeForPath("/en/products"), "dark");
-    assert.equal(defaultThemeForPath("/admin"), "light");
-    assert.equal(defaultThemeForPath("/en/admin/stock"), "light");
+    assert.equal(parseTheme("blue"), "light");
+    assert.equal(parseTheme(undefined), "light");
+    assert.equal(parseTheme(null), "light");
   });
 
   it("writes a year-long cookie the server can read", () => {
@@ -68,10 +53,9 @@ describe("theme", () => {
     assert.deepEqual(run("", "light", "/"), { theme: "light", written: [themeCookie("light")] });
   });
 
-  it("head script: nothing saved defaults storefront to dark and admin to light without writing a cookie", () => {
-    assert.deepEqual(run("", null, "/"), { theme: "dark", written: [] });
-    assert.deepEqual(run("other=1", "weird", "/en/products"), { theme: "dark", written: [] });
-    assert.deepEqual(run("", null, "/admin"), { theme: "light", written: [] });
+  it("head script: nothing saved defaults to light without writing a cookie", () => {
+    assert.deepEqual(run("", null, "/"), { theme: "light", written: [] });
+    assert.deepEqual(run("other=1", "weird", "/en/products"), { theme: "light", written: [] });
     assert.deepEqual(run("", null, "/en/admin/orders"), { theme: "light", written: [] });
   });
 });

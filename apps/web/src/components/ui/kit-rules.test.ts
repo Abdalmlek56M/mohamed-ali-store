@@ -29,6 +29,7 @@ const STATUS_COMPONENTS = new Set([
 const RADIO_OWNERS = new Set([
   "components/ui/ChoiceRow.tsx",
   "components/ui/ChoiceTile.tsx",
+  "components/ds/Radio.tsx",
   "features/checkout/form-parts.tsx",
   "features/product/PurchasePanel.tsx",
   "features/tracking/RatingForm.tsx"
