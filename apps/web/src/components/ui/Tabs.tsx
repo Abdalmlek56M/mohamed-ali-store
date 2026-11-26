@@ -5,6 +5,7 @@ import { useId, type ComponentType, type KeyboardEvent, type ReactNode } from "r
 export interface TabItem<T extends string> {
   value: T;
   label: string;
+  /** Kept optional for compatibility; `brief.md §4.1` renders text tabs without icons. */
   icon?: ComponentType<{ size?: number }>;
   count?: number;
 }
@@ -19,8 +20,8 @@ export interface TabsProps<T extends string> {
 }
 
 /**
- * Accessible horizontal tab bar (`brief.md §4 & §5`):
- * Instant static bottom marker (`border-b-2 border-blue`, ≤ 150ms colour change) — NO sliding indicator.
+ * Counter text tabs (`brief.md §4.1`):
+ * Text tabs with a static 45° diagonal marker under the active one — nothing slides, no icons.
  */
 export function Tabs<T extends string>({ items, value, onChange, ariaLabel, className = "", children }: TabsProps<T>) {
   const baseId = useId();
@@ -56,7 +57,6 @@ export function Tabs<T extends string>({ items, value, onChange, ariaLabel, clas
       >
         {items.map((item) => {
           const active = item.value === value;
-          const Icon = item.icon;
           return (
             <button
               key={item.value}
@@ -66,19 +66,14 @@ export function Tabs<T extends string>({ items, value, onChange, ariaLabel, clas
               tabIndex={active ? 0 : -1}
               aria-selected={active}
               onClick={() => onChange(item.value)}
-              className={`relative -mb-px flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 text-[13px] font-bold transition-colors duration-150 sm:gap-2 sm:px-3.5 sm:text-sm ${
-                active ? "border-blue text-fg" : "border-transparent text-muted hover:text-fg"
+              className={`flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap px-3.5 text-sm font-extrabold transition-colors duration-150 ${
+                active ? "tab-diagonal-active text-fg" : "text-muted hover:text-fg"
               }`}
             >
-              {Icon ? (
-                <span aria-hidden="true" className={active ? "text-blue-text" : "text-muted"}>
-                  <Icon size={17} />
-                </span>
-              ) : null}
               <span>{item.label}</span>
               {item.count !== undefined ? (
                 <span
-                  className={`price-num rounded-[4px] px-1.5 py-0.5 text-[11px] font-extrabold ${
+                  className={`price-num rounded-[3px] px-1.5 py-0.5 text-[11px] font-extrabold ${
                     active ? "bg-blue-soft text-blue-text" : "bg-panel-raised text-muted"
                   }`}
                 >

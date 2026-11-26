@@ -1,48 +1,63 @@
-import { cardClass } from "./Card";
-
-/** Muted surface placeholder block while content loads (skeletons, never spinners; stops under reduced motion). */
+/**
+ * Counter loading skeletons (`brief.md §4 & §4.1`):
+ * Shaped like the real rows (`PriceTagRow`) and flat tiles (`FlatItemTile`), never old boxed vertical cards.
+ */
 export function Skeleton({ className = "" }: { className?: string }) {
   return <span aria-hidden="true" className={`block animate-pulse rounded-sm bg-panel-raised motion-reduce:animate-none ${className}`} />;
 }
 
-/** Card-shaped skeleton placeholder. */
-export function SkeletonCard({ lines = 3, className = "" }: { lines?: number; className?: string }) {
+/** Single row-shaped skeleton block. */
+export function SkeletonCard({ lines = 2, className = "" }: { lines?: number; className?: string }) {
   return (
-    <div aria-hidden="true" className={cardClass({ padding: "md", className })}>
-      <Skeleton className="h-4 w-2/5" />
-      <div className="mt-3 flex flex-col gap-2">
+    <div aria-hidden="true" className={`flex items-center gap-3 border-b border-line py-3 ${className}`}>
+      <Skeleton className="size-12 shrink-0 rounded-sm" />
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         {Array.from({ length: lines }, (_, index) => (
-          <Skeleton key={index} className={`h-3 ${index === lines - 1 ? "w-3/5" : "w-full"}`} />
+          <Skeleton key={index} className={`h-3.5 ${index === lines - 1 ? "w-2/5" : "w-4/5"}`} />
+        ))}
+      </div>
+      <Skeleton className="h-9 w-24 shrink-0 rounded-sm" />
+    </div>
+  );
+}
+
+/** Responsive skeleton list: price-tag rows on phone (`< lg`), flat boxless tiles on desktop (`>= lg`). */
+export function SkeletonCards({ count = 6, label }: { count?: number; label: string }) {
+  return (
+    <div role="status" aria-label={label}>
+      <div className="flex flex-col lg:hidden">
+        {Array.from({ length: count }, (_, index) => (
+          <div key={index} className="flex items-center gap-3 border-b border-line py-3">
+            <Skeleton className="size-[88px] shrink-0 rounded-sm" />
+            <div className="flex min-w-0 flex-1 flex-col gap-2">
+              <Skeleton className="h-4 w-4/5" />
+              <Skeleton className="h-3.5 w-16" />
+              <Skeleton className="h-5 w-28" />
+            </div>
+            <Skeleton className="h-9 w-20 shrink-0 rounded-sm" />
+          </div>
+        ))}
+      </div>
+      <div className="hidden grid-cols-4 gap-5 lg:grid">
+        {Array.from({ length: count }, (_, index) => (
+          <div key={index} className="flex flex-col gap-2.5">
+            <Skeleton className="aspect-square w-full rounded-sm" />
+            <Skeleton className="h-4 w-4/5" />
+            <div className="flex items-center justify-between border-t border-line pt-2">
+              <Skeleton className="h-5 w-24" />
+              <Skeleton className="size-9 rounded-sm" />
+            </div>
+          </div>
         ))}
       </div>
     </div>
   );
 }
 
-/** Grid of product/build card skeletons. */
-export function SkeletonCards({ count = 6, label }: { count?: number; label: string }) {
-  return (
-    <div role="status" aria-label={label}>
-      <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-[repeat(auto-fill,minmax(230px,1fr))] md:gap-4">
-        {Array.from({ length: count }, (_, index) => (
-          <li key={index} className={`${cardClass({ padding: "none" })} overflow-hidden`}>
-            <Skeleton className="aspect-square w-full rounded-none" />
-            <div className="flex flex-col gap-2 p-4">
-              <Skeleton className="h-3.5 w-4/5" />
-              <Skeleton className="h-5 w-1/2" />
-              <Skeleton className="mt-2 h-10 w-full rounded-sm" />
-            </div>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-/** Stacked row skeletons for account or admin lists. */
+/** Stacked row skeletons for account receipts or lists. */
 export function SkeletonRows({ rows = 3 }: { rows?: number }) {
   return (
-    <div aria-hidden="true" className="flex flex-col gap-3">
+    <div aria-hidden="true" className="flex flex-col">
       {Array.from({ length: rows }, (_, index) => (
         <SkeletonCard key={index} lines={2} />
       ))}

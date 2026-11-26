@@ -7,8 +7,8 @@ export type PriceTone = "default" | "deal" | "muted";
 const SIZE_CLASSES: Record<PriceSize, { value: string; currency: string; previous: string }> = {
   sm: { value: "text-sm font-extrabold", currency: "text-[11px] font-bold", previous: "text-xs" },
   md: { value: "text-lg font-extrabold", currency: "text-xs font-bold", previous: "text-xs" },
-  lg: { value: "text-2xl font-black", currency: "text-sm font-bold", previous: "text-sm" },
-  xl: { value: "text-3xl md:text-4xl font-black", currency: "text-base font-bold", previous: "text-base" }
+  lg: { value: "text-2xl font-black", currency: "text-xs font-bold", previous: "text-sm" },
+  xl: { value: "text-3xl md:text-4xl font-black", currency: "text-sm font-bold", previous: "text-base" }
 };
 
 export interface PriceProps {
@@ -24,8 +24,9 @@ export interface PriceProps {
 }
 
 /**
- * Dedicated EGP price readout (`brief.md §2, §4, §6`):
- * Montserrat 800–900, tabular figures, Western digits, locale currency label (`ج.م` / `EGP`).
+ * Dedicated EGP price readout (`brief.md §4.1`):
+ * Montserrat 800–900, tabular figures, the currency small AFTER the number;
+ * deal price in `--cyan` with the old price struck beside it.
  */
 export function Price({
   amount,
@@ -53,21 +54,10 @@ export function Price({
   return (
     <span className={`inline-flex flex-wrap items-baseline gap-x-2 gap-y-0.5 ${className}`}>
       <span className={`inline-flex items-baseline gap-1 ${colour}`}>
-        {locale === "ar" ? (
-          <>
-            <span dir="ltr" className={`price-num leading-none ${scale.value}`}>
-              {formatted}
-            </span>
-            <span className={scale.currency}>{currency}</span>
-          </>
-        ) : (
-          <>
-            <span className={`price-num ${scale.currency}`}>{currency}</span>
-            <span dir="ltr" className={`price-num leading-none ${scale.value}`}>
-              {formatted}
-            </span>
-          </>
-        )}
+        <span dir="ltr" className={`price-num leading-none ${scale.value}`}>
+          {formatted}
+        </span>
+        <span className={`${locale === "en" ? "price-num " : ""}${scale.currency} opacity-85`}>{currency}</span>
       </span>
       {showPrevious ? (
         <span dir="ltr" className={`price-num font-semibold text-muted line-through ${scale.previous}`}>

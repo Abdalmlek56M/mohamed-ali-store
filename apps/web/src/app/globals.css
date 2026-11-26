@@ -212,13 +212,13 @@
   --font-display: var(--font-montserrat), var(--font-alexandria), sans-serif;
   --font-mono: var(--font-montserrat), monospace;
 
-  /* Strict radius scale: sharp counter geometry (6 / 10 / 16) */
+  /* Strict radius scale (brief.md §4.1): 6 px controls · 12 px surfaces · 20 px sheets — NO pills anywhere */
   --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
   --radius-control: 6px;
-  --radius-card: 10px;
-  --radius-panel: 16px;
+  --radius-card: 12px;
+  --radius-panel: 20px;
 
   /* —— LEGACY TAILWIND COLOR ALIASES — REMOVE IN PHASE 5 —— */
   --color-paper: var(--paper);
@@ -428,13 +428,76 @@ body {
   clip-path: polygon(17.5px 0, 100% 0, 100% 100%, 0 100%, 0 17.5px);
 }
 
-/* 2. Diagonal cut on deal tags */
-.diagonal-badge {
+/* 2. Diagonal cut text tags (brief.md §4.1: one diagonal cut corner, no icons) */
+.diagonal-badge,
+.tag-cut-cyan {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background: var(--cyan);
+  color: var(--on-cyan);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
   clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
 }
 
-[dir="rtl"] .diagonal-badge {
+[dir="rtl"] .diagonal-badge,
+[dir="rtl"] .tag-cut-cyan {
   clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
+}
+
+/* Outline-only diagonal cut tag ("مستعمل" & neutral tags) — continuous 1.5px stroke across the 45° cut */
+.tag-cut-frame {
+  display: inline-flex;
+  padding: 1.5px;
+  background: var(--tag-border, var(--line-strong));
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .tag-cut-frame {
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
+}
+
+.tag-cut-frame-blue {
+  --tag-border: var(--blue);
+}
+
+.tag-cut-body {
+  display: inline-flex;
+  align-items: center;
+  padding: 3.5px 8.5px;
+  background: var(--tag-bg, var(--panel));
+  color: var(--tag-fg, var(--text));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 6.5px) 0, 100% 6.5px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .tag-cut-body {
+  clip-path: polygon(6.5px 0, 100% 0, 100% 100%, 0 100%, 0 6.5px);
+}
+
+/* Static 45° diagonal marker under active text tab (brief.md §4.1: nothing slides) */
+.tab-diagonal-active {
+  position: relative;
+}
+
+.tab-diagonal-active::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: -1px;
+  height: 3px;
+  background: var(--blue);
+  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
+}
+
+[dir="rtl"] .tab-diagonal-active::after {
+  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 3px 100%);
 }
 
 /* 3. Diagonal divider */
@@ -474,24 +537,47 @@ body {
   filter: none;
 }
 
-/* —— Focus & Form Controls —— */
+/* —— Focus & Counter Filled Form Controls (brief.md §4.1) —— */
 :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
-:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea) {
-  transition: border-color 140ms ease, background-color 140ms ease;
+.counter-field {
+  background-color: var(--panel-raised);
+  border-top: 0;
+  border-inline: 0;
+  border-bottom: 2px solid var(--line-strong);
+  border-radius: 6px 6px 0 0;
+  transition: border-color 140ms ease, background-color 140ms ease, outline-color 140ms ease;
 }
 
-:where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"], [type="color"]), select, textarea):focus-visible {
-  outline: none;
-  border-color: var(--blue);
-  box-shadow: 0 0 0 2px var(--blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .counter-field:hover:not(:disabled, :focus, :focus-visible, [aria-invalid="true"]) {
+    border-bottom-color: var(--text-muted);
+  }
 }
 
-:where(input, select, textarea)[aria-invalid="true"] {
-  border-color: var(--danger);
+.counter-field:focus,
+.counter-field:focus-visible {
+  border-bottom-color: transparent;
+  border-radius: 6px;
+  outline: 2px solid var(--blue);
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+.counter-field[aria-invalid="true"],
+.counter-field[data-invalid="true"] {
+  border-bottom-color: var(--danger);
+}
+
+.counter-field[aria-invalid="true"]:focus,
+.counter-field[aria-invalid="true"]:focus-visible,
+.counter-field[data-invalid="true"]:focus,
+.counter-field[data-invalid="true"]:focus-visible {
+  border-bottom-color: transparent;
+  outline-color: var(--danger);
 }
 
 .ltr-text {
@@ -624,13 +710,13 @@ dialog[data-sheet][open]::backdrop {
   }
 }
 
-/* —— Builder power & status dots (static, zero loop) —— */
+/* —— Builder power & status squares (static, sharp, zero pills) —— */
 .status-dot {
   display: inline-block;
   flex-shrink: 0;
-  width: 9px;
-  height: 9px;
-  border-radius: 9999px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
   background: var(--dot, var(--success));
 }
 

@@ -31,8 +31,9 @@ export interface FieldProps {
 }
 
 /**
- * Labelled single-line input (`brief.md §6`: `field`).
- * Numeric inputs accept Eastern Arabic digits (`٠-٩`) and convert them to Western digits via `latinNumber`.
+ * Counter single-line input (`brief.md §4.1`):
+ * Filled (`--panel-raised`), 2 px bottom line at rest, full 2 px `--blue` outline on focus.
+ * Label above is small and muted; help and error text sit cleanly underneath.
  */
 export function Field({
   label,
@@ -67,15 +68,15 @@ export function Field({
   const numeric = type === "number";
 
   return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-xs font-bold text-fg">
-      <span className={`flex min-w-0 flex-wrap items-center justify-between gap-1.5${labelClassName ? ` ${labelClassName}` : ""}`}>
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className={`flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-muted${labelClassName ? ` ${labelClassName}` : ""}`}>
         <span>{label}</span>
         {labelEnd}
       </span>
       <span className="relative flex items-center">
         {StartIcon ? (
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-muted">
-            <StartIcon size={18} />
+            <StartIcon size={17} />
           </span>
         ) : null}
         <input
@@ -106,7 +107,7 @@ export function Field({
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => onChange(numeric ? latinNumber(event.target.value) : event.target.value)}
-          className={`${fieldClass}${StartIcon ? " ps-10" : ""}${endSlot ? " pe-11" : ""}${ltr ? " text-start tabular-nums" : ""}`}
+          className={`${fieldClass}${StartIcon ? " ps-10" : ""}${endSlot ? " pe-11" : ""}${ltr ? " text-start price-num" : ""}`}
         />
         {endSlot ? <span className="absolute inset-y-0 end-2 flex items-center">{endSlot}</span> : null}
       </span>
@@ -116,7 +117,7 @@ export function Field({
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} role="alert" className="text-xs font-medium text-danger-text">
+        <span id={errorId} role="alert" className="text-xs font-bold text-danger-text">
           {error}
         </span>
       ) : null}
@@ -138,10 +139,12 @@ export interface TextAreaProps {
   maxLength?: number;
   dir?: "ltr" | "rtl";
   labelEnd?: ReactNode;
+  ref?: Ref<HTMLTextAreaElement>;
+  /** Legacy prop alias kept for admin policy fields until Phase 5. */
   textareaRef?: Ref<HTMLTextAreaElement>;
 }
 
-/** Labelled multi-line textarea matching `Field`. */
+/** Counter multi-line input (`brief.md §4.1`). */
 export function TextArea({
   label,
   name,
@@ -156,6 +159,7 @@ export function TextArea({
   maxLength,
   dir,
   labelEnd,
+  ref,
   textareaRef
 }: TextAreaProps) {
   const errorId = `${name}-error`;
@@ -163,21 +167,21 @@ export function TextArea({
   const describedBy = error ? errorId : hint ? hintId : undefined;
 
   return (
-    <label className="flex min-w-0 flex-col gap-1.5 text-xs font-bold text-fg">
-      <span className="flex min-w-0 flex-wrap items-center justify-between gap-1.5">
+    <label className="flex min-w-0 flex-col gap-1.5">
+      <span className="flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-muted">
         <span>{label}</span>
         {labelEnd}
       </span>
       <textarea
-        ref={textareaRef}
+        ref={textareaRef ?? ref}
         name={name}
-        value={value}
         rows={rows}
+        value={value}
+        placeholder={placeholder}
         required={required}
         disabled={disabled}
         maxLength={maxLength}
         dir={dir}
-        placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
@@ -189,7 +193,7 @@ export function TextArea({
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} role="alert" className="text-xs font-medium text-danger-text">
+        <span id={errorId} role="alert" className="text-xs font-bold text-danger-text">
           {error}
         </span>
       ) : null}

@@ -1,16 +1,15 @@
 import type { ComponentType, ReactNode } from "react";
-import { Link } from "@/i18n/navigation";
+import { BreadcrumbLine, type BreadcrumbSegment } from "./BreadcrumbLine";
 
-export interface BreadcrumbItem {
-  label: string;
-  href?: string;
-}
+export type BreadcrumbItem = BreadcrumbSegment;
 
 export interface PageHeaderProps {
   title: ReactNode;
   lead?: ReactNode;
   breadcrumb?: readonly BreadcrumbItem[];
   breadcrumbLabel?: string;
+  backHref?: string;
+  backLabel?: string;
   actions?: ReactNode;
   below?: ReactNode;
   icon?: ComponentType<{ size?: number }>;
@@ -22,12 +21,14 @@ export interface PageHeaderProps {
   className?: string;
 }
 
-/** Storefront page header: optional breadcrumb, bold title, single lead sentence, and page actions. */
+/** Storefront page header (`brief.md §4.1`): single-line back + path breadcrumb, bold title, concise lead, and actions. */
 export function PageHeader({
   title,
   lead,
   breadcrumb,
   breadcrumbLabel,
+  backHref,
+  backLabel,
   actions,
   below,
   icon: Icon,
@@ -39,33 +40,26 @@ export function PageHeader({
   return (
     <header className={`${contained ? "shell " : ""}flex flex-col gap-3 pb-5 pt-6 md:pt-8${className ? ` ${className}` : ""}`}>
       {breadcrumb && breadcrumb.length > 0 ? (
-        <nav aria-label={breadcrumbLabel} className="text-[13px] text-muted">
-          <ol className="m-0 flex list-none flex-wrap items-center gap-x-2 gap-y-1 p-0">
-            {breadcrumb.map((item, index) => (
-              <li key={`${item.label}-${index}`} className="flex items-center gap-2">
-                {index > 0 ? <span aria-hidden="true" className="text-line-strong">/</span> : null}
-                {item.href ? (
-                  <Link href={item.href} className="hover:text-fg hover:underline">
-                    {item.label}
-                  </Link>
-                ) : (
-                  <span aria-current="page" dir={titleDir}>
-                    {item.label}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </nav>
+        <BreadcrumbLine
+          items={breadcrumb}
+          backHref={backHref}
+          backLabel={backLabel}
+          ariaLabel={breadcrumbLabel}
+          titleDir={titleDir}
+        />
       ) : null}
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 flex-col gap-1.5">
-          {eyebrow ? <div className="type-label flex items-center gap-2 font-bold text-blue-text">{eyebrow}</div> : null}
-          <h1 dir={titleDir} className="m-0 flex min-w-0 items-center gap-2.5 type-page-title">
-            {Icon ? <span aria-hidden="true" className="flex text-blue-text"><Icon size={24} /></span> : null}
-            <span className="min-w-0 [unicode-bidi:isolate]">{title}</span>
+          {eyebrow ? <div className="type-label font-semibold">{eyebrow}</div> : null}
+          <h1 dir={titleDir} className="m-0 flex items-center gap-2.5 type-page-title text-fg">
+            {Icon ? (
+              <span aria-hidden="true" className="inline-flex shrink-0 text-blue-text">
+                <Icon size={24} />
+              </span>
+            ) : null}
+            <span>{title}</span>
           </h1>
-          {lead ? <p className="m-0 max-w-[68ch] text-sm leading-6 text-muted">{lead}</p> : null}
+          {lead ? <p className="m-0 max-w-[65ch] text-sm leading-6 text-muted">{lead}</p> : null}
         </div>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
       </div>
