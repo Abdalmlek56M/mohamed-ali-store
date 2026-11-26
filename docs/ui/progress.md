@@ -6,6 +6,11 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - `availableCount` في `CategoryView`: عدد القطع المتاحة في القسم والأقسام اللي تحته.
 - `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`): رابط موقع المحل على الخريطة لعرضه في الفوتر الجديد.
 
+- لافتات الرئيسية بصور تُدار من الإدارة (home banners with images managed in admin): الواجهة لا ترجع صور للافتات، فتظهر أيقونة كبيرة بدل الصورة.
+- عدد القطع في كل قسم (category item counts): `CategoryTile` يدعم العدد لكن الـ API لا يرجعه، فلا يظهر عدد.
+- عرض العرض: العرض يشير لمنتج في الكتالوج (`productSlug` لا يطابق رابط قطعة المخزن)، فالروابط تذهب للبحث في الكتالوج باسم المنتج. صفحة منتج لكل عرض تحتاج `itemSlug` أو رابط من الـ API.
+- صفحة عروض (`/offers`) لزر "View All" في صف العروض: غير موجودة، فالزر غير ظاهر.
+
 ## Needs owner
 (nothing yet)
 
@@ -51,3 +56,12 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Routes missing (links dropped):** Offers, Bundles (no route), order tracking (only `/t/{token}` exists; there is no lookup page).
 - **Left:** the notification bell trigger still uses the old styling (`features/notifications`); the footer shows the same number twice when phone and WhatsApp are equal.
 - **Needs backend:** social links for Telegram, TikTok and YouTube have no icon in `SocialIcon`, so only Facebook and Instagram show; an offers route and a bundles route if the owner wants those links.
+
+## Phase 1b — Home (`ui/phase-1-shell-home`)
+- **Done:**
+  - The home page is rebuilt from `components/ds` and real data: hero (slider with one slide per running offer, or a large "Build Your PC" banner; two side banners on desktop), feature strip (only facts that are on in settings), category tiles, offers rail, rails for the first four menu categories (empty ones skipped), new arrivals with All / New / Used tabs, ready builds rail with the builder banner, four budget bands, brands rail, FAQ accordion with WhatsApp, and the navy shop band. JSON-LD and metadata are unchanged. Data loads in one `Promise.all`.
+  - `features/home/item-card-rules.ts` (+ tests) maps `StoreItemCard` to a `ProductCard` (brand, spec line, condition, stock, default-option price, no code, warranty label kept in the cart line only while `warrantyEnabled`). `HomeProductCard` keeps the catalog card's cart / notify-me / builder / favourite behaviour. `home-rules.ts` (+ tests): offers, feature facts, budget bands, ready-build cards.
+  - ds changes: `PromoBanner` no-photo layout with a large icon (shown on `/kit`), `ProductCard` optional photo / stock and a link button, `DealCard` optional photo, saving, badge and button label, `FeatureItem` extra slot, new `RangeTile`.
+  - Deleted the old home components (`Hero`, `CategoryGrid`, `GpuRail`, `LatestItems`, `LatestTabs`, `RecommendWidget`, `ServiceCards`, `FaqSection`, `recommend-steps`) and their `home` strings. `Rail` and `home.recommend.budgets` stay (related items, related builds, builds budget select).
+- **Decisions:** "Only N left" shows at 2 units or fewer (`LOW_STOCK_MAX`, a display default; the owner can change it). Offer lines link to the catalog search for the product name. Demo data has no offers, so the slider path was checked by unit tests only.
+- **Left:** visual review by the lead; the notify-me sheet and the builder pages still use the old styling.

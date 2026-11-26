@@ -6,105 +6,93 @@
   },
   "home": {
     "hero": {
-      "title": "Your next PC,",
-      "titleAccent": "part by part.",
-      "subtitle": "New and used parts, and ready builds. We assemble and clean your PC, and buy or trade in your old one.",
-      "browse": "Browse products",
-      "recommend": "Recommend a build",
-      "startHere": "Where do you start?",
-      "paths": {
-        "part": {
-          "title": "I know the part I want",
-          "body": "Search by model or browse the categories"
-        },
-        "build": {
-          "title": "I want a complete PC",
-          "body": "Ready-made builds by use and budget"
-        },
-        "builder": {
-          "title": "I want to pick every part",
-          "body": "Build your PC and check compatibility"
-        },
-        "unsure": {
-          "title": "Not sure",
-          "body": "Tell us your use and budget"
-        }
+      "label": "Featured",
+      "sliderLabel": "Current offers",
+      "viewOffer": "View Offer",
+      "builder": {
+        "title": "Build Your PC",
+        "text": "Pick the parts one by one, see at once if they fit, then order or send the build to us.",
+        "cta": "Start Building"
+      },
+      "builds": {
+        "title": "Ready Builds",
+        "cta": "View Builds"
+      }
+    },
+    "features": {
+      "delivery": {
+        "title": "Delivery across Egypt",
+        "text": "To every governorate"
+      },
+      "pickup": {
+        "title": "Pickup in the shop",
+        "text": "Collect your order from us"
+      },
+      "cash": {
+        "title": "Cash on delivery",
+        "text": "Pay when it arrives"
+      },
+      "payment": {
+        "title": "Several ways to pay"
       }
     },
     "categories": {
-      "title": "What part are you after?"
+      "title": "Shop by Category"
+    },
+    "offers": {
+      "title": "Offers",
+      "view": "View"
+    },
+    "latest": {
+      "title": "New Arrivals",
+      "group": "Condition",
+      "all": "All",
+      "new": "New",
+      "used": "Used"
+    },
+    "builds": {
+      "title": "Ready Builds",
+      "badge": "Ready PC",
+      "view": "View Build",
+      "promo": {
+        "title": "Build Your PC",
+        "text": "Choose each part and the site checks the fit for you.",
+        "cta": "Open the Builder"
+      }
+    },
+    "budget": {
+      "title": "Shop by Budget",
+      "under": "Under {amount}",
+      "range": "{min} – {max}",
+      "over": "{amount} and above",
+      "view": "View items"
+    },
+    "brands": {
+      "title": "Brands"
+    },
+    "faq": {
+      "title": "Common Questions",
+      "text": "Short answers to what customers ask us most.",
+      "ask": "Ask on WhatsApp"
+    },
+    "shop": {
+      "title": "Visit the Shop",
+      "pickup": "You can collect your order from the shop.",
+      "whatsapp": "Chat on WhatsApp"
+    },
+    "card": {
+      "buildIt": "Build It"
     },
     "rail": {
       "scrollLeft": "Scroll left",
       "scrollRight": "Scroll right"
     },
-    "gpus": {
-      "title": "Your PC starts with the graphics card",
-      "seeAll": "See all cards"
-    },
-    "latest": {
-      "title": "Just arrived",
-      "group": "Product type",
-      "all": "All"
-    },
     "recommend": {
-      "eyebrow": "Can't decide?",
-      "title": "Recommend a build",
-      "usageLegend": "What will you use it for?",
-      "budgetLegend": "Your rough budget",
       "budgets": {
         "low": "Under 20K",
         "mid": "20K – 35K",
         "high": "Over 35K"
-      },
-      "send": "Send on WhatsApp",
-      "message": {
-        "base": "I'd like a build recommendation.",
-        "usage": "Use: {usage}.",
-        "budget": "Budget: {budget}."
-      },
-      "stepsLabel": "Recommendation steps",
-      "steps": {
-        "usage": "Use",
-        "budget": "Budget",
-        "send": "Send"
-      },
-      "sendLegend": "Check your choices, then send them to us",
-      "any": "Not set",
-      "edit": "Change {step}",
-      "back": "Back",
-      "skip": "Skip"
-    },
-    "builderPromo": {
-      "eyebrow": "Know what you want?",
-      "title": "Build your own PC",
-      "body": "Pick the parts one by one and the site tells you if something doesn't fit. Then send it to us on WhatsApp or save it as a PDF.",
-      "start": "Start building"
-    },
-    "services": {
-      "title": "Our services",
-      "trade": {
-        "title": "Trade in your PC",
-        "body": "Send us your old part, get an offer, and its value comes off the new one."
-      },
-      "request": {
-        "title": "Request a part we don't have",
-        "body": "Tell us the model and we'll find it. The price is confirmed with you before you pay."
-      },
-      "assemble": {
-        "title": "Assembly with your parts",
-        "body": "Bring your parts. We put them together, power it up, and hand you a working PC."
-      },
-      "maintain": {
-        "title": "Cleaning and maintenance",
-        "body": "Full cleaning and new thermal paste, with temperatures measured before and after.",
-        "example": "Illustrative example"
       }
-    },
-    "faq": {
-      "title": "What customers ask us",
-      "body": "If yours isn't here, <link>send it on WhatsApp</link>.",
-      "bodyNoLink": "What people ask most."
     }
   },
   "notFound": {
@@ -303,6 +291,10 @@
       "lowCard": "Low stock",
       "discountCard": "Discount and old price",
       "noWishlist": "Without wishlist button",
+      "noImageNote": "No photo: the large icon fills the end area (banners the owner has no picture for).",
+      "rangeCaption": "View items",
+      "rangeUnder": "Under 5,000 EGP",
+      "rangeMid": "5,000 – 15,000 EGP",
       "sliderNote": "Autoplay every 6 seconds. It pauses on hover and focus, never runs with reduced motion, and swipes on phones.",
       "cartNote": "Quantity and remove are live.",
       "summaryNote": "Delivery cost is calculated from your address.",
