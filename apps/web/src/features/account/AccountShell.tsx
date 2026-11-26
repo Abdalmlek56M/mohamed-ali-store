@@ -5,7 +5,8 @@ import { useTranslations } from "next-intl";
 import { LocaleSwitch } from "@/components/layout/LocaleSwitch";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
 import { AccountTopTabs, type AccountTabItem } from "@/components/store/AccountTopTabs";
-import { BoxIcon, CaseIcon, DocumentIcon, GridIcon, HeartIcon, InboxIcon, LogoutIcon, MapPinIcon, ShieldIcon, UserIcon } from "@/components/ui/icons";
+import { filterCustomerWarrantyNav } from "@/components/store/warranty-visibility-rules";
+import { LogoutIcon } from "@/components/ui/icons";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SkeletonRows } from "@/components/ui/Skeleton";
 import { loginHref } from "@/features/auth/auth-rules";
@@ -15,22 +16,20 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { ACCOUNT_NAV } from "./account-labels";
 import { ConfirmButton } from "./ConfirmButton";
 
-const NAV_ICONS = {
-  orders: BoxIcon,
-  favourites: HeartIcon,
-  warranties: ShieldIcon,
-  invoices: DocumentIcon,
-  requests: InboxIcon,
-  builds: CaseIcon,
-  addresses: MapPinIcon,
-  profile: UserIcon
-} as const;
-
 /**
- * Account shell (`brief.md §4 & §8`):
- * Horizontal top tabs (`AccountTopTabs`) starting with Overview (`/account`) — NO side navigation column, NO sliding indicator.
+ * Account shell (`brief.md §4 & §4.1`):
+ * Horizontal top text tabs (`AccountTopTabs`) starting with Overview (`/account`) — NO side navigation, NO sliding indicator.
+ * Hides Warranties tab while `warrantyEnabled` is false.
  */
-export function AccountShell({ children, englishEnabled = false }: { children: ReactNode; englishEnabled?: boolean }) {
+export function AccountShell({
+  children,
+  englishEnabled = false,
+  warrantyEnabled = false
+}: {
+  children: ReactNode;
+  englishEnabled?: boolean;
+  warrantyEnabled?: boolean;
+}) {
   const t = useTranslations("account");
   const session = useSession();
   const router = useRouter();
@@ -46,14 +45,14 @@ export function AccountShell({ children, englishEnabled = false }: { children: R
   }
 
   const user = session.status === "signedIn" ? session.user : null;
+  const visibleNav = filterCustomerWarrantyNav(ACCOUNT_NAV, warrantyEnabled);
 
   const tabs: AccountTabItem[] = [
-    { key: "overview", href: "/account", label: t("overviewTab"), icon: GridIcon, exact: true },
-    ...ACCOUNT_NAV.map((item) => ({
+    { key: "overview", href: "/account", label: t("overviewTab"), exact: true },
+    ...visibleNav.map((item) => ({
       key: item.key,
       href: item.href,
-      label: t(`nav.${item.key}`),
-      icon: NAV_ICONS[item.key]
+      label: t(`nav.${item.key}`)
     }))
   ];
 
@@ -61,7 +60,13 @@ export function AccountShell({ children, englishEnabled = false }: { children: R
     <section className="shell flex flex-col gap-5 pb-16">
       <PageHeader
         contained={false}
-        title={user ? t("greeting", { name: user.fullName || user.email }) : <span aria-hidden="true" className="inline-block h-8 w-56 animate-pulse rounded-sm bg-panel-raised" />}
+        title={
+          user ? (
+            t("greeting", { name: user.fullName || user.email })
+          ) : (
+            <span aria-hidden="true" className="inline-block h-8 w-56 animate-pulse rounded-sm bg-panel-raised" />
+          )
+        }
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <ThemeToggle showLabel />

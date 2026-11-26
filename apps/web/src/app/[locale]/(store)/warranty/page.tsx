@@ -15,6 +15,7 @@ import { WarrantyResults } from "@/features/warranty/WarrantyResults";
 import { WarrantySearchForm } from "@/features/warranty/WarrantySearchForm";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
+import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
 import { fillTemplate, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";
 import { pageSeo } from "@/lib/seo/page-seo";
@@ -39,7 +40,9 @@ export default async function WarrantyPage({ params, searchParams }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("warranty");
   const query = parseLookupQuery((await searchParams).q);
-  const [storefront, lookup] = await Promise.all([loadStorefront(), query ? lookupWarranty(query) : Promise.resolve(null)]);
+  const storefront = await loadStorefront();
+  if (!isCustomerWarrantyVisible(storefront.warrantyEnabled)) notFound();
+  const lookup = query ? await lookupWarranty(query) : null;
   const number = whatsAppNumber(storefront.contactLinks);
   const helpText = fillTemplate(storefront.whatsAppTemplates.general, {}) || t("helpMessage");
 

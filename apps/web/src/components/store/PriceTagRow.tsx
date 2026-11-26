@@ -16,6 +16,8 @@ export interface PriceTagRowProps {
   deal?: boolean;
   soldOut?: boolean;
   thumbnailStorageKey?: string | null;
+  /** Optional direct image URL (e.g. demo or static assets); falls back to `mediaUrl(thumbnailStorageKey)`. */
+  imageSrc?: string | null;
   /** Custom action button (e.g. `<AddToCartButton>`); falls back to `onAdd` when passed. */
   action?: ReactNode;
   onAdd?: () => void;
@@ -39,6 +41,7 @@ export function PriceTagRow({
   deal = false,
   soldOut = false,
   thumbnailStorageKey = null,
+  imageSrc = null,
   action,
   onAdd,
   addLabel,
@@ -49,12 +52,14 @@ export function PriceTagRow({
   const ti = useTranslations("item");
   const tCart = useTranslations("cart");
 
+  const resolvedSrc = imageSrc ?? (thumbnailStorageKey ? mediaUrl(thumbnailStorageKey) : null);
+
   const thumb = (
     <span className="flex size-[88px] shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-panel-raised text-muted">
-      {thumbnailStorageKey ? (
+      {resolvedSrc ? (
         // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
         <img
-          src={mediaUrl(thumbnailStorageKey)}
+          src={resolvedSrc}
           alt=""
           width={88}
           height={88}

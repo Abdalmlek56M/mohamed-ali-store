@@ -171,7 +171,7 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
         }}
         onKeyDown={onKeyDown}
         placeholder={t("searchPlaceholder")}
-        className="h-10 w-full rounded-sm border border-line-strong bg-canvas pe-3 ps-9 text-sm text-fg transition-colors duration-150 placeholder:text-muted hover:border-muted focus:border-blue focus:outline-none"
+        className="counter-field h-10 w-full pe-3 ps-9 text-sm font-medium text-fg placeholder:text-muted/80"
       />
 
       {showRecent ? (

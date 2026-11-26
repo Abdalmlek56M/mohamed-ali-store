@@ -62,6 +62,8 @@ export interface StorefrontData {
   whatsAppTemplates: WhatsAppTemplates;
   checkout: CheckoutSettings;
   showSoldOut: boolean;
+  /** Customer-side warranty visibility (`controls.warrantyEnabled`, default false; admin keeps all warranty screens). */
+  warrantyEnabled: boolean;
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -86,6 +88,7 @@ const FALLBACK: StorefrontData = {
     shippingPaidUpfront: false, instaPayAddress: null, walletNumber: null, transferInstructions: null, freeShippingMinimum: null
   },
   showSoldOut: true,
+  warrantyEnabled: false,
   categories: [],
   categoryTree: [],
   brands: []
@@ -174,6 +177,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
         freeShippingMinimum: freeShippingMinimum(settings.shipping.freeShippingEnabled, settings.shipping.freeShippingMinimum)
       },
       showSoldOut: settings.controls.showSoldOut ?? true,
+      warrantyEnabled: settings.controls.warrantyEnabled ?? false,
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

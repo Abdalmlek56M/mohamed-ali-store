@@ -10,7 +10,7 @@ import { localizedName } from "@/lib/localized-name";
 import type { MenuCategory } from "@/lib/storefront";
 import { categoryHref } from "./nav-links";
 
-type CategoryWithOptionalCount = MenuCategory & {
+type CategoryWithOptionalCount = Omit<MenuCategory, "children"> & {
   availableCount?: number | null;
   children: CategoryWithOptionalCount[];
 };

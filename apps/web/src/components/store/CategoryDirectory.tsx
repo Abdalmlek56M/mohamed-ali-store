@@ -16,7 +16,15 @@ export interface DirectoryCategory {
  * Text-only Category Directory (`brief.md §4` + owner spec):
  * Displays categories and subcategories in dense text columns; shows `availableCount` ONLY when present on `CategoryView`, leaving zero empty gap when absent.
  */
-export function CategoryDirectory({ categories, title }: { categories: readonly DirectoryCategory[]; title?: string }) {
+export function CategoryDirectory({
+  categories,
+  title,
+  className = ""
+}: {
+  categories: readonly DirectoryCategory[];
+  title?: string;
+  className?: string;
+}) {
   const locale = useLocale();
   if (categories.length === 0) return null;
 
@@ -29,7 +37,7 @@ export function CategoryDirectory({ categories, title }: { categories: readonly 
         </div>
       ) : null}
 
-      <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+      <div className={`grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 lg:grid-cols-4 ${className}`}>
         {categories.map((cat) => {
           const count = typeof cat.availableCount === "number" ? cat.availableCount : null;
           return (

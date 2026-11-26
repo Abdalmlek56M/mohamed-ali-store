@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
 import { ClockIcon, ExternalIcon, MailIcon, MapPinIcon, PhoneIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/Logo";
 import { PaymentMarks } from "@/components/ui/PaymentMarks";
@@ -14,10 +15,10 @@ import { ThemeToggle } from "./ThemeToggle";
 type StorefrontWithOptionalMap = StorefrontData & { mapUrl?: string | null };
 
 /**
- * Compact single-strip Counter Footer (Phase 0b owner spec):
- * - No multi-column link directory.
- * - Strip 1: Store facts strictly from settings (address, hours, WhatsApp/phone, map link if configured, social icons) + active PaymentMarks.
- * - Strip 2: Small policy/FAQ/warranty links + Theme & Language switches.
+ * Compact Counter Footer (`brief.md §4`):
+ * - One compact band: store facts from settings (address, hours, WhatsApp, map link, Facebook & Instagram), active payment marks.
+ * - Second small line: policies & FAQ links (warranty hidden while `warrantyEnabled` is false), Theme & Language switches,
+ *   and `"Developed by 3bdalmlek"` linking to `https://www.facebook.com/3bdalmlekz` (`target="_blank"`, `rel="noopener"`).
  */
 export async function Footer({ storefront }: { storefront: StorefrontData }) {
   const [t, tp, tm, policies] = await Promise.all([
@@ -28,6 +29,7 @@ export async function Footer({ storefront }: { storefront: StorefrontData }) {
   ]);
 
   const extended = storefront as StorefrontWithOptionalMap;
+  const warrantyVisible = isCustomerWarrantyVisible(storefront.warrantyEnabled);
   const social = storefront.contactLinks.filter(
     (l) => l.showOnSite && l.platform !== Platform.WhatsApp && (SOCIAL_PLATFORMS as readonly string[]).includes(l.platform)
   );
@@ -37,17 +39,18 @@ export async function Footer({ storefront }: { storefront: StorefrontData }) {
   const mapHref = extended.mapUrl?.trim() || mapContact?.value?.trim() || null;
   const activePayments = enabledPaymentMethods(storefront.payment);
 
+  const visiblePolicies = warrantyVisible ? policies : policies.filter((slug) => slug !== "warranty");
   const smallLinks = [
-    ...policies.map((slug) => ({ href: `/policies/${slug}`, label: tp(slug) })),
-    { href: "/warranty", label: t("warrantyLookup") },
+    ...visiblePolicies.map((slug) => ({ href: `/policies/${slug}`, label: tp(slug) })),
+    ...(warrantyVisible ? [{ href: "/warranty", label: t("warrantyLookup") }] : []),
     { href: "/faq", label: t("faq") },
     { href: "/feedback", label: t("feedback") }
   ];
 
   return (
-    <footer className="mt-12 border-t border-line bg-panel text-muted">
+    <footer className="mt-12 border-t-2 border-line bg-panel text-muted">
       <div className="shell flex flex-col gap-3 py-4 pb-[calc(6.5rem+env(safe-area-inset-bottom))] lg:pb-5">
-        {/* Strip 1: Store facts from settings + active payment marks */}
+        {/* Band 1: Store facts strictly from settings + active payment marks */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-fg">
             <Link href="/" aria-label="Mohamed Ali" className="shrink-0 text-fg">
@@ -65,7 +68,7 @@ export async function Footer({ storefront }: { storefront: StorefrontData }) {
               <a
                 href={mapHref}
                 {...NEW_TAB}
-                className="inline-flex items-center gap-1 font-bold text-blue-text transition-colors duration-150 hover:underline"
+                className="inline-flex items-center gap-1 font-bold text-blue-text decoration-2 underline-offset-4 transition-colors duration-150 hover:underline"
               >
                 <span>{t("map")}</span>
                 <ExternalIcon size={13} />
@@ -110,15 +113,15 @@ export async function Footer({ storefront }: { storefront: StorefrontData }) {
             ) : null}
 
             {social.length > 0 ? (
-              <span className="inline-flex items-center gap-1">
+              <span className="inline-flex items-center gap-1.5">
                 {social.map((link) => (
                   <a
                     key={link.platform}
                     {...contactLinkProps(link)}
                     aria-label={t(`platforms.${link.platform as (typeof SOCIAL_PLATFORMS)[number]}`)}
-                    className="inline-flex size-8 items-center justify-center rounded-sm border border-line bg-panel-raised text-fg transition-colors duration-150 hover:border-blue hover:text-blue-text"
+                    className="inline-flex size-10 items-center justify-center rounded-sm border-2 border-line-strong bg-panel-raised text-fg transition-colors duration-150 hover:border-blue hover:text-blue-text"
                   >
-                    <PlatformIcon platform={link.platform} size={15} />
+                    <PlatformIcon platform={link.platform} size={16} />
                   </a>
                 ))}
               </span>
@@ -128,15 +131,28 @@ export async function Footer({ storefront }: { storefront: StorefrontData }) {
           <PaymentMarks methods={activePayments} label={tm("label")} />
         </div>
 
-        {/* Strip 2: Small policy & FAQ line + Theme & Language switches */}
+        {/* Band 2: Policies, FAQ, Copyright, Credit ("Developed by 3bdalmlek"), Theme & Language */}
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3 text-xs">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
             {smallLinks.map((item) => (
-              <Link key={item.href} href={item.href} className="text-muted transition-colors duration-150 hover:text-fg">
+              <Link
+                key={item.href}
+                href={item.href}
+                className="text-muted decoration-2 underline-offset-4 transition-colors duration-150 hover:text-fg hover:underline"
+              >
                 {item.label}
               </Link>
             ))}
             <span className="text-muted/80">{t("copyright", { year: new Date().getFullYear() })}</span>
+            <a
+              href="https://www.facebook.com/3bdalmlekz"
+              target="_blank"
+              rel="noopener"
+              dir="ltr"
+              className="price-num font-bold text-muted decoration-2 underline-offset-4 transition-colors duration-150 hover:text-blue-text hover:underline"
+            >
+              Developed by 3bdalmlek
+            </a>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

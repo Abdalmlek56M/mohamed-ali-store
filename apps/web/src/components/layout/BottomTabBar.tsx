@@ -90,7 +90,7 @@ export function BottomTabBar({ categories }: { categories: readonly MenuCategory
           >
             <span className={iconWrap(isAccount)}>
               <UserIcon size={20} />
-              {signedIn ? <span aria-hidden="true" className="absolute -end-1 -top-0.5 size-2 rounded-full bg-blue" /> : null}
+              {signedIn ? <span aria-hidden="true" className="absolute -end-1 -top-0.5 size-2 rounded-[2px] bg-blue" /> : null}
             </span>
             <span className="truncate">{t("account")}</span>
           </Link>

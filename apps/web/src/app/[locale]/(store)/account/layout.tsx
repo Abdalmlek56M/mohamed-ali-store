@@ -4,5 +4,9 @@ import { loadStorefront } from "@/lib/storefront";
 
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const storefront = await loadStorefront();
-  return <AccountShell englishEnabled={storefront.englishEnabled}>{children}</AccountShell>;
+  return (
+    <AccountShell englishEnabled={storefront.englishEnabled} warrantyEnabled={storefront.warrantyEnabled}>
+      {children}
+    </AccountShell>
+  );
 }

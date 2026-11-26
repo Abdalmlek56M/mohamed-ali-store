@@ -15,6 +15,7 @@ export interface FlatItemTileProps {
   deal?: boolean;
   soldOut?: boolean;
   thumbnailStorageKey?: string | null;
+  imageSrc?: string | null;
   action?: ReactNode;
   onAdd?: () => void;
   addLabel?: string;
@@ -38,6 +39,7 @@ export function FlatItemTile({
   deal = false,
   soldOut = false,
   thumbnailStorageKey = null,
+  imageSrc = null,
   action,
   onAdd,
   addLabel,
@@ -48,6 +50,8 @@ export function FlatItemTile({
   const ti = useTranslations("item");
   const tCart = useTranslations("cart");
 
+  const resolvedSrc = imageSrc ?? (thumbnailStorageKey ? mediaUrl(thumbnailStorageKey) : null);
+
   return (
     <article className={`flex min-w-0 flex-col gap-2 ${soldOut ? "opacity-65" : ""}${className ? ` ${className}` : ""}`}>
       <Link
@@ -55,10 +59,10 @@ export function FlatItemTile({
         aria-label={name}
         className="flex aspect-square w-full items-center justify-center overflow-hidden rounded-sm border border-line bg-panel-raised text-muted transition-colors duration-150 hover:border-line-strong"
       >
-        {thumbnailStorageKey ? (
+        {resolvedSrc ? (
           // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
           <img
-            src={mediaUrl(thumbnailStorageKey)}
+            src={resolvedSrc}
             alt=""
             width={320}
             height={320}
