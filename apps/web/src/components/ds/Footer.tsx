@@ -32,15 +32,17 @@ interface FooterProps {
   /** Payment marks (never listed in a sentence). */
   payments?: ReactNode;
   year: number;
+  /** Anchor id (the top bar's "Visit our shop" link points here). */
+  id?: string;
   className?: string;
 }
 
 const LINK = "rounded-xs transition-colors duration-120 ease-standard hover:text-cyan";
 
-export function Footer({ logoHref, tagline, columns, contactTitle, contacts, social, payments, year, className }: FooterProps) {
+export function Footer({ logoHref, tagline, columns, contactTitle, contacts, social, payments, year, id, className }: FooterProps) {
   const t = useTranslations("ds");
   return (
-    <footer className={cx("bg-bar text-body text-on-bar", className)}>
+    <footer id={id} className={cx("bg-bar text-body text-on-bar", className)}>
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-10 py-12")}>
         <div className="grid gap-8 lg:grid-cols-3">
           <div className="flex flex-col items-start gap-4">

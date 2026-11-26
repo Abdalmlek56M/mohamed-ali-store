@@ -27,6 +27,8 @@ export interface SiteHeaderProps {
   phone?: BarContact;
   whatsapp?: BarContact;
   address?: string;
+  addressTitle?: string;
+  addressHref?: string;
   hours?: string;
   social: SocialLink[];
   /** Both languages are on: the language switch is shown. */
@@ -39,7 +41,7 @@ export interface SiteHeaderProps {
 const MENU_ROW = "flex h-11 items-center gap-3 rounded-sm px-2 text-body font-medium text-text hover:bg-surface-3";
 
 /** Everything above the page: top bar, header and nav bar from lg up; one compact header with a menu drawer below. */
-export function SiteHeader({ phone, whatsapp, address, hours, social, englishEnabled, categories, menuCategories }: SiteHeaderProps) {
+export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref, hours, social, englishEnabled, categories, menuCategories }: SiteHeaderProps) {
   const t = useTranslations("site");
   const pathname = usePathname();
   const params = useSearchParams();
@@ -66,6 +68,8 @@ export function SiteHeader({ phone, whatsapp, address, hours, social, englishEna
         phone={phone}
         whatsapp={whatsapp}
         address={address}
+        addressTitle={addressTitle}
+        addressHref={addressHref}
         hours={hours}
         social={social}
         endSlot={<SiteBarControls englishEnabled={englishEnabled} variant="bar" />}

@@ -5758,7 +5758,8 @@
   },
   "site": {
     "topBar": {
-      "whatsapp": "واتساب"
+      "whatsapp": "واتساب",
+      "visitShop": "زُر المحل"
     },
     "social": {
       "facebook": "فيسبوك",
@@ -5788,7 +5789,7 @@
     },
     "nav": {
       "builds": "تجميعات جاهزة",
-      "builder": "ابنِ جهازك",
+      "builder": "جمّع جهازك",
       "used": "مستعمل",
       "sell": "بيع جهازك",
       "newIn": "{name} جديد",

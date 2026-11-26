@@ -5758,7 +5758,8 @@
   },
   "site": {
     "topBar": {
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "visitShop": "Visit our shop"
     },
     "social": {
       "facebook": "Facebook",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { categoryCatalogHref, isNavLinkActive, toSiteCategories, truncateText, type CategorySource } from "./site-nav-rules.ts";
+import { categoryCatalogHref, isNavLinkActive, toSiteCategories, type CategorySource } from "./site-nav-rules.ts";
 
 const params = (query: string) => new URLSearchParams(query);
 
@@ -17,11 +17,6 @@ test("a quick link is active on its own path and query only", () => {
   assert.equal(isNavLinkActive("/products?condition=Used", "/products", params("condition=New")), false);
   assert.equal(isNavLinkActive("/products?condition=Used", "/products", params("")), false);
   assert.equal(isNavLinkActive("/services#sell", "/services", params("")), true);
-});
-
-test("truncateText keeps short text and cuts long text with an ellipsis", () => {
-  assert.equal(truncateText("  Smouha,   Alexandria ", 40), "Smouha, Alexandria");
-  assert.equal(truncateText("abcdefghij", 5), "abcd\u2026");
 });
 
 const node = (id: string, slug: string, name: string, children: CategorySource[] = []): CategorySource => ({ id, slug, name, nameEn: null, icon: null, children });

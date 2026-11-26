@@ -71,9 +71,3 @@ export function isNavLinkActive(href: string, pathname: string, params: { get(na
   }
   return true;
 }
-
-/** Shortens text to `max` characters with an ellipsis. */
-export function truncateText(text: string, max: number): string {
-  const clean = text.trim().replace(/\s+/g, " ");
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1).trimEnd()}\u2026`;
-}

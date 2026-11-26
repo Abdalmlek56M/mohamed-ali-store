@@ -7,7 +7,10 @@ import { BAR_CONTAINER, cx, ICON_STROKE } from "./variants";
 interface TopBarProps {
   phone?: BarContact;
   whatsapp?: BarContact;
+  /** Short label (e.g. "Visit our shop"); the full address goes in `addressTitle`. */
   address?: string;
+  addressTitle?: string;
+  addressHref?: string;
   hours?: string;
   social?: SocialLink[];
   /** Language and theme controls. */
@@ -19,7 +22,7 @@ const ITEM = "inline-flex items-center gap-1.5 whitespace-nowrap";
 const LINK = "rounded-xs transition-colors duration-120 ease-standard hover:text-cyan";
 
 /** Thin top bar: phone and WhatsApp, address and hours (md and up), social links, language and theme. */
-export function TopBar({ phone, whatsapp, address, hours, social, endSlot, className }: TopBarProps) {
+export function TopBar({ phone, whatsapp, address, addressTitle, addressHref, hours, social, endSlot, className }: TopBarProps) {
   return (
     <div className={cx("bg-bar-2 text-caption text-on-bar", className)}>
       <div className={cx(BAR_CONTAINER, "flex h-9 items-center justify-between gap-4")}>
@@ -36,8 +39,13 @@ export function TopBar({ phone, whatsapp, address, hours, social, endSlot, class
               <span dir="ltr">{whatsapp.label}</span>
             </a>
           ) : null}
-          {address ? (
-            <span className={cx(ITEM, "hidden lg:inline-flex")}>
+          {address && addressHref ? (
+            <a href={addressHref} title={addressTitle} className={cx(ITEM, LINK, "hidden lg:inline-flex")}>
+              <MapPin className="size-4 text-on-bar-2" strokeWidth={ICON_STROKE} aria-hidden="true" />
+              {address}
+            </a>
+          ) : address ? (
+            <span title={addressTitle} className={cx(ITEM, "hidden lg:inline-flex")}>
               <MapPin className="size-4 text-on-bar-2" strokeWidth={ICON_STROKE} aria-hidden="true" />
               {address}
             </span>

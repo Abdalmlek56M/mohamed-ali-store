@@ -14,9 +14,8 @@ import { BackToTop } from "../layout/BackToTop";
 import { AddedToCartToast } from "./AddedToCartToast";
 import { SiteHeader } from "./SiteHeader";
 import { SitePaymentMarks } from "./SitePaymentMarks";
-import { toSiteCategories, truncateText } from "./site-nav-rules";
+import { toSiteCategories } from "./site-nav-rules";
 
-const ADDRESS_MAX = 48;
 const FOOTER_CATEGORIES = 5;
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
@@ -94,7 +93,8 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
   const contacts: FooterContact[] = [
     ...(storefront.pickupAddress ? [{ kind: "address" as const, label: storefront.pickupAddress }] : []),
     ...(phone ? [{ kind: "phone" as const, ...phone }] : []),
-    ...(whatsAppDigits ? [{ kind: "whatsapp" as const, label: displayPhone(whatsAppDigits), href: whatsAppUrl(whatsAppDigits) }] : []),
+    // Same number as the phone: show the word "WhatsApp" instead of repeating the digits.
+    ...(whatsAppDigits ? [{ kind: "whatsapp" as const, label: phone && phone.label === displayPhone(whatsAppDigits) ? t("topBar.whatsapp") : displayPhone(whatsAppDigits), href: whatsAppUrl(whatsAppDigits) }] : []),
     ...(storefront.email ? [{ kind: "email" as const, label: storefront.email, href: `mailto:${storefront.email}` }] : []),
     ...(storefront.whatsAppHours ? [{ kind: "hours" as const, label: storefront.whatsAppHours }] : [])
   ];
@@ -106,7 +106,9 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
       <SiteHeader
         phone={phone}
         whatsapp={whatsapp}
-        address={storefront.pickupAddress ? truncateText(storefront.pickupAddress, ADDRESS_MAX) : undefined}
+        address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
+        addressTitle={storefront.pickupAddress ?? undefined}
+        addressHref="#site-footer"
         hours={storefront.whatsAppHours ?? undefined}
         social={social}
         englishEnabled={storefront.englishEnabled}
@@ -119,6 +121,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
         </CategoryTreeProvider>
       </main>
       <Footer
+        id="site-footer"
         logoHref="/"
         tagline={t("footer.tagline")}
         columns={columns}
