@@ -74,7 +74,7 @@ export interface StorefrontData {
 const FALLBACK: StorefrontData = {
   storeName: "Mohamed Ali",
   announcementText: null,
-  englishEnabled: false,
+  englishEnabled: true,
   contactLinks: [],
   email: null,
   domain: null,
@@ -145,7 +145,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
     return {
       storeName: info.name || FALLBACK.storeName,
       announcementText: settings.controls.announcementText?.trim() || null,
-      englishEnabled: settings.language.englishEnabled ?? false,
+      englishEnabled: settings.language.englishEnabled ?? true,
       contactLinks: toContactLinks(settings.contactLinks),
       email: info.email?.trim() || null,
       domain: info.domain?.trim() || null,

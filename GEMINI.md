@@ -25,9 +25,10 @@ Read before any work, in this order:
 
 If a screen needs data the API does not return, **stop and write it in `docs/ui/progress.md` under "Needs backend"**. Do not fake it, do not hard-code it.
 
-## Product text (Arabic first)
-- Arabic is the default locale; English is secondary. Every string lives in `messages/ar.json` and `messages/en.json`. Never hard-code text in a component.
-- Customer text is **clear formal Arabic**, short, concrete, like a good shop assistant. Condition is only "جديد" or "مستعمل" — no grades, no "حالة ممتازة", no explanations of how the price was made.
+## Product text (English first)
+- English is the default locale at `/`; Arabic is complete at `/ar`. Every string lives in `messages/en.json` and `messages/ar.json`. Never hard-code text in a component. The store name "Mohamed Ali Computer Store" is never translated.
+- The design system is `docs/ui/design-system.md`; it wins over the brief on tokens, type and components.
+- Customer text is plain short English, and **clear formal Arabic** on `/ar`, short, concrete, like a good shop assistant. Condition is only "New"/"Used" ("جديد"/"مستعمل") — no grades, no "حالة ممتازة", no explanations of how the price was made.
 - Banned: hype and filler ("اكتشف عالم", "تجربة لا مثيل لها", "ارتقِ بتجربتك", "Unleash", "Elevate", "seamless"), emoji in UI text, exclamation marks in labels, invented numbers or reviews.
 
 ## Rebuild, never restyle
@@ -38,7 +39,7 @@ If a screen needs data the API does not return, **stop and write it in `docs/ui/
 ## Quality bar
 - Must look like a real, confident shop — not a template, not "AI-made". See the anti-patterns list in the brief. When in doubt, choose less decoration and better typography.
 - Icons over words where the icon is obvious; one icon set, one stroke width.
-- RTL is the default: use logical CSS (`ms-`, `me-`, `start`, `end`), never `left/right` for layout. Check every screen in Arabic first, then English.
+- Use logical CSS (`ms-`, `me-`, `start`, `end`), never `left/right` for layout. Check every screen in English, then Arabic (RTL).
 - Phone first (most customers are on Android phones, mid-range). Every screen must work at 360 px wide and look intentional at 1440 px.
 - Built to grow: thousands of items and customers. Lists come from paged API calls (never load "all"), images go through `next/image` with real sizes, server components by default, client components only where there is interaction. No layout shift, no heavy animation libraries, all motion off under `prefers-reduced-motion`.
 - Accessibility: real buttons and links, visible focus, labels on every field, contrast AA in both themes.

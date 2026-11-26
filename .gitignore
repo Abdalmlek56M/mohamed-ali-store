@@ -44,3 +44,6 @@ src/Host/HardwareStore.Api/App_Data/
 
 # Brand files for the owner (exported, not source)
 brand-kit/
+
+# Demo photos for local reviews (licensed, not ours to ship)
+apps/web/public/kit-demo/
