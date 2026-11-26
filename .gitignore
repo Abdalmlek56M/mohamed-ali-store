@@ -41,6 +41,7 @@ docs/review/
 
 # Local media and data written by the API at runtime (uploads, demo photos)
 src/Host/HardwareStore.Api/App_Data/
+apps/web/public/kit-demo/
 
 # Brand files for the owner (exported, not source)
 brand-kit/
