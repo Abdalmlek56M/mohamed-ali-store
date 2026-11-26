@@ -3,7 +3,8 @@
 One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done, left, needs owner, needs backend.
 
 ## Needs backend
-(nothing yet)
+- `availableCount` في `CategoryView`: عدد القطع المتاحة في القسم والأقسام اللي تحته.
+- `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`): رابط موقع المحل على الخريطة لعرضه في الفوتر الجديد.
 
 ## Needs owner
 (nothing yet)

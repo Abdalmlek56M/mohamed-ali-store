@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { unwrap, type Schemas } from "@mas/api-client";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { ArrowEndIcon, ClockIcon, CloseIcon, FolderIcon, ImagePlaceholderIcon, SearchIcon } from "@/components/ui/icons";
+import { ArrowEndIcon, ClockIcon, CloseIcon, SearchIcon } from "@/components/ui/icons";
 import { Price } from "@/components/ui/Price";
+import { PriceTagRow } from "@/components/store/PriceTagRow";
 import { buildTitle } from "@/features/builds/build-view";
 import { cardPrice } from "@/features/product/price-options";
 import { Link, getPathname, useRouter } from "@/i18n/navigation";
@@ -15,14 +15,13 @@ import { parseCondition } from "@/lib/condition";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 import { localizedName } from "@/lib/localized-name";
-import { mediaUrl } from "@/lib/media";
 import { productPath } from "@/lib/seo/urls";
 import type { MenuCategory } from "@/lib/storefront";
 import { categoryHref } from "./nav-links";
 import { RECENT_SEARCHES_KEY, matchBuilds, matchCategories, parseRecentSearches, pushRecentSearch } from "./recent-searches-rules";
 import { SUGGEST_LIMIT, moveHighlight, suggestQuery } from "./search-rules";
 
-const SUGGEST_DELAY_MS = 260;
+const SUGGEST_DELAY_MS = 240;
 
 type Suggestions = {
   query: string;
@@ -44,14 +43,16 @@ function writeStoredRecent(next: readonly string[]): void {
     if (next.length === 0) window.localStorage.removeItem(RECENT_SEARCHES_KEY);
     else window.localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
   } catch {
-    // Ignore storage quota / privacy mode errors.
+    // Ignore storage errors.
   }
 }
 
 /**
- * Search-first header combobox (`brief.md §4`):
- * - Suggests matching items (photo, name, condition chip, Montserrat price), categories, and ready builds as you type.
- * - Remembers recent searches locally (`mas.recentSearches.v1`) when focused empty.
+ * Counter Search (`brief.md §4`):
+ * Results appear in a full-width panel directly under the field:
+ * - Categories as plain text links
+ * - Items as compact `PriceTagRow` rows (photo, name, plain text condition, large Montserrat price)
+ * - Recent searches remembered locally.
  */
 export function SearchForm({ categories = [] }: { categories?: readonly MenuCategory[] }) {
   const t = useTranslations("header");
@@ -104,7 +105,7 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
   const ready = result !== null && result.query === current ? result.items : undefined;
   const items = ready ?? [];
   const builds = result !== null && result.query === current ? result.builds : [];
-  const matchedCategories = current ? matchCategories(categories, current, 3) : [];
+  const matchedCategories = current ? matchCategories(categories, current, 4) : [];
   const allHref = `/products?search=${encodeURIComponent(current ?? "")}`;
   const showRecent = open && current === null && text.trim().length === 0 && recent.length > 0;
   const showSuggestions = open && current !== null;
@@ -144,8 +145,8 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
       <label htmlFor="header-search" className="sr-only">
         {t("searchLabel")}
       </label>
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-blue-text">
-        <SearchIcon size={18} />
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-blue-text">
+        <SearchIcon size={17} />
       </span>
       <input
         id="header-search"
@@ -170,17 +171,17 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
         }}
         onKeyDown={onKeyDown}
         placeholder={t("searchPlaceholder")}
-        className="h-11 w-full rounded-sm border border-line-strong bg-canvas pe-3.5 ps-10 text-sm text-fg transition-colors placeholder:text-muted hover:border-muted focus:border-blue focus:outline-none"
+        className="h-10 w-full rounded-sm border border-line-strong bg-canvas pe-3 ps-9 text-sm text-fg transition-colors duration-150 placeholder:text-muted hover:border-muted focus:border-blue focus:outline-none"
       />
 
       {showRecent ? (
-        <div className="mega-in absolute start-0 top-full z-50 mt-2 w-full overflow-hidden rounded-md border border-line-strong bg-panel p-2 text-fg">
+        <div className="fade-instant absolute inset-x-0 top-full z-50 mt-1.5 w-full overflow-hidden rounded-sm border border-line-strong bg-panel p-2 text-fg">
           <div className="flex items-center justify-between px-2 py-1">
             <span className="type-label font-bold">{t("recentSearches")}</span>
             <button
               type="button"
               onClick={clearRecent}
-              className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-xs font-bold text-muted hover:bg-panel-raised hover:text-fg"
+              className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 text-xs font-bold text-muted hover:bg-panel-raised hover:text-fg"
             >
               <CloseIcon size={13} />
               {t("clearRecent")}
@@ -196,10 +197,10 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
                     remember(entry);
                     close();
                   }}
-                  className="flex min-h-10 items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium text-fg hover:bg-panel-raised"
+                  className="flex min-h-9 items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium text-fg transition-colors duration-150 hover:bg-panel-raised"
                 >
                   <span aria-hidden="true" className="text-muted">
-                    <ClockIcon size={15} />
+                    <ClockIcon size={14} />
                   </span>
                   <span className="min-w-0 flex-1 truncate">{entry}</span>
                 </Link>
@@ -210,10 +211,10 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
       ) : null}
 
       {showSuggestions ? (
-        <div className="mega-in absolute start-0 top-full z-50 mt-2 w-full overflow-hidden rounded-md border border-line-strong bg-panel text-fg md:w-[max(100%,460px)]">
+        <div className="fade-instant absolute inset-x-0 top-full z-50 mt-1.5 max-h-[78dvh] w-full overflow-y-auto overscroll-contain rounded-sm border border-line-strong bg-panel text-fg">
           {matchedCategories.length > 0 ? (
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-line p-2.5">
-              <span className="type-label pe-1 font-bold">{t("categoriesMatch")}:</span>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-line px-3 py-2 text-xs">
+              <span className="font-bold text-muted">{t("categoriesMatch")}:</span>
               {matchedCategories.map((cat) => (
                 <Link
                   key={cat.slug}
@@ -222,60 +223,50 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
                     remember(current);
                     close();
                   }}
-                  className="press inline-flex min-h-8 items-center gap-1.5 rounded-sm border border-line-strong bg-panel-raised px-2.5 text-xs font-bold text-fg hover:border-blue"
+                  className="font-bold text-blue-text underline-offset-4 hover:underline"
                 >
-                  <FolderIcon size={13} />
                   {localizedName(cat, locale)}
                 </Link>
               ))}
             </div>
           ) : null}
 
-          <ul id={listId} role="listbox" aria-label={t("searchResults")} aria-busy={ready === undefined} className="m-0 flex list-none flex-col p-1.5">
+          <ul id={listId} role="listbox" aria-label={t("searchResults")} aria-busy={ready === undefined} className="m-0 flex list-none flex-col px-3 p-0">
             {ready === undefined
-              ? [0, 1, 2].map((index) => (
-                  <li key={index} aria-hidden="true" className="flex items-center gap-3 p-2">
-                    <span className="size-12 shrink-0 animate-pulse rounded-sm bg-panel-raised" />
+              ? [0, 1].map((index) => (
+                  <li key={index} aria-hidden="true" className="flex items-center gap-3 border-b border-line py-2.5">
+                    <span className="size-[88px] shrink-0 animate-pulse rounded-sm bg-panel-raised" />
                     <span className="h-4 flex-1 animate-pulse rounded-sm bg-panel-raised" />
                   </li>
                 ))
-              : items.map((item, index) => {
-                  const condition = parseCondition(item.condition);
-                  return (
-                    <li key={item.code} id={`${listId}-${index}`} role="option" aria-selected={index === highlight}>
-                      <Link
-                        href={productPath(item.slug)}
-                        onClick={() => {
-                          remember(current);
-                          close();
-                        }}
-                        onPointerEnter={() => setHighlight(index)}
-                        className={`flex items-center gap-3 rounded-sm p-2 transition-colors ${index === highlight ? "bg-blue-soft" : "hover:bg-panel-raised"}`}
-                      >
-                        <span className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-panel-raised text-muted">
-                          {item.thumbnailStorageKey ? (
-                            // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
-                            <img src={mediaUrl(item.thumbnailStorageKey)} alt="" width={48} height={48} className="product-photo h-full w-full object-cover" />
-                          ) : (
-                            <ImagePlaceholderIcon size={20} />
-                          )}
-                        </span>
-                        <span className="flex min-w-0 flex-1 flex-col items-start gap-1">
-                          <span dir="ltr" className="line-clamp-2 text-start text-sm font-bold leading-5 text-fg [unicode-bidi:isolate]">
-                            {item.modelName}
-                          </span>
-                          {condition ? <ConditionBadge condition={condition} /> : null}
-                        </span>
-                        <Price amount={cardPrice(item)} size="sm" tone="deal" soldOut={!item.available} className="shrink-0" />
-                      </Link>
-                    </li>
-                  );
-                })}
+              : items.map((item, index) => (
+                  <li
+                    key={item.code}
+                    id={`${listId}-${index}`}
+                    role="option"
+                    aria-selected={index === highlight}
+                    onPointerEnter={() => setHighlight(index)}
+                    onClick={() => {
+                      remember(current);
+                      close();
+                    }}
+                    className={index === highlight ? "bg-blue-soft -mx-3 px-3" : ""}
+                  >
+                    <PriceTagRow
+                      href={productPath(item.slug)}
+                      name={item.modelName}
+                      condition={parseCondition(item.condition)}
+                      price={cardPrice(item)}
+                      soldOut={!item.available}
+                      thumbnailStorageKey={item.thumbnailStorageKey}
+                    />
+                  </li>
+                ))}
           </ul>
 
           {builds.length > 0 ? (
-            <div className="border-t border-line p-1.5">
-              <div className="px-2 py-1 type-label font-bold">{t("buildsMatch")}</div>
+            <div className="border-t border-line px-3 py-2">
+              <div className="pb-1 type-label font-bold">{t("buildsMatch")}</div>
               <ul className="m-0 flex list-none flex-col p-0">
                 {builds.map((build) => (
                   <li key={build.code}>
@@ -285,9 +276,9 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
                         remember(current);
                         close();
                       }}
-                      className="flex items-center justify-between gap-3 rounded-sm px-2.5 py-2 hover:bg-panel-raised"
+                      className="flex items-center justify-between gap-3 py-1.5 text-sm font-bold text-fg transition-colors duration-150 hover:text-blue-text"
                     >
-                      <span className="min-w-0 truncate text-sm font-bold text-fg">{buildTitle(build, locale)}</span>
+                      <span className="min-w-0 truncate">{buildTitle(build, locale)}</span>
                       <Price amount={build.salePrice} size="sm" tone="deal" soldOut={build.copies <= 0} className="shrink-0" />
                     </Link>
                   </li>
@@ -297,7 +288,7 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
           ) : null}
 
           {ready !== undefined && items.length === 0 && builds.length === 0 ? (
-            <p role="status" className="m-0 px-4 pb-3 pt-1 text-sm text-muted">
+            <p role="status" className="m-0 px-3 py-3 text-sm text-muted">
               {ready === null ? t("searchFailed") : t("searchEmpty", { query: current })}
             </p>
           ) : null}
@@ -308,11 +299,11 @@ export function SearchForm({ categories = [] }: { categories?: readonly MenuCate
               remember(current);
               close();
             }}
-            className="flex min-h-11 items-center justify-between gap-2 border-t border-line px-4 text-sm font-bold text-blue-text transition-colors hover:bg-panel-raised"
+            className="flex min-h-10 items-center justify-between gap-2 border-t border-line px-3 text-xs font-extrabold text-blue-text transition-colors duration-150 hover:bg-panel-raised"
           >
             {t("searchAll", { query: current })}
             <span aria-hidden="true" className="flex">
-              <ArrowEndIcon size={16} />
+              <ArrowEndIcon size={15} />
             </span>
           </Link>
         </div>

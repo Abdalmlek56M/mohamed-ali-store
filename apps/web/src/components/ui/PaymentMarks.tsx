@@ -26,6 +26,12 @@ function MarkGlyph({ method }: { method: PaymentMethodKey }) {
           <path d="M15.5 6.5H22v3.5h-6.5a1.75 1.75 0 0 1 0-3.5z" fill="#86DCFF" />
         </svg>
       );
+    case "bankTransfer":
+      return (
+        <svg width="20" height="14" viewBox="0 0 24 16" fill="none" aria-hidden="true" className="shrink-0">
+          <path d="M3 6L12 2l9 4M5 6.5v6M9.5 6.5v6M14.5 6.5v6M19 6.5v6M2.5 13.5h19" stroke="#86DCFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
     case "card":
       return (
         <svg width="22" height="14" viewBox="0 0 26 16" fill="none" aria-hidden="true" className="shrink-0">
@@ -33,31 +39,21 @@ function MarkGlyph({ method }: { method: PaymentMethodKey }) {
           <circle cx="16.5" cy="8" r="5.5" fill="#F79E1B" fillOpacity="0.9" />
         </svg>
       );
-    case "fawry":
-      return (
-        <svg width="20" height="14" viewBox="0 0 24 16" fill="none" aria-hidden="true" className="shrink-0">
-          <rect x="1" y="1" width="22" height="14" rx="3" fill="#FFD100" />
-          <path d="M6.5 11.5V4.5h6.5v2H9v1.2h3.2v1.8H9v2H6.5z" fill="#005596" />
-          <circle cx="16.8" cy="8" r="2.2" fill="#005596" />
-        </svg>
-      );
   }
 }
 
-/** One payment method mark in a crisp bordered badge (Cash, InstaPay, Wallets, Cards, Fawry). */
+/** One payment method mark in a crisp bordered tag (`brief.md §2`: Cash, InstaPay, Wallet, Bank Transfer, Visa / Mastercard). */
 export function PaymentMark({ method }: { method: PaymentMethodKey }) {
   const t = useTranslations("paymentMarks");
   return (
-    <span className="inline-flex h-8 items-center gap-2 rounded-sm border border-line bg-panel-raised px-2.5 text-xs font-bold text-fg">
+    <span className="inline-flex h-7 items-center gap-1.5 rounded-sm border border-line bg-panel-raised px-2 text-xs font-bold text-fg">
       <MarkGlyph method={method} />
-      <span className={method === "instaPay" || method === "fawry" ? "font-extrabold tracking-tight" : ""}>
-        {t(method)}
-      </span>
+      <span className={method === "instaPay" ? "font-extrabold tracking-tight" : ""}>{t(method)}</span>
     </span>
   );
 }
 
-/** Renders a row of real payment marks. Returns `null` when no methods are enabled. */
+/** Renders a compact row of real payment marks (only those enabled in settings; never prose). */
 export function PaymentMarks({
   methods,
   label,
@@ -69,7 +65,7 @@ export function PaymentMarks({
 }) {
   if (methods.length === 0) return null;
   return (
-    <ul aria-label={label} className={`m-0 flex list-none flex-wrap items-center gap-2 p-0 ${className}`}>
+    <ul aria-label={label} className={`m-0 flex list-none flex-wrap items-center gap-1.5 p-0 ${className}`}>
       {methods.map((method) => (
         <li key={method} className="flex">
           <PaymentMark method={method} />

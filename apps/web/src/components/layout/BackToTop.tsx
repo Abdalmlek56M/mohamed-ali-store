@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowUpIcon } from "@/components/ui/icons";
 
-const SHOW_AFTER_PX = 480;
+const SHOW_AFTER_PX = 560;
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener("scroll", onChange, { passive: true });
@@ -14,7 +14,7 @@ function subscribe(onChange: () => void): () => void {
 const isScrolled = () => window.scrollY > SHOW_AFTER_PX;
 const isScrolledOnServer = () => false;
 
-/** Outlined scroll-to-top button; clears the mobile BottomTabBar (`bottom-18` on phone, `bottom-6` on desktop). */
+/** Compact scroll-to-top button at inline-end above the mobile tab bar. */
 export function BackToTop() {
   const t = useTranslations();
   const visible = useSyncExternalStore(subscribe, isScrolled, isScrolledOnServer);
@@ -31,9 +31,9 @@ export function BackToTop() {
       type="button"
       aria-label={t("backToTop")}
       onClick={scrollTop}
-      className="back-to-top press floating-lift fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] end-4 z-30 flex size-11 items-center justify-center rounded-sm border border-line-strong bg-panel text-fg transition-colors hover:border-blue hover:text-blue-text md:bottom-6 md:end-auto md:start-6"
+      className="back-to-top fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] end-4 z-30 flex size-10 items-center justify-center rounded-sm border border-line-strong bg-panel text-fg transition-colors duration-150 hover:border-blue hover:text-blue-text lg:bottom-5 lg:end-5"
     >
-      <ArrowUpIcon />
+      <ArrowUpIcon size={18} />
     </button>
   );
 }

@@ -4,25 +4,34 @@ import type { ComponentType, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
 import { CartIcon } from "@/components/ui/icons";
+import { useRouter } from "@/i18n/navigation";
 import { useCart } from "./cart-context";
 import type { CartLine } from "./cart-rules";
 
 interface AddToCartButtonProps {
   line: CartLine;
-  /** Also opens the cart drawer ("تمت الإضافة"). */
+  /** Navigates straight to `/cart` after adding (for "Buy now" actions — cart is a page, never a side drawer). */
   thenOpenCart?: boolean;
   variant?: ButtonVariant;
   size?: ButtonSize;
-  /** Defaults to the cart icon; pass `null` for a text-only button. */
   icon?: ComponentType<{ size?: number }> | null;
   className?: string;
   children?: ReactNode;
 }
 
-/** Adds one line to the cart (the toast confirms it); the label defaults to "أضف للسلة". */
-export function AddToCartButton({ line, thenOpenCart = false, variant = "accent", size = "md", icon = CartIcon, className, children }: AddToCartButtonProps) {
+/** Adds one line to the cart (`AddedToCartBar` confirms it at the bottom); `thenOpenCart` navigates to `/cart`. */
+export function AddToCartButton({
+  line,
+  thenOpenCart = false,
+  variant = "primary",
+  size = "md",
+  icon = CartIcon,
+  className,
+  children
+}: AddToCartButtonProps) {
   const t = useTranslations("cart");
-  const { add, open } = useCart();
+  const router = useRouter();
+  const { add, dismissToast } = useCart();
 
   return (
     <Button
@@ -33,7 +42,10 @@ export function AddToCartButton({ line, thenOpenCart = false, variant = "accent"
       className={className}
       onClick={() => {
         add(line);
-        if (thenOpenCart) open();
+        if (thenOpenCart) {
+          dismissToast();
+          router.push("/cart");
+        }
       }}
     >
       {children ?? t("add")}
