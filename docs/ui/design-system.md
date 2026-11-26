@@ -45,7 +45,7 @@ Semantic roles (components use **only these**, never raw scale values):
 | `--border-strong` | gray-300 | #253E5C | inputs, hover outline |
 | `--text` | gray-900 | #E8F1FB | body and headings |
 | `--text-2` | gray-600 | #9DB0C8 | secondary text, labels |
-| `--text-3` | gray-500 | #6B84A3 | hints, placeholders, meta |
+| `--text-3` | #5A6A80 | #7B93B1 | hints, placeholders, meta |
 | `--primary` | brand-600 | brand-600 | primary buttons, active states (white text, AA) |
 | `--primary-hover` | brand-700 | brand-500 | |
 | `--primary-soft` | brand-50 | rgba(27,143,255,.14) | selected rows, soft badges |
@@ -54,13 +54,13 @@ Semantic roles (components use **only these**, never raw scale values):
 | `--bar-2` | navy-950 | #000000 | top bar on top of nav, footer bottom row |
 | `--on-bar` | #E8F1FB | #E8F1FB | text on bars |
 | `--on-bar-2` | navy-300 | navy-300 | secondary text on bars |
-| `--success` / `-soft` | #12A150 / #E7F7EE | #2BD98A / rgba(43,217,138,.14) | in stock, paid, done |
-| `--warning` / `-soft` | #B86E00 / #FFF4E0 | #F5B731 / rgba(245,183,49,.15) | low stock, pending |
-| `--danger` / `-soft` | #D92D3A / #FDECEE | #FF6B7A / rgba(255,107,122,.14) | errors, delete, cancelled |
-| `--sale` | #D92D3A | #FF6B7A | discount badge, sale price |
+| `--success` / `-soft` | #0F7A3D / #E7F7EE | #2BD98A / rgba(43,217,138,.14) | in stock, paid, done |
+| `--warning` / `-soft` | #985A00 / #FFF4E0 | #F5B731 / rgba(245,183,49,.15) | low stock, pending |
+| `--danger` / `-soft` | #C42331 / #FDECEE | #FF6B7A / rgba(255,107,122,.14) | errors, delete, cancelled |
+| `--sale` | #C42331 | #FF6B7A | discount badge, sale price |
 | `--price` | gray-900 | #FFFFFF | current price |
 | `--focus` | brand-500 | brand-400 | focus ring |
-| `--whatsapp` | #1FA855 | #1FA855 | WhatsApp actions only |
+| `--whatsapp` | #14803F | #14803F | WhatsApp actions only (darker than the WhatsApp logo green so white text passes AA) |
 | `--photo` | #FFFFFF | #F4F6F9 | product photo tiles, in both themes (white-background shots never show as boxes) |
 
 Contrast: every text/background pair is AA (4.5:1 body, 3:1 large and icons). White on `--primary` (#0A74E0) is 4.6:1.

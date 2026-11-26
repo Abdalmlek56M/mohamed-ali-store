@@ -58,7 +58,7 @@
   --border-strong: var(--gray-300);
   --text: var(--gray-900);
   --text-2: var(--gray-600);
-  --text-3: var(--gray-500);
+  --text-3: #5a6a80; /* between gray-500 and gray-600: 5.1:1 on gray-50 */
 
   --primary: var(--brand-600);
   --primary-hover: var(--brand-700);
@@ -74,17 +74,17 @@
   --on-bar: #e8f1fb;
   --on-bar-2: var(--navy-300);
 
-  --success: #12a150;
+  --success: #0f7a3d;
   --success-soft: #e7f7ee;
-  --warning: #b86e00;
+  --warning: #985a00;
   --warning-soft: #fff4e0;
-  --danger: #d92d3a;
+  --danger: #c42331;
   --danger-soft: #fdecee;
-  --sale: #d92d3a;
+  --sale: #c42331;
   --sale-soft: #fdecee;
   --price: var(--gray-900);
   --focus: var(--brand-500);
-  --whatsapp: #1fa855;
+  --whatsapp: #14803f;
   --whatsapp-soft: #e5f6ec;
   /* Product photo tile: white in both themes, so white-background product shots never show as boxes. */
   --photo: #ffffff;
@@ -114,7 +114,7 @@
   --border-strong: #253e5c;
   --text: #e8f1fb;
   --text-2: var(--navy-200);
-  --text-3: var(--navy-300);
+  --text-3: #7b93b1; /* 5.4:1 on surface-2 */
 
   --primary: var(--brand-600);
   --primary-hover: var(--brand-500);
@@ -140,7 +140,7 @@
   --sale-soft: rgba(255, 107, 122, 0.14);
   --price: #ffffff;
   --focus: var(--brand-400);
-  --whatsapp: #1fa855;
+  --whatsapp: #14803f;
   --whatsapp-soft: rgba(31, 168, 85, 0.14);
   --photo: #f4f6f9;
   --on-status: #03080f;
