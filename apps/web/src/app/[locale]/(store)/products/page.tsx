@@ -3,20 +3,22 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { unwrap, type Schemas } from "@mas/api-client";
+import { SearchX } from "lucide-react";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Pagination } from "@/components/ds/Pagination";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { CatalogChips } from "@/features/catalog/CatalogChips";
+import { CatalogFilters } from "@/features/catalog/CatalogFilters";
 import { CatalogHeader } from "@/features/catalog/CatalogHeader";
+import { CatalogResults } from "@/features/catalog/CatalogResults";
 import { CatalogToolbar } from "@/features/catalog/CatalogToolbar";
-import { FilterPanel } from "@/features/catalog/FilterPanel";
-import { ItemCard } from "@/features/catalog/ItemCard";
-import { ITEM_GRID_CLASS } from "@/features/catalog/item-layout";
-import { Pagination } from "@/features/catalog/Pagination";
-import { RequestPartBanner } from "@/features/catalog/RequestPartBanner";
+import { RequestPartNotice } from "@/features/catalog/RequestPartNotice";
+import { StoreProductCard } from "@/features/catalog/StoreProductCard";
+import { toItemCard, type CardContext } from "@/features/catalog/item-card-rules";
 import { catalogTitle } from "@/features/catalog/catalog-title";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorBlock } from "@/components/ui/ErrorBlock";
-import { SearchIcon } from "@/components/ui/icons";
-import { catalogCanonicalPath, catalogHref, pageCount, parseCatalogParams, toApiQuery, toSearchParams, type RawParams } from "@/features/catalog/catalog-query";
+import { PAGE_SIZE, activeFilters, catalogCanonicalPath, catalogHref, parseCatalogParams, toApiQuery, type RawParams } from "@/features/catalog/catalog-query";
 import { required } from "@/lib/api/required";
 import { createServerApi } from "@/lib/api/server";
 import { categoryBySlug } from "@/lib/categories";
@@ -62,6 +64,10 @@ async function loadItems(query: ReturnType<typeof toApiQuery>): Promise<Schemas[
   }
 }
 
+/** `next/image` sizes of a grid card: 2 / 3 / 4 (beside the sidebar) / 5 columns. */
+const CARD_SIZES = "(min-width: 1536px) 18vw, (min-width: 1024px) 22vw, (min-width: 768px) 33vw, 50vw";
+const GRID_CLASS = "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5";
+
 export default async function ProductsPage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
@@ -69,51 +75,60 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const t = await getTranslations("catalog");
   const { storefront, state, category, brand } = await resolve(searchParams);
   const result = await loadItems(toApiQuery(state, { categoryId: category?.id ?? null, brandId: brand?.id ?? null }, storefront.showSoldOut));
-  const queryKey = toSearchParams({ ...state, page: 1 }).toString();
-  const panel = (idPrefix: string) => (
-    <FilterPanel
-      state={state} tree={storefront.categoryTree} brands={storefront.brands} categoryId={category?.id ?? null}
-      showSoldOut={storefront.showSoldOut} idPrefix={idPrefix}
-    />
+  const context: CardContext = {
+    tree: storefront.categoryTree,
+    brandNames: Object.fromEntries(storefront.brands.map((entry) => [entry.id, entry.name])),
+    warrantyEnabled: storefront.warrantyEnabled
+  };
+  const models = (result?.items ?? []).flatMap((item) => toItemCard(item, context) ?? []);
+  const total = result?.total ?? 0;
+  const filtered = activeFilters(state).length;
+  const list = state.view === "list";
+  const filters = (
+    <CatalogFilters state={state} tree={storefront.categoryTree} brands={storefront.brands} categoryId={category?.id ?? null} showSoldOut={storefront.showSoldOut} />
   );
 
   return (
-    <>
-      <CatalogHeader
-        state={state}
-        tree={storefront.categoryTree}
-        category={category}
-        title={await catalogTitle(state, category, brand, locale)}
-        counts={result?.counts ?? { new: 0, used: 0 }}
-      />
-      <section className="flex shell items-start gap-7 pb-16">
-        <aside aria-label={t("filters.panelLabel")} className="hidden w-[272px] shrink-0 self-start lg:block">
-          <Card padding="sm">{panel("side")}</Card>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
+      <CatalogHeader state={state} tree={storefront.categoryTree} category={category} title={await catalogTitle(state, category, brand, locale)} total={total} />
+      <div className="flex items-start gap-8">
+        <aside aria-label={t("filters.panelLabel")} className="hidden w-72 shrink-0 overflow-hidden rounded-md border border-border bg-surface px-4 lg:block">
+          <div className="-my-px">{filters}</div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-4">
-          <CatalogToolbar state={state} tree={storefront.categoryTree} brands={storefront.brands} total={result?.total ?? 0} panel={panel("sheet")} queryKey={queryKey} />
-          {result === null ? (
-            <ErrorBlock message={t("loadFailed")} />
-          ) : result.items.length === 0 ? (
-            <EmptyState
-              icon={SearchIcon}
-              title={t("empty.title")}
-              help={t("empty.body")}
-              action={<ButtonLink href="/products" variant="secondary">{t("empty.clear")}</ButtonLink>}
-            />
-          ) : (
-            <ul className={`m-0 grid list-none gap-3 p-0 md:gap-4 2xl:gap-5 ${state.view === "list" ? "grid-cols-1" : ITEM_GRID_CLASS}`}>
-              {result.items.map((item) => (
-                <li key={item.code} className="flex">
-                  <ItemCard item={item} layout={state.view} />
-                </li>
-              ))}
-            </ul>
-          )}
-          <Pagination current={state.page} pages={pageCount(result?.total ?? 0)} hrefFor={(page) => catalogHref(state, { page })} />
-          <RequestPartBanner />
+          <CatalogToolbar state={state} filters={filters} activeCount={filtered} />
+          <CatalogChips state={state} tree={storefront.categoryTree} brands={storefront.brands} />
+          <CatalogResults>
+            {result === null ? (
+              <Alert tone="danger">{t("loadFailed")}</Alert>
+            ) : models.length === 0 ? (
+              <EmptyState
+                icon={SearchX}
+                title={state.search ? t("empty.searchTitle", { query: state.search }) : filtered > 0 ? t("empty.title") : t("empty.noneTitle")}
+                description={filtered > 0 ? t("empty.body") : t("empty.noneBody")}
+                action={
+                  filtered > 0 ? (
+                    <Button href="/products" variant="outline">
+                      {t("empty.clear")}
+                    </Button>
+                  ) : undefined
+                }
+                className="rounded-md border border-border bg-surface"
+              />
+            ) : (
+              <ul className={cx("grid gap-3 md:gap-4", list ? "grid-cols-1" : GRID_CLASS)}>
+                {models.map((model) => (
+                  <li key={model.code}>
+                    <StoreProductCard model={model} variant={list ? "list" : "grid"} sizes={list ? undefined : CARD_SIZES} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            {total > PAGE_SIZE ? <Pagination page={state.page} pageSize={PAGE_SIZE} total={total} hrefFor={(page) => catalogHref(state, { page })} /> : null}
+          </CatalogResults>
+          <RequestPartNotice />
         </div>
-      </section>
-    </>
+      </div>
+    </div>
   );
 }

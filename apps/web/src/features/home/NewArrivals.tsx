@@ -1,15 +1,15 @@
 import { getTranslations } from "next-intl/server";
 import { SectionHeader } from "@/components/ds/SectionHeader";
 import { ArrivalTabs, type ArrivalTab } from "./ArrivalTabs";
-import { HomeProductCard } from "./HomeProductCard";
-import type { ItemCardModel } from "./item-card-rules";
+import { StoreProductCard } from "@/features/catalog/StoreProductCard";
+import type { ItemCardModel } from "@/features/catalog/item-card-rules";
 
 function Grid({ models }: { models: readonly ItemCardModel[] }) {
   return (
     <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-5">
       {models.map((model) => (
         <li key={model.code}>
-          <HomeProductCard model={model} />
+          <StoreProductCard model={model} />
         </li>
       ))}
     </ul>

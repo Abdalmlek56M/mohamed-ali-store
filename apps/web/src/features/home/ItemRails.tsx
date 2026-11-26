@@ -1,15 +1,15 @@
 import { ProductCard } from "@/components/ds/ProductCard";
 import { ProductRail } from "@/components/ds/ProductRail";
-import { HomeProductCard } from "./HomeProductCard";
+import { StoreProductCard } from "@/features/catalog/StoreProductCard";
 import type { OfferProduct } from "./home-rules";
-import type { ItemCardModel } from "./item-card-rules";
+import type { ItemCardModel } from "@/features/catalog/item-card-rules";
 
 const CARD_SIZES = "(min-width: 640px) 224px, 176px";
 
 /** A rail of store items that behave like catalog cards; "View All" opens the catalog. */
 export function ItemRail({ title, href, models }: { title: string; href?: string; models: readonly ItemCardModel[] }) {
   if (models.length === 0) return null;
-  return <ProductRail title={title} href={href} items={models.map((model) => <HomeProductCard key={model.code} model={model} sizes={CARD_SIZES} />)} />;
+  return <ProductRail title={title} href={href} items={models.map((model) => <StoreProductCard key={model.code} model={model} sizes={CARD_SIZES} />)} />;
 }
 
 /** The "Offers" rail: the offer price over the normal price. An offer names a catalog product, so the button opens the catalog for it. */

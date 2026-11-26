@@ -75,9 +75,6 @@
       "text": "Short answers to what customers ask us most.",
       "ask": "Ask on WhatsApp"
     },
-    "card": {
-      "buildIt": "Build It"
-    },
     "rail": {
       "scrollLeft": "Scroll left",
       "scrollRight": "Scroll right"
@@ -483,40 +480,37 @@
       "used": "Used parts",
       "search": "Results for \"{query}\""
     },
-    "subtitle": "New and used parts, each with its condition and warranty.",
-    "recommendLink": "Not sure? Tell us how you will use it",
-    "conditionGroup": "Product type",
-    "all": "All",
-    "resultCount": "{count} products",
+    "products": "{count, plural, one {product} other {products}}",
     "filters": {
-      "title": "Filter",
-      "clearAll": "Clear all",
-      "open": "Filter",
+      "title": "Filters",
+      "clearAll": "Clear All",
+      "open": "Filters",
+      "show": "Show Results",
       "panelLabel": "Filters",
       "condition": "Condition",
       "category": "Category",
-      "price": "Price (EGP)",
-      "min": "From",
-      "max": "To",
+      "allCategories": "All Categories",
+      "price": "Price",
+      "priceRange": "Range",
       "apply": "Apply",
       "availability": "Availability",
       "inStock": "In stock only",
-      "allStock": "All",
-      "brand": "Brand"
+      "brand": "Brand",
+      "showMore": "Show {count} more",
+      "showLess": "Show less"
     },
     "chips": {
       "search": "Search: {query}",
       "priceBetween": "{min} – {max} EGP",
       "priceFrom": "From {min} EGP",
       "priceTo": "Up to {max} EGP",
-      "remove": "Remove filter {label}",
       "inStock": "In stock only"
     },
     "sort": {
       "label": "Sort",
       "newest": "Newest",
-      "price_asc": "Price: low to high",
-      "price_desc": "Price: high to low"
+      "price_asc": "Price, low to high",
+      "price_desc": "Price, high to low"
     },
     "pagination": {
       "label": "Pages",
@@ -524,16 +518,22 @@
     },
     "empty": {
       "title": "No results",
-      "body": "Try removing some filters or searching for another word.",
-      "clear": "Clear filters"
+      "searchTitle": "No results for \"{query}\"",
+      "body": "Try removing a filter or searching for another word.",
+      "clear": "Clear Filters",
+      "noneTitle": "Nothing to show yet",
+      "noneBody": "No products are listed here right now."
     },
-    "loadFailed": "Products could not be loaded now. Please try again shortly.",
-    "banner": {
-      "title": "Did not find what you are looking for?",
-      "body": "Send us the model and we will look for it. The price and time are confirmed with you before payment.",
-      "cta": "Request a part"
+    "loadFailed": "Products could not be loaded. Please try again shortly.",
+    "requestPart": {
+      "title": "Can't find the part you need?",
+      "body": "Send us the model and we will look for it. We confirm the price and delivery time with you before you pay.",
+      "cta": "Request a Part"
     },
-    "loading": "Loading products…",
+    "card": {
+      "buildIt": "Build It"
+    },
+    "loading": "Loading products",
     "view": {
       "label": "Layout",
       "grid": "Grid view",
