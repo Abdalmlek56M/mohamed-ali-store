@@ -19,7 +19,11 @@ public static class CustomerRequestRules
         var type = CustomerRequestType.All.FirstOrDefault(value =>
                 string.Equals(value, request.Type?.Trim(), StringComparison.OrdinalIgnoreCase))
             ?? throw new StorefrontException(400, "Request type is not valid.");
-        var common = new CustomerRequestDraft(type, Required(request.Name, 2, 120, "Name"), CheckPhone(request.Phone),
+        // "Notify me" is one phone field on the product page: a guest's name is optional there (empty when not given).
+        var name = type == CustomerRequestType.NotifyMe && string.IsNullOrWhiteSpace(request.Name)
+            ? string.Empty
+            : Required(request.Name, 2, 120, "Name");
+        var common = new CustomerRequestDraft(type, name, CheckPhone(request.Phone),
             CheckEmail(request.Email), CheckGovernorate(request.Governorate), Optional(request.Source, 64, "Source"),
             null, null, null, null, null, null, null, null);
         var message = Optional(request.Message, 4000, "Message");
