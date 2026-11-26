@@ -19,7 +19,7 @@ interface AddToCartButtonProps {
   children?: ReactNode;
 }
 
-/** Adds one line to the cart (`AddedToCartBar` confirms it at the bottom); `thenOpenCart` navigates to `/cart`. */
+/** Adds one line to the cart (the mini cart drawer opens and confirms it); `thenOpenCart` navigates to `/cart`. */
 export function AddToCartButton({
   line,
   thenOpenCart = false,

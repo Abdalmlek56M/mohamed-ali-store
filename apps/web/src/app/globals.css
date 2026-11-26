@@ -170,6 +170,12 @@
   --shadow-lift: none;
 }
 
+/* Wide screens: product grids go 5 per row from 1440 and 6 from 1800 (`brief.md §4`). */
+@theme {
+  --breakpoint-wide: 90rem;
+  --breakpoint-ultra: 112.5rem;
+}
+
 @theme inline {
   --color-canvas: var(--canvas);
   --color-panel: var(--panel);
@@ -330,9 +336,9 @@ body {
 
 @utility shell {
   width: 100%;
-  max-width: 1360px;
+  max-width: 1600px;
   margin-inline: auto;
-  padding-inline: clamp(16px, 2.5vw, 32px);
+  padding-inline: clamp(16px, 2vw, 32px);
 }
 
 /* —— Type Scale —— */
@@ -445,6 +451,24 @@ body {
 
 [dir="rtl"] .diagonal-badge,
 [dir="rtl"] .tag-cut-cyan {
+  clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
+}
+
+/* Solid blue diagonal-cut tag (discount) */
+.tag-cut-blue {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  background: var(--blue);
+  color: var(--on-blue);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+
+[dir="rtl"] .tag-cut-blue {
   clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
 }
 
@@ -755,6 +779,96 @@ dialog[data-sheet][open]::backdrop {
 
 .gallery-photo-in {
   animation: fade-in 140ms ease both;
+}
+
+
+/* —— Commercial store: banners, photo tiles, rails (brief.md §3-§4) —— */
+
+/* Banner art: real text over gradients of the palette, always dark so the text reads in both themes. */
+.banner-art {
+  --banner-ink: #03080f;
+  color: #e8f1fb;
+  background: linear-gradient(115deg, #03080f 0%, #0a1f3a 55%, #0d3a6e 130%);
+}
+
+.banner-art[data-tone="blue"] {
+  background: linear-gradient(115deg, #052a52 0%, #0b4d96 60%, #1b8fff 140%);
+}
+
+.banner-art[data-tone="cyan"] {
+  background: linear-gradient(115deg, #06243a 0%, #0e5a7e 60%, #86dcff 150%);
+}
+
+.banner-art[data-tone="panel"] {
+  background: linear-gradient(115deg, #0a1422 0%, #16263a 100%);
+}
+
+.banner-scrim {
+  background: linear-gradient(to right, rgba(3, 8, 15, 0.92) 0%, rgba(3, 8, 15, 0.55) 45%, rgba(3, 8, 15, 0) 80%);
+}
+
+[dir="rtl"] .banner-scrim {
+  background: linear-gradient(to left, rgba(3, 8, 15, 0.92) 0%, rgba(3, 8, 15, 0.55) 45%, rgba(3, 8, 15, 0) 80%);
+}
+
+.banner-slide-track {
+  transition: transform 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform: translateX(calc(var(--dir) * -100% * var(--slide, 0)));
+}
+
+/* Rails: horizontal scroll-snap, no visible bar. */
+.rail-track {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.rail-track::-webkit-scrollbar {
+  display: none;
+}
+
+.rail-track > * {
+  scroll-snap-align: start;
+}
+
+.rail-track:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+/* Product card: lift + blue outline on hover, photo zooms (<= 200 ms). */
+.product-card {
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .product-card:hover,
+  .product-card:focus-within {
+    transform: translateY(-3px);
+    border-color: var(--blue);
+    box-shadow: 0 10px 24px -12px rgba(27, 143, 255, 0.45);
+  }
+
+  .product-card:hover .product-card-photo,
+  .product-card:focus-within .product-card-photo {
+    transform: scale(1.06);
+  }
+}
+
+.product-card-photo {
+  transition: transform 200ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .product-card:hover,
+  .product-card:focus-within {
+    transform: none;
+  }
+
+  .product-card:hover .product-card-photo,
+  .product-card:focus-within .product-card-photo {
+    transform: none;
+  }
 }
 
 /* —— Reduced Motion: ALL animations & transitions off —— */

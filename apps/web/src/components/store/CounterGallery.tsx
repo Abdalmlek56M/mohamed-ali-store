@@ -26,6 +26,7 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
   const tc = useTranslations("common");
   const [active, setActive] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [zoomOrigin, setZoomOrigin] = useState("50% 50%");
   const dialogRef = useRef<HTMLDialogElement>(null);
   const stripRef = useRef<HTMLDivElement>(null);
 
@@ -91,7 +92,11 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
           type="button"
           aria-label={t("open")}
           onClick={() => setViewerOpen(true)}
-          className="photo-frame relative aspect-[4/3] min-w-0 flex-1 cursor-zoom-in overflow-hidden rounded-md border border-line"
+          onPointerMove={(event) => {
+            const box = event.currentTarget.getBoundingClientRect();
+            setZoomOrigin(`${((event.clientX - box.left) / box.width) * 100}% ${((event.clientY - box.top) / box.height) * 100}%`);
+          }}
+          className="group photo-frame relative aspect-[4/3] min-w-0 flex-1 cursor-zoom-in overflow-hidden rounded-md border border-line"
         >
           <Image
             src={current.src}
@@ -99,7 +104,8 @@ export function CounterGallery({ images, className = "" }: CounterGalleryProps) 
             fill
             sizes="(min-width: 1024px) 620px, 70vw"
             unoptimized={current.src.startsWith("data:")}
-            className="gallery-photo-in object-contain p-3"
+            style={{ transformOrigin: zoomOrigin }}
+            className="gallery-photo-in object-contain p-3 transition-transform duration-200 motion-reduce:transition-none [@media(hover:hover)]:group-hover:scale-[1.8]"
           />
           {images.length > 1 ? (
             <span
