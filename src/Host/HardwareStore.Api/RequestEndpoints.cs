@@ -44,9 +44,11 @@ public static class RequestEndpoints
     }
 
     private static async Task<Accepted<CustomerRequestReceipt>> SubmitAsync(CustomerRequestSubmission request, CustomerRequestService requests,
-        HttpContext context, CancellationToken ct)
+        StoreSettingsService settings, HttpContext context, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
+        if (CustomerRequestRules.ServiceOffer(request.Type) && !(await settings.GetAdminAsync(ct)).Controls.ServicesEnabled)
+            throw new StorefrontException(404, "This request is not available.");
         Guid? userId = context.TryGetUserId(out var id) ? id : null;
         return TypedResults.Accepted((string?)null, await requests.SubmitAsync(request, userId, ct));
     }

@@ -30373,6 +30373,9 @@
           "warrantyEnabled": {
             "type": "boolean"
           },
+          "servicesEnabled": {
+            "type": "boolean"
+          },
           "minimumOrderAmount": {
             "type": "number",
             "format": "double"

@@ -84,6 +84,26 @@ public sealed class RequestsTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
     }
 
     [Fact]
+    public async Task Sell_trade_in_upgrade_and_service_requests_wait_for_the_services_switch_while_contact_always_works()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var ownerId = await CreateUserAsync(database, "owner", "System.StoreSettings");
+        await using var factory = CreateFactory(database.ConnectionString);
+        using var client = factory.CreatePreflightedClient(new() { HandleCookies = true });
+        object Sell() => new { type = "Sell", name = "Ahmed", phone = "01012345678", modelName = "RTX 3060", partType = "GPU" };
+
+        using var off = await TestSignIn.PostJsonAsync(client, "/api/v1/requests", Sell());
+        using var service = await TestSignIn.PostJsonAsync(client, "/api/v1/requests",
+            new { type = "Service", name = "Ahmed", phone = "01012345678", message = "Please clean my PC and change the paste.", serviceKind = "Cleaning" });
+        using var contact = await TestSignIn.PostJsonAsync(client, "/api/v1/requests", Contact());
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.Accepted), (off.StatusCode, service.StatusCode, contact.StatusCode));
+
+        await ServicesSwitch.SetAsync(factory.Services, true, ownerId);
+        using var on = await TestSignIn.PostJsonAsync(client, "/api/v1/requests", Sell());
+        Assert.NotNull((await ReadAsync<CustomerRequestReceipt>(on, HttpStatusCode.Accepted)).Code);
+    }
+
+    [Fact]
     public async Task An_invalid_submission_is_a_bad_request_and_stores_nothing()
     {
         var database = await fixture.CreateDatabaseAsync();
