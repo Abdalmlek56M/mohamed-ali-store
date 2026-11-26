@@ -255,7 +255,7 @@ const SHARED_FAQS: readonly DemoFaqRow[] = [
   }
 ];
 
-export const DEMO_ITEMS: readonly DemoItem[] = [
+const BASE_ITEMS: readonly DemoItem[] = [
   {
     slug: "msi-rtx-4060-ventus-2x",
     name: "MSI GeForce RTX 4060 VENTUS 2X BLACK 8GB OC GDDR6",
@@ -715,6 +715,62 @@ export const DEMO_ITEMS: readonly DemoItem[] = [
     faqs: SHARED_FAQS
   }
 ];
+
+/** More catalog rows for the approval pages: same photos and spec sheets as a base item, own model, condition and price. */
+type DemoVariant = readonly [slug: string, name: string, baseSlug: string, condition: "New" | "Used", price: number, previousPrice?: number, vramGb?: number];
+
+const VARIANTS: readonly DemoVariant[] = [
+  ["msi-rtx-3060-ti-ventus-2x", "MSI GeForce RTX 3060 Ti VENTUS 2X OC 8GB GDDR6", "msi-rtx-3070-ventus-3x", "Used", 11800, 12400, 8],
+  ["gigabyte-rtx-3080-gaming-oc", "GIGABYTE GeForce RTX 3080 GAMING OC 12GB GDDR6X", "gigabyte-rtx-3090-eagle", "Used", 21900, undefined, 12],
+  ["sapphire-rx-580-nitro", "SAPPHIRE NITRO+ Radeon RX 580 8GB GDDR5", "sapphire-rx-560-4gb", "Used", 3400, undefined, 8],
+  ["amd-ryzen-5-5600x", "AMD Ryzen 5 5600X 6-Core 12-Thread 4.6GHz Socket AM4", "amd-ryzen-7-1800x", "Used", 4300, 4600],
+  ["amd-ryzen-5-3600", "AMD Ryzen 5 3600 6-Core 12-Thread 4.2GHz Socket AM4", "amd-ryzen-7-1800x", "Used", 2950],
+  ["amd-ryzen-7-7700x", "AMD Ryzen 7 7700X 8-Core 16-Thread 5.4GHz Socket AM5", "amd-ryzen-9-7900x", "New", 13900, 14500],
+  ["msi-b550-gaming-plus", "MSI MAG B550 TOMAHAWK ATX Socket AM4 DDR4", "asus-tuf-b450-plus-gaming", "Used", 4300],
+  ["gigabyte-b450m-ds3h", "GIGABYTE B450M DS3H Micro-ATX Socket AM4 DDR4", "asrock-ab350m-pro4", "Used", 1950],
+  ["asus-prime-b650m", "ASUS PRIME B650M-A WIFI Micro-ATX Socket AM5 DDR5", "asus-tuf-b450-plus-gaming", "New", 6900, 7300],
+  ["asrock-b450m-pro4", "ASRock B450M Pro4 Micro-ATX Socket AM4 DDR4", "asrock-ab350m-pro4", "Used", 2250],
+  ["corsair-vengeance-32gb", "Corsair Vengeance LPX 32GB (2×16GB) DDR4 3200MHz C16", "corsair-vengeance-lpx-16gb", "New", 3300, 3500],
+  ["kingston-fury-8gb", "Kingston FURY Beast 8GB DDR4 3200MHz Desktop UDIMM", "kingston-16gb-ddr4-2666", "Used", 650],
+  ["corsair-vengeance-ddr5-32gb", "Corsair Vengeance 32GB (2×16GB) DDR5 6000MHz C36", "corsair-vengeance-lpx-16gb", "New", 5600, 5900],
+  ["kingston-16gb-ddr4-3200", "Kingston FURY 16GB (2×8GB) DDR4 3200MHz Kit", "kingston-16gb-ddr4-2666", "Used", 1500],
+  ["wd-blue-sn570-500gb", "WD Blue SN570 500GB PCIe Gen3 x4 NVMe M.2 SSD", "nvme-ssd-512gb", "New", 1350],
+  ["samsung-970-evo-plus-1tb", "Samsung 970 EVO Plus 1TB PCIe 3.0 x4 NVMe M.2 SSD", "samsung-980-pro-1tb", "Used", 2400],
+  ["kingston-nv2-1tb", "Kingston NV2 1TB PCIe 4.0 x4 NVMe M.2 SSD", "nvme-ssd-512gb", "New", 2650, 2850],
+  ["crucial-p3-2tb", "Crucial P3 2TB PCIe Gen3 x4 NVMe M.2 SSD", "samsung-980-pro-1tb", "New", 4900],
+  ["deepcool-ak400", "DeepCool AK400 120mm Single-Tower CPU Cooler", "cooler-master-hyper-212-evo", "New", 1150],
+  ["arctic-freezer-34", "ARCTIC Freezer 34 eSports DUO 120mm CPU Cooler", "cooler-master-hyper-212-evo", "Used", 750],
+  ["corsair-rm750e", "Corsair RM750e 750W 80+ Gold Fully Modular ATX PSU", "seasonic-focus-gx-750", "New", 4100, 4400],
+  ["cooler-master-mwe-650", "Cooler Master MWE 650W 80+ Bronze ATX PSU", "seasonic-focus-gx-750", "Used", 1550]
+];
+
+function variantOf([slug, name, baseSlug, condition, price, previousPrice, vramGb]: DemoVariant): DemoItem {
+  const base = BASE_ITEMS.find((item) => item.slug === baseSlug) ?? BASE_ITEMS[0]!;
+  return {
+    ...base,
+    soldOut: false,
+    slug,
+    name,
+    brand: name.split(" ")[0] ?? base.brand,
+    brandSlug: (name.split(" ")[0] ?? base.brand).toLowerCase(),
+    condition,
+    price,
+    previousPrice,
+    deal: previousPrice !== undefined,
+    stockCount: condition === "Used" ? 1 : 3,
+    vramGb: vramGb ?? base.vramGb,
+    contextPrices: { inBuild: Math.round(price * 0.97), withBoard: Math.round(price * 0.985), alone: price },
+    arrivedBucket: previousPrice === undefined ? "week" : "today"
+  };
+}
+
+export const DEMO_ITEMS: readonly DemoItem[] = [...BASE_ITEMS, ...VARIANTS.map(variantOf)];
+
+/** One short spec line for cards: the first two spec values of the item's sheet. */
+export function demoSpecLine(item: DemoItem): string | null {
+  const values = item.specs.slice(1, 3).flatMap((spec) => (typeof spec.value === "string" ? [spec.value] : []));
+  return values.length > 0 ? values.join(" · ") : null;
+}
 
 export const DEMO_BUNDLES: readonly DemoBundleTicket[] = [
   {

@@ -5,11 +5,10 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { BackToTop } from "@/components/layout/BackToTop";
 import { BottomTabBar } from "@/components/layout/BottomTabBar";
-import { CategoryRail } from "@/components/layout/CategoryRail";
 import { Header } from "@/components/layout/Header";
 import { LocaleSwitch } from "@/components/layout/LocaleSwitch";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
-import { AddedToCartBar } from "@/components/store/AddedToCartBar";
+import { MiniCart } from "@/components/store/MiniCart";
 import { CartProvider } from "@/features/cart/cart-context";
 import { Link } from "@/i18n/navigation";
 import type { StorefrontData } from "@/lib/storefront";
@@ -102,54 +101,39 @@ function PreviewShell({ storefront, footer }: KitPagesPreviewProps) {
         </div>
       </div>
 
-      {/* Real Storefront Counter Shell */}
-      <Header storefront={storefront} />
+      {/* The real store shell: header, page, footer, phone tab bar, mini cart */}
+      <Header storefront={storefront} getCategoryHref={(slug) => buildCatalogHref({ category: slug })} allProductsHref={buildCatalogHref()} />
 
-      <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-[1600px]">
-        <CategoryRail
-          categories={storefront.categories}
-          allProductsHref={buildCatalogHref()}
-          getCategoryHref={(slug) => buildCatalogHref({ category: slug })}
-          activeSlugOverride={isCatalog ? (categoryParam ?? "") : null}
-        />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <main className="min-w-0 flex-1">
-            {isCatalog ? (
-              <CatalogDesign
-                key={catalogStateKey}
-                initialFilters={{
-                  category: categoryParam,
-                  brand: brandParam,
-                  min: minParam ? Number(minParam) : null,
-                  max: maxParam ? Number(maxParam) : null
-                }}
-                homeHref="/kit/pages?screen=home"
-                productHref={buildProductHref}
-              />
-            ) : screenParam === "product" ? (
-              <ProductDesign
-                key={activeItem.slug}
-                item={activeItem}
-                homeHref="/kit/pages?screen=home"
-                catalogHref={(cat) => buildCatalogHref({ category: cat })}
-                productHref={buildProductHref}
-              />
-            ) : (
-              <HomeDesign
-                productHref={buildProductHref}
-                catalogHref={buildCatalogHref}
-                storeAddress={storefront.pickupAddress ?? ""}
-                storeHours={storefront.whatsAppHours ?? ""}
-                mapUrl={storefront.mapUrl}
-              />
-            )}
-          </main>
-          {footer}
-        </div>
-      </div>
+      <main className="min-w-0">
+        {isCatalog ? (
+          <CatalogDesign
+            key={catalogStateKey}
+            initialFilters={{
+              category: categoryParam,
+              brand: brandParam,
+              min: minParam ? Number(minParam) : null,
+              max: maxParam ? Number(maxParam) : null
+            }}
+            homeHref="/kit/pages?screen=home"
+            catalogHref={(cat) => buildCatalogHref({ category: cat })}
+            productHref={buildProductHref}
+          />
+        ) : screenParam === "product" ? (
+          <ProductDesign
+            key={activeItem.slug}
+            item={activeItem}
+            homeHref="/kit/pages?screen=home"
+            catalogHref={(cat) => buildCatalogHref({ category: cat })}
+            productHref={buildProductHref}
+          />
+        ) : (
+          <HomeDesign productHref={buildProductHref} catalogHref={buildCatalogHref} storefront={storefront} />
+        )}
+      </main>
+      {footer}
 
-      <BottomTabBar categories={storefront.categories} />
-      <AddedToCartBar />
+      <BottomTabBar storefront={storefront} />
+      <MiniCart />
       <BackToTop />
     </div>
   );

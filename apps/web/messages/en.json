@@ -124,23 +124,11 @@
   },
   "header": {
     "home": "Mohamed Ali Computer Store — Home",
-    "navLabel": "Categories rail",
+    "navLabel": "Main navigation",
     "allCategories": "All categories",
-    "collapseRail": "Collapse category rail",
-    "expandRail": "Expand category rail",
-    "seeAll": "All {name}",
-    "conditionNew": "{name} — New",
-    "conditionUsed": "{name} — Used",
-    "megaLatest": "Latest arrivals",
-    "used": "Used",
-    "new": "New",
-    "builds": "Ready builds",
-    "builder": "PC Builder",
-    "services": "Shop services",
-    "searchLabel": "Search by model or code",
-    "searchPlaceholder": "Search by part name or model (e.g. RTX 4060)",
+    "searchLabel": "Search by model or part name",
+    "searchPlaceholder": "Search for a graphics card, processor or model",
     "account": "Account",
-    "menu": "Categories",
     "darkMode": "Dark theme",
     "lightMode": "Light theme",
     "searchResults": "Instant search matches",
@@ -150,7 +138,29 @@
     "recentSearches": "Searched recently",
     "clearRecent": "Clear history",
     "categoriesMatch": "In categories",
-    "buildsMatch": "In builds"
+    "buildsMatch": "In builds",
+    "menuLabel": "Site menu",
+    "openMenu": "Open menu",
+    "wishlist": "Wishlist",
+    "searchCategory": "Category",
+    "searchSubmit": "Search",
+    "social": "Shop social accounts",
+    "nav": {
+      "offers": "Offers",
+      "bundles": "Bundles",
+      "builds": "Ready builds",
+      "builder": "Build your PC",
+      "used": "Used",
+      "sell": "Sell your PC"
+    },
+    "mega": {
+      "all": "All {name}",
+      "allProducts": "All parts",
+      "offerTag": "Featured offer",
+      "offerTitle": "Bundles at one price",
+      "offerText": "Motherboard, processor and cooler at one price, with optional add-ons priced separately.",
+      "offerCta": "See the offers"
+    }
   },
   "bottomNav": {
     "label": "Primary bottom bar",
@@ -269,46 +279,103 @@
       "elementsLink": "§4.1 Elements"
     },
     "home": {
-      "dealsTitle": "Bundle & Part Deals",
-      "dealsAll": "All parts & deals",
-      "bundleParts": "Included parts",
+      "heroLabel": "Main offers",
+      "banners": {
+        "builds": {
+          "kicker": "Ready builds",
+          "title": "Gaming PCs ready to run",
+          "subtitle": "Processor, graphics card and motherboard at one price",
+          "cta": "See the builds"
+        },
+        "gpus": {
+          "kicker": "Graphics cards",
+          "title": "New and used graphics cards",
+          "subtitle": "From RTX 3070 to RX 7900 XT",
+          "cta": "Shop graphics cards"
+        },
+        "bundles": {
+          "kicker": "Bundles",
+          "title": "Motherboard, processor and cooler at one price",
+          "subtitle": "Optional add-ons priced separately",
+          "cta": "See the bundles"
+        },
+        "storage": {
+          "kicker": "Storage",
+          "title": "Fast NVMe drives",
+          "cta": "Shop storage"
+        },
+        "power": {
+          "kicker": "Power",
+          "title": "Reliable power supplies",
+          "cta": "Shop power supplies"
+        },
+        "memory": {
+          "title": "DDR4 and DDR5 memory",
+          "cta": "Shop memory"
+        },
+        "cooling": {
+          "title": "Quiet air cooling",
+          "cta": "Shop cooling"
+        },
+        "boards": {
+          "title": "Motherboards for every processor",
+          "cta": "Shop motherboards"
+        },
+        "sell": {
+          "title": "Sell your old PC",
+          "cta": "Ask for a quote"
+        }
+      },
+      "features": {
+        "shipping": {
+          "title": "Shipping to every governorate",
+          "text": "Price depends on the governorate"
+        },
+        "pickup": {
+          "title": "Pick up from the shop",
+          "text": "Smouha, Alexandria"
+        },
+        "cash": {
+          "title": "Pay on delivery",
+          "text": "Cash when you receive"
+        },
+        "payment": {
+          "title": "Several ways to pay",
+          "text": "InstaPay and e-wallet"
+        }
+      },
+      "categoriesTitle": "Shop by category",
+      "itemsCount": "{count, plural, one {# item} other {# items}}",
+      "dealsTitle": "Offers and bundles",
       "bundleAddons": "Available with this offer:",
       "bundleTotal": "Offer total",
       "askWhatsApp": "Ask on WhatsApp",
-      "arrivalsTitle": "Fresh on the Counter",
-      "arrivalsToday": "Arrived today",
-      "arrivalsWeek": "This week",
-      "itemsCount": "{count} items",
-      "budgetTitle": "Shop by Budget",
-      "budgetBrowse": "View full band",
-      "cheapestLabel": "Lowest priced in band",
-      "buildsTitle": "Ready PC Builds — Spec Comparison",
-      "buildsAll": "All ready builds",
-      "cheapestBuild": "Lowest price",
-      "strongestBuild": "Top performance",
-      "specUsage": "Primary use",
-      "specCpu": "Processor",
-      "specGpu": "Graphics card",
-      "specBoard": "Motherboard",
-      "specRam": "Memory (RAM)",
-      "specStorage": "Storage",
-      "specPsu": "Power supply",
-      "specPrice": "Build total",
-      "addBuild": "Add build to cart",
-      "brandsTitle": "Browse by Brand",
-      "directoryTitle": "Category Directory",
-      "shopTitle": "The Shop — Smouha Computer Market",
-      "shopLead": "Pick up your part at the shop and test it live on our bench, or order shock-safe courier shipping to any governorate.",
-      "shopWhatsApp": "Message on WhatsApp",
-      "shopCall": "Call mobile",
-      "shopMap": "Open location on map",
-      "shopCoverAlt": "Mohamed Ali Computer Store — Smouha, Alexandria"
+      "arrivalsTitle": "New arrivals",
+      "buildsTitle": "Ready builds",
+      "builderBanner": {
+        "kicker": "Build your PC",
+        "title": "Pick the parts yourself",
+        "subtitle": "We check that every part fits the others and show you the total.",
+        "cta": "Start building"
+      },
+      "budgetTitle": "Shop by budget",
+      "budgetBrowse": "View parts",
+      "brandsTitle": "Brands",
+      "shopTitle": "The shop, in the Smouha computer market",
+      "shopLead": "Pick your part up at the shop and test it before you take it, or order it shipped to any governorate.",
+      "shopWhatsApp": "Message us on WhatsApp",
+      "shopCall": "Call",
+      "shopMap": "Location on the map",
+      "shopCoverAlt": "Mohamed Ali Computer Store — Smouha, Alexandria",
+      "recentTitle": "Recently viewed"
     },
     "catalog": {
-      "allTitle": "All Available Parts",
-      "allSub": "All",
-      "vramFilter": "Graphics Memory (VRAM)",
-      "loadMore": "Show more ({shown} of {total})"
+      "allTitle": "All parts",
+      "vramFilter": "Card memory",
+      "clearAll": "Clear all",
+      "previousPage": "Previous page",
+      "nextPage": "Next page",
+      "showResults": "Show {count, plural, one {# item} other {# items}}"
     },
     "product": {
       "inStockCount": "In stock ({count})",
@@ -326,7 +393,15 @@
       "notifyJump": "Notify when in stock",
       "specsTitle": "Technical Specifications",
       "faqTitle": "Common Questions Before Buying",
-      "relatedTitle": "Related Parts in Category"
+      "relatedTitle": "More from this category",
+      "featureShipping": "Shipping to every governorate",
+      "featurePickup": "Pick up from the shop",
+      "featurePayment": "Pay on delivery or by InstaPay",
+      "paymentLabel": "Payment methods",
+      "share": "Share",
+      "linkCopied": "Link copied",
+      "tabsLabel": "Product details",
+      "tabDescription": "Description"
     }
   },
   "locale": {
@@ -336,11 +411,9 @@
     "switchLabel": "العربية"
   },
   "footer": {
-    "tagline": "New and used PC parts, bundles, and ready builds.",
+    "tagline": "New and used PC parts, bundles and ready builds, in the Smouha computer market.",
     "shop": {
       "title": "Categories",
-      "new": "New",
-      "used": "Used",
       "builds": "Builds",
       "builder": "PC Builder",
       "customerBuilds": "Customer builds"
@@ -348,8 +421,7 @@
     "allProducts": "All parts",
     "warrantyLookup": "Warranty lookup",
     "faq": "FAQ",
-    "help": "Help",
-    "contact": "Shop details",
+    "contact": "Contact us",
     "map": "View on map",
     "copyright": "© {year} Mohamed Ali Computer Store",
     "platforms": {
@@ -360,9 +432,20 @@
       "TikTok": "TikTok",
       "YouTube": "YouTube"
     },
-    "phone": "Mobile",
-    "email": "Email",
-    "feedback": "Complaints & feedback"
+    "feedback": "Complaints & feedback",
+    "socialLabel": "Shop social accounts",
+    "policiesTitle": "Policies",
+    "support": {
+      "title": "Customer service",
+      "services": "Shop services"
+    },
+    "account": {
+      "title": "My account",
+      "overview": "Account overview",
+      "favourites": "Wishlist",
+      "builds": "My builds",
+      "cart": "Cart"
+    }
   },
   "backToTop": "Scroll to top",
   "cart": {
@@ -5700,5 +5783,21 @@
   "freeShipping": {
     "free": "Free",
     "hint": "Add {amount} to get free shipping"
+  },
+  "store": {
+    "productCard": {
+      "notify": "Notify me",
+      "add": "Add to cart"
+    },
+    "carousel": {
+      "previous": "Previous",
+      "next": "Next",
+      "slide": "Slide {n}",
+      "viewAll": "View all"
+    },
+    "miniCart": {
+      "title": "Shopping cart",
+      "titleWithCount": "Cart ({count})"
+    }
   }
 }

@@ -56,3 +56,16 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - اعتماد تصميم الصفحات الثلاث على `/kit/pages` و `/en/kit/pages` قبل بدء Phase 1.
 - **Needs backend:**
   - `availableCount` في `CategoryView` و `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`) مسجّلان بالأعلى.
+
+## Phase 0c (revision) — full-width commercial store (`ui/phase-0c-pages`)
+- **Branch:** `ui/phase-0c-pages`
+- **Done:**
+  - Owner decision 26 Nov 2026: the store is a normal, rich, full-width commercial hardware store (`docs/ui/brief.md §3-§4`). `SiteShell` is full width; the `shell` container is 1600 px with 16-32 px side padding; header, nav bar, banners and section backgrounds are full-bleed. `CategoryRail`, `CategoriesScreen` and `AddedToCartBar` were deleted.
+  - Header in three layers (`TopBar` from settings, main header with the large search + category select + wishlist/account/cart, sticky nav bar with the "كل الأقسام" `MegaMenu` and the six quick links that also carries logo, compact search and cart once scrolled); phone: menu button, logo, cart, search, side `MobileMenu` drawer (also opened by the bottom tab bar). `MiniCart` side drawer opens on add-to-cart. Commercial `Footer` (link columns, contact block, payment marks, "Developed by 3bdalmlek").
+  - New store components: `ProductCard`, `ProductCarousel` (+ `ScrollRail`), `BannerSlider`, `PromoBanner`, `CategoryTile`, `FeatureStrip`, `BrandCarousel`, `SectionHeader`, `FilterSection`, `PageNumbers`, `MiniCart`; `CounterGallery` got hover zoom. Product grids: 2 / 3 / 3 / 4 / 5 (1440) / 6 (1800) per row via the `wide` and `ultra` breakpoints.
+  - `/[locale]/kit/pages` rebuilt: Home with the 10 sections, Catalog with filter sidebar + chips + numbered pages + phone filter drawer, Product page with tabs, related and recently viewed carousels (no item codes, no warranty).
+  - `PriceTagRow` stays (live search suggestions); `FlatItemTile`, `CategoryDirectory`, `FilterBar`, `LoadMoreBar` stay only because `/kit` (elements page) still shows them.
+- **Left:**
+  - Owner review of the three pages; Phase 1 wires them to the live API.
+  - The quick links "العروض" and "الباندلز" both scroll to the home deals section (`/#deals`, `/#bundles`) until there is an offers listing route.
+- **Needs backend:** unchanged (`availableCount` in `CategoryView`, `mapUrl` in store settings; hero banners come from offers when the offers API exists).

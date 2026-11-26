@@ -124,23 +124,11 @@
   },
   "header": {
     "home": "الرئيسية — محمد علي كمبيوتر ستور",
-    "navLabel": "قائمة الأقسام",
-    "allCategories": "جميع الأقسام",
-    "collapseRail": "طيّ قائمة الأقسام",
-    "expandRail": "فتح قائمة الأقسام",
-    "seeAll": "كل قطع {name}",
-    "conditionNew": "{name} — جديد",
-    "conditionUsed": "{name} — مستعمل",
-    "megaLatest": "أحدث القطع",
-    "used": "مستعمل",
-    "new": "جديد",
-    "builds": "التجميعات الجاهزة",
-    "builder": "جمّع جهازك",
-    "services": "خدمات المحل",
-    "searchLabel": "ابحث بالموديل أو الكود",
-    "searchPlaceholder": "ابحث باسم القطعة أو الموديل (مثل RTX 4060)",
+    "navLabel": "التنقل الرئيسي",
+    "allCategories": "كل الأقسام",
+    "searchLabel": "ابحث بالموديل أو اسم القطعة",
+    "searchPlaceholder": "ابحث عن كرت شاشة أو معالج أو موديل",
     "account": "حسابي",
-    "menu": "الأقسام",
     "darkMode": "الوضع الداكن",
     "lightMode": "الوضع الفاتح",
     "searchResults": "نتائج البحث الفوري",
@@ -150,7 +138,29 @@
     "recentSearches": "بحثت عنه مؤخرًا",
     "clearRecent": "مسح السجل",
     "categoriesMatch": "في الأقسام",
-    "buildsMatch": "في التجميعات"
+    "buildsMatch": "في التجميعات",
+    "menuLabel": "قائمة الموقع",
+    "openMenu": "فتح القائمة",
+    "wishlist": "المفضلة",
+    "searchCategory": "القسم",
+    "searchSubmit": "بحث",
+    "social": "حسابات المحل",
+    "nav": {
+      "offers": "العروض",
+      "bundles": "الباندلز",
+      "builds": "التجميعات الجاهزة",
+      "builder": "جمّع جهازك",
+      "used": "المستعمل",
+      "sell": "بيع جهازك"
+    },
+    "mega": {
+      "all": "كل قطع {name}",
+      "allProducts": "كل القطع",
+      "offerTag": "عرض مميز",
+      "offerTitle": "باندلز بسعر واحد",
+      "offerText": "لوحة أم ومعالج ومبرد بسعر واحد، مع إضافات اختيارية بسعرها.",
+      "offerCta": "شاهد العروض"
+    }
   },
   "bottomNav": {
     "label": "شريط التنقل السفلي",
@@ -269,46 +279,103 @@
       "elementsLink": "مكونات §4.1"
     },
     "home": {
-      "dealsTitle": "عروض الباندلز والقطع",
-      "dealsAll": "كل العروض والقطع",
-      "bundleParts": "مكونات الباندل",
+      "heroLabel": "العروض الرئيسية",
+      "banners": {
+        "builds": {
+          "kicker": "تجميعات جاهزة",
+          "title": "تجميعات ألعاب جاهزة للتشغيل",
+          "subtitle": "معالج وكارت شاشة ولوحة أم بسعر واحد",
+          "cta": "شاهد التجميعات"
+        },
+        "gpus": {
+          "kicker": "كروت الشاشة",
+          "title": "كروت شاشة جديدة ومستعملة",
+          "subtitle": "من RTX 3070 إلى RX 7900 XT",
+          "cta": "تسوّق الكروت"
+        },
+        "bundles": {
+          "kicker": "باندلز",
+          "title": "لوحة أم ومعالج ومبرد بسعر واحد",
+          "subtitle": "مع إضافات اختيارية بسعرها",
+          "cta": "شاهد الباندلز"
+        },
+        "storage": {
+          "kicker": "تخزين",
+          "title": "وحدات NVMe سريعة",
+          "cta": "تسوّق التخزين"
+        },
+        "power": {
+          "kicker": "طاقة",
+          "title": "مزودات طاقة موثوقة",
+          "cta": "تسوّق المزودات"
+        },
+        "memory": {
+          "title": "ذاكرة DDR4 وDDR5",
+          "cta": "تسوّق الرامات"
+        },
+        "cooling": {
+          "title": "تبريد هوائي هادئ",
+          "cta": "تسوّق التبريد"
+        },
+        "boards": {
+          "title": "لوحات أم لكل المعالجات",
+          "cta": "تسوّق اللوحات"
+        },
+        "sell": {
+          "title": "بيع جهازك القديم",
+          "cta": "اطلب تقييمًا"
+        }
+      },
+      "features": {
+        "shipping": {
+          "title": "الشحن لكل المحافظات",
+          "text": "يُحدد السعر حسب المحافظة"
+        },
+        "pickup": {
+          "title": "الاستلام من المحل",
+          "text": "سموحة، الإسكندرية"
+        },
+        "cash": {
+          "title": "الدفع عند الاستلام",
+          "text": "نقدًا عند التسليم"
+        },
+        "payment": {
+          "title": "طرق دفع متعددة",
+          "text": "إنستاباي ومحفظة إلكترونية"
+        }
+      },
+      "categoriesTitle": "تسوّق حسب القسم",
+      "itemsCount": "{count} قطعة",
+      "dealsTitle": "العروض والباندلز",
       "bundleAddons": "متاح مع العرض:",
       "bundleTotal": "إجمالي العرض",
       "askWhatsApp": "اسأل على واتساب",
-      "arrivalsTitle": "وصل المحل",
-      "arrivalsToday": "وصل النهاردة",
-      "arrivalsWeek": "الأسبوع ده",
-      "itemsCount": "{count} قطعة",
+      "arrivalsTitle": "وصل حديثًا",
+      "buildsTitle": "التجميعات الجاهزة",
+      "builderBanner": {
+        "kicker": "جمّع جهازك",
+        "title": "اختر القطع بنفسك",
+        "subtitle": "نتأكد من توافق كل قطعة مع الأخرى ونعرض لك الإجمالي.",
+        "cta": "ابدأ التجميع"
+      },
       "budgetTitle": "تسوّق حسب الميزانية",
-      "budgetBrowse": "عرض كل الشريحة",
-      "cheapestLabel": "أرخص المتاح في الفئة",
-      "buildsTitle": "التجميعات الجاهزة — مقارنة المواصفات",
-      "buildsAll": "كل التجميعات الجاهزة",
-      "cheapestBuild": "الأقل سعرًا",
-      "strongestBuild": "الأقوى أداءً",
-      "specUsage": "الاستخدام",
-      "specCpu": "المعالج",
-      "specGpu": "كارت الشاشة",
-      "specBoard": "اللوحة الأم",
-      "specRam": "الذاكرة (RAM)",
-      "specStorage": "التخزين",
-      "specPsu": "مزود الطاقة",
-      "specPrice": "إجمالي التجميعة",
-      "addBuild": "أضف التجميعة للسلة",
-      "brandsTitle": "تصفح حسب الماركة",
-      "directoryTitle": "دليل الأقسام الكامل",
-      "shopTitle": "المحل — سوق الكمبيوتر بسموحة",
-      "shopLead": "استلم قطعتك من المحل وجرّبها على البنش قبل الاستلام، أو اطلبها شحنًا لباب البيت في أي محافظة.",
-      "shopWhatsApp": "تواصل عبر واتساب",
-      "shopCall": "اتصال بالموبايل",
-      "shopMap": "افتح الموقع على الخريطة",
-      "shopCoverAlt": "محمد علي كمبيوتر ستور — سموحة، الإسكندرية"
+      "budgetBrowse": "عرض القطع",
+      "brandsTitle": "الماركات",
+      "shopTitle": "المحل في سوق الكمبيوتر بسموحة",
+      "shopLead": "استلم قطعتك من المحل وجرّبها قبل الاستلام، أو اطلبها شحنًا إلى أي محافظة.",
+      "shopWhatsApp": "راسلنا على واتساب",
+      "shopCall": "اتصال",
+      "shopMap": "الموقع على الخريطة",
+      "shopCoverAlt": "محمد علي كمبيوتر ستور — سموحة، الإسكندرية",
+      "recentTitle": "شاهدتها مؤخرًا"
     },
     "catalog": {
-      "allTitle": "جميع القطع المتاحة",
-      "allSub": "الكل",
-      "vramFilter": "ذاكرة الكارت (VRAM)",
-      "loadMore": "اعرض المزيد ({shown} من {total})"
+      "allTitle": "كل القطع",
+      "vramFilter": "ذاكرة الكارت",
+      "clearAll": "مسح الكل",
+      "previousPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية",
+      "showResults": "عرض {count} منتج"
     },
     "product": {
       "inStockCount": "متاح للتسليم ({count})",
@@ -326,7 +393,15 @@
       "notifyJump": "بلّغني لما يتوفر",
       "specsTitle": "المواصفات الفنية",
       "faqTitle": "أسئلة شائعة قبل الشراء",
-      "relatedTitle": "قطع قريبة في نفس القسم"
+      "relatedTitle": "منتجات من نفس القسم",
+      "featureShipping": "الشحن لكل المحافظات",
+      "featurePickup": "الاستلام من المحل",
+      "featurePayment": "الدفع عند الاستلام أو إنستاباي",
+      "paymentLabel": "وسائل الدفع",
+      "share": "مشاركة",
+      "linkCopied": "تم نسخ الرابط",
+      "tabsLabel": "تفاصيل المنتج",
+      "tabDescription": "الوصف"
     }
   },
   "locale": {
@@ -336,11 +411,9 @@
     "switchLabel": "EN"
   },
   "footer": {
-    "tagline": "قطع كمبيوتر جديدة ومستعملة، باندلز، وتجميعات جاهزة.",
+    "tagline": "قطع كمبيوتر جديدة ومستعملة وباندلز وتجميعات جاهزة، في سوق الكمبيوتر بسموحة.",
     "shop": {
       "title": "الأقسام",
-      "new": "جديد",
-      "used": "مستعمل",
       "builds": "التجميعات",
       "builder": "جمّع جهازك",
       "customerBuilds": "تجميعات العملاء"
@@ -348,8 +421,7 @@
     "allProducts": "جميع القطع",
     "warrantyLookup": "الاستعلام عن الضمان",
     "faq": "الأسئلة الشائعة",
-    "help": "المساعدة",
-    "contact": "بيانات المحل",
+    "contact": "تواصل معنا",
     "map": "الموقع على الخريطة",
     "copyright": "© {year} محمد علي كمبيوتر ستور",
     "platforms": {
@@ -360,9 +432,20 @@
       "TikTok": "تيك توك",
       "YouTube": "يوتيوب"
     },
-    "phone": "الموبايل",
-    "email": "البريد الإلكتروني",
-    "feedback": "الشكاوى والمقترحات"
+    "feedback": "الشكاوى والمقترحات",
+    "socialLabel": "حسابات المحل",
+    "policiesTitle": "السياسات",
+    "support": {
+      "title": "خدمة العملاء",
+      "services": "خدمات المحل"
+    },
+    "account": {
+      "title": "حسابي",
+      "overview": "لوحة حسابي",
+      "favourites": "المفضلة",
+      "builds": "تجميعاتي",
+      "cart": "السلة"
+    }
   },
   "backToTop": "العودة لأعلى الصفحة",
   "cart": {
@@ -5700,5 +5783,21 @@
   "freeShipping": {
     "free": "مجاني",
     "hint": "أضف {amount} للحصول على شحن مجاني"
+  },
+  "store": {
+    "productCard": {
+      "notify": "بلّغني",
+      "add": "أضف للسلة"
+    },
+    "carousel": {
+      "previous": "السابق",
+      "next": "التالي",
+      "slide": "الشريحة {n}",
+      "viewAll": "عرض الكل"
+    },
+    "miniCart": {
+      "title": "سلة التسوق",
+      "titleWithCount": "السلة ({count})"
+    }
   }
 }

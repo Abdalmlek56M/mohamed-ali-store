@@ -1,20 +1,20 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { FilterBar, type ActiveFilterPill } from "@/components/store/FilterBar";
-import { FlatItemTile } from "@/components/store/FlatItemTile";
-import { LoadMoreBar } from "@/components/store/LoadMoreBar";
-import { PriceTagRow } from "@/components/store/PriceTagRow";
+import { FilterOption, FilterSection } from "@/components/store/FilterSection";
+import { PageNumbers } from "@/components/store/PageNumbers";
 import { BreadcrumbLine } from "@/components/ui/BreadcrumbLine";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
-import { ChoiceCheckboxRow, ChoiceRow } from "@/components/ui/ChoiceRow";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Field } from "@/components/ui/Field";
-import { useCart } from "@/features/cart/cart-context";
+import { FilterIcon } from "@/components/ui/icons";
+import { Select } from "@/components/ui/Select";
+import { Sheet } from "@/components/ui/Sheet";
 import { localizedName } from "@/lib/localized-name";
-import { DEMO_BRANDS, DEMO_CATEGORIES, DEMO_ITEMS, type DemoItem } from "./demo-data";
+import { DEMO_BRANDS, DEMO_CATEGORIES, DEMO_ITEMS } from "./demo-data";
+import { DemoProductCard } from "./DemoProductCard";
 
 export interface CatalogInitialFilters {
   category?: string | null;
@@ -27,38 +27,45 @@ export interface CatalogInitialFilters {
 export interface CatalogDesignProps {
   initialFilters: CatalogInitialFilters;
   homeHref: string;
+  catalogHref: (category?: string) => string;
   productHref: (slug: string) => string;
 }
 
-const PAGE_STEP = 12;
-const VRAM_OPTIONS = [4, 8, 12, 20, 24] as const;
+type SortKey = "newest" | "price_asc" | "price_desc";
+type ConditionFilter = "All" | "New" | "Used";
 
-export function CatalogDesign({ initialFilters, homeHref, productHref }: CatalogDesignProps) {
+const PAGE_SIZE = 12;
+const VRAM_OPTIONS = [4, 8, 12, 20, 24] as const;
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 xl:grid-cols-4 wide:grid-cols-5 ultra:grid-cols-6";
+
+/**
+ * Catalog (`brief.md §4`): full width with the filter sidebar on desktop (category tree, condition, price, brand, VRAM, availability;
+ * collapsible groups with counts and "مسح الكل"), a top bar with the title, count, sort and active chips, a product card grid and numbered
+ * pages. On a phone "تصفية" opens the same filters in a drawer.
+ */
+export function CatalogDesign({ initialFilters, homeHref, catalogHref, productHref }: CatalogDesignProps) {
   const locale = useLocale();
   const t = useTranslations("catalog");
   const tk = useTranslations("kitPages.catalog");
   const tc = useTranslations("common.condition");
-  const cart = useCart();
+  const tCommon = useTranslations("common");
 
   const [categorySlug, setCategorySlug] = useState<string | null>(initialFilters.category ?? null);
-  const [condition, setCondition] = useState<"All" | "New" | "Used">("All");
+  const [condition, setCondition] = useState<ConditionFilter>("All");
   const [selectedBrands, setSelectedBrands] = useState<string[]>(initialFilters.brand ? [initialFilters.brand] : []);
   const [selectedVram, setSelectedVram] = useState<number[]>([]);
-  const [minPrice, setMinPrice] = useState<string>(initialFilters.min ? String(initialFilters.min) : "");
-  const [maxPrice, setMaxPrice] = useState<string>(initialFilters.max ? String(initialFilters.max) : "");
+  const [minPrice, setMinPrice] = useState(initialFilters.min ? String(initialFilters.min) : "");
+  const [maxPrice, setMaxPrice] = useState(initialFilters.max ? String(initialFilters.max) : "");
   const [inStockOnly, setInStockOnly] = useState(false);
-  const [sortBy, setSortBy] = useState<"newest" | "price_asc" | "price_desc">("newest");
-  const [visibleCount, setVisibleCount] = useState(PAGE_STEP);
+  const [sortBy, setSortBy] = useState<SortKey>("newest");
+  const [page, setPage] = useState(1);
+  const [drawerOpen, setDrawerOpen] = useState(false);
 
-  const activeParentCategory = useMemo(
-    () =>
-      DEMO_CATEGORIES.find(
-        (cat) => cat.slug === categorySlug || cat.children.some((sub) => sub.slug === categorySlug)
-      ) ?? null,
+  const activeParent = useMemo(
+    () => DEMO_CATEGORIES.find((cat) => cat.slug === categorySlug || cat.children.some((sub) => sub.slug === categorySlug)) ?? null,
     [categorySlug]
   );
-
-  const activeCategoryNode = useMemo(() => {
+  const activeNode = useMemo(() => {
     if (!categorySlug) return null;
     for (const cat of DEMO_CATEGORIES) {
       if (cat.slug === categorySlug) return cat;
@@ -68,74 +75,68 @@ export function CatalogDesign({ initialFilters, homeHref, productHref }: Catalog
     return null;
   }, [categorySlug]);
 
-  function toggleBrand(slug: string) {
-    setSelectedBrands((prev) => (prev.includes(slug) ? prev.filter((item) => item !== slug) : [...prev, slug]));
-    setVisibleCount(PAGE_STEP);
+  function change<T>(setter: (value: T) => void, value: T) {
+    setter(value);
+    setPage(1);
   }
 
-  function toggleVram(gb: number) {
-    setSelectedVram((prev) => (prev.includes(gb) ? prev.filter((item) => item !== gb) : [...prev, gb]));
-    setVisibleCount(PAGE_STEP);
+  function toggle<T>(setter: (update: (current: T[]) => T[]) => void, value: T) {
+    setter((current) => (current.includes(value) ? current.filter((entry) => entry !== value) : [...current, value]));
+    setPage(1);
   }
 
   function clearAll() {
+    setCategorySlug(null);
     setCondition("All");
     setSelectedBrands([]);
     setSelectedVram([]);
     setMinPrice("");
     setMaxPrice("");
     setInStockOnly(false);
-    setVisibleCount(PAGE_STEP);
+    setPage(1);
   }
 
-  const filteredItems = useMemo(() => {
-    const parsedMin = minPrice.trim() ? Number(minPrice) : null;
-    const parsedMax = maxPrice.trim() ? Number(maxPrice) : null;
-    const q = initialFilters.query?.trim().toLowerCase() ?? "";
+  const inCategory = useMemo(
+    () => DEMO_ITEMS.filter((item) => !categorySlug || item.categorySlug === categorySlug || item.subCategorySlug === categorySlug),
+    [categorySlug]
+  );
 
-    const matched = DEMO_ITEMS.filter((item) => {
-      if (categorySlug) {
-        const matchesCat = item.categorySlug === categorySlug || item.subCategorySlug === categorySlug;
-        if (!matchesCat) return false;
-      }
-      if (q && !item.name.toLowerCase().includes(q) && !item.brand.toLowerCase().includes(q)) {
-        return false;
-      }
+  const filtered = useMemo(() => {
+    const min = minPrice.trim() ? Number(minPrice) : null;
+    const max = maxPrice.trim() ? Number(maxPrice) : null;
+    const q = initialFilters.query?.trim().toLowerCase() ?? "";
+    const matched = inCategory.filter((item) => {
+      if (q && !item.name.toLowerCase().includes(q) && !item.brand.toLowerCase().includes(q)) return false;
       if (condition !== "All" && item.condition !== condition) return false;
       if (selectedBrands.length > 0 && !selectedBrands.includes(item.brandSlug)) return false;
       if (selectedVram.length > 0 && (!item.vramGb || !selectedVram.includes(item.vramGb))) return false;
-      if (parsedMin !== null && !Number.isNaN(parsedMin) && item.price < parsedMin) return false;
-      if (parsedMax !== null && !Number.isNaN(parsedMax) && item.price > parsedMax) return false;
+      if (min !== null && !Number.isNaN(min) && item.price < min) return false;
+      if (max !== null && !Number.isNaN(max) && item.price > max) return false;
       if (inStockOnly && item.soldOut) return false;
       return true;
     });
-
-    // `brief.md §4`: Sold-out items stay in lists AFTER available items, greyed with the price struck.
+    // Sold-out items stay in lists after the available ones (`brief.md §4`).
     return matched.sort((a, b) => {
-      const soldDiff = Number(Boolean(a.soldOut)) - Number(Boolean(b.soldOut));
-      if (soldDiff !== 0) return soldDiff;
+      const sold = Number(Boolean(a.soldOut)) - Number(Boolean(b.soldOut));
+      if (sold !== 0) return sold;
       if (sortBy === "price_asc") return a.price - b.price;
       if (sortBy === "price_desc") return b.price - a.price;
       return Number(b.arrivedBucket === "today") - Number(a.arrivedBucket === "today");
     });
-  }, [categorySlug, condition, selectedBrands, selectedVram, minPrice, maxPrice, inStockOnly, sortBy, initialFilters.query]);
+  }, [inCategory, condition, selectedBrands, selectedVram, minPrice, maxPrice, inStockOnly, sortBy, initialFilters.query]);
 
-  const shownItems = filteredItems.slice(0, visibleCount);
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, pageCount);
+  const shown = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const activePills: ActiveFilterPill[] = [
-    ...(condition !== "All"
-      ? [{ id: "cond", label: tc(condition), onRemove: () => setCondition("All") }]
-      : []),
+  const chips: { id: string; label: string; onRemove: () => void }[] = [
+    ...(condition !== "All" ? [{ id: "cond", label: tc(condition), onRemove: () => setCondition("All") }] : []),
     ...selectedBrands.map((slug) => ({
       id: `brand-${slug}`,
-      label: DEMO_BRANDS.find((b) => b.slug === slug)?.name ?? slug,
-      onRemove: () => toggleBrand(slug)
+      label: DEMO_BRANDS.find((brand) => brand.slug === slug)?.name ?? slug,
+      onRemove: () => toggle(setSelectedBrands, slug)
     })),
-    ...selectedVram.map((gb) => ({
-      id: `vram-${gb}`,
-      label: `${gb} GB`,
-      onRemove: () => toggleVram(gb)
-    })),
+    ...selectedVram.map((gb) => ({ id: `vram-${gb}`, label: `${gb} GB`, onRemove: () => toggle(setSelectedVram, gb) })),
     ...(minPrice || maxPrice
       ? [
           {
@@ -153,223 +154,211 @@ export function CatalogDesign({ initialFilters, homeHref, productHref }: Catalog
           }
         ]
       : []),
-    ...(inStockOnly
-      ? [{ id: "stock", label: t("chips.inStock"), onRemove: () => setInStockOnly(false) }]
-      : [])
+    ...(inStockOnly ? [{ id: "stock", label: t("chips.inStock"), onRemove: () => setInStockOnly(false) }] : [])
   ];
+  const activeCount = chips.length + (categorySlug ? 1 : 0);
 
-  function addItemToCart(item: DemoItem) {
-    cart.add({
-      kind: "Item",
-      code: item.slug,
-      modelName: item.name,
-      condition: item.condition,
-      warrantyLabel: null,
-      thumbnailStorageKey: null,
-      priceOption: "Alone",
-      unitPrice: item.price,
-      quantity: 1,
-      maxQuantity: Math.max(1, item.stockCount)
-    });
-  }
+  const heading = activeNode ? localizedName(activeNode, locale) : initialFilters.query ? t("title.search", { query: initialFilters.query }) : tk("allTitle");
+  const showVram = !activeParent || activeParent.slug === "gpus";
+  const countOf = (predicate: (item: (typeof DEMO_ITEMS)[number]) => boolean) => inCategory.filter(predicate).length;
 
-  const pageHeading = activeCategoryNode
-    ? localizedName(activeCategoryNode, locale)
-    : initialFilters.query
-      ? t("title.search", { query: initialFilters.query })
-      : tk("allTitle");
+  const filters: ReactNode = (
+    <div className="flex flex-col">
+      <FilterSection title={t("filters.category")} activeCount={categorySlug ? 1 : 0}>
+        <FilterOption label={t("all")} count={DEMO_ITEMS.length} checked={categorySlug === null} onChange={() => change(setCategorySlug, null)} />
+        {DEMO_CATEGORIES.map((cat) => {
+          const open = activeParent?.slug === cat.slug;
+          return (
+            <div key={cat.slug} className="flex flex-col">
+              <FilterOption
+                label={localizedName(cat, locale)}
+                count={DEMO_ITEMS.filter((item) => item.categorySlug === cat.slug).length}
+                checked={categorySlug === cat.slug}
+                onChange={() => change(setCategorySlug, cat.slug)}
+              />
+              {open
+                ? cat.children.map((sub) => (
+                    <FilterOption
+                      key={sub.slug}
+                      indent
+                      label={localizedName(sub, locale)}
+                      count={DEMO_ITEMS.filter((item) => item.subCategorySlug === sub.slug).length}
+                      checked={categorySlug === sub.slug}
+                      onChange={() => change(setCategorySlug, sub.slug)}
+                    />
+                  ))
+                : null}
+            </div>
+          );
+        })}
+      </FilterSection>
 
-  const breadcrumbItems = [
-    { label: t("home"), href: homeHref },
-    ...(activeParentCategory && activeParentCategory.slug !== activeCategoryNode?.slug
-      ? [{ label: localizedName(activeParentCategory, locale), href: `${homeHref}&category=${activeParentCategory.slug}` }]
-      : []),
-    { label: pageHeading }
-  ];
+      <FilterSection title={t("filters.condition")} activeCount={condition === "All" ? 0 : 1}>
+        <FilterOption label={t("all")} count={inCategory.length} checked={condition === "All"} onChange={() => change(setCondition, "All")} />
+        <FilterOption label={tc("New")} count={countOf((item) => item.condition === "New")} checked={condition === "New"} onChange={() => change(setCondition, "New")} />
+        <FilterOption label={tc("Used")} count={countOf((item) => item.condition === "Used")} checked={condition === "Used"} onChange={() => change(setCondition, "Used")} />
+      </FilterSection>
 
-  const showVramGroup = !activeParentCategory || activeParentCategory.slug === "gpus";
-
-  return (
-    <div className="shell flex flex-col gap-5 py-6 md:py-8">
-      <div className="flex flex-col gap-3">
-        <BreadcrumbLine items={breadcrumbItems} backHref={homeHref} ariaLabel={t("breadcrumb")} />
-        <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h1 className="m-0 type-page-title text-fg">{pageHeading}</h1>
+      <FilterSection title={t("filters.price")} activeCount={minPrice || maxPrice ? 1 : 0}>
+        <div className="grid grid-cols-2 gap-2.5 pt-1">
+          <Field label={t("filters.min")} name="cat-min" type="number" step="100" value={minPrice} onChange={(value) => change(setMinPrice, value)} ltr />
+          <Field label={t("filters.max")} name="cat-max" type="number" step="100" value={maxPrice} onChange={(value) => change(setMaxPrice, value)} ltr />
         </div>
+      </FilterSection>
 
-        {/* Subcategory / Top-category quick chips */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-          <Chip
-            selected={categorySlug === null}
-            onClick={() => {
-              setCategorySlug(null);
-              setVisibleCount(PAGE_STEP);
-            }}
-          >
-            {tk("allSub")}
-          </Chip>
-          {(activeParentCategory ? [activeParentCategory, ...activeParentCategory.children] : DEMO_CATEGORIES).map((node) => (
-            <Chip
-              key={node.slug}
-              selected={categorySlug === node.slug}
-              meta={typeof node.availableCount === "number" ? String(node.availableCount) : undefined}
-              onClick={() => {
-                setCategorySlug(node.slug);
-                setVisibleCount(PAGE_STEP);
-              }}
-            >
-              {localizedName(node, locale)}
-            </Chip>
+      <FilterSection title={t("filters.brand")} activeCount={selectedBrands.length}>
+        <div className="flex max-h-64 flex-col gap-0.5 overflow-y-auto pe-1">
+          {DEMO_BRANDS.map((brand) => (
+            <FilterOption key={brand.slug} label={brand.name} count={brand.count} checked={selectedBrands.includes(brand.slug)} onChange={() => toggle(setSelectedBrands, brand.slug)} />
           ))}
         </div>
-      </div>
+      </FilterSection>
 
-      {/* Top FilterBar (`brief.md §4`: dropdown buttons + inline active pills + count/sort; mobile single "تصفية" full-screen page) */}
-      <FilterBar
-        groups={[
-          {
-            id: "condition",
-            label: t("filters.condition"),
-            activeCount: condition === "All" ? 0 : 1,
-            content: (
-              <div className="flex flex-col gap-1.5">
-                <ChoiceRow label={t("all")} selected={condition === "All"} onSelect={() => setCondition("All")} />
-                <ChoiceRow label={tc("New")} selected={condition === "New"} onSelect={() => setCondition("New")} />
-                <ChoiceRow label={tc("Used")} selected={condition === "Used"} onSelect={() => setCondition("Used")} />
-              </div>
-            )
-          },
-          {
-            id: "price",
-            label: t("filters.price"),
-            activeCount: minPrice || maxPrice ? 1 : 0,
-            content: (
-              <div className="grid grid-cols-2 gap-2.5">
-                <Field label={t("filters.min")} name="cat-min" type="number" step="100" value={minPrice} onChange={setMinPrice} ltr />
-                <Field label={t("filters.max")} name="cat-max" type="number" step="100" value={maxPrice} onChange={setMaxPrice} ltr />
-              </div>
-            )
-          },
-          {
-            id: "brand",
-            label: t("filters.brand"),
-            activeCount: selectedBrands.length,
-            content: (
-              <div className="flex max-h-64 flex-col gap-1.5 overflow-y-auto pe-1">
-                {DEMO_BRANDS.map((brand) => (
-                  <ChoiceCheckboxRow
-                    key={brand.slug}
-                    label={brand.name}
-                    meta={String(brand.count)}
-                    selected={selectedBrands.includes(brand.slug)}
-                    onChange={() => toggleBrand(brand.slug)}
-                  />
-                ))}
-              </div>
-            )
-          },
-          ...(showVramGroup
-            ? [
-                {
-                  id: "vram",
-                  label: tk("vramFilter"),
-                  activeCount: selectedVram.length,
-                  content: (
-                    <div className="flex flex-col gap-1.5">
-                      {VRAM_OPTIONS.map((gb) => (
-                        <ChoiceCheckboxRow
-                          key={gb}
-                          label={`${gb} GB`}
-                          selected={selectedVram.includes(gb)}
-                          onChange={() => toggleVram(gb)}
-                        />
-                      ))}
-                    </div>
-                  )
-                }
-              ]
-            : []),
-          {
-            id: "availability",
-            label: t("filters.availability"),
-            activeCount: inStockOnly ? 1 : 0,
-            content: (
-              <ChoiceCheckboxRow
-                label={t("filters.inStock")}
-                selected={inStockOnly}
-                onChange={setInStockOnly}
-              />
-            )
-          }
-        ]}
-        activePills={activePills}
-        onClearAll={clearAll}
-        resultCountText={t("resultCount", { count: filteredItems.length })}
-        sortLabel={t("sort.label")}
-        sortValue={sortBy}
-        onSortChange={(next) => setSortBy(next as typeof sortBy)}
-        sortOptions={[
-          { value: "newest", label: t("sort.newest") },
-          { value: "price_asc", label: t("sort.price_asc") },
-          { value: "price_desc", label: t("sort.price_desc") }
+      {showVram ? (
+        <FilterSection title={tk("vramFilter")} activeCount={selectedVram.length} defaultOpen={false}>
+          {VRAM_OPTIONS.map((gb) => (
+            <FilterOption key={gb} label={`${gb} GB`} count={countOf((item) => item.vramGb === gb)} checked={selectedVram.includes(gb)} onChange={() => toggle(setSelectedVram, gb)} />
+          ))}
+        </FilterSection>
+      ) : null}
+
+      <FilterSection title={t("filters.availability")} activeCount={inStockOnly ? 1 : 0}>
+        <FilterOption label={t("filters.inStock")} count={countOf((item) => !item.soldOut)} checked={inStockOnly} onChange={() => change(setInStockOnly, !inStockOnly)} />
+      </FilterSection>
+    </div>
+  );
+
+  const quickCategories = activeParent ? [activeParent, ...activeParent.children] : DEMO_CATEGORIES;
+
+  return (
+    <div className="shell flex flex-col gap-5 py-5 md:py-7">
+      <BreadcrumbLine
+        backHref={homeHref}
+        ariaLabel={t("breadcrumb")}
+        items={[
+          { label: t("home"), href: homeHref },
+          ...(activeParent && activeParent.slug !== activeNode?.slug ? [{ label: localizedName(activeParent, locale), href: catalogHref(activeParent.slug) }] : []),
+          { label: heading }
         ]}
       />
 
-      {/* Product List: Phone = PriceTagRows, Desktop = Boxless FlatItemTile Grid (NO layout switch) */}
-      {shownItems.length === 0 ? (
-        <EmptyState
-          title={t("empty.title")}
-          help={t("empty.body")}
-          action={
-            <Button variant="secondary" size="sm" onClick={clearAll}>
-              {t("empty.clear")}
-            </Button>
-          }
-        />
-      ) : (
-        <>
-          <div className="flex flex-col lg:hidden">
-            {shownItems.map((item) => (
-              <PriceTagRow
-                key={item.slug}
-                href={productHref(item.slug)}
-                name={item.name}
-                condition={item.condition}
-                price={item.price}
-                previousPrice={item.previousPrice}
-                deal={item.deal}
-                soldOut={item.soldOut}
-                imageSrc={item.photos[0]}
-                onAdd={item.soldOut ? undefined : () => addItemToCart(item)}
-              />
+      <div className="grid items-start gap-6 lg:grid-cols-[16.5rem_minmax(0,1fr)] xl:grid-cols-[17.5rem_minmax(0,1fr)] xl:gap-8">
+        <aside aria-label={t("filters.panelLabel")} className="sticky top-16 hidden max-h-[calc(100dvh-5rem)] overflow-y-auto overscroll-contain rounded-md border border-line bg-panel px-4 lg:block">
+          <div className="flex min-h-12 items-center justify-between gap-3 border-b border-line">
+            <b className="type-section-title">{t("filters.title")}</b>
+            {activeCount > 0 ? (
+              <button type="button" onClick={clearAll} className="text-xs font-extrabold text-blue-text decoration-2 underline-offset-4 hover:underline">
+                {tk("clearAll")}
+              </button>
+            ) : null}
+          </div>
+          {filters}
+        </aside>
+
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h1 className="m-0 type-page-title text-fg">{heading}</h1>
+              <span className="type-label">{t("resultCount", { count: filtered.length })}</span>
+            </div>
+            <div className="flex items-end gap-2.5">
+              <Button variant="secondary" icon={FilterIcon} className="lg:hidden" onClick={() => setDrawerOpen(true)}>
+                {t("filters.open")}
+                {activeCount > 0 ? <span className="price-num text-blue-text">{activeCount}</span> : null}
+              </Button>
+              <div className="w-44 sm:w-52">
+                <Select<SortKey>
+                  label={t("sort.label")}
+                  labelClassName="sr-only"
+                  name="cat-sort"
+                  value={sortBy}
+                  onChange={(next) => change(setSortBy, next)}
+                  options={[
+                    { value: "newest", label: t("sort.newest") },
+                    { value: "price_asc", label: t("sort.price_asc") },
+                    { value: "price_desc", label: t("sort.price_desc") }
+                  ]}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
+            {quickCategories.map((node) => (
+              <Chip key={node.slug} selected={categorySlug === node.slug} meta={typeof node.availableCount === "number" ? String(node.availableCount) : undefined} onClick={() => change(setCategorySlug, node.slug)}>
+                {localizedName(node, locale)}
+              </Chip>
             ))}
           </div>
 
-          <div className="hidden grid-cols-4 gap-x-5 gap-y-8 lg:grid">
-            {shownItems.map((item) => (
-              <FlatItemTile
-                key={item.slug}
-                href={productHref(item.slug)}
-                name={item.name}
-                condition={item.condition}
-                price={item.price}
-                previousPrice={item.previousPrice}
-                deal={item.deal}
-                soldOut={item.soldOut}
-                imageSrc={item.photos[0]}
-                onAdd={item.soldOut ? undefined : () => addItemToCart(item)}
-              />
-            ))}
-          </div>
+          {chips.length > 0 ? (
+            <div className="flex flex-wrap items-center gap-2">
+              {chips.map((chip) => (
+                <Chip key={chip.id} selected onRemove={chip.onRemove} removeLabel={t("chips.remove", { label: chip.label })}>
+                  {chip.label}
+                </Chip>
+              ))}
+              <button type="button" onClick={clearAll} className="px-1 text-xs font-extrabold text-blue-text decoration-2 underline-offset-4 hover:underline">
+                {tk("clearAll")}
+              </button>
+            </div>
+          ) : null}
 
-          <LoadMoreBar
-            shown={shownItems.length}
-            total={filteredItems.length}
-            label={tk("loadMore", { shown: shownItems.length, total: filteredItems.length })}
-            onLoadMore={() => setVisibleCount((prev) => prev + PAGE_STEP)}
+          {shown.length === 0 ? (
+            <EmptyState
+              title={t("empty.title")}
+              help={t("empty.body")}
+              action={
+                <Button variant="secondary" size="sm" onClick={clearAll}>
+                  {t("empty.clear")}
+                </Button>
+              }
+            />
+          ) : (
+            <div className={GRID}>
+              {shown.map((item) => (
+                <DemoProductCard key={item.slug} item={item} productHref={productHref} />
+              ))}
+            </div>
+          )}
+
+          <PageNumbers
+            className="pt-4"
+            page={safePage}
+            pageCount={pageCount}
+            onChange={(next) => {
+              setPage(next);
+              window.scrollTo({ top: 0, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+            }}
+            label={t("pagination.label")}
+            previousLabel={tk("previousPage")}
+            nextLabel={tk("nextPage")}
+            pageLabel={(number) => t("pagination.page", { page: number })}
           />
-        </>
-      )}
+        </div>
+      </div>
+
+      <Sheet
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        label={t("filters.title")}
+        title={t("filters.title")}
+        closeLabel={tCommon("close")}
+        edge="start"
+        fullHeight
+        footer={
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secondary" onClick={clearAll}>
+              {tk("clearAll")}
+            </Button>
+            <Button variant="primary" onClick={() => setDrawerOpen(false)}>
+              {tk("showResults", { count: filtered.length })}
+            </Button>
+          </div>
+        }
+      >
+        <div className="px-4">{filters}</div>
+      </Sheet>
     </div>
   );
 }

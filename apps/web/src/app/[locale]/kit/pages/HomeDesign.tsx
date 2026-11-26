@@ -1,621 +1,323 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { CategoryDirectory } from "@/components/store/CategoryDirectory";
-import { PriceTagRow } from "@/components/store/PriceTagRow";
-import { Ticket } from "@/components/store/Ticket";
-import { Badge } from "@/components/ui/Badge";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import {
-  ArrowEndIcon, CartIcon, ClockIcon, ExternalIcon, FacebookIcon, InstagramIcon, MapPinIcon, PhoneIcon, WhatsAppIcon
-} from "@/components/ui/icons";
-import { Price } from "@/components/ui/Price";
+import { shopContacts } from "@/components/layout/shop-contacts";
+import { BannerSlider, type BannerSlide } from "@/components/store/BannerSlider";
+import { BrandCarousel } from "@/components/store/BrandCarousel";
+import { CategoryTile } from "@/components/store/CategoryTile";
+import { FeatureStrip } from "@/components/store/FeatureStrip";
+import { ProductCard } from "@/components/store/ProductCard";
+import { ProductCarousel } from "@/components/store/ProductCarousel";
+import { PromoBanner, type BannerTone } from "@/components/store/PromoBanner";
+import { SectionHeader } from "@/components/store/SectionHeader";
+import { ButtonLink } from "@/components/ui/Button";
+import { BoxIcon, CashIcon, ClockIcon, MapPinIcon, PhoneIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/ui/icons";
 import { useCart } from "@/features/cart/cart-context";
-import { Link } from "@/i18n/navigation";
-import {
-  DEMO_BRANDS,
-  DEMO_BUDGET_BANDS,
-  DEMO_BUNDLES,
-  DEMO_CATEGORIES,
-  DEMO_ITEMS,
-  DEMO_READY_BUILDS,
-  type DemoBundleTicket,
-  type DemoItem,
-  type DemoReadyBuild,
-  type LocalizedText
-} from "./demo-data";
+import { contactHref } from "@/lib/contact";
+import { localizedName } from "@/lib/localized-name";
+import type { StorefrontData } from "@/lib/storefront";
+import { buildCartLine } from "./demo-cart";
+import { DEMO_BRANDS, DEMO_BUDGET_BANDS, DEMO_BUNDLES, DEMO_CATEGORIES, DEMO_ITEMS, DEMO_READY_BUILDS, type DemoItem } from "./demo-data";
+import { DemoBundleTicket } from "./DemoBundleTicket";
+import { DemoProductCard } from "./DemoProductCard";
 
 export interface HomeDesignProps {
   productHref: (slug: string) => string;
   catalogHref: (params?: { category?: string; brand?: string; min?: number | null; max?: number | null }) => string;
-  storeAddress: string;
-  storeHours: string;
-  mapUrl: string;
+  storefront: StorefrontData & { mapUrl: string };
 }
 
-function pickLocale(text: LocalizedText, locale: string): string {
-  return locale === "ar" ? text.ar : text.en;
+const GRID = "grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 xl:grid-cols-4 wide:grid-cols-5 ultra:grid-cols-6";
+const CATEGORY_CAROUSELS = ["gpus", "cpus", "boards", "memory", "storage"] as const;
+
+interface BannerSource<Id extends string> {
+  id: Id;
+  image: string;
+  tone: BannerTone;
+  href: string;
 }
 
 function sortAvailableFirst(items: readonly DemoItem[]): DemoItem[] {
   return [...items].sort((a, b) => Number(Boolean(a.soldOut)) - Number(Boolean(b.soldOut)));
 }
 
-export function HomeDesign({ productHref, catalogHref, storeAddress, storeHours, mapUrl }: HomeDesignProps) {
+/**
+ * Home (`brief.md §4`): hero slider with side banners and four promo banners, feature strip, category tiles, deal tickets,
+ * product carousels per category, new arrivals, ready builds with the builder banner, budget bands, brands and the shop band.
+ */
+export function HomeDesign({ productHref, catalogHref, storefront }: HomeDesignProps) {
   const locale = useLocale();
   const t = useTranslations("kitPages.home");
-  const tc = useTranslations("common.condition");
-  const tCart = useTranslations("cart");
+  const tc = useTranslations("store.carousel");
   const cart = useCart();
+  const contacts = shopContacts(storefront);
+  const callLink = contacts.phone ?? contacts.whatsApp;
 
-  const [selectedAddons, setSelectedAddons] = useState<Record<string, boolean>>({
-    "bundle-main-tuf:addon-nvme-512": true
-  });
+  const heroSources: BannerSource<"builds" | "gpus" | "bundles">[] = [
+    { id: "builds", image: "/kit-demo/pc-gaming.jpg", tone: "blue", href: "/builds" },
+    { id: "gpus", image: "/kit-demo/gpu-rtx3090-gigabyte.jpg", tone: "ink", href: catalogHref({ category: "gpus" }) },
+    { id: "bundles", image: "/kit-demo/cpu-ryzen9-9950x.jpg", tone: "cyan", href: "/#bundles" }
+  ];
+  const sideSources: BannerSource<"storage" | "power">[] = [
+    { id: "storage", image: "/kit-demo/ssd-samsung-980pro.jpg", tone: "panel", href: catalogHref({ category: "storage" }) },
+    { id: "power", image: "/kit-demo/psu-modular.jpg", tone: "blue", href: catalogHref({ category: "power" }) }
+  ];
+  const promoSources: BannerSource<"memory" | "cooling" | "boards" | "sell">[] = [
+    { id: "memory", image: "/kit-demo/ram-corsair-ddr4.jpg", tone: "ink", href: catalogHref({ category: "memory" }) },
+    { id: "cooling", image: "/kit-demo/cooler-nh-d15.jpg", tone: "cyan", href: catalogHref({ category: "cooling" }) },
+    { id: "boards", image: "/kit-demo/mb-asus-b450.jpg", tone: "blue", href: catalogHref({ category: "boards" }) },
+    { id: "sell", image: "/kit-demo/pc-interior.jpg", tone: "panel", href: "/services" }
+  ];
 
-  function toggleAddon(bundleId: string, addonId: string) {
-    const key = `${bundleId}:${addonId}`;
-    setSelectedAddons((prev) => ({ ...prev, [key]: !prev[key] }));
-  }
+  const slides: BannerSlide[] = heroSources.map((source) => ({
+    id: source.id,
+    href: source.href,
+    image: source.image,
+    tone: source.tone,
+    kicker: t(`banners.${source.id}.kicker`),
+    title: t(`banners.${source.id}.title`),
+    subtitle: t(`banners.${source.id}.subtitle`),
+    cta: t(`banners.${source.id}.cta`)
+  }));
 
-  function bundleTotals(bundle: DemoBundleTicket) {
-    const extra = bundle.addons.reduce(
-      (sum, addon) => sum + (selectedAddons[`${bundle.id}:${addon.id}`] ? addon.price : 0),
-      0
-    );
-    return {
-      total: bundle.basePrice + extra,
-      previous: bundle.previousPrice ? bundle.previousPrice + extra : null
-    };
-  }
+  const arrivals = sortAvailableFirst(DEMO_ITEMS.filter((item) => item.arrivedBucket === "today")).slice(0, 12);
 
-  function addItemToCart(item: DemoItem) {
-    cart.add({
-      kind: "Item",
-      code: item.slug,
-      modelName: item.name,
-      condition: item.condition,
-      warrantyLabel: null,
-      thumbnailStorageKey: null,
-      priceOption: "Alone",
-      unitPrice: item.price,
-      quantity: 1,
-      maxQuantity: Math.max(1, item.stockCount)
-    });
-  }
-
-  function addBundleToCart(bundle: DemoBundleTicket) {
-    const { total } = bundleTotals(bundle);
-    cart.add({
-      kind: "Build",
-      code: bundle.id,
-      modelName: pickLocale(bundle.title, locale),
-      condition: null,
-      warrantyLabel: null,
-      thumbnailStorageKey: null,
-      priceOption: "InBuild",
-      unitPrice: total,
-      quantity: 1,
-      maxQuantity: 3
-    });
-  }
-
-  function addBuildToCart(build: DemoReadyBuild) {
-    cart.add({
-      kind: "Build",
-      code: build.code,
-      modelName: pickLocale(build.title, locale),
-      condition: null,
-      warrantyLabel: null,
-      thumbnailStorageKey: null,
-      priceOption: "InBuild",
-      unitPrice: build.price,
-      quantity: 1,
-      maxQuantity: 2
-    });
-  }
-
-  const featuredBundle = DEMO_BUNDLES[0]!;
-  const sideBundles = DEMO_BUNDLES.slice(1);
-  const featuredCardDeal = DEMO_ITEMS[0]!; // MSI GeForce RTX 4060 VENTUS 2X BLACK 8GB OC
-
-  const todayArrivals = sortAvailableFirst(DEMO_ITEMS.filter((i) => i.arrivedBucket === "today"));
-  const weekArrivals = sortAvailableFirst(DEMO_ITEMS.filter((i) => i.arrivedBucket === "week")).slice(0, 6);
-
-  const featuredTotals = bundleTotals(featuredBundle);
+  const features = (
+    [
+      { id: "shipping", icon: <TruckIcon size={22} /> },
+      { id: "pickup", icon: <BoxIcon size={22} /> },
+      { id: "cash", icon: <CashIcon size={22} /> },
+      { id: "payment", icon: <WalletIcon size={22} /> }
+    ] as const
+  ).map((feature) => ({ ...feature, title: t(`features.${feature.id}.title`), text: t(`features.${feature.id}.text`) }));
 
   return (
-    <div className="shell flex min-w-0 flex-col gap-12 py-6 md:gap-16 md:py-8">
-      {/* 1. DEALS BOARD (Featured Bundle Ticket + Side Column of Smaller Tickets) */}
-      <section aria-labelledby="home-deals-heading" className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-2">
-            <h1 id="home-deals-heading" className="m-0 type-page-title text-fg">
-              {t("dealsTitle")}
-            </h1>
-            <div className="diagonal-divider w-48" />
-          </div>
-          <Link
-            href={catalogHref()}
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-text decoration-2 underline-offset-4 hover:underline"
-          >
-            <span>{t("dealsAll")}</span>
-            <ArrowEndIcon size={15} />
-          </Link>
-        </div>
-
-        <div className="grid min-w-0 items-stretch gap-5 xl:grid-cols-[1.28fr_1fr]">
-          {/* Main Featured Bundle Ticket */}
-          <Ticket
-            featured
-            title={pickLocale(featuredBundle.title, locale)}
-            tag={pickLocale(featuredBundle.tag, locale)}
-            parts={featuredBundle.parts.map((part) => ({
-              key: part.name,
-              name: part.name,
-              condition: part.condition
-            }))}
-            addonsLabel={t("bundleAddons")}
-            addons={featuredBundle.addons.map((addon) => ({
-              id: addon.id,
-              name: pickLocale(addon.name, locale),
-              price: addon.price,
-              selected: Boolean(selectedAddons[`${featuredBundle.id}:${addon.id}`]),
-              onToggle: () => toggleAddon(featuredBundle.id, addon.id)
-            }))}
-            total={featuredTotals.total}
-            previousTotal={featuredTotals.previous}
-            totalLabel={t("bundleTotal")}
-            actions={
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="primary" icon={CartIcon} onClick={() => addBundleToCart(featuredBundle)}>
-                  {tCart("add")}
-                </Button>
-                <ButtonLink
-                  href="https://wa.me/201021784472"
-                  external
-                  variant="whatsapp"
-                  icon={WhatsAppIcon}
-                >
-                  {t("askWhatsApp")}
-                </ButtonLink>
-              </div>
-            }
-          >
-            <div className="order-first grid grid-cols-[1.5fr_1fr] gap-2.5 pb-1">
-              <div className="photo-frame relative aspect-[4/3] overflow-hidden rounded-sm border border-line">
-                <Image
-                  src={featuredBundle.photo}
-                  alt={pickLocale(featuredBundle.title, locale)}
-                  fill
-                  priority
-                  sizes="(min-width: 1024px) 440px, 65vw"
-                  className="object-contain p-2.5"
-                />
-                {featuredBundle.endsAtLabel ? (
-                  <span className="price-num absolute bottom-2 start-2 rounded-[3px] border border-line-strong bg-canvas/95 px-2 py-1 text-[11px] font-extrabold text-cyan-text">
-                    {pickLocale(featuredBundle.endsAtLabel, locale)}
-                  </span>
-                ) : null}
-              </div>
-              <div className="grid grid-rows-2 gap-2.5">
-                {(featuredBundle.secondaryPhotos ?? []).map((src, idx) => (
-                  <div key={src} className="photo-frame relative overflow-hidden rounded-sm border border-line">
-                    <Image
-                      src={src}
-                      alt={`${pickLocale(featuredBundle.title, locale)} — ${idx + 2}`}
-                      fill
-                      sizes="180px"
-                      className="object-contain p-2"
-                    />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Ticket>
-
-          {/* Column of Smaller Tickets */}
-          <div className="flex min-w-0 flex-col gap-4">
-            {sideBundles.map((bundle) => {
-              const totals = bundleTotals(bundle);
-              return (
-                <Ticket
-                  key={bundle.id}
-                  title={pickLocale(bundle.title, locale)}
-                  tag={pickLocale(bundle.tag, locale)}
-                  parts={bundle.parts.map((part) => ({
-                    key: part.name,
-                    name: part.name,
-                    condition: part.condition
-                  }))}
-                  addonsLabel={t("bundleAddons")}
-                  addons={bundle.addons.map((addon) => ({
-                    id: addon.id,
-                    name: pickLocale(addon.name, locale),
-                    price: addon.price,
-                    selected: Boolean(selectedAddons[`${bundle.id}:${addon.id}`]),
-                    onToggle: () => toggleAddon(bundle.id, addon.id)
-                  }))}
-                  total={totals.total}
-                  previousTotal={totals.previous}
-                  actions={
-                    <Button variant="primary" size="sm" icon={CartIcon} onClick={() => addBundleToCart(bundle)}>
-                      {tCart("add")}
-                    </Button>
-                  }
-                />
-              );
-            })}
-
-            {/* Single Featured Hardware Deal Ticket */}
-            <Ticket
-              title={featuredCardDeal.name}
-              href={productHref(featuredCardDeal.slug)}
-              tag={tc(featuredCardDeal.condition)}
-              total={featuredCardDeal.price}
-              previousTotal={featuredCardDeal.previousPrice}
-              actions={
-                <Button variant="primary" size="sm" icon={CartIcon} onClick={() => addItemToCart(featuredCardDeal)}>
-                  {tCart("add")}
-                </Button>
-              }
-            >
-              <div className="flex items-center gap-3">
-                <Link
-                  href={productHref(featuredCardDeal.slug)}
-                  className="photo-frame relative size-16 shrink-0 overflow-hidden rounded-sm border border-line"
-                >
-                  <Image src={featuredCardDeal.photos[0]!} alt="" fill sizes="64px" className="object-contain p-1.5" />
-                </Link>
-                <p className="m-0 line-clamp-2 text-xs leading-5 text-muted">
-                  {pickLocale(featuredCardDeal.summary, locale)}
-                </p>
-              </div>
-            </Ticket>
+    <div className="flex min-w-0 flex-col gap-12 pb-4 md:gap-16">
+      {/* 1. Hero: slider + 2 side banners, then 4 promo banners */}
+      <section aria-label={t("heroLabel")} className="shell flex flex-col gap-3 pt-4 md:gap-4 md:pt-6">
+        <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+          <BannerSlider slides={slides} label={t("heroLabel")} previousLabel={tc("previous")} nextLabel={tc("next")} dotLabel={(slide) => tc("slide", { n: slide })} />
+          <div className="hidden grid-rows-2 gap-4 lg:grid">
+            {sideSources.map((source) => (
+              <PromoBanner
+                key={source.id}
+                size="side"
+                href={source.href}
+                image={source.image}
+                tone={source.tone}
+                kicker={t(`banners.${source.id}.kicker`)}
+                title={t(`banners.${source.id}.title`)}
+                cta={t(`banners.${source.id}.cta`)}
+              />
+            ))}
           </div>
         </div>
-      </section>
-
-      {/* 2. DATED ARRIVALS FEED ("وصل النهاردة / الأسبوع ده" as PriceTagRows grouped by day) */}
-      <section aria-labelledby="home-arrivals-heading" className="flex min-w-0 flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <h2 id="home-arrivals-heading" className="m-0 type-page-title text-fg">
-            {t("arrivalsTitle")}
-          </h2>
-          <div className="diagonal-divider w-48" />
-        </div>
-
-        <div className="grid min-w-0 gap-8 xl:grid-cols-2">
-          {/* Today */}
-          <div className="flex min-w-0 flex-col">
-            <div className="flex items-center justify-between border-b-2 border-blue pb-2.5">
-              <b className="text-sm font-extrabold text-fg">{t("arrivalsToday")}</b>
-              <span className="price-num text-xs font-extrabold text-cyan-text">
-                {t("itemsCount", { count: todayArrivals.length })}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              {todayArrivals.map((item) => (
-                <PriceTagRow
-                  key={item.slug}
-                  href={productHref(item.slug)}
-                  name={item.name}
-                  condition={item.condition}
-                  price={item.price}
-                  previousPrice={item.previousPrice}
-                  deal={item.deal}
-                  soldOut={item.soldOut}
-                  imageSrc={item.photos[0]}
-                  onAdd={item.soldOut ? undefined : () => addItemToCart(item)}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* This Week */}
-          <div className="flex min-w-0 flex-col">
-            <div className="flex items-center justify-between border-b-2 border-line-strong pb-2.5">
-              <b className="text-sm font-extrabold text-fg">{t("arrivalsWeek")}</b>
-              <span className="price-num text-xs font-extrabold text-muted">
-                {t("itemsCount", { count: weekArrivals.length })}
-              </span>
-            </div>
-            <div className="flex flex-col">
-              {weekArrivals.map((item) => (
-                <PriceTagRow
-                  key={item.slug}
-                  href={productHref(item.slug)}
-                  name={item.name}
-                  condition={item.condition}
-                  price={item.price}
-                  previousPrice={item.previousPrice}
-                  deal={item.deal}
-                  soldOut={item.soldOut}
-                  imageSrc={item.photos[0]}
-                  onAdd={item.soldOut ? undefined : () => addItemToCart(item)}
-                />
-              ))}
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. SHOP BY BUDGET (Price bands with count + 3 cheapest items each) */}
-      <section aria-labelledby="home-budget-heading" className="flex min-w-0 flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <h2 id="home-budget-heading" className="m-0 type-page-title text-fg">
-            {t("budgetTitle")}
-          </h2>
-          <div className="diagonal-divider w-48" />
-        </div>
-
-        <div className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {DEMO_BUDGET_BANDS.map((band) => {
-            const cheapestThree = DEMO_ITEMS.filter(
-              (item) =>
-                !item.soldOut &&
-                (band.min === null || item.price >= band.min) &&
-                (band.max === null || item.price <= band.max)
-            )
-              .sort((a, b) => a.price - b.price)
-              .slice(0, 3);
-
-            const bandHref = catalogHref({ min: band.min, max: band.max });
-
-            return (
-              <div
-                key={band.id}
-                className="flex min-w-0 flex-col justify-between rounded-md border-2 border-line bg-panel transition-colors duration-150 hover:border-line-strong"
-              >
-                <Link
-                  href={bandHref}
-                  className="flex flex-col gap-1 border-b border-line bg-panel-raised px-4 py-3.5 no-underline transition-colors duration-150 hover:bg-blue-soft"
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="price-num whitespace-nowrap text-base font-black text-fg">
-                      {pickLocale(band.label, locale)}
-                    </span>
-                    <span className="shrink-0 text-blue-text">
-                      <ArrowEndIcon size={15} />
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-muted">
-                      {t("itemsCount", { count: band.availableTotal })}
-                    </span>
-                    <span className="font-extrabold text-blue-text">{t("budgetBrowse")}</span>
-                  </div>
-                </Link>
-
-                <div className="flex flex-1 flex-col divide-y divide-line px-3.5 py-1">
-                  {cheapestThree.map((item) => (
-                    <Link
-                      key={item.slug}
-                      href={productHref(item.slug)}
-                      className="flex items-center gap-2.5 py-2.5 no-underline transition-colors duration-150 hover:text-blue-text"
-                    >
-                      <span className="photo-frame relative size-11 shrink-0 overflow-hidden rounded-sm border border-line">
-                        <Image src={item.photos[0]!} alt="" fill sizes="44px" className="object-contain p-1" />
-                      </span>
-                      <span dir="ltr" className="line-clamp-1 min-w-0 flex-1 text-start text-xs font-bold text-fg [unicode-bidi:isolate]">
-                        {item.name}
-                      </span>
-                      <Price amount={item.price} size="sm" tone={item.deal ? "deal" : "default"} className="shrink-0" />
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 4. READY BUILDS AS SPEC SHEETS (Side-by-side comparison columns, cheapest & strongest marked) */}
-      <section aria-labelledby="home-builds-heading" className="flex min-w-0 flex-col gap-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-2">
-            <h2 id="home-builds-heading" className="m-0 type-page-title text-fg">
-              {t("buildsTitle")}
-            </h2>
-            <div className="diagonal-divider w-48" />
-          </div>
-          <Link
-            href="/builds"
-            className="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-text decoration-2 underline-offset-4 hover:underline"
-          >
-            <span>{t("buildsAll")}</span>
-            <ArrowEndIcon size={15} />
-          </Link>
-        </div>
-
-        <div className="grid min-w-0 gap-4 xl:grid-cols-3">
-          {DEMO_READY_BUILDS.map((build) => {
-            const highlighted = build.badge === "strongest";
-            return (
-              <article
-                key={build.code}
-                className={`flex min-w-0 flex-col justify-between rounded-md border-2 bg-panel ${
-                  highlighted ? "border-blue" : "border-line-strong"
-                }`}
-              >
-                {/* Spec-Sheet Header */}
-                <div className="flex items-start justify-between gap-3 border-b border-line bg-panel-raised p-4">
-                  <div className="flex min-w-0 items-center gap-3">
-                    <span className="relative size-14 shrink-0 overflow-hidden rounded-sm border border-line bg-canvas">
-                      <Image src={build.photo} alt="" fill sizes="56px" className="object-cover" />
-                    </span>
-                    <div className="flex min-w-0 flex-col gap-1">
-                      <h3 className="m-0 type-section-title text-fg">{pickLocale(build.title, locale)}</h3>
-                      <span className="text-xs font-semibold text-muted">{pickLocale(build.usage, locale)}</span>
-                    </div>
-                  </div>
-                  {build.badge === "cheapest" ? (
-                    <Badge tone="primary" className="shrink-0">{t("cheapestBuild")}</Badge>
-                  ) : build.badge === "strongest" ? (
-                    <Badge tone="deal" className="shrink-0">{t("strongestBuild")}</Badge>
-                  ) : null}
-                </div>
-
-                {/* Spec Comparison Rows */}
-                <dl className="m-0 flex flex-1 flex-col divide-y divide-line px-4 text-xs">
-                  {(
-                    [
-                      { label: t("specCpu"), value: build.cpu },
-                      { label: t("specGpu"), value: build.gpu },
-                      { label: t("specBoard"), value: build.board },
-                      { label: t("specRam"), value: build.ram },
-                      { label: t("specStorage"), value: build.storage },
-                      { label: t("specPsu"), value: build.psu }
-                    ] as const
-                  ).map((row) => (
-                    <div key={row.label} className="grid grid-cols-[96px_1fr] items-baseline gap-3 py-2.5">
-                      <dt className="font-semibold text-muted">{row.label}</dt>
-                      <dd dir="ltr" className="m-0 text-start font-bold text-fg [unicode-bidi:isolate]">
-                        {row.value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-
-                {/* Total & Action Bar */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t-2 border-line bg-canvas/40 p-4">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-[11px] font-semibold text-muted">{t("specPrice")}</span>
-                    <Price
-                      amount={build.price}
-                      previousAmount={build.previousPrice}
-                      size="lg"
-                      tone={highlighted ? "deal" : "default"}
-                    />
-                  </div>
-                  <Button
-                    variant={highlighted ? "primary" : "secondary"}
-                    size="md"
-                    icon={CartIcon}
-                    onClick={() => addBuildToCart(build)}
-                  >
-                    {t("addBuild")}
-                  </Button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* 5. BRANDS STRIP (Clean typographic wordmarks; renders Admin API logo when available) */}
-      <section aria-labelledby="home-brands-heading" className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-2">
-          <h2 id="home-brands-heading" className="m-0 type-section-title text-fg">
-            {t("brandsTitle")}
-          </h2>
-          <div className="diagonal-divider w-36" />
-        </div>
-
-        <div className="grid min-w-0 grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5">
-          {DEMO_BRANDS.map((brand) => (
-            <Link
-              key={brand.slug}
-              href={catalogHref({ brand: brand.slug })}
-              className="group flex h-14 items-center justify-between gap-2 rounded-sm border border-line-strong bg-panel px-3.5 no-underline transition-colors duration-150 hover:border-blue hover:bg-panel-raised"
-            >
-              {brand.logoUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- Admin API brand logo when configured
-                <img src={brand.logoUrl} alt={brand.name} className="h-6 w-auto max-w-[100px] object-contain" />
-              ) : (
-                <span
-                  dir="ltr"
-                  className="price-num truncate text-xs font-black tracking-wider text-fg uppercase transition-colors duration-150 group-hover:text-blue-text sm:text-[13px]"
-                >
-                  {brand.name}
-                </span>
-              )}
-              <span dir="ltr" className="price-num shrink-0 text-[11px] font-bold text-muted">
-                {brand.count}
-              </span>
-            </Link>
+        <div className="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+          {promoSources.map((source) => (
+            <PromoBanner
+              key={source.id}
+              size="tile"
+              href={source.href}
+              image={source.image}
+              tone={source.tone}
+              title={t(`banners.${source.id}.title`)}
+              cta={t(`banners.${source.id}.cta`)}
+            />
           ))}
         </div>
       </section>
 
-      {/* 6. CATEGORY DIRECTORY (Text columns with counts) */}
-      <CategoryDirectory
-        title={t("directoryTitle")}
-        categories={DEMO_CATEGORIES}
-        getCategoryHref={(slug) => catalogHref({ category: slug })}
-      />
+      {/* 2. Feature strip */}
+      <div className="shell">
+        <FeatureStrip items={features} />
+      </div>
 
-      {/* 7. THE SHOP BAND (Smouha address, hours, WhatsApp, Facebook, Map link + shop photo) */}
-      <section
-        aria-labelledby="home-shop-heading"
-        className="overflow-hidden rounded-md border-2 border-line-strong bg-panel"
-      >
-        <div className="grid items-stretch lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="flex flex-col justify-between gap-5 p-5 sm:p-7">
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-col gap-1.5">
-                <h2 id="home-shop-heading" className="m-0 type-page-title text-fg">
-                  {t("shopTitle")}
-                </h2>
-                <p className="m-0 max-w-[56ch] text-sm leading-6 text-muted">{t("shopLead")}</p>
-              </div>
+      {/* 3. Shop by category */}
+      <section aria-labelledby="home-categories" className="shell flex flex-col gap-4">
+        <SectionHeader id="home-categories" title={t("categoriesTitle")} href={catalogHref()} viewAllLabel={tc("viewAll")} />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:gap-4 lg:grid-cols-4 xl:grid-cols-7">
+          {DEMO_CATEGORIES.map((category) => (
+            <CategoryTile
+              key={category.slug}
+              href={catalogHref({ category: category.slug })}
+              name={localizedName(category, locale)}
+              slug={category.slug}
+              icon={category.icon}
+              countLabel={typeof category.availableCount === "number" ? t("itemsCount", { count: category.availableCount }) : undefined}
+            />
+          ))}
+        </div>
+      </section>
 
-              <div className="flex flex-col gap-2.5 border-t border-line pt-3 text-sm">
-                <div className="flex items-start gap-2.5 text-fg">
-                  <span aria-hidden="true" className="mt-1 shrink-0 text-blue-text">
-                    <MapPinIcon size={17} />
-                  </span>
-                  <span className="font-semibold leading-6">{storeAddress}</span>
-                </div>
-                <div className="flex items-center gap-2.5 text-muted">
-                  <span aria-hidden="true" className="shrink-0 text-blue-text">
-                    <ClockIcon size={17} />
-                  </span>
-                  <span className="font-semibold">{storeHours}</span>
-                </div>
-              </div>
-            </div>
+      {/* 4. Deals and bundles as tickets */}
+      <section id="deals" aria-labelledby="bundles" className="scroll-mt-16 border-y border-line bg-panel py-10 md:py-12">
+        <div className="shell">
+          <ProductCarousel
+            id="bundles"
+            title={t("dealsTitle")}
+            href={catalogHref()}
+            viewAllLabel={tc("viewAll")}
+            previousLabel={tc("previous")}
+            nextLabel={tc("next")}
+            itemClassName="w-[88%] sm:w-[calc((100%-0.75rem)/2)] md:w-[calc((100%-1rem)/2)] lg:w-[calc((100%-2rem)/3)]"
+          >
+            {DEMO_BUNDLES.map((bundle) => (
+              <DemoBundleTicket key={bundle.id} bundle={bundle} />
+            ))}
+          </ProductCarousel>
+        </div>
+      </section>
 
-            <div className="flex flex-wrap items-center gap-2.5 pt-1">
-              <ButtonLink href="https://wa.me/201021784472" external variant="whatsapp" icon={WhatsAppIcon}>
-                {t("shopWhatsApp")}
-              </ButtonLink>
-              <ButtonLink href="tel:+201021784472" external variant="secondary" icon={PhoneIcon}>
-                <span dir="ltr" className="price-num">010 2178 4472</span>
-              </ButtonLink>
-              <ButtonLink href={mapUrl} external variant="secondary" icon={ExternalIcon}>
-                {t("shopMap")}
-              </ButtonLink>
+      {/* 5. Product carousels per category */}
+      {CATEGORY_CAROUSELS.map((slug) => {
+        const category = DEMO_CATEGORIES.find((node) => node.slug === slug);
+        const items = sortAvailableFirst(DEMO_ITEMS.filter((item) => item.categorySlug === slug));
+        if (!category || items.length === 0) return null;
+        return (
+          <div key={slug} className="shell">
+            <ProductCarousel
+              id={`home-${slug}`}
+              title={localizedName(category, locale)}
+              href={catalogHref({ category: slug })}
+              viewAllLabel={tc("viewAll")}
+              previousLabel={tc("previous")}
+              nextLabel={tc("next")}
+            >
+              {items.map((item) => (
+                <DemoProductCard key={item.slug} item={item} productHref={productHref} />
+              ))}
+            </ProductCarousel>
+          </div>
+        );
+      })}
+
+      {/* 6. New arrivals */}
+      <section aria-labelledby="home-arrivals" className="shell flex flex-col gap-4">
+        <SectionHeader id="home-arrivals" title={t("arrivalsTitle")} href={catalogHref()} viewAllLabel={tc("viewAll")} />
+        <div className={`${GRID} wide:[&>*:nth-child(n+11)]:hidden ultra:[&>*:nth-child(n+11)]:block`}>
+          {arrivals.map((item) => (
+            <DemoProductCard key={item.slug} item={item} productHref={productHref} />
+          ))}
+        </div>
+      </section>
+
+      {/* 7. Ready builds + builder banner */}
+      <section className="shell flex flex-col gap-6">
+        <ProductCarousel
+          id="home-builds"
+          title={t("buildsTitle")}
+          href="/builds"
+          viewAllLabel={tc("viewAll")}
+          previousLabel={tc("previous")}
+          nextLabel={tc("next")}
+        >
+          {DEMO_READY_BUILDS.map((build) => {
+            const title = locale === "ar" ? build.title.ar : build.title.en;
+            return (
+              <ProductCard
+                key={build.code}
+                href={`/builds/${build.code}`}
+                code={build.code}
+                name={title}
+                brand={locale === "ar" ? build.usage.ar : build.usage.en}
+                specLine={`${build.cpu} · ${build.gpu}`}
+                price={build.price}
+                previousPrice={build.previousPrice}
+                imageSrc={build.photo}
+                onAdd={() => cart.add(buildCartLine(build.code, title, build.price, 2))}
+              />
+            );
+          })}
+        </ProductCarousel>
+        <PromoBanner
+          size="side"
+          href="/builder"
+          image="/kit-demo/pc-interior.jpg"
+          tone="blue"
+          kicker={t("builderBanner.kicker")}
+          title={t("builderBanner.title")}
+          subtitle={t("builderBanner.subtitle")}
+          cta={t("builderBanner.cta")}
+          className="min-h-[190px] md:min-h-[220px]"
+        />
+      </section>
+
+      {/* 8. Shop by budget */}
+      <section aria-labelledby="home-budget" className="shell flex flex-col gap-4">
+        <SectionHeader id="home-budget" title={t("budgetTitle")} />
+        <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 md:gap-4 lg:grid-cols-4">
+          {DEMO_BUDGET_BANDS.map((band, index) => (
+            <li key={band.id} className="min-w-0">
               <a
-                href="https://www.facebook.com/"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className="inline-flex size-10 items-center justify-center rounded-sm border-2 border-line-strong bg-panel-raised text-fg transition-colors duration-150 hover:border-blue hover:text-blue-text"
+                href={catalogHref({ min: band.min, max: band.max })}
+                data-tone={index % 2 === 0 ? "blue" : "panel"}
+                className="banner-art flex h-full min-h-[8.5rem] flex-col justify-between gap-4 rounded-md border border-line-strong p-4 no-underline transition-colors duration-150 hover:border-blue md:p-5"
               >
-                <FacebookIcon size={18} />
+                <span className="price-num block text-lg font-black leading-tight text-white md:text-2xl">{locale === "ar" ? band.label.ar : band.label.en}</span>
+                <span className="flex items-center justify-between gap-2 text-xs font-bold text-[#86dcff]">
+                  <span>{t("itemsCount", { count: band.availableTotal })}</span>
+                  <span>{t("budgetBrowse")}</span>
+                </span>
               </a>
-              <a
-                href="https://www.instagram.com/storemohamedali"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="inline-flex size-10 items-center justify-center rounded-sm border-2 border-line-strong bg-panel-raised text-fg transition-colors duration-150 hover:border-blue hover:text-blue-text"
-              >
-                <InstagramIcon size={18} />
-              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {/* 9. Brands */}
+      <div className="shell">
+        <BrandCarousel
+          id="home-brands"
+          title={t("brandsTitle")}
+          brands={DEMO_BRANDS.map((brand) => ({ slug: brand.slug, name: brand.name, href: catalogHref({ brand: brand.slug }), logoUrl: brand.logoUrl }))}
+          previousLabel={tc("previous")}
+          nextLabel={tc("next")}
+        />
+      </div>
+
+      {/* 10. The shop */}
+      <section aria-labelledby="home-shop" className="border-y border-line bg-panel">
+        <div className="shell grid items-center gap-8 py-10 md:py-12 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-5">
+            <h2 id="home-shop" className="m-0 type-page-title text-fg">
+              {t("shopTitle")}
+            </h2>
+            <p className="m-0 max-w-xl text-sm leading-7 text-muted">{t("shopLead")}</p>
+            <ul className="m-0 flex list-none flex-col gap-3 p-0 text-sm">
+              {contacts.address ? (
+                <li className="flex items-start gap-2.5">
+                  <span aria-hidden="true" className="mt-0.5 text-blue-text"><MapPinIcon size={16} /></span>
+                  <span className="min-w-0 flex-1 leading-6 text-fg">{contacts.address}</span>
+                </li>
+              ) : null}
+              {contacts.hours ? (
+                <li className="flex items-center gap-2.5">
+                  <span aria-hidden="true" className="text-blue-text"><ClockIcon size={16} /></span>
+                  <span className="text-fg">{contacts.hours}</span>
+                </li>
+              ) : null}
+            </ul>
+            <div className="flex flex-wrap items-center gap-2.5">
+              {contacts.whatsApp ? (
+                <ButtonLink href={contactHref(contacts.whatsApp)} external variant="whatsapp" icon={WhatsAppIcon}>
+                  {t("shopWhatsApp")}
+                </ButtonLink>
+              ) : null}
+              {callLink ? (
+                <ButtonLink href={`tel:+${callLink.value.replace(/\D/g, "")}`} variant="secondary" icon={PhoneIcon}>
+                  {t("shopCall")}
+                </ButtonLink>
+              ) : null}
+              {contacts.mapHref ? (
+                <ButtonLink href={contacts.mapHref} external variant="secondary" icon={MapPinIcon}>
+                  {t("shopMap")}
+                </ButtonLink>
+              ) : null}
             </div>
           </div>
-
-          <div className="relative min-h-[210px] border-t border-line bg-canvas lg:min-h-full lg:border-s lg:border-t-0">
-            <Image
-              src="/kit-demo/pc-interior.jpg"
-              alt={t("shopCoverAlt")}
-              fill
-              sizes="(min-width: 1024px) 560px, 100vw"
-              className="object-cover"
-            />
+          <div className="relative aspect-[16/9] w-full overflow-hidden rounded-md border border-line-strong">
+            <Image src="/kit-demo/shop-cover.jpg" alt={t("shopCoverAlt")} fill sizes="(min-width: 1024px) 45vw, 100vw" className="object-cover" />
           </div>
         </div>
       </section>
