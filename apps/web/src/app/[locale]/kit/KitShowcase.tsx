@@ -19,7 +19,7 @@ import { PriceTagRow, PriceTagRowSkeleton } from "@/components/store/PriceTagRow
 import { Ticket } from "@/components/store/Ticket";
 import { Badge } from "@/components/ui/Badge";
 import { BreadcrumbLine } from "@/components/ui/BreadcrumbLine";
-import { Button, IconButton } from "@/components/ui/Button";
+import { Button, ButtonLink, IconButton } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Chip } from "@/components/ui/Chip";
 import { ChoiceCheckboxRow, ChoiceRadioRow, ChoiceRow } from "@/components/ui/ChoiceRow";
@@ -138,9 +138,9 @@ const DEMO_NOTIFICATION_FEED: Schemas["CustomerNotificationFeed"] = {
     {
       id: "n-1",
       kind: "OrderStatus",
-      subject: "#MA-2084",
+      subject: "#ORD-2084",
       status: "Shipped",
-      target: "MA-2084",
+      target: "ORD-2084",
       read: false,
       createdAtUtc: "2026-11-26T09:15:00Z"
     },
@@ -149,7 +149,7 @@ const DEMO_NOTIFICATION_FEED: Schemas["CustomerNotificationFeed"] = {
       kind: "BackInStock",
       subject: "SAPPHIRE PULSE RX 6700 XT 12GB",
       status: null,
-      target: "MA-1042",
+      target: "rx-6700-xt",
       read: false,
       createdAtUtc: "2026-11-25T17:40:00Z"
     },
@@ -238,6 +238,9 @@ function KitShowcaseContent() {
         <div className="shell flex flex-wrap items-center justify-between gap-3">
           <Logo size="sm" />
           <div className="flex flex-wrap items-center gap-2">
+            <ButtonLink href="/kit/pages" variant="secondary" size="sm">
+              {t("samples.openPagesPreview")}
+            </ButtonLink>
             <CartTotalLink />
             <ThemeToggle showLabel />
             <LocaleSwitch />
@@ -315,7 +318,7 @@ function KitShowcaseContent() {
           <div className="flex flex-wrap items-center gap-3 border-t border-line pt-3">
             <IconButton icon={FilterIcon} label={t("samples.sheetTitle")} variant="secondary" />
             <IconButton icon={BellIcon} label={t("samples.bellTrigger")} variant="secondary" onClick={() => setBellPreviewOpen(true)} />
-            <CopyButton value="MA-4060" label={tc("copy")} copiedLabel={tc("copied")} />
+            <CopyButton value="mohamedali@instapay" label={tc("copy")} copiedLabel={tc("copied")} />
             <QuantityStepper
               value={qty}
               max={9}
@@ -552,7 +555,7 @@ function KitShowcaseContent() {
               soldOut
               actions={
                 <div className="w-full">
-                  <InlineNotifyMe target={{ itemCode: "MA-1042", modelName: "RX 6700 XT 12GB" }} demoOnly />
+                  <InlineNotifyMe target={{ modelName: "RX 6700 XT 12GB" }} demoOnly />
                 </div>
               }
             >
