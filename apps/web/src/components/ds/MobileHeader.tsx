@@ -12,25 +12,34 @@ import { IconButton } from "./IconButton";
 import { SearchField } from "./SearchField";
 import { cx } from "./variants";
 
+type MenuSlot = ReactNode | ((close: () => void) => ReactNode);
+
 interface MobileHeaderProps {
   logoHref: string;
   searchPlaceholder: string;
+  /** Replaces the plain search field in the row under the header (live suggestions). */
+  searchField?: ReactNode;
+  /** Extra icon buttons before the cart (notifications). */
+  actions?: ReactNode;
   searchAction?: string;
   onSearch?: FormEventHandler<HTMLFormElement>;
   cart: HeaderCounter;
   categories: NavCategory[];
   links: NavLinkItem[];
+  /** Account and contact entries under the categories; receives the function that closes the menu. */
+  menuExtra?: MenuSlot;
   /** Language and theme controls at the bottom of the menu. */
-  menuFooter?: ReactNode;
+  menuFooter?: MenuSlot;
   className?: string;
 }
 
 /** Phone header: menu, logo, search toggle, cart. The menu is a drawer with the categories and quick links. */
-export function MobileHeader({ logoHref, searchPlaceholder, searchAction, onSearch, cart, categories, links, menuFooter, className }: MobileHeaderProps) {
+export function MobileHeader({ logoHref, searchPlaceholder, searchField, actions, searchAction, onSearch, cart, categories, links, menuExtra, menuFooter, className }: MobileHeaderProps) {
   const t = useTranslations("ds");
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const close = () => setMenuOpen(false);
+  const slot = (value: MenuSlot) => (typeof value === "function" ? value(close) : value);
 
   return (
     <header className={cx("sticky top-0 z-40 border-b border-border bg-surface", className)}>
@@ -40,15 +49,16 @@ export function MobileHeader({ logoHref, searchPlaceholder, searchAction, onSear
           <BrandLogo size="sm" />
         </Link>
         <IconButton icon={Search} label={t("search")} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} />
+        {actions}
         <IconButton icon={ShoppingCart} label={cart.label} href={cart.href} count={cart.count} />
       </div>
       {searchOpen ? (
         <div className="border-t border-border p-3">
-          <SearchField placeholder={searchPlaceholder} action={searchAction} onSubmit={onSearch} />
+          {searchField ?? <SearchField placeholder={searchPlaceholder} action={searchAction} onSubmit={onSearch} />}
         </div>
       ) : null}
 
-      <Drawer open={menuOpen} onClose={close} side="start" title={t("menu")} footer={menuFooter}>
+      <Drawer open={menuOpen} onClose={close} side="start" title={t("menu")} footer={slot(menuFooter)}>
         <ul className="mb-4 flex flex-col">
           {links.map((link) => (
             <li key={link.href + link.label}>
@@ -87,6 +97,7 @@ export function MobileHeader({ logoHref, searchPlaceholder, searchAction, onSear
             )
           }))}
         />
+        {slot(menuExtra)}
       </Drawer>
     </header>
   );

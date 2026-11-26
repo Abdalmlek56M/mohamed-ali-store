@@ -1,6 +1,6 @@
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { FormEventHandler, ReactNode } from "react";
+import type { FormEventHandler, InputHTMLAttributes, ReactNode } from "react";
 import { cx, ICON_STROKE } from "./variants";
 
 export interface SearchCategory {
@@ -19,6 +19,8 @@ interface SearchFieldProps {
   categoryName?: string;
   /** Panel under the field, visible while the field has focus (recent searches, hints, results). */
   suggestions?: ReactNode;
+  /** Extra attributes for the input (combobox roles, key and focus handlers). */
+  inputProps?: Omit<InputHTMLAttributes<HTMLInputElement>, "name" | "value" | "defaultValue" | "onChange" | "placeholder" | "type" | "className">;
   action?: string;
   onSubmit?: FormEventHandler<HTMLFormElement>;
   className?: string;
@@ -34,6 +36,7 @@ export function SearchField({
   categories,
   categoryName = "category",
   suggestions,
+  inputProps,
   action,
   onSubmit,
   className
@@ -58,6 +61,7 @@ export function SearchField({
           </select>
         ) : null}
         <input
+          {...inputProps}
           type="search"
           name={name}
           value={value}
