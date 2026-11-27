@@ -15,6 +15,8 @@ interface SlotListProps {
   evaluation: Schemas["BuilderEvaluation"];
   /** The slot whose options are open; `null` when none is. */
   openSlot: string | null;
+  /** Scroll a slot that opens into view; off while the page has just opened its first empty slot by itself. */
+  followOpen: boolean;
   warrantyVisible: boolean;
   onToggle: (slot: string) => void;
   onClear: (slot: string) => void;
@@ -25,7 +27,7 @@ interface SlotListProps {
 }
 
 /** The builder's slots in the API's order, one row each. */
-export function SlotList({ slots, evaluation, openSlot, warrantyVisible, onToggle, onClear, onRemove, onQuantity, picker }: SlotListProps) {
+export function SlotList({ slots, evaluation, openSlot, followOpen, warrantyVisible, onToggle, onClear, onRemove, onQuantity, picker }: SlotListProps) {
   const severities = slotSeverities(evaluation.issues);
 
   return (
@@ -37,6 +39,7 @@ export function SlotList({ slots, evaluation, openSlot, warrantyVisible, onToggl
           name={entry.name}
           held={evaluation.parts.filter((part) => part.slot === entry.slot)}
           open={entry.slot === openSlot}
+          follow={followOpen}
           severity={severities.get(entry.slot)}
           warrantyVisible={warrantyVisible}
           onToggle={onToggle}

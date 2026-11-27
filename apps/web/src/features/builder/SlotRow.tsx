@@ -23,6 +23,8 @@ interface SlotRowProps {
   held: Part[];
   /** The slot's options are showing (in the panel under it, or in the drawer on a phone). */
   open: boolean;
+  /** Bring the row into view when it opens (after the visitor picks or opens a slot, not on page load). */
+  follow: boolean;
   /** The worst problem this slot is part of. */
   severity: Severity | undefined;
   warrantyVisible: boolean;
@@ -40,7 +42,7 @@ interface SlotRowProps {
  * One slot of the build: its icon and name, a problem badge, what is chosen (a row per part, with a quantity stepper for memory and fans and a
  * remove button) and the Choose / Change button. The open slot has a blue frame and holds the picker under its parts.
  */
-export function SlotRow({ slot, name, held, open, severity, warrantyVisible, onToggle, onClear, onRemove, onQuantity, children }: SlotRowProps) {
+export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisible, onToggle, onClear, onRemove, onQuantity, children }: SlotRowProps) {
   const t = useTranslations("builder.slots");
   const ti = useTranslations("builder.issues");
   const panelId = useId();
@@ -48,10 +50,14 @@ export function SlotRow({ slot, name, held, open, severity, warrantyVisible, onT
   const several = takesSeveralParts(slot);
   const filled = held.length > 0;
 
-  // Moving on to the next slot brings its row into view.
+  // Moving on to the next slot brings its row into view, but only when its heading is off screen.
   useEffect(() => {
-    if (open) row.current?.scrollIntoView({ block: "nearest" });
-  }, [open]);
+    const el = row.current;
+    if (!open || !follow || !el) return;
+    const top = el.getBoundingClientRect().top;
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    if (top < margin || top > window.innerHeight - 120) el.scrollIntoView({ block: "start" });
+  }, [open, follow]);
 
   const status = !filled ? (
     t("empty")

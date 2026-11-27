@@ -150,6 +150,7 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
             slots={slots}
             evaluation={b.evaluation}
             openSlot={openSlot}
+            followOpen={chosen !== undefined}
             warrantyVisible={warrantyVisible}
             onToggle={(slot) => setChosen(openSlot === slot ? null : slot)}
             onClear={b.clear}
