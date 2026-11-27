@@ -54,6 +54,7 @@ describe("governorateOptions", () => {
 describe("addressLine", () => {
   it("joins the parts that exist", () => {
     const parts = { city: "العجمي", street: "شارع 9", building: null, floor: "3", apartment: null, landmark: null };
-    assert.equal(addressLine(parts, { floor: "دور", apartment: "شقة" }), "العجمي، شارع 9، دور 3");
+    assert.equal(addressLine(parts, { floor: "دور", apartment: "شقة" }, "ar"), "العجمي، شارع 9، دور 3");
+    assert.equal(addressLine(parts, { floor: "floor", apartment: "apt" }, "en", "Alexandria"), "Alexandria, العجمي, شارع 9, floor 3");
   });
 });

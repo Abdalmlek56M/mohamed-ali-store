@@ -1,7 +1,7 @@
 import { Banknote, Store, Truck, Wallet, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FeatureItem } from "@/components/ds/FeatureItem";
-import type { PaymentMethodKey } from "@/components/ui/payment-marks-rules";
+import type { PaymentMethodKey } from "@/lib/payment-marks-rules";
 import { activeFeatures, type FeatureFacts, type FeatureKey } from "./home-rules";
 import { PaymentMarkChips } from "./PaymentMarkChips";
 

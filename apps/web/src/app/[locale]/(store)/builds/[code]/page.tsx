@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { ProductRail } from "@/components/ds/ProductRail";
 import { StockLine } from "@/components/ds/StockLine";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { loadSlots } from "@/features/builder/load-slots";
 import { localizeSlots } from "@/features/builder/slot-names";

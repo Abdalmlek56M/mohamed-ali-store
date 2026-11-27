@@ -1,4 +1,4 @@
-import type { PaymentMethodKey } from "../../components/ui/payment-marks-rules.ts";
+import type { PaymentMethodKey } from "../../lib/payment-marks-rules.ts";
 import type { PaymentMethod } from "./checkout-request.ts";
 
 /** The payment methods the shop has on, in display order. */

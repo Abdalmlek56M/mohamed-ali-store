@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { WarrantiesList } from "@/features/account/WarrantiesList";
 import { accountMetadata, enterAccountPage, loadAccountContact, type AccountPageProps } from "@/features/account/account-page";
 import { loadStorefront } from "@/lib/storefront";

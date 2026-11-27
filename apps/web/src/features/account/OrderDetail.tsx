@@ -1,129 +1,154 @@
 "use client";
 
-import { useCallback } from "react";
+import { Banknote, MapPin, PackageSearch, Truck } from "lucide-react";
+import { useCallback, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { CartLine, type CartLineData } from "@/components/ds/CartLine";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { OrderSummary } from "@/components/ds/OrderSummary";
+import { Price } from "@/components/ds/Price";
+import { PaymentMarkChips } from "@/features/home/PaymentMarkChips";
+import { OrderProgress } from "@/features/tracking/OrderProgress";
+import { OrderFact, OrderFacts, OrderSection } from "@/features/tracking/OrderSection";
 import { OrderWhatsAppLink, type OrderWhatsApp } from "@/features/tracking/OrderWhatsAppLink";
-import { TrackingTimeline } from "@/features/tracking/TrackingTimeline";
-import { orderStatusKey, trackingSteps } from "@/features/tracking/tracking-steps";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { orderTone } from "@/components/ui/status-badge-rules";
-import { ArrowBackIcon, BoxIcon, ClockIcon, MapPinIcon, TruckIcon, WalletIcon } from "@/components/ui/icons";
-import { formatDate, formatEgp } from "@/lib/format";
+import { orderStatusKey } from "@/features/tracking/tracking-steps";
+import { formatDate, joinValues } from "@/lib/format";
+import { useLoad } from "@/lib/hooks/use-load";
 import { mediaUrl } from "@/lib/media";
-import { paymentMethodKey } from "./account-labels";
 import { fetchOrder, type Order } from "./account-api";
 import { LoadBoundary } from "./LoadBoundary";
-import { useLoad } from "@/lib/hooks/use-load";
+import { OrderInvoiceLink } from "./OrderInvoiceLink";
+import { isOpenOrder, onReceipt, orderBadgeTone, paymentMark, pieceCount } from "./order-view-rules";
 
 function Items({ order }: { order: Order }) {
   const t = useTranslations("account.order");
-  const locale = useLocale();
+  const lines: CartLineData[] = order.items.map((item, index) => ({
+    id: String(index),
+    name: item.name,
+    imageSrc: item.thumbnailStorageKey ? mediaUrl(item.thumbnailStorageKey) : undefined,
+    unitPrice: item.unitPrice,
+    quantity: item.quantity
+  }));
+
   return (
-    <Card title={t("items")} icon={BoxIcon} padding="md" className="gap-3">
-      <ul className="m-0 flex list-none flex-col p-0">
-        {order.items.map((item, index) => (
-          <li key={`${item.code ?? item.name}-${index}`} className="flex items-center gap-3 border-b border-line py-3 last:border-b-0">
-            <span className="flex aspect-square h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-control bg-paper">
-              {item.thumbnailStorageKey ? (
-                // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
-                <img src={mediaUrl(item.thumbnailStorageKey)} alt="" className="product-photo h-full w-full object-cover" />
-              ) : null}
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span dir="auto" className="truncate text-start text-sm font-bold [unicode-bidi:isolate]">{item.name}</span>
-              {item.code ? <span dir="ltr" className="text-start font-mono text-xs text-ink-muted">{item.code}</span> : null}
-            </span>
-            <span className="flex shrink-0 flex-col items-end text-sm">
-              <b className="tabular-nums">{formatEgp(item.lineTotal, locale)}</b>
-              {item.quantity > 1 ? <span dir="ltr" className="font-mono text-xs text-ink-muted">{item.quantity} × {formatEgp(item.unitPrice, locale)}</span> : null}
-            </span>
-          </li>
+    <section aria-labelledby="order-items-title" className="rounded-md border border-border bg-surface px-4 pt-4 md:px-5 md:pt-5">
+      <h3 id="order-items-title" className="font-display text-h3 text-text">{t("items")}</h3>
+      <div className="divide-y divide-border">
+        {lines.map((line) => (
+          <CartLine key={line.id} line={line} readOnly />
         ))}
-      </ul>
-    </Card>
+      </div>
+    </section>
   );
 }
 
-function Totals({ order }: { order: Order }) {
-  const t = useTranslations("account.order");
-  const locale = useLocale();
-  const open = !["Delivered", "Completed", "Cancelled"].includes(order.status);
-  const money = (value: number) => formatEgp(value, locale);
-  return (
-    <Card title={t("totals")} icon={WalletIcon} padding="md" className="gap-3">
-      <InfoGrid columns={2} className="gap-y-3">
-        <InfoField label={t("subtotal")} value={money(order.subtotal)} />
-        {order.couponDiscount > 0 ? <InfoField label={t("couponDiscount", { code: order.couponCode ?? "" })} value={`− ${money(order.couponDiscount)}`} /> : null}
-        {order.fulfillmentMethod === "Delivery" ? <InfoField label={t("shipping")} value={order.deliveryFee > 0 ? money(order.deliveryFee) : t("freeShipping")} /> : null}
-        <InfoField label={t("total")} value={money(order.total)} />
-        <InfoField label={t("paid")} value={money(order.paidAmount)} />
-        {order.refundedAmount > 0 ? <InfoField label={t("refunded")} value={money(order.refundedAmount)} /> : null}
-        {open ? <InfoField label={t("remaining")} value={money(order.remaining)} /> : null}
-        {open && order.upfrontDue > 0 ? <InfoField label={t("upfrontDue")} value={money(order.upfrontDue)} /> : null}
-      </InfoGrid>
-    </Card>
-  );
+function IconTile({ children }: { children: ReactNode }) {
+  return <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-link">{children}</span>;
 }
 
 function Delivery({ order, pickupAddress }: { order: Order; pickupAddress: string | null }) {
   const t = useTranslations("account.order");
-  const tPay = useTranslations("checkout.payment.methods");
-  const payment = paymentMethodKey(order.paymentMethod);
+  const locale = useLocale();
   const pickup = order.fulfillmentMethod === "Pickup";
   const address = order.address
-    ? [order.address.governorate, order.address.area, order.address.street, order.address.building, order.address.landmark].filter(Boolean).join("، ")
+    ? joinValues([order.address.governorate, order.address.area, order.address.street, order.address.building, order.address.landmark], locale)
     : "";
+
   return (
-    <Card title={pickup ? t("pickupTitle") : t("deliveryTitle")} icon={MapPinIcon} padding="md" className="gap-3">
-      <InfoGrid columns={2} className="gap-y-3">
-        <InfoField
-          label={pickup ? t("pickupFrom") : t("address")}
-          value={pickup ? (pickupAddress ?? t("pickupShop")) : address || undefined}
-          wide={!pickup}
-        />
-        {order.deliveryTime && !pickup ? <InfoField label={t("deliveryTime")} icon={ClockIcon} value={order.deliveryTime} /> : null}
-        {payment ? <InfoField label={t("payment")} value={tPay(payment)} /> : null}
-        {order.courierName ? <InfoField label={t("courier")} value={order.courierName} /> : null}
-        {order.waybillNumber ? <InfoField label={t("waybill")} ltr value={order.waybillNumber} /> : null}
-      </InfoGrid>
-    </Card>
+    <OrderSection title={pickup ? t("pickupTitle") : t("deliveryTitle")}>
+      <div className="flex items-start gap-3">
+        <IconTile>{pickup ? <MapPin className="size-5" aria-hidden="true" /> : <Truck className="size-5" aria-hidden="true" />}</IconTile>
+        <OrderFacts>
+          <OrderFact label={pickup ? t("pickupFrom") : t("address")} wide>
+            <span dir="auto">{pickup ? (pickupAddress ?? t("pickupShop")) : address || "—"}</span>
+          </OrderFact>
+          {order.deliveryTime && !pickup ? <OrderFact label={t("deliveryTime")}>{order.deliveryTime}</OrderFact> : null}
+          {order.courierName ? <OrderFact label={t("courier")}>{order.courierName}</OrderFact> : null}
+          {order.waybillNumber ? (
+            <OrderFact label={t("waybill")}>
+              <bdi dir="ltr" className="font-price tabular-nums">{order.waybillNumber}</bdi>
+            </OrderFact>
+          ) : null}
+        </OrderFacts>
+      </div>
+    </OrderSection>
+  );
+}
+
+function Payment({ order }: { order: Order }) {
+  const t = useTranslations("account.order");
+  const mark = paymentMark(order.paymentMethod);
+  const open = isOpenOrder(order.status);
+
+  return (
+    <OrderSection title={t("payment")}>
+      <div className="flex items-start gap-3">
+        <IconTile><Banknote className="size-5" aria-hidden="true" /></IconTile>
+        <OrderFacts>
+          {mark ? (
+            <OrderFact label={t("method")} wide>
+              <PaymentMarkChips methods={[mark]} />
+            </OrderFact>
+          ) : null}
+          <OrderFact label={t("paid")}><Price amount={order.paidAmount} size="sm" /></OrderFact>
+          {order.refundedAmount > 0 ? <OrderFact label={t("refunded")}><Price amount={order.refundedAmount} size="sm" /></OrderFact> : null}
+          {open && order.upfrontDue > 0 ? <OrderFact label={t("depositDue")}><Price amount={order.upfrontDue} size="sm" /></OrderFact> : null}
+          {open ? <OrderFact label={t("remaining")}><Price amount={onReceipt(order)} size="sm" /></OrderFact> : null}
+        </OrderFacts>
+      </div>
+    </OrderSection>
   );
 }
 
 function OrderBody({ order, whatsApp, pickupAddress }: { order: Order; whatsApp: OrderWhatsApp; pickupAddress: string | null }) {
   const t = useTranslations("account.order");
   const tStatus = useTranslations("orderStatus");
-  const tCommon = useTranslations("common");
   const locale = useLocale();
-  const status = orderStatusKey(order.status);
-  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const delivery = order.fulfillmentMethod === "Delivery";
+  const open = isOpenOrder(order.status);
 
   return (
-    <div className="flex flex-col gap-4">
-      <ButtonLink href="/account" variant="ghost" size="sm" icon={ArrowBackIcon} className="self-start">{t("back")}</ButtonLink>
-      <Card title={t("timeline")} icon={TruckIcon} padding="md" className="gap-4">
-        <div className="grid gap-4 md:grid-cols-2">
-          <TrackingTimeline steps={trackingSteps(order.status, order.fulfillmentMethod, order.timeline)} />
-          <InfoGrid columns={2} className="gap-y-3 border-t border-line pt-4 md:border-s md:border-t-0 md:ps-4 md:pt-0">
-            <InfoField
-              label={t("reference")} ltr value={order.reference}
-              copy={{ value: order.reference, label: tCommon("copy"), copiedLabel: tCommon("copied") }}
-            />
-            <InfoField label={t("status")} value={<StatusBadge tone={orderTone(status)}>{tStatus(status)}</StatusBadge>} />
-            <InfoField label={t("date")} value={formatDate(order.createdAtUtc, locale)} />
-            <InfoField label={t("itemCount", { count })} value={formatEgp(order.total, locale)} />
-          </InfoGrid>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-display text-h2 text-text">
+            {t.rich("heading", { reference: () => <bdi dir="ltr" className="font-price tabular-nums">{order.reference}</bdi> })}
+          </h2>
+          <p className="text-body text-text-2">{t("placedOn", { date: formatDate(order.createdAtUtc, locale) })}</p>
         </div>
-      </Card>
-      <Items order={order} />
-      <Totals order={order} />
-      <Delivery order={order} pickupAddress={pickupAddress} />
-      <div className="flex flex-wrap gap-3">
-        <OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("ask")} />
-        <ButtonLink href={`/t/${order.trackingToken}`} variant="secondary">{t("track")}</ButtonLink>
+        <Badge tone={orderBadgeTone(order.status)}>{tStatus(orderStatusKey(order.status))}</Badge>
+      </div>
+      <OrderSection title={t("timeline")}>
+        <OrderProgress status={order.status} fulfillmentMethod={order.fulfillmentMethod} timeline={order.timeline} />
+      </OrderSection>
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+          <Items order={order} />
+          <Delivery order={order} pickupAddress={pickupAddress} />
+          <Payment order={order} />
+        </div>
+        <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
+          <OrderSummary
+            itemCount={pieceCount(order.items)}
+            subtotal={order.subtotal}
+            shipping={delivery ? order.deliveryFee : 0}
+            discount={order.couponDiscount > 0 ? order.couponDiscount : undefined}
+            total={order.total}
+            dueNow={open && order.upfrontDue > 0 ? order.upfrontDue : undefined}
+            note={order.couponCode && order.couponDiscount > 0 ? t("couponUsed", { code: order.couponCode }) : undefined}
+            action={
+              <div className="flex flex-col gap-2">
+                <OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("ask")} className="w-full" />
+                <OrderInvoiceLink reference={order.reference} />
+                <Button href={`/t/${order.trackingToken}`} variant="outline" iconStart={Truck} fullWidth>
+                  {t("track")}
+                </Button>
+              </div>
+            }
+          />
+        </div>
       </div>
     </div>
   );
@@ -141,10 +166,12 @@ export function OrderDetail({ id, whatsApp, pickupAddress }: { id: string; whats
         order ? (
           <OrderBody order={order} whatsApp={whatsApp} pickupAddress={pickupAddress} />
         ) : (
-          <Card padding="md" className="items-start gap-3">
-            <p className="m-0 type-section-title">{t("notFound")}</p>
-            <ButtonLink href="/account" variant="secondary" size="sm">{t("back")}</ButtonLink>
-          </Card>
+          <EmptyState
+            className="rounded-md border border-border bg-surface"
+            icon={PackageSearch}
+            title={t("notFound")}
+            action={<Button href="/account" variant="outline">{t("back")}</Button>}
+          />
         )
       }
     </LoadBoundary>

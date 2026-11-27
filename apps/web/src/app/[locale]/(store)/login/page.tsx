@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Card } from "@/components/ui/Card";
-import { Logo } from "@/components/ui/Logo";
+import { BrandLogo } from "@/components/ds/BrandLogo";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { LoginFlow } from "@/features/auth/LoginFlow";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -28,14 +28,12 @@ export default async function LoginPage({ params, searchParams }: Props) {
   const { next } = await searchParams;
 
   return (
-    <div className="flex min-h-[calc(100svh-7.5rem)]">
-      <div className="shell flex w-full flex-col items-center justify-center gap-6 py-10 md:py-16">
-        <Link href="/" aria-label={t("home")} className="flex text-fg">
-          <Logo size="md" />
-        </Link>
-        <Card padding="lg" className="w-full max-w-[440px]">
-          <LoginFlow next={Array.isArray(next) ? next[0] : next} />
-        </Card>
+    <div className={cx(BAR_CONTAINER, "flex flex-col items-center justify-center gap-6 py-10 md:py-16")}>
+      <Link href="/" aria-label={t("home")} className="rounded-sm text-text">
+        <BrandLogo size="lg" />
+      </Link>
+      <div className="w-full max-w-md rounded-lg border border-border bg-surface p-5 shadow-sm sm:p-8">
+        <LoginFlow next={Array.isArray(next) ? next[0] : next} />
       </div>
     </div>
   );

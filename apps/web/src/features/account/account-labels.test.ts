@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  filterBuildSharingNav, invoiceKindKey, invoiceTokenFor, isActiveNav, itemsPreview, paymentMethodKey, requestStatusKey, requestTypeKey, warrantyStatusKey
+  batteryProgressTone, filterBuildSharingNav, invoiceKindKey, invoiceTokenFor, isActiveNav, paymentMethodKey, requestBadgeTone, requestItemName, requestStatusKey, requestTypeKey, warrantyBadgeTone, warrantyStatusKey
 } from "./account-labels.ts";
 
 describe("label keys", () => {
@@ -18,13 +18,6 @@ describe("label keys", () => {
     assert.equal(invoiceKindKey("x"), null);
     assert.equal(paymentMethodKey("Wallet"), "Wallet");
     assert.equal(paymentMethodKey("Card"), null);
-  });
-});
-
-describe("itemsPreview", () => {
-  it("cuts the list and counts the rest", () => {
-    assert.deepEqual(itemsPreview(["a", "b", "c", "d"], 2), { shown: ["a", "b"], more: 2 });
-    assert.deepEqual(itemsPreview(["a"], 2), { shown: ["a"], more: 0 });
   });
 });
 
@@ -54,5 +47,30 @@ describe("filterBuildSharingNav", () => {
   it("drops My Builds while build sharing is off and keeps everything while it is on", () => {
     assert.deepEqual(filterBuildSharingNav(nav, false).map((item) => item.key), ["orders", "profile"]);
     assert.deepEqual(filterBuildSharingNav(nav, true).map((item) => item.key), ["orders", "builds", "profile"]);
+  });
+});
+
+describe("badge tones", () => {
+  it("colours request states and falls back for an unknown one", () => {
+    assert.equal(requestBadgeTone("Offered"), "warning");
+    assert.equal(requestBadgeTone("Accepted"), "success");
+    assert.equal(requestBadgeTone("Rejected"), "danger");
+    assert.equal(requestBadgeTone("???"), "brand");
+  });
+  it("colours warranty states and the warranty bar", () => {
+    assert.equal(warrantyBadgeTone("Active"), "success");
+    assert.equal(warrantyBadgeTone("Void"), "danger");
+    assert.equal(warrantyBadgeTone("Weird"), "neutral");
+    assert.equal(batteryProgressTone("good"), "success");
+    assert.equal(batteryProgressTone("warn"), "warning");
+    assert.equal(batteryProgressTone("empty"), "danger");
+  });
+});
+
+describe("requestItemName", () => {
+  it("shows a model name and never an item code", () => {
+    assert.equal(requestItemName("Redragon K552"), "Redragon K552");
+    assert.equal(requestItemName("MA-0123"), null);
+    assert.equal(requestItemName(null), null);
   });
 });

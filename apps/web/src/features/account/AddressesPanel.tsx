@@ -1,62 +1,82 @@
 "use client";
 
-import { CheckIcon, MapPinIcon, PencilIcon, PhoneIcon, PlusIcon, TrashIcon, UserIcon } from "@/components/ui/icons";
+import { Check, MapPin, Pencil, Phone, Plus, Trash2, User } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { unwrap, type Schemas } from "@mas/api-client";
+import { Alert } from "@/components/ds/Alert";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { useSession } from "@/features/auth/use-session";
+import { OrderFact, OrderFacts } from "@/features/tracking/OrderSection";
 import { browserApi } from "@/lib/api/browser";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { useLoad } from "@/lib/hooks/use-load";
 import { localizedName } from "@/lib/localized-name";
 import { fetchAddresses } from "./account-api";
 import { AddressFormView } from "./AddressFormView";
 import { addressLine, emptyAddressForm, formFromAddress, toAddressRequest, toUpdateRequest, type AddressForm, type GovernorateOption } from "./address-form";
-import { ConfirmButton } from "./ConfirmButton";
-import { EmptyState, LoadBoundary } from "./LoadBoundary";
-import { RowButton } from "./RowAction";
-import { useLoad } from "@/lib/hooks/use-load";
+import { ListEmpty, LoadBoundary } from "./LoadBoundary";
+import { PageHeader } from "./PageHeader";
 
 type Address = Schemas["CustomerAddressView"];
 type Editing = { kind: "new" } | { kind: "edit"; address: Address } | null;
 
-function AddressCard({ address, governorates, onEdit, onDefault, onDelete }: { address: Address; governorates: readonly GovernorateOption[]; onEdit: () => void; onDefault: () => void; onDelete: () => void }) {
+interface AddressCardProps {
+  address: Address;
+  governorates: readonly GovernorateOption[];
+  busy: boolean;
+  onEdit: () => void;
+  onDefault: () => void;
+  onDelete: () => void;
+}
+
+function AddressCard({ address, governorates, busy, onEdit, onDefault, onDelete }: AddressCardProps) {
   const t = useTranslations("account.addresses");
   const locale = useLocale();
-  const line = addressLine(address, { floor: t("floorShort"), apartment: t("apartmentShort") });
   const governorate = governorates.find((entry) => entry.name === address.governorate) ?? { name: address.governorate, nameEn: null };
+  const line = addressLine(address, { floor: t("floorShort"), apartment: t("apartmentShort") }, locale, localizedName(governorate, locale));
+
   return (
-    <Card
-      as="li"
-      title={<span dir="auto" className="[unicode-bidi:isolate]">{address.label}</span>}
-      icon={MapPinIcon}
-      padding="md"
-      className="gap-3"
-      actions={
-        <div className="flex items-center gap-1.5">
-          {address.isDefault ? <StatusBadge tone="success" icon={CheckIcon}>{t("default")}</StatusBadge> : <RowButton label={t("setDefault")} icon={CheckIcon} onClick={onDefault} />}
-          <RowButton label={t("edit")} icon={PencilIcon} onClick={onEdit} />
-          <ConfirmButton iconOnly label={t("delete")} icon={TrashIcon} onConfirm={onDelete} />
+    <li className="flex flex-col gap-4 rounded-md border border-border bg-surface p-4 md:p-5">
+      <div className="flex items-start gap-3">
+        <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-primary-soft text-link">
+          <MapPin className="size-5" aria-hidden="true" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <h3 dir="auto" className="min-w-0 truncate font-display text-h4 text-text [unicode-bidi:isolate]">{address.label}</h3>
+          {address.isDefault ? <Badge tone="success" icon={Check}>{t("default")}</Badge> : null}
         </div>
-      }
-    >
-      <InfoGrid columns={2} className="gap-y-3">
-        <InfoField label={t("recipientName")} icon={UserIcon} value={address.recipientName} />
-        <InfoField label={t("phone")} icon={PhoneIcon} ltr value={address.phoneNumber} />
-        <InfoField label={t("address")} icon={MapPinIcon} value={[localizedName(governorate, locale), line].filter(Boolean).join("، ")} wide />
-      </InfoGrid>
-    </Card>
+      </div>
+      <OrderFacts>
+        <OrderFact label={t("recipientName")}>
+          <span className="inline-flex items-center gap-2"><User className="size-4 text-text-3" aria-hidden="true" /><span dir="auto">{address.recipientName}</span></span>
+        </OrderFact>
+        <OrderFact label={t("phone")}>
+          <span className="inline-flex items-center gap-2"><Phone className="size-4 text-text-3" aria-hidden="true" /><bdi dir="ltr" className="font-price tabular-nums">{address.phoneNumber}</bdi></span>
+        </OrderFact>
+        <OrderFact label={t("address")} wide>
+          <span dir="auto">{line}</span>
+        </OrderFact>
+      </OrderFacts>
+      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+        <Button variant="outline" size="sm" iconStart={Pencil} onClick={onEdit}>{t("edit")}</Button>
+        {address.isDefault ? null : (
+          <Button variant="outline" size="sm" iconStart={Check} disabled={busy} onClick={onDefault}>{t("setDefault")}</Button>
+        )}
+        <Button variant="ghost" size="sm" iconStart={Trash2} className="text-danger" onClick={onDelete}>{t("delete")}</Button>
+      </div>
+    </li>
   );
 }
 
-/** "العناوين": saved delivery addresses; add, edit, delete and pick the default one. */
+/** "Addresses": saved delivery addresses; add and edit in a dialog (a drawer on phones), delete after a confirmation, pick the default one. */
 export function AddressesPanel({ governorates }: { governorates: readonly GovernorateOption[] }) {
   const t = useTranslations("account.addresses");
   const session = useSession();
   const { state, reload } = useLoad(fetchAddresses);
   const [editing, setEditing] = useState<Editing>(null);
+  const [deleting, setDeleting] = useState<Address | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const user = session.status === "signedIn" ? session.user : null;
@@ -92,34 +112,45 @@ export function AddressesPanel({ governorates }: { governorates: readonly Govern
       params: { path: { id: address.id } },
       body: toUpdateRequest({ ...formFromAddress(address), isDefault: true }, address.rowVersion)
     })));
-  const remove = (address: Address) =>
-    run(() => unwrap(browserApi().DELETE("/api/v1/identity/addresses/{id}", { params: { path: { id: address.id }, query: { rowVersion: address.rowVersion } } })));
+
+  async function remove(address: Address) {
+    await run(() => unwrap(browserApi().DELETE("/api/v1/identity/addresses/{id}", { params: { path: { id: address.id }, query: { rowVersion: address.rowVersion } } })));
+    setDeleting(null);
+  }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="sr-only">{t("title")}</h2>
-        {editing ? null : <Button type="button" variant="accent" icon={PlusIcon} onClick={() => setEditing({ kind: "new" })}>{t("add")}</Button>}
-      </div>
-      {failed && !editing ? <p role="alert" className="m-0 text-sm text-error-text">{t("actionFailed")}</p> : null}
+      <PageHeader title={t("title")} action={<Button iconStart={Plus} onClick={() => { setFailed(false); setEditing({ kind: "new" }); }}>{t("add")}</Button>} />
+      {failed && !editing ? <Alert tone="danger">{t("actionFailed")}</Alert> : null}
       {editing ? (
         <AddressFormView
           key={editing.kind === "edit" ? editing.address.id : "new"}
+          editing={editing.kind === "edit"}
           initial={editing.kind === "edit" ? formFromAddress(editing.address) : emptyAddressForm({ name: user?.fullName ?? "", phone: user?.phoneNumber ?? "" }, false)}
           governorates={governorates} busy={busy} failed={failed}
           onSubmit={(form) => void save(form)} onCancel={() => { setEditing(null); setFailed(false); }}
         />
       ) : null}
+      <ConfirmDialog
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        onConfirm={() => deleting && void remove(deleting)}
+        busy={busy}
+        title={t("deleteTitle")}
+        description={t("deleteText", { label: deleting?.label ?? "" })}
+        confirmLabel={t("delete")}
+      />
       <LoadBoundary state={state} reload={reload}>
         {(addresses) =>
-          addresses.length === 0 && !editing ? (
-            <EmptyState icon={MapPinIcon} message={t("empty")} />
+          addresses.length === 0 ? (
+            <ListEmpty icon={MapPin} message={t("empty")} hint={t("emptyHint")} />
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
+            <ul className="grid gap-3 xl:grid-cols-2">
               {addresses.map((address) => (
                 <AddressCard
-                  key={address.id} address={address} governorates={governorates} onEdit={() => setEditing({ kind: "edit", address })}
-                  onDefault={() => void makeDefault(address)} onDelete={() => void remove(address)}
+                  key={address.id} address={address} governorates={governorates} busy={busy}
+                  onEdit={() => { setFailed(false); setEditing({ kind: "edit", address }); }}
+                  onDefault={() => void makeDefault(address)} onDelete={() => setDeleting(address)}
                 />
               ))}
             </ul>

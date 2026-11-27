@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { unwrap } from "@mas/api-client";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/TextField";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { TextField } from "@/components/ds/TextField";
 import { refreshSession, type SessionUser } from "@/features/auth/session-store";
 import { browserApi } from "@/lib/api/browser";
 import { profileErrors, toProfileRequest, type ProfileField } from "./profile-rules";
@@ -31,19 +32,21 @@ export function ProfileForm({ user }: { user: SessionUser }) {
     }
   }
 
-  const error = (field: ProfileField) => (errors.includes(field) ? t(`errors.${field}`) : null);
+  const error = (field: ProfileField) => (errors.includes(field) ? t(`errors.${field}`) : undefined);
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3.5">
-      <div className="grid gap-3.5 sm:grid-cols-2">
-        <TextField label={t("fullName")} name="fullName" value={form.fullName} onChange={(v) => setForm((f) => ({ ...f, fullName: v }))} autoComplete="name" required error={error("fullName")} />
-        <TextField label={t("phone")} name="phone" type="tel" ltr value={form.phone} onChange={(v) => setForm((f) => ({ ...f, phone: v }))} autoComplete="tel" placeholder="01xxxxxxxxx" error={error("phone")} />
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label={t("fullName")} name="fullName" value={form.fullName} onChange={(event) => setForm((f) => ({ ...f, fullName: event.target.value }))} autoComplete="name" required error={error("fullName")} />
+        <TextField
+          label={t("phone")} name="phone" type="tel" dir="ltr" value={form.phone} onChange={(event) => setForm((f) => ({ ...f, phone: event.target.value }))}
+          autoComplete="tel" placeholder="01xxxxxxxxx" helper={t("phoneNote")} error={error("phone")}
+        />
       </div>
-      <p className="m-0 text-[13px] text-ink-muted">{t("phoneNote")}</p>
-      {state === "saved" ? <p role="status" className="m-0 text-sm text-success">{t("saved")}</p> : null}
-      {state === "failed" ? <p role="alert" className="m-0 text-sm text-error-text">{t("failed")}</p> : null}
+      {state === "saved" ? <Alert tone="success">{t("saved")}</Alert> : null}
+      {state === "failed" ? <Alert tone="danger">{t("failed")}</Alert> : null}
       <div>
-        <Button type="submit" variant="accent" loading={state === "busy"}>{t("save")}</Button>
+        <Button type="submit" loading={state === "busy"}>{t("save")}</Button>
       </div>
     </form>
   );

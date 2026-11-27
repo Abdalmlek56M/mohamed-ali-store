@@ -9,7 +9,7 @@ import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Pagination } from "@/components/ds/Pagination";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { AskUsBanner } from "@/features/builds/AskUsBanner";
 import { BuildCard } from "@/features/builds/BuildCard";
 import { BuildsToolbar } from "@/features/builds/BuildsToolbar";

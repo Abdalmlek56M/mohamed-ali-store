@@ -1,7 +1,7 @@
 import { Banknote, CreditCard, Landmark, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
-import type { PaymentMethodKey } from "../ui/payment-marks-rules";
+import type { PaymentMethodKey } from "@/lib/payment-marks-rules";
 
 /** One icon per payment mark; the checkout tiles use the same marks as the footer. */
 export const PAYMENT_ICONS: Record<PaymentMethodKey, LucideIcon> = {

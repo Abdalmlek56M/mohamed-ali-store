@@ -25,7 +25,7 @@ describe("brand logo placement", () => {
   });
 
   it("never reaches a product card", () => {
-    for (const card of ["features/catalog/ItemCard.tsx", "features/builds/BuildCard.tsx"]) {
+    for (const card of ["features/catalog/StoreProductCard.tsx", "features/builds/BuildCard.tsx"]) {
       assert.ok(!sources(SRC).some((path) => relative(SRC, path).replaceAll("\\", "/") === card && readFileSync(path, "utf8").includes("BrandMark")), card);
     }
   });

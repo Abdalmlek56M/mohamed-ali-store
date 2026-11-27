@@ -17,7 +17,7 @@ import { Alert } from "@/components/ds/Alert";
 import { Badge } from "@/components/ds/Badge";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { routing } from "@/i18n/routing";
 import { siteUrl, whatsAppNumber } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";

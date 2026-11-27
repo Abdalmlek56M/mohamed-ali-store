@@ -6,7 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { categoryCatalogHref } from "@/components/site/site-nav-rules";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { enabledPaymentMethods } from "@/components/ui/payment-marks-rules";
+import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
 import { BrandsRail } from "@/features/home/BrandsRail";
 import { BudgetBands } from "@/features/home/BudgetBands";
 import { CategoryShelf } from "@/features/home/CategoryShelf";

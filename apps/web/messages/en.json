@@ -398,7 +398,8 @@
         "cancelOrder": "Cancel order",
         "noOrders": "No orders found",
         "noOrdersText": "Try another search or clear the filters."
-      }
+      },
+      "orderLine": "Order line (read-only)"
     }
   },
   "locale": {
@@ -442,10 +443,8 @@
   },
   "item": {
     "soldOutBadge": "Sold out",
-    "inBuildOnly": "In a build",
     "soldOut": "Not available right now",
-    "buildIt": "Build your PC",
-    "inStockBadge": "In stock"
+    "buildIt": "Build your PC"
   },
   "notify": {
     "cta": "Notify when in stock",
@@ -973,8 +972,8 @@
     "title": "Sign in",
     "email": {
       "title": "Sign in",
-      "subtitle": "Your orders, warranties and invoices are in your account.",
-      "google": "Or with your email",
+      "subtitle": "Your orders and invoices are in your account.",
+      "or": "Or with your email",
       "label": "Email",
       "placeholder": "name@gmail.com",
       "send": "Send the code",
@@ -1189,18 +1188,20 @@
       "submit": "Send rating",
       "thanks": "Thank you for rating.",
       "already": "Your rating:",
-      "failed": "The rating was not sent. Please try again."
+      "failed": "The rating was not sent. Please try again.",
+      "scoreOf": "{score} out of 5"
     },
     "details": "Order details",
     "phone": "Phone number",
     "expiredTitle": "Order details",
-    "expired": "Some time has passed since this order was delivered, so only its status is shown. Message us on WhatsApp with any question."
+    "expired": "Some time has passed since this order was delivered, so only its status is shown. Message us on WhatsApp with any question.",
+    "home": "Home",
+    "total": "Total"
   },
   "account": {
     "greeting": "Hello, {name}",
     "signOut": "Sign out",
     "navLabel": "Account sections",
-    "overviewTab": "Overview",
     "nav": {
       "orders": "Orders",
       "favourites": "Favourites",
@@ -1225,37 +1226,37 @@
     "state": {
       "loading": "Loading account data…",
       "failed": "Could not load data right now.",
-      "retry": "Try again",
-      "sure": "This action runs immediately once confirmed.",
-      "sureShort": "Sure?",
-      "yes": "Yes",
-      "no": "No",
-      "confirm": "Confirm",
-      "cancel": "Cancel"
+      "retry": "Try again"
     },
     "orders": {
       "title": "My orders",
       "empty": "No orders yet.",
-      "browse": "Browse products",
-      "details": "Details",
-      "track": "Track order",
-      "more": "and {count} more",
       "itemCount": "{count, plural, one {One item} other {# items}}",
-      "showItems": "Show items ({count})",
-      "hideItems": "Hide items"
+      "shop": "Shop Now",
+      "emptyHint": "Orders you place will appear here.",
+      "view": "View",
+      "columns": {
+        "order": "Order",
+        "date": "Date",
+        "items": "Items",
+        "status": "Status",
+        "total": "Total",
+        "view": "Actions"
+      },
+      "stats": {
+        "orders": "Orders",
+        "inProgress": "In progress",
+        "delivered": "Delivered"
+      }
     },
     "order": {
       "back": "Back to my orders",
       "timeline": "Order progress",
       "items": "In this order",
-      "totals": "Summary",
-      "subtotal": "Items",
-      "shipping": "Shipping",
-      "total": "Total",
       "paid": "Paid",
+      "depositDue": "Deposit to pay now",
       "refunded": "Refunded",
       "remaining": "Due on receipt",
-      "upfrontDue": "Due upfront",
       "pickupTitle": "Pickup",
       "deliveryTitle": "Delivery",
       "pickupFrom": "Pick up from",
@@ -1268,12 +1269,12 @@
       "ask": "I have a question about the order",
       "track": "Track order",
       "notFound": "This order does not exist.",
-      "couponDiscount": "Coupon discount ({code})",
-      "itemCount": "{count, plural, one {One item} other {# items}}",
-      "reference": "Order number",
-      "status": "Status",
-      "date": "Order date",
-      "freeShipping": "Free"
+      "crumb": "Order details",
+      "heading": "Order <reference>x</reference>",
+      "placedOn": "Placed on {date}",
+      "method": "Method",
+      "invoice": "View Invoice",
+      "couponUsed": "Coupon {code} applied"
     },
     "warranties": {
       "title": "My warranties",
@@ -1303,15 +1304,20 @@
         "Parts": "Single parts"
       },
       "void": "Void",
-      "open": "Open the invoice",
-      "kindLabel": "Type",
-      "date": "Issued",
-      "total": "Total"
+      "view": "View",
+      "emptyHint": "Invoices for your orders appear here.",
+      "columns": {
+        "invoice": "Invoice",
+        "date": "Issued",
+        "order": "Order",
+        "kind": "Type",
+        "total": "Total",
+        "view": "Actions"
+      }
     },
     "requests": {
       "title": "My own requests",
       "empty": "No requests yet.",
-      "offer": "Offer:",
       "type": {
         "Sell": "Sell",
         "TradeIn": "Trade-in",
@@ -1333,13 +1339,10 @@
         "Converted": "Converted to an order",
         "Closed": "Closed"
       },
-      "typeLabel": "Request type",
-      "date": "Request date",
-      "item": "Item",
       "offerLabel": "Offer",
       "write": "Complaint or suggestion",
-      "subject": "Subject",
-      "reply": "Store reply"
+      "reply": "Store reply",
+      "emptyHint": "Requests and messages you send to the store appear here."
     },
     "builds": {
       "title": "Saved builds",
@@ -1353,7 +1356,9 @@
       "usage": "Usage",
       "partsLabel": "Parts",
       "updated": "Last updated",
-      "views": "Views"
+      "views": "Views",
+      "deleteTitle": "Delete this build?",
+      "deleteText": "{name} will be removed from your saved builds."
     },
     "addresses": {
       "title": "Addresses",
@@ -1390,7 +1395,11 @@
         "city": "Please enter the area.",
         "street": "Please enter the street."
       },
-      "address": "Address"
+      "address": "Address",
+      "editTitle": "Edit address",
+      "deleteTitle": "Delete this address?",
+      "deleteText": "{label} will be removed from your address book.",
+      "emptyHint": "Add an address once and use it at checkout."
     },
     "stepUp": {
       "intro": "For your security, we email you a code before this change.",
@@ -1407,11 +1416,11 @@
         "send": "We could not send the code. Try again.",
         "wrong": "The code is wrong or expired. Try again.",
         "failed": "The change was not made. Try again."
-      }
+      },
+      "title": "Confirm with a code"
     },
     "profile": {
       "title": "Profile and security",
-      "security": "Security",
       "form": {
         "fullName": "Name",
         "phone": "Mobile",
@@ -1432,7 +1441,8 @@
           "type": "The image must be JPG, PNG or WebP.",
           "size": "The image is larger than 12 MB.",
           "failed": "The image could not be saved. Please try again."
-        }
+        },
+        "hint": "JPG, PNG or WebP, up to 12 MB."
       },
       "email": {
         "label": "Email",
@@ -1449,11 +1459,14 @@
         "on": "On",
         "notLinked": "Not linked",
         "unlink": "Unlink",
-        "unlinkFailed": "It could not be unlinked. Please try again."
+        "unlinkFailed": "It could not be unlinked. Please try again.",
+        "unlinkTitle": "Unlink Google?",
+        "unlinkText": "You will sign in with an email code only. You can link Google again at any time."
       },
       "alerts": {
         "label": "Email me when someone signs in from a new device",
-        "failed": "The setting could not be changed. Please try again."
+        "failed": "The setting could not be changed. Please try again.",
+        "helper": "We email you when your account is opened on a device we have not seen before."
       },
       "sessions": {
         "title": "Devices signed in",
@@ -1461,14 +1474,23 @@
         "lastActive": "Last active:",
         "signOut": "Sign out of this device",
         "signOutOthers": "Sign out of all other devices",
-        "failed": "The action could not be completed. Please try again."
+        "failed": "The action could not be completed. Please try again.",
+        "confirmOne": "{device} will need to sign in again.",
+        "confirmOthers": "Every device except this one will need to sign in again.",
+        "confirmLabel": "Sign Out"
+      },
+      "sections": {
+        "profile": "Profile",
+        "email": "Email"
       }
     },
     "coupons": {
       "title": "Coupons used",
       "saved": "You saved {amount}",
       "discount": "{amount} off"
-    }
+    },
+    "home": "Home",
+    "title": "My Account"
   },
   "favourites": {
     "title": "Favourites",
@@ -5603,15 +5625,6 @@
       "Other": "This coupon code is not valid."
     }
   },
-  "quickView": {
-    "title": "Quick view",
-    "open": "Quick view: {item}",
-    "photo": "Photo {number}",
-    "brand": "Brand",
-    "warranty": "Warranty",
-    "failed": "The details could not be loaded. You can open the product page.",
-    "openPage": "Product page"
-  },
   "sharedBuild": {
     "home": "Home",
     "builder": "Build Your PC",
@@ -5831,6 +5844,7 @@
     "rowActions": "Row actions",
     "clearAll": "Clear all",
     "onePiece": "One piece",
-    "dueNow": "Due now"
+    "dueNow": "Due now",
+    "cancel": "Cancel"
   }
 }

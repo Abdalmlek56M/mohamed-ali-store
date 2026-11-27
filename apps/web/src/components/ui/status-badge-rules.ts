@@ -3,7 +3,6 @@ export type StatusTone = "neutral" | "success" | "warning" | "danger" | "info";
 
 export type OrderStatus = "New" | "Confirmed" | "Preparing" | "Shipped" | "Delivered" | "Cancelled";
 export type WarrantyStatus = "Active" | "Expired" | "Void";
-export type RequestStatus = "New" | "Following" | "Offered" | "Accepted" | "Rejected" | "Converted" | "Closed";
 export type PaymentStatus = "Unpaid" | "Partial" | "Paid" | "Waived";
 
 const ORDER_TONES: Record<OrderStatus, StatusTone> = {
@@ -19,16 +18,6 @@ const WARRANTY_TONES: Record<WarrantyStatus, StatusTone> = {
   Active: "success",
   Expired: "neutral",
   Void: "danger"
-};
-
-const REQUEST_TONES: Record<RequestStatus, StatusTone> = {
-  New: "info",
-  Following: "warning",
-  Offered: "warning",
-  Accepted: "success",
-  Rejected: "danger",
-  Converted: "success",
-  Closed: "neutral"
 };
 
 const PAYMENT_TONES: Record<PaymentStatus, StatusTone> = {
@@ -51,10 +40,6 @@ export function warrantyTone(status: string): StatusTone {
   return toneOf(WARRANTY_TONES, status, "Expired");
 }
 
-export function requestTone(status: string): StatusTone {
-  return toneOf(REQUEST_TONES, status, "New");
-}
-
 export function paymentTone(status: string): StatusTone {
   return toneOf(PAYMENT_TONES, status, "Unpaid");
 }
@@ -64,7 +49,3 @@ export function conditionTone(condition: "New" | "Used"): StatusTone {
   return condition === "New" ? "warning" : "neutral";
 }
 
-/** A voided invoice is the only invoice state that needs a mark. */
-export function invoiceTone(status: string): StatusTone {
-  return status === "Void" ? "danger" : "success";
-}

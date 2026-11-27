@@ -1,3 +1,5 @@
+import type { BadgeTone } from "../../components/ds/Badge.tsx";
+
 /** Which message a backend status/type string maps to; labels live in the `account` messages. Pure, so they are tested. */
 function known<T extends string>(list: readonly T[], value: string): T | null {
   return list.find((item) => item === value) ?? null;
@@ -38,11 +40,6 @@ export function paymentMethodKey(method: string): PaymentMethodKey | null {
   return known(["CashOnDelivery", "InstaPay", "Wallet"] as const, method);
 }
 
-/** The first `max` names to list on an order card and how many more there are. */
-export function itemsPreview(names: readonly string[], max: number): { shown: string[]; more: number } {
-  return { shown: names.slice(0, max), more: Math.max(0, names.length - max) };
-}
-
 /** The invoice link token for a warranty: matched by invoice number, else by the order it belongs to. */
 export function invoiceTokenFor(
   warranty: { invoiceNumber: string | null; orderReference: string },
@@ -77,4 +74,37 @@ export function filterBuildSharingNav<T extends { key: string }>(items: readonly
 export function isActiveNav(href: string, pathname: string): boolean {
   if (href === "/account") return pathname === "/account" || pathname.startsWith("/account/orders");
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+const REQUEST_TONES: Record<RequestStatusKey, BadgeTone> = {
+  New: "brand",
+  Following: "warning",
+  Offered: "warning",
+  Accepted: "success",
+  Rejected: "danger",
+  Converted: "success",
+  Closed: "neutral"
+};
+
+/** The badge tone of a request status: waiting on the store or the customer is a warning, a good end is green. */
+export function requestBadgeTone(status: string): BadgeTone {
+  return REQUEST_TONES[requestStatusKey(status)];
+}
+
+const WARRANTY_TONES: Record<WarrantyStatusKey, BadgeTone> = { Active: "success", Expired: "neutral", Void: "danger" };
+
+/** The badge tone of a warranty status; an unknown one reads as expired. */
+export function warrantyBadgeTone(status: string): BadgeTone {
+  const key = warrantyStatusKey(status);
+  return key ? WARRANTY_TONES[key] : "neutral";
+}
+
+/** How full the warranty bar is coloured: plenty left is green, little is amber, almost none or none is red. */
+export function batteryProgressTone(tone: "good" | "warn" | "low" | "empty"): "success" | "warning" | "danger" {
+  return tone === "good" ? "success" : tone === "warn" ? "warning" : "danger";
+}
+
+/** The item a request names, or null when the API only had the internal item code (MA-0000), which customers never see. */
+export function requestItemName(item: string | null): string | null {
+  return item && !/^MA-\d+$/i.test(item.trim()) ? item : null;
 }

@@ -54,7 +54,7 @@ export function GoogleButton({ onCredential }: GoogleButtonProps) {
       {/* color-scheme light matches Google's frame, so the browser paints no white box behind the pill in dark mode. */}
       <div className="relative flex min-h-11 justify-center">
         {/* Google's script takes a moment; a quiet pill holds the place so the form does not jump. */}
-        {rendered ? null : <div aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-11 max-w-[400px] animate-pulse rounded-full border border-line bg-paper motion-reduce:animate-none" />}
+        {rendered ? null : <div aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto h-11 max-w-[400px] animate-pulse rounded-full border border-border bg-surface-2 motion-reduce:animate-none" />}
         <div ref={host} className="flex w-full justify-center [color-scheme:light]" />
       </div>
     </>
