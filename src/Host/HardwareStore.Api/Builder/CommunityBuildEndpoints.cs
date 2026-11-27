@@ -15,10 +15,10 @@ public static class CommunityBuildEndpoints
 
     public static IEndpointRouteBuilder MapCommunityBuildEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/builder/community", GalleryAsync).AllowAnonymous();
+        endpoints.MapGet("/api/v1/builder/community", GalleryAsync).AllowAnonymous().RequireBuildSharing();
 
         var reactions = endpoints.MapGroup("/api/v1/builder/saved/{token}/reactions/{kind}").RequireAuthorization()
-            .RequireRateLimiting(IdentityRateLimitPolicies.BuilderReaction);
+            .RequireRateLimiting(IdentityRateLimitPolicies.BuilderReaction).RequireBuildSharing();
         reactions.MapPut("", AddReactionAsync);
         reactions.MapDelete("", RemoveReactionAsync);
 

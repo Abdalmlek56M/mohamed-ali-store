@@ -18,15 +18,15 @@ public static class BuilderEndpoints
         builder.MapPost("/check", CheckAsync);
         builder.MapGet("/from-build/{code}", FromBuildAsync);
         builder.MapPost("/quote", QuoteAsync);
-        builder.MapPost("/saved", SaveAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderSave);
-        builder.MapGet("/saved/{token}", GetSavedAsync);
-        builder.MapPost("/saved/{token}/views", RecordViewAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderView);
-        endpoints.MapPut("/api/v1/builder/saved/{token}", UpdateSavedAsync).RequireAuthorization();
-        endpoints.MapPut("/api/v1/builder/saved/{token}/visibility", SetVisibilityAsync).RequireAuthorization();
+        builder.MapPost("/saved", SaveAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderSave).RequireBuildSharing();
+        builder.MapGet("/saved/{token}", GetSavedAsync).RequireBuildSharing();
+        builder.MapPost("/saved/{token}/views", RecordViewAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderView).RequireBuildSharing();
+        endpoints.MapPut("/api/v1/builder/saved/{token}", UpdateSavedAsync).RequireAuthorization().RequireBuildSharing();
+        endpoints.MapPut("/api/v1/builder/saved/{token}/visibility", SetVisibilityAsync).RequireAuthorization().RequireBuildSharing();
         endpoints.MapPost("/api/v1/builder/saved/{token}/copy", CopyToAccountAsync).RequireAuthorization()
-            .RequireRateLimiting(IdentityRateLimitPolicies.BuilderSave);
-        endpoints.MapDelete("/api/v1/builder/saved/{token}", DeleteSavedAsync).RequireAuthorization();
-        endpoints.MapGet("/api/v1/account/builds", ListMineAsync).RequireAuthorization();
+            .RequireRateLimiting(IdentityRateLimitPolicies.BuilderSave).RequireBuildSharing();
+        endpoints.MapDelete("/api/v1/builder/saved/{token}", DeleteSavedAsync).RequireAuthorization().RequireBuildSharing();
+        endpoints.MapGet("/api/v1/account/builds", ListMineAsync).RequireAuthorization().RequireBuildSharing();
         return endpoints;
     }
 

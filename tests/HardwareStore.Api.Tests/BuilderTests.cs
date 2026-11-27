@@ -33,6 +33,8 @@ public sealed partial class BuilderTests(OwnerBootstrapPostgreSqlFixture fixture
         public HttpClient Anonymous { get; } = factory.CreatePreflightedClient(new() { HandleCookies = true });
         public Guid CpuCategory { get; private set; }
         public Guid BoardCategory { get; private set; }
+        /// <summary>The account that switched saved builds on.</summary>
+        public Guid SettingsAdmin { get; private set; }
 
         /// <summary>Categories CPU/BOARD/RAM/GPU/PSU in the builder (CPU and BOARD share the "socket" compatibility spec; the rest carry power_w).</summary>
         public static async Task<Env> StartAsync(OwnerBootstrapPostgreSqlFixture fixture)
@@ -54,6 +56,10 @@ public sealed partial class BuilderTests(OwnerBootstrapPostgreSqlFixture fixture
             env.BoardCategory = await env.CategoryAsync("BOARD", [socket[0]]);
             foreach (var code in new[] { "RAM", "GPU", "PSU" }) env.Categories[code] = await env.CategoryAsync(code, [Power]);
             await env.CategoryAsync("SSD", [Power], inBuilder: false);
+            // Saved builds are a store switch, off by default; these tests exercise them, so it is on (one test turns it off again).
+            env.SettingsAdmin = await EmailCodeSignInTests.CreateAccountAsync(database, "settings-admin@example.test", verified: true, active: true,
+                roleCode: "settings-admin-role");
+            await BuildSharingSwitch.SetAsync(env.Factory.Services, true, env.SettingsAdmin);
             return env;
         }
 

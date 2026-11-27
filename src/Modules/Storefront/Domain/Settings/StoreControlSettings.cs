@@ -31,6 +31,12 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     /// customers. The admin inbox keeps every request; turning it back on restores the page and the forms.
     /// </summary>
     public bool ServicesEnabled { get; init; }
+    /// <summary>
+    /// Customers' saved builds while this is off (default): no saving or sharing a build from the builder, no shared-build links, no
+    /// "my builds", no customer-builds gallery and no reactions. Saved rows stay in the database and the admin's moderation queue stays;
+    /// turning it back on restores all of it.
+    /// </summary>
+    public bool BuildSharingEnabled { get; init; }
     public decimal MinimumOrderAmount { get; init; }
     public IReadOnlyList<HomepageSection> HomepageSections { get; init; } =
         HomepageSectionKey.All.Select(key => new HomepageSection { Key = key }).ToArray();

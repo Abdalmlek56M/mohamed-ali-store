@@ -30376,6 +30376,9 @@
           "servicesEnabled": {
             "type": "boolean"
           },
+          "buildSharingEnabled": {
+            "type": "boolean"
+          },
           "minimumOrderAmount": {
             "type": "number",
             "format": "double"

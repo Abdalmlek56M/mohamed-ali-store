@@ -61,6 +61,34 @@ public sealed partial class BuilderTests
     }
 
     [Fact]
+    public async Task With_build_sharing_off_customers_cannot_save_open_list_or_react_but_the_admin_queue_stays()
+    {
+        await using var env = await Env.StartAsync(fixture);
+        var cpu = await env.ItemAsync("CPU", "Ryzen 5 7600", 1000m, socket: "AM5");
+        using var admin = await env.SignedInAsync("admin", Manage);
+        using var owner = await env.SignedInAsync("owner");
+        var saved = await SaveAsync(owner, Parts(cpu));
+
+        await BuildSharingSwitch.SetAsync(env.Factory.Services, false, env.SettingsAdmin);
+
+        Assert.Equal(
+            [HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound],
+            [
+                await StatusAsync(owner, HttpMethod.Post, $"{Root}/saved", new { parts = Parts(cpu) }),
+                await StatusAsync(env.Anonymous, HttpMethod.Get, $"{Root}/saved/{saved.Token}"),
+                await StatusAsync(owner, HttpMethod.Get, "/api/v1/account/builds"),
+                await StatusAsync(env.Anonymous, HttpMethod.Get, Community),
+                await StatusAsync(owner, HttpMethod.Put, $"{Root}/saved/{saved.Token}/reactions/Heart", null),
+                await StatusAsync(owner, HttpMethod.Delete, $"{Root}/saved/{saved.Token}")
+            ]);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(admin, HttpMethod.Get, AdminBuilds));
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(env.Anonymous, HttpMethod.Post, $"{Root}/check", new { parts = Parts(cpu) }));
+
+        await BuildSharingSwitch.SetAsync(env.Factory.Services, true, env.SettingsAdmin);
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(env.Anonymous, HttpMethod.Get, $"{Root}/saved/{saved.Token}"));
+    }
+
+    [Fact]
     public async Task Only_a_signed_in_creator_can_save_a_private_or_public_build()
     {
         await using var env = await Env.StartAsync(fixture);
