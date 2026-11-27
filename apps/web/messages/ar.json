@@ -97,6 +97,43 @@
     "browseProducts": "تصفح المنتجات",
     "popularCategories": "أقسام شائعة"
   },
+  "cashier": {
+    "title": "الكاشير",
+    "badge": "كاشير",
+    "todaySales": "مبيعات اليوم",
+    "pickupWaiting": "بانتظار الاستلام",
+    "backToAdmin": "لوحة التحكم",
+    "refresh": "تحديث",
+    "ordersFailed": "تعذّر تحميل الطلبات حاليًا.",
+    "tabsLabel": "أقسام الكاشير",
+    "tabs": {
+      "pos": "بيع",
+      "pickup": "تسليم طلبات الاستلام",
+      "lookup": "بحث عن طلب"
+    },
+    "pickup": {
+      "title": "طلبات الاستلام من المحل بانتظار التسليم",
+      "empty": "لا توجد طلبات استلام منتظرة حاليًا.",
+      "handOver": "تسليم الطلب",
+      "confirmTitle": "تأكيد تسليم الطلب",
+      "confirmBody": "تأكيد تسليم الطلب {reference} للعميل {customer}؟",
+      "confirmAction": "تأكيد التسليم",
+      "handedOver": "تم تسليم الطلب {reference}.",
+      "failed": "تعذّر تحديث حالة الطلب."
+    },
+    "lookup": {
+      "label": "بحث عن طلب",
+      "placeholder": "رقم الطلب أو اسم العميل أو رقم الهاتف...",
+      "empty": "لا توجد طلبات مطابقة.",
+      "reference": "رقم الطلب",
+      "customer": "العميل",
+      "status": "الحالة",
+      "total": "الإجمالي",
+      "date": "التاريخ",
+      "action": "إجراء",
+      "open": "فتح"
+    }
+  },
   "common": {
     "close": "إغلاق",
     "back": "رجوع",

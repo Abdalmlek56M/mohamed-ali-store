@@ -97,6 +97,43 @@
     "browseProducts": "Browse Products",
     "popularCategories": "Popular Categories"
   },
+  "cashier": {
+    "title": "Cashier",
+    "badge": "Cashier",
+    "todaySales": "Today's POS",
+    "pickupWaiting": "Pickup waiting",
+    "backToAdmin": "Admin",
+    "refresh": "Refresh",
+    "ordersFailed": "Could not load orders right now.",
+    "tabsLabel": "Cashier workspace",
+    "tabs": {
+      "pos": "POS Sale",
+      "pickup": "Pickup Hand-over",
+      "lookup": "Order Lookup"
+    },
+    "pickup": {
+      "title": "Pickup orders waiting for hand-over",
+      "empty": "No pickup orders waiting right now.",
+      "handOver": "Hand Over",
+      "confirmTitle": "Confirm hand-over",
+      "confirmBody": "Mark order {reference} for {customer} as delivered?",
+      "confirmAction": "Confirm Hand-over",
+      "handedOver": "Order {reference} marked as delivered.",
+      "failed": "Could not update the order status."
+    },
+    "lookup": {
+      "label": "Search orders",
+      "placeholder": "Order reference, customer name or phone...",
+      "empty": "No matching orders found.",
+      "reference": "Order",
+      "customer": "Customer",
+      "status": "Status",
+      "total": "Total",
+      "date": "Date",
+      "action": "Action",
+      "open": "Open"
+    }
+  },
   "common": {
     "close": "Close",
     "back": "Back",

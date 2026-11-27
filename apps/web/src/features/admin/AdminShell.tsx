@@ -1,68 +1,131 @@
 "use client";
 
+import {
+  Award,
+  Boxes,
+  Cpu,
+  ExternalLink,
+  FileSpreadsheet,
+  FileText,
+  FolderTree,
+  Handshake,
+  HelpCircle,
+  History,
+  Inbox,
+  LayoutDashboard,
+  Monitor,
+  Receipt,
+  ScanBarcode,
+  ScrollText,
+  Search,
+  Settings2,
+  ShoppingBag,
+  Sliders,
+  Tag,
+  Ticket,
+  Truck,
+  UserCog,
+  Users,
+  Vault,
+  type LucideIcon
+} from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { setTheme, useTheme } from "@/components/layout/use-theme";
-import { cardClass } from "@/components/ui/Card";
-import { MenuIcon, SearchIcon } from "@/components/ui/icons";
-import { Logo } from "@/components/ui/Logo";
-import { ModalSheet } from "@/components/ui/ModalSheet";
+import { AdminShell as DsAdminShell, type AdminNavItem } from "@/components/ds/AdminShell";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
+import { IconButton } from "@/components/ds/IconButton";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
-import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { ADMIN_HOME, areaFor, canOpen, firstAreaHref, isStaff, visibleNav } from "./admin-nav";
-import { AdminSidebar } from "./AdminSidebar";
+import { usePathname, useRouter } from "@/i18n/navigation";
+import { setTheme, useTheme } from "@/lib/use-theme";
+import { ADMIN_HOME, CASHIER_HOME, areaFor, canOpen, firstAreaHref, isCashierOnly, isStaff, visibleNav, type AdminAreaKey } from "./admin-nav";
+import { AdminUserMenu } from "./AdminUserMenu";
 import { useAdminBadges } from "./badges/use-admin-badges";
-import { useCollapsedGroups } from "./use-collapsed-groups";
-import { ConfirmDialog } from "./kit/ConfirmDialog";
 import { nextDensity } from "./kit/density-rules";
 import { ToastProvider } from "./kit/Toast";
 import { useDensity } from "./kit/use-density";
 import { CommandPalette } from "./palette/CommandPalette";
 import { isPaletteShortcut, type PaletteCommand } from "./palette/palette-rules";
 
+const AREA_ICONS: Record<AdminAreaKey, LucideIcon> = {
+  dashboard: LayoutDashboard,
+  pos: ScanBarcode,
+  orders: ShoppingBag,
+  customers: Users,
+  offers: Tag,
+  coupons: Ticket,
+  inventory: Boxes,
+  builds: Cpu,
+  purchases: Truck,
+  stockImport: FileSpreadsheet,
+  categories: FolderTree,
+  brands: Award,
+  partners: Handshake,
+  expenses: Receipt,
+  accounts: Vault,
+  requests: Inbox,
+  articles: FileText,
+  faq: HelpCircle,
+  policies: ScrollText,
+  customerBuilds: Monitor,
+  users: UserCog,
+  audit: History,
+  system: Settings2,
+  settings: Sliders
+};
+
 function Blank() {
-  return <div aria-hidden="true" className="min-h-dvh bg-paper" />;
+  return <div aria-hidden="true" className="min-h-dvh bg-bg" />;
 }
 
 /** A full message in place of a page: no admin access at all, or not this area. */
 function Forbidden({ withStoreLink }: { withStoreLink: boolean }) {
   const t = useTranslations("admin.shell.forbidden");
   return (
-    <section role="alert" className={cardClass({ padding: "lg", className: "items-start gap-3" })}>
-      <h1 className="m-0 text-2xl font-bold">{t("title")}</h1>
-      <p className="m-0 text-ink-muted">{t("body")}</p>
-      {withStoreLink ? <Link href="/" className="font-bold text-orange-text underline hover:text-orange-text-hover">{t("store")}</Link> : null}
-    </section>
+    <Alert
+      tone="danger"
+      title={t("title")}
+      action={
+        withStoreLink ? (
+          <Button href="/" variant="outline" size="sm">
+            {t("store")}
+          </Button>
+        ) : undefined
+      }
+    >
+      {t("body")}
+    </Alert>
   );
 }
 
 /**
- * The frame of every admin page: signed-out visitors go to sign-in, customers get a 403, staff get the sidebar of the areas
- * their permissions open, and a page they cannot open shows a 403 in place. `/admin` sends staff without the dashboard to
- * their first area.
+ * The frame of every admin page: signed-out visitors go to sign-in, customers get a 403, built-in cashiers redirect
+ * to `/cashier`, staff get the ds AdminShell sidebar of the areas their permissions open.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("admin.shell");
+  const tNav = useTranslations("admin.nav");
   const tPalette = useTranslations("admin.palette");
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const theme = useTheme();
 
   const user = session.status === "signedIn" ? session.user : null;
   const permissions = user?.permissions ?? [];
+  const roles = user?.roles ?? [];
   const area = areaFor(pathname);
   const allowed = area === null || canOpen(area, permissions);
   const sawBadges = permissions.includes("Sales.ViewOrders") || permissions.includes("Requests.View");
   const badges = useAdminBadges(user && sawBadges ? user.username : null, area?.key ?? null);
-  const landing = user && pathname === ADMIN_HOME && !allowed ? firstAreaHref(permissions) : null;
+  const cashierRedirect = user && isCashierOnly(roles, permissions) ? CASHIER_HOME : null;
+  const landing = cashierRedirect ?? (user && pathname === ADMIN_HOME && !allowed ? firstAreaHref(permissions) : null);
   const [density, setDensity] = useDensity(user?.username ?? "");
-  const [collapsed, toggleGroup] = useCollapsedGroups(user?.username ?? "");
 
   // Ctrl+K opens and closes the command palette from anywhere in the admin.
   useEffect(() => {
@@ -95,50 +158,76 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   if (!user || landing) return <Blank />;
   if (!isStaff(permissions)) {
-    return <main className="mx-auto max-w-[720px] px-4 py-16"><Forbidden withStoreLink /></main>;
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <Forbidden withStoreLink />
+      </main>
+    );
   }
 
-  const groups = visibleNav(permissions);
-  const closeMenu = () => setMenuOpen(false);
-  const openPalette = () => {
-    closeMenu();
-    setPaletteOpen(true);
-  };
+  const navItems: AdminNavItem[] = visibleNav(permissions).flatMap((group) =>
+    group.areas.map((item) => ({
+      id: item.key,
+      label: tNav(`areas.${item.key}`),
+      href: item.href,
+      icon: AREA_ICONS[item.key],
+      active: area?.key === item.key,
+      badge: (item.key === "orders" ? badges.orders : item.key === "requests" ? badges.requests : undefined) ?? undefined
+    }))
+  );
+
+  const pageTitle = area ? tNav(`areas.${area.key}`) : t("title");
 
   return (
     <ToastProvider>
       <ConfirmDialog
         open={confirmingLeave}
         title={t("signOutConfirm.title")}
-        body={t("signOutConfirm.body")}
+        description={t("signOutConfirm.body")}
         confirmLabel={t("signOutConfirm.action")}
+        tone="danger"
         onConfirm={leave}
         onClose={() => setConfirmingLeave(false)}
       />
       <CommandPalette open={paletteOpen} permissions={permissions} onClose={() => setPaletteOpen(false)} onCommand={runCommand} />
-      <div data-density={density} className="flex min-h-dvh bg-paper [--row-py:0.625rem] data-[density=compact]:[--row-py:0.25rem]">
-        <div className="sticky top-0 hidden h-dvh w-60 shrink-0 md:block">
-          <AdminSidebar user={user} groups={groups} active={area} badges={badges} collapsed={collapsed} onToggleGroup={toggleGroup} onSignOut={() => setConfirmingLeave(true)} onOpenPalette={openPalette} />
-        </div>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-10 flex h-14 items-center justify-between bg-chrome px-4 md:hidden">
-            <button type="button" onClick={() => setMenuOpen(true)} aria-label={t("openMenu")} className="flex h-11 w-11 items-center justify-center text-on-carbon">
-              <MenuIcon />
-            </button>
-            <Link href="/admin" aria-label={t("home")} className="text-on-carbon"><Logo width={88} /></Link>
-            <button type="button" onClick={openPalette} aria-label={tPalette("open")} aria-haspopup="dialog" className="flex h-11 w-11 items-center justify-center text-on-carbon">
-              <SearchIcon />
-            </button>
-          </header>
-          <ModalSheet open={menuOpen} onClose={closeMenu} label={t("navLabel")} edge="start" fullHeight>
-            <AdminSidebar user={user} groups={groups} active={area} badges={badges} collapsed={collapsed} onToggleGroup={toggleGroup} onNavigate={closeMenu} onSignOut={() => setConfirmingLeave(true)} onOpenPalette={openPalette} />
-          </ModalSheet>
-
-          <main className="flex min-w-0 flex-1 flex-col gap-[18px] px-4 pb-10 pt-6 md:px-7">
+      <div data-density={density} className="min-h-dvh [--row-py:0.625rem] data-[density=compact]:[--row-py:0.25rem]">
+        <DsAdminShell
+          nav={navItems}
+          title={pageTitle}
+          brandHref={ADMIN_HOME}
+          className="min-h-dvh"
+          topEnd={
+            <div className="flex items-center gap-1.5">
+              <IconButton
+                icon={Search}
+                size="sm"
+                variant="ghost"
+                label={tPalette("open")}
+                onClick={() => setPaletteOpen(true)}
+              />
+              {permissions.includes("Sales.CreatePOS") ? (
+                <span className="hidden sm:inline-flex">
+                  <Button href={CASHIER_HOME} variant="outline" size="sm" iconStart={ScanBarcode}>
+                    {tNav("areas.pos")}
+                  </Button>
+                </span>
+              ) : null}
+              <IconButton
+                icon={ExternalLink}
+                size="sm"
+                variant="ghost"
+                href="/"
+                label={t("forbidden.store")}
+              />
+              <AdminUserMenu user={user} onSignOut={() => setConfirmingLeave(true)} />
+            </div>
+          }
+        >
+          <div className="flex min-w-0 flex-col gap-5">
             {allowed ? <Suspense fallback={null}>{children}</Suspense> : <Forbidden withStoreLink={false} />}
-          </main>
-        </div>
+          </div>
+        </DsAdminShell>
       </div>
     </ToastProvider>
   );

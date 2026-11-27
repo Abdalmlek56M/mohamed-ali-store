@@ -2,21 +2,21 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
-import { ConfirmDialog } from "../kit/ConfirmDialog";
+import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
+import { Textarea } from "@/components/ds/Textarea";
+import { TextField } from "@/components/ds/TextField";
 import { CheckField } from "./CheckField";
+import { controlsForm, controlsValue, HOMEPAGE_SECTION_KEYS } from "./controls-rules";
 import { FieldGrid, FieldNote, SubSection } from "./FieldGrid";
 import { ListEditor } from "./ListEditor";
 import { SectionForm, useSectionSave } from "./SectionForm";
-import { useSectionDraft } from "./use-section-draft";
-import { controlsForm, controlsValue, HOMEPAGE_SECTION_KEYS } from "./controls-rules";
 import { saveControls } from "./settings-api";
 import type { SectionProps } from "./settings-rules";
+import { useSectionDraft } from "./use-section-draft";
 
 type Risk = "maintenance" | "guest";
 
-/** ADM-Settings — store controls: maintenance, announcement, sold-out, countdown, guest checkout and the homepage order. */
+/** ADM-Settings — store controls: maintenance, announcement, sold-out, countdown, guest checkout, feature switches and homepage order. */
 export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
   const t = useTranslations("admin.settings.controls");
   const { submit, save } = useSectionSave(view.rowVersion, onSaved, onStale);
@@ -38,14 +38,28 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
   return (
     <>
       <SectionForm
-        title={t("title")} hint={t("hint")} dirty={dirty} onReset={reset} busy={submit.busy} error={submit.errors.general} dialog={submit.dialog}
+        title={t("title")}
+        hint={t("hint")}
+        dirty={dirty}
+        onReset={reset}
+        busy={submit.busy}
+        error={submit.errors.general}
+        dialog={submit.dialog}
         onSubmit={submitForm}
       >
         <CheckField label={t("maintenance")} hint={t("maintenanceHint")} checked={form.maintenanceMode} onChange={(maintenanceMode) => set({ maintenanceMode })} />
-        <TextAreaField label={t("announcement")} name="announcementText" value={form.announcementText} onChange={(announcementText) => set({ announcementText })} rows={2} maxLength={200} hint={t("announcementHint")} />
+        <Textarea
+          label={t("announcement")}
+          name="announcementText"
+          value={form.announcementText}
+          onChange={(event) => set({ announcementText: event.target.value })}
+          rows={2}
+          maxLength={200}
+          helper={t("announcementHint")}
+        />
 
         <SubSection title={t("pagesTitle")}>
-          <div className="grid gap-1 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-2">
             <CheckField label={t("showSoldOut")} checked={form.showSoldOut} onChange={(showSoldOut) => set({ showSoldOut })} />
             <CheckField label={t("showCountdown")} checked={form.showOfferCountdown} onChange={(showOfferCountdown) => set({ showOfferCountdown })} />
             <CheckField label={t("guestCheckout")} hint={t("guestCheckoutHint")} checked={form.guestCheckoutEnabled} onChange={(guestCheckoutEnabled) => set({ guestCheckoutEnabled })} />
@@ -54,21 +68,34 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
             <CheckField label={t("buildSharing")} hint={t("buildSharingHint")} checked={form.buildSharingEnabled} onChange={(buildSharingEnabled) => set({ buildSharingEnabled })} />
           </div>
           <FieldGrid>
-            <TextField label={t("minimumOrder")} name="minimumOrderAmount" type="number" min="0" max="10000000" step="0.01" ltr value={form.minimumOrderAmount} onChange={(minimumOrderAmount) => set({ minimumOrderAmount })} />
+            <TextField
+              label={t("minimumOrder")}
+              name="minimumOrderAmount"
+              type="number"
+              min="0"
+              max="10000000"
+              step="0.01"
+              dir="ltr"
+              value={form.minimumOrderAmount}
+              onChange={(event) => set({ minimumOrderAmount: event.target.value })}
+            />
           </FieldGrid>
         </SubSection>
 
         <SubSection title={t("homepageTitle")}>
           <FieldNote>{t("homepageHint")}</FieldNote>
           <ListEditor
-            fixed label={t("homepageLabel")} items={form.homepageSections}
+            fixed
+            label={t("homepageLabel")}
+            items={form.homepageSections}
             onChange={(homepageSections) => set({ homepageSections })}
             renderItem={(section, update) => {
               const known = HOMEPAGE_SECTION_KEYS.find((key) => key === section.key);
               return (
                 <CheckField
                   label={known ? t(`homepage.${known}`) : section.key}
-                  checked={section.visible} onChange={(visible) => update({ ...section, visible })}
+                  checked={section.visible}
+                  onChange={(visible) => update({ ...section, visible })}
                 />
               );
             }}
@@ -77,8 +104,11 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
       </SectionForm>
 
       <ConfirmDialog
-        open={risks.length > 0} title={t("risk.title")} body={risks.map((risk) => t(`risk.${risk}`)).join(" ")}
+        open={risks.length > 0}
+        title={t("risk.title")}
+        description={risks.map((risk) => t(`risk.${risk}`)).join(" ")}
         confirmLabel={t("risk.confirm")}
+        tone="danger"
         onClose={() => setRisks([])}
         onConfirm={async () => {
           await save(saveSection);
