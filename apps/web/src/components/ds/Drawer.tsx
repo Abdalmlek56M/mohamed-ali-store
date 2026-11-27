@@ -18,12 +18,14 @@ interface DrawerProps {
   title: string;
   /** Edge it slides from: `start` is the left in English and the right in Arabic. */
   side?: keyof typeof SIDES;
+  /** Wider panel (576 px) for admin detail and edit forms. */
+  wide?: boolean;
   footer?: ReactNode;
   children?: ReactNode;
 }
 
-/** Side panel on a native modal `<dialog>`: phone menu, filters, mini cart. */
-export function Drawer({ open, onClose, title, side = "end", footer, children }: DrawerProps) {
+/** Side panel on a native modal `<dialog>`: phone menu, filters, mini cart, admin detail sheets. */
+export function Drawer({ open, onClose, title, side = "end", wide = false, footer, children }: DrawerProps) {
   const t = useTranslations("ds");
   const titleId = useId();
   const dialogProps = useModalDialog(open, onClose);
@@ -33,7 +35,8 @@ export function Drawer({ open, onClose, title, side = "end", footer, children }:
       {...dialogProps}
       aria-labelledby={titleId}
       className={cx(
-        "m-0 h-dvh max-h-none w-96 max-w-full flex-col border-border bg-surface p-0 text-text shadow-lg backdrop:bg-scrim open:flex",
+        "m-0 h-dvh max-h-none max-w-full flex-col border-border bg-surface p-0 text-text shadow-lg backdrop:bg-scrim open:flex",
+        wide ? "w-[36rem]" : "w-96",
         SIDES[side]
       )}
     >

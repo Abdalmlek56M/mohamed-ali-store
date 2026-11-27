@@ -145,7 +145,7 @@ export function Orders() {
       {state.status === "ready" && state.data.length >= LIST_LIMIT ? (
         <p className="text-small text-text-3">{t("newestOnly", { count: LIST_LIMIT })}</p>
       ) : null}
-      <Drawer open={values.id !== ""} onClose={() => set({ id: "" })} title={t("detail.heading")} side="end">
+      <Drawer open={values.id !== ""} onClose={() => set({ id: "" })} title={t("detail.heading")} side="end" wide>
         {values.id ? (
           <OrderDetail
             key={`${values.id}-${blacklistVersion}`}
