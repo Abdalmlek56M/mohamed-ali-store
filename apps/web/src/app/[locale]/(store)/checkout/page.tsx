@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Alert } from "@/components/ds/Alert";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { Stepper } from "@/components/ds/Stepper";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
 import { CheckoutForm } from "@/features/checkout/CheckoutForm";
-import { CheckoutSteps } from "@/features/checkout/CheckoutSteps";
 import { loadShippingRates } from "@/features/checkout/load-shipping-rates";
-import { ErrorBlock } from "@/components/ui/ErrorBlock";
-import { PageHeader } from "@/components/ui/PageHeader";
 import { routing } from "@/i18n/routing";
 import { loadStorefront } from "@/lib/storefront";
 
@@ -29,21 +31,22 @@ export default async function CheckoutPage({ params }: Props) {
   const [storefront, rates] = await Promise.all([loadStorefront(), loadShippingRates()]);
 
   return (
-    <div className="pb-16">
-      <PageHeader title={t("title")} below={<CheckoutSteps current={2} />} />
-      <section className="shell">
-        {rates ? (
-          <CheckoutForm
-            settings={storefront.checkout}
-            payment={storefront.payment}
-            pickupEnabled={rates.pickupEnabled}
-            pickupAddress={rates.pickupAddress}
-            governorates={rates.governorates}
-          />
-        ) : (
-          <ErrorBlock message={t("loadFailed")} />
-        )}
-      </section>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
+      <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("steps.cart"), href: "/cart" }, { label: t("title") }]} />
+      <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+      <Stepper className="max-w-xl" current={1} steps={[{ label: t("steps.cart") }, { label: t("steps.checkout") }, { label: t("steps.confirmation") }]} />
+      {rates ? (
+        <CheckoutForm
+          settings={storefront.checkout}
+          payment={storefront.payment}
+          pickupEnabled={rates.pickupEnabled}
+          pickupAddress={rates.pickupAddress}
+          governorates={rates.governorates}
+          warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)}
+        />
+      ) : (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      )}
     </div>
   );
 }

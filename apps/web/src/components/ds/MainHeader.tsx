@@ -3,6 +3,7 @@
 import { Heart, ShoppingCart, User } from "lucide-react";
 import { useEffect, useState, type FormEventHandler, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
+import { ActionElement } from "./ActionElement";
 import type { HeaderCounter } from "./bar-types";
 import { BrandLogo } from "./BrandLogo";
 import { IconButton } from "./IconButton";
@@ -22,7 +23,8 @@ interface MainHeaderProps {
   onSearch?: FormEventHandler<HTMLFormElement>;
   account: HeaderCounter;
   wishlist: HeaderCounter;
-  cart: HeaderCounter & { total?: number };
+  /** `onOpen` makes the cart a button (mini cart) instead of a link to `href`. */
+  cart: HeaderCounter & { total?: number; onOpen?: () => void };
   /** Forces the compact (56 px) state; leave unset to compact after scrolling. */
   compact?: boolean;
   className?: string;
@@ -62,8 +64,9 @@ export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, 
           {actions}
           <IconButton icon={User} label={account.label} href={account.href} />
           <IconButton icon={Heart} label={wishlist.label} href={wishlist.href} count={wishlist.count} />
-          <Link
-            href={cart.href}
+          <ActionElement
+            href={cart.onOpen ? undefined : cart.href}
+            onClick={cart.onOpen}
             className="relative ms-1 inline-flex h-10 items-center gap-2 rounded-sm px-2 text-text transition-colors duration-120 ease-standard hover:bg-surface-3"
           >
             <span className="relative">
@@ -79,7 +82,7 @@ export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, 
               {cart.total !== undefined ? <Price amount={cart.total} size="sm" /> : null}
             </span>
             <span className="sr-only xl:hidden">{cart.label}</span>
-          </Link>
+          </ActionElement>
         </div>
       </div>
     </header>

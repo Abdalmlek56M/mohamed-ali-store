@@ -1,97 +1,91 @@
 "use client";
 
+import { CircleCheck, PackageSearch, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { Alert } from "@/components/ds/Alert";
+import { Amount } from "@/components/ds/Amount";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { OrderSummary } from "@/components/ds/OrderSummary";
+import { Price } from "@/components/ds/Price";
+import { Skeleton } from "@/components/ds/Skeleton";
+import { ICON_STROKE } from "@/components/ds/variants";
+import { useSession } from "@/features/auth/use-session";
+import { OrderWhatsAppLink, type OrderWhatsApp } from "@/features/tracking/OrderWhatsAppLink";
 import { displayPhone } from "@/lib/contact";
 import { formatEgp } from "@/lib/format";
 import { useMounted } from "@/lib/hooks/use-mounted";
-import { useSession } from "@/features/auth/use-session";
-import { OrderWhatsAppLink, type OrderWhatsApp } from "@/features/tracking/OrderWhatsAppLink";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { BoxIcon, HelpIcon, TruckIcon, WalletIcon } from "@/components/ui/icons";
 import { readLastOrder, type PlacedOrder } from "./last-order";
 import { depositOf, isTransfer } from "./order-rules";
 import { TransferInstructions } from "./TransferInstructions";
 
+/** The three things that happen after the order, worded for what this order is (pickup or delivery, deposit or not). */
 function NextSteps({ order }: { order: PlacedOrder }) {
   const t = useTranslations("orderSuccess.steps");
   const locale = useLocale();
   const pickup = order.fulfillmentMethod === "Pickup";
   const deposit = depositOf(order.upfrontAmount, order.deliveryFee);
-  const confirmation = [
-    t("confirm"),
-    !pickup && order.deliveryFee > 0 ? t("confirmShipping") : "",
-    deposit > 0 ? t("confirmDeposit", { amount: formatEgp(deposit, locale) }) : ""
-  ].filter(Boolean).join(" ");
   const steps = [
-    { title: t("confirmTitle"), body: confirmation },
+    {
+      title: t("confirmTitle"),
+      body: [
+        t("confirm"),
+        !pickup && order.deliveryFee > 0 ? t("confirmShipping") : "",
+        deposit > 0 ? t("confirmDeposit", { amount: formatEgp(deposit, locale) }) : ""
+      ].filter(Boolean).join(" ")
+    },
     { title: t("prepareTitle"), body: t("prepare") },
     { title: pickup ? t("pickupTitle") : t("shipTitle"), body: pickup ? t("pickup") : t("ship") }
   ];
 
   return (
-    <Card title={t("title")} icon={HelpIcon} padding="md" className="gap-3.5">
-      <ol className="m-0 flex list-none flex-col gap-3.5 p-0">
+    <section aria-labelledby="next-steps-title" className="rounded-md border border-border bg-surface p-4 md:p-5">
+      <h2 id="next-steps-title" className="mb-4 font-display text-h3 text-text">{t("title")}</h2>
+      <ol className="flex flex-col gap-4">
         {steps.map((step, index) => (
           <li key={step.title} className="flex items-start gap-3">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full surface-strong font-mono text-sm font-bold">{index + 1}</span>
-            <span className="text-sm leading-7"><b>{step.title}</b> {step.body}</span>
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-price text-small font-semibold tabular-nums text-link">
+              {index + 1}
+            </span>
+            <span className="flex flex-col pt-0.5">
+              <span className="text-body font-semibold text-text">{step.title}</span>
+              <span className="text-body text-text-2">{step.body}</span>
+            </span>
           </li>
         ))}
       </ol>
-    </Card>
+    </section>
   );
 }
 
+/** What was ordered and what it comes to: the items by name (never their codes), then the same amounts the checkout showed. */
 function Summary({ order }: { order: PlacedOrder }) {
-  const t = useTranslations("orderSuccess.summary");
-  const locale = useLocale();
+  const t = useTranslations("orderSuccess");
+  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
+  const delivery = order.fulfillmentMethod === "Delivery";
 
   return (
-    <Card title={t("title")} icon={BoxIcon} padding="md" className="gap-3">
-      <ul className="m-0 flex list-none flex-col gap-2 p-0">
+    <OrderSummary
+      itemCount={count}
+      subtotal={order.subtotal}
+      shipping={delivery ? order.deliveryFee : 0}
+      discount={order.couponDiscount > 0 ? order.couponDiscount : undefined}
+      total={order.total}
+      dueNow={order.upfrontDue}
+    >
+      <ul className="flex flex-col gap-2">
         {order.items.map((item) => (
-          <li key={`${item.code}-${item.name}`} className="flex justify-between gap-3 text-sm">
-            <span dir="auto" className="min-w-0 [unicode-bidi:isolate]">
-              {item.quantity > 1 ? `${item.quantity} × ` : ""}{item.name}
-              {item.code ? <span dir="ltr" className="ms-1.5 font-mono text-xs text-ink-muted">{item.code}</span> : null}
+          <li key={`${item.code}-${item.name}`} className="flex items-baseline justify-between gap-3">
+            <span dir="auto" className="min-w-0 text-small text-text">
+              <bdi>{item.name}</bdi>
+              {item.quantity > 1 ? <span className="ms-1 font-price tabular-nums text-text-3">× {item.quantity}</span> : null}
             </span>
-            <b className="shrink-0 tabular-nums">{formatEgp(item.lineTotal, locale)}</b>
+            <Price amount={item.lineTotal} size="sm" className="shrink-0 items-end text-end" />
           </li>
         ))}
       </ul>
-      <dl className="m-0 flex flex-col gap-2 border-t border-line pt-3">
-        {order.couponDiscount > 0 ? (
-          <div className="flex justify-between text-sm"><dt className="text-ink-muted">{t("couponDiscount", { code: order.couponCode ?? "" })}</dt><dd className="m-0">− {formatEgp(order.couponDiscount, locale)}</dd></div>
-        ) : null}
-        {order.fulfillmentMethod === "Delivery" ? (
-          <div className="flex justify-between text-sm">
-            <dt className="text-ink-muted">{t("shipping")}</dt>
-            <dd className={`m-0 ${order.deliveryFee > 0 ? "" : "font-bold text-success"}`}>{order.deliveryFee > 0 ? formatEgp(order.deliveryFee, locale) : t("freeShipping")}</dd>
-          </div>
-        ) : null}
-        <div className="flex items-baseline justify-between"><dt className="font-bold">{t("total")}</dt><dd className="m-0 text-[22px] font-bold tabular-nums">{formatEgp(order.total, locale)}</dd></div>
-        {order.upfrontDue > 0 ? (
-          <div className="flex justify-between text-sm"><dt className="text-ink-muted">{t("upfront")}</dt><dd className="m-0 font-bold">{formatEgp(order.upfrontDue, locale)}</dd></div>
-        ) : null}
-      </dl>
-    </Card>
-  );
-}
-
-function TrackCard({ order }: { order: PlacedOrder }) {
-  const t = useTranslations("orderSuccess.track");
-  const session = useSession();
-
-  return (
-    <Card title={t("title")} icon={TruckIcon} padding="md" className="accent-panel gap-3">
-      {session.status === "signedOut" ? <p className="m-0 text-sm leading-7 text-ink-muted">{t("accountHint")}</p> : null}
-      <ButtonLink href={`/t/${order.trackingToken}`} variant="accent" className="w-full">{t("track")}</ButtonLink>
-      {session.status === "signedOut" ? (
-        <ButtonLink href="/login?next=/account" variant="secondary" className="w-full">{t("createAccount")}</ButtonLink>
-      ) : null}
-    </Card>
+      {order.couponCode && order.couponDiscount > 0 ? <p className="text-caption text-text-3">{t("couponUsed", { code: order.couponCode })}</p> : null}
+    </OrderSummary>
   );
 }
 
@@ -99,39 +93,66 @@ function TrackCard({ order }: { order: PlacedOrder }) {
 export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: OrderWhatsApp; transferInstructions: string | null }) {
   const t = useTranslations("orderSuccess");
   const tp = useTranslations("checkout.payment");
+  const session = useSession();
   const mounted = useMounted();
-  if (!mounted) return null;
+
+  if (!mounted) return <Skeleton variant="block" className="h-96 w-full rounded-md" />;
   const order = readLastOrder();
 
   if (!order) {
     return (
-      <Card padding="lg" className="items-center gap-3 text-center">
-        <p className="m-0 type-section-title">{t("missing")}</p>
-        <div className="flex flex-wrap justify-center gap-2">
-          <ButtonLink href="/" variant="secondary" size="sm">{t("home")}</ButtonLink>
-          <ButtonLink href="/warranty" variant="ghost" size="sm">{t("trackingHelp")}</ButtonLink>
-        </div>
-      </Card>
+      <EmptyState
+        className="rounded-md border border-border bg-surface"
+        icon={PackageSearch}
+        title={t("missing")}
+        description={t("missingHint")}
+        action={<Button href="/products" iconStart={ShoppingBag}>{t("browse")}</Button>}
+      />
     );
   }
 
+  const payByTransfer = transferInstructions !== null && isTransfer(order.paymentMethod);
+
   return (
-    <div className="mx-auto flex max-w-[760px] flex-col gap-4">
-      <PageHeader
-        contained={false}
-        eyebrow={order.reference}
-        title={t("title")}
-        lead={t.rich("lead", { phone: () => <bdi dir="ltr" className="font-mono">{displayPhone(order.phoneNumber)}</bdi> })}
-        actions={<OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("whatsApp")} />}
-      />
-      {transferInstructions && isTransfer(order.paymentMethod) ? (
-        <Card title={tp("transferTitle")} icon={WalletIcon} padding="md" className="gap-2 text-sm leading-7">
-          <TransferInstructions text={transferInstructions} titled={false} />
-        </Card>
-      ) : null}
-      <NextSteps order={order} />
-      <Summary order={order} />
-      <TrackCard order={order} />
+    <div className="flex flex-col gap-6">
+      <section className="flex flex-col items-center gap-4 rounded-md border border-border bg-surface px-4 py-8 text-center md:px-8">
+        <span className="inline-flex size-16 items-center justify-center rounded-full bg-success-soft text-success">
+          <CircleCheck className="size-9" strokeWidth={ICON_STROKE} aria-hidden="true" />
+        </span>
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+          <p className="mx-auto max-w-prose text-body-lg text-text-2">
+            {t.rich("lead", { phone: () => <bdi dir="ltr" className="font-price font-semibold tabular-nums text-text">{displayPhone(order.phoneNumber)}</bdi> })}
+          </p>
+        </div>
+        <div className="flex flex-col items-center gap-0.5 rounded-sm bg-surface-2 px-6 py-3">
+          <span className="text-overline uppercase text-text-3">{t("orderNumber")}</span>
+          <bdi dir="ltr" className="font-price text-price-xl tabular-nums text-text">{order.reference}</bdi>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button href={`/t/${order.trackingToken}`} size="lg">{t("track")}</Button>
+          <OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("whatsApp")} variant="outline" size="lg" />
+        </div>
+      </section>
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+          {payByTransfer ? (
+            <Alert tone="info" title={tp("transferTitle")}>
+              {order.upfrontDue > 0 ? <p className="mb-1">{t.rich("dueNow", { amount: () => <Amount amount={order.upfrontDue} className="text-text" /> })}</p> : null}
+              <TransferInstructions text={transferInstructions} />
+            </Alert>
+          ) : null}
+          <NextSteps order={order} />
+          {session.status === "signedOut" ? (
+            <Alert tone="info" action={<Button href="/login?next=/account" variant="outline" size="sm">{t("createAccount")}</Button>}>
+              {t("accountHint")}
+            </Alert>
+          ) : null}
+        </div>
+        <div className="w-full lg:w-96 lg:shrink-0">
+          <Summary order={order} />
+        </div>
+      </div>
     </div>
   );
 }

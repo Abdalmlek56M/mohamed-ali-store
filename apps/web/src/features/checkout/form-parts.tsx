@@ -1,8 +1,9 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { CircleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/Card";
+import { useId, type ReactNode } from "react";
+import { ICON_STROKE } from "@/components/ds/variants";
 import type { CheckoutFormState, FieldKey } from "./checkout-request";
 
 export type SetField = <K extends keyof CheckoutFormState>(key: K, value: CheckoutFormState[K]) => void;
@@ -13,67 +14,37 @@ export interface SectionProps {
   errors: readonly FieldKey[];
 }
 
-/** The message for a flagged field, or `null` when the field is fine. */
-export function useFieldError(errors: readonly FieldKey[]): (key: FieldKey) => string | null {
+/** The message for a flagged field, or `undefined` when the field is fine. */
+export function useFieldError(errors: readonly FieldKey[]): (key: FieldKey) => string | undefined {
   const t = useTranslations("checkout.errors");
-  return (key) => (errors.includes(key) ? t(key) : null);
+  return (key) => (errors.includes(key) ? t(key) : undefined);
 }
 
-/** "اختياري" as a quiet pill after a label, not inline text. */
-export function OptionalPill() {
-  const t = useTranslations("checkout");
-  return <span className="rounded-full bg-paper px-2 py-0.5 text-[11px] font-normal text-ink-muted">{t("optional")}</span>;
-}
-
-export function FormSection({ title, badge, hint, aside, children }: {
-  title: string;
-  /** A pill after the section title (for example "اختياري"). */
-  badge?: ReactNode;
-  hint?: string;
-  aside?: ReactNode;
-  children: ReactNode;
-}) {
+/** A numbered checkout section: the number, the title and the fields in one panel. */
+export function CheckoutSection({ number, title, children }: { number: number; title: string; children: ReactNode }) {
+  const titleId = useId();
   return (
-    <Card
-      title={<>{title}{badge ? <span className="ms-2 align-middle">{badge}</span> : null}</>}
-      actions={aside}
-      padding="md"
-      className="gap-3"
-    >
-      {hint ? <p className="m-0 text-sm text-ink-muted">{hint}</p> : null}
-      {children}
-    </Card>
+    <section aria-labelledby={titleId} className="rounded-md border border-border bg-surface">
+      <header className="flex items-center gap-3 border-b border-border px-4 py-3 md:px-5">
+        <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-price text-small font-semibold tabular-nums text-on-primary">
+          {number}
+        </span>
+        <h2 id={titleId} className="min-w-0 flex-1 font-display text-h3 text-text">
+          {title}
+        </h2>
+      </header>
+      <div className="flex flex-col gap-4 p-4 md:p-5">{children}</div>
+    </section>
   );
 }
 
-export function FieldAlert({ children }: { children: ReactNode }) {
-  return children ? <p role="alert" className="m-0 text-xs text-error-text">{children}</p> : null;
-}
-
-interface ChipRadioProps {
-  name: string;
-  label: string;
-  selected: boolean;
-  onSelect: () => void;
-  /** Optional groups let a second click clear the choice. */
-  onClear?: () => void;
-}
-
-/** A pill that is a real radio input underneath (keyboard and screen readers work as for any radio group). */
-export function ChipRadio({ name, label, selected, onSelect, onClear }: ChipRadioProps) {
+/** The error line of a group of tiles (the ds fields show their own). */
+export function GroupError({ children }: { children?: string }) {
+  if (!children) return null;
   return (
-    <label className="relative flex min-h-11 cursor-pointer items-center">
-      <input
-        type="radio"
-        name={name}
-        checked={selected}
-        readOnly
-        onClick={() => (selected && onClear ? onClear() : onSelect())}
-        className="peer sr-only"
-      />
-      <span className="flex min-h-11 items-center rounded-full border border-input-line bg-surface px-4 text-sm transition-colors duration-150 peer-checked:border-transparent peer-checked:surface-strong peer-checked:font-bold peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-orange motion-reduce:transition-none">
-        {label}
-      </span>
-    </label>
+    <p role="alert" className="flex items-start gap-1 text-caption text-danger">
+      <CircleAlert className="mt-px size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+      {children}
+    </p>
   );
 }

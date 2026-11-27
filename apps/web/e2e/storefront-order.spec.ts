@@ -26,19 +26,19 @@ test("a new customer orders a part for pickup and follows it from the tracking l
 
   await page.goto("/ar/cart");
   await expect(page.getByText(model).first()).toBeVisible();
-  await page.getByRole("link", { name: ar.cartPage.checkout }).click();
+  await page.getByRole("link", { name: ar.cart.checkout }).click();
 
   await page.getByLabel(ar.checkout.customer.name, { exact: true }).fill(uniqueName("عميل اختبار"));
   await page.getByLabel(ar.checkout.customer.phone).fill(uniquePhone());
-  await page.getByRole("radio", { name: /^استلام/ }).check();
+  await page.getByRole("radio", { name: /^الاستلام من المتجر/ }).check();
   await page.getByRole("radio", { name: ar.checkout.payment.methods.CashOnDelivery }).check();
-  await page.getByRole("checkbox", { name: /^موافق على/ }).check();
+  await page.getByRole("checkbox", { name: /^أوافق على/ }).check();
   await page.getByRole("button", { name: ar.checkout.summary.confirm }).click();
 
   await expect(page).toHaveURL(/\/checkout\/success/);
   await expect(page.getByRole("heading", { level: 1, name: ar.orderSuccess.title })).toBeVisible();
   await expect(page.getByText(model).first()).toBeVisible();
-  await page.getByRole("link", { name: ar.orderSuccess.track.track }).click();
+  await page.getByRole("link", { name: ar.orderSuccess.track }).click();
 
   await expect(page).toHaveURL(/\/t\//);
   await expect(page.getByRole("heading", { level: 1, name: ar.tracking.headings.New })).toBeVisible();

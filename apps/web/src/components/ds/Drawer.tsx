@@ -41,7 +41,7 @@ export function Drawer({ open, onClose, title, side = "end", footer, children }:
         <h2 id={titleId} className="min-w-0 flex-1 truncate font-display text-h4 text-text">
           {title}
         </h2>
-        <IconButton icon={X} label={t("close")} size="sm" onClick={onClose} />
+        <IconButton icon={X} label={t("close")} size="sm" tooltipSide="bottom" onClick={onClose} />
       </div>
       <div className="flex-1 overflow-y-auto p-4">{children}</div>
       {footer ? <div className="flex flex-wrap gap-2 border-t border-border bg-surface-2 p-4">{footer}</div> : null}

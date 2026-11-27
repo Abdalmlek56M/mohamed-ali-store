@@ -1,10 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button, IconButton } from "@/components/ui/Button";
-import { fieldClass } from "@/components/ui/field-class";
-import { CheckIcon, CloseIcon } from "@/components/ui/icons";
+import { useState } from "react";
+import { Button } from "@/components/ds/Button";
+import { IconButton } from "@/components/ds/IconButton";
+import { TextField } from "@/components/ds/TextField";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { useCouponProblemText } from "@/lib/coupon-problem-text";
 import { checkCoupon } from "./coupon-api";
 
@@ -56,37 +58,32 @@ export function CouponBox({ orderTotal, phone, applied, problem, onApplied, onRe
 
   if (applied) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-control bg-paper px-3 py-2 text-sm">
-        <span className="flex min-w-0 flex-wrap items-center gap-2">
-          <span aria-hidden="true" className="flex text-success"><CheckIcon size={16} /></span>
-          <span className="text-ink-muted">{t("applied")}</span>
-          <b dir="ltr" className="font-mono">{applied.code}</b>
+      <div className="flex items-center justify-between gap-3 rounded-sm bg-success-soft px-3 py-2 text-body">
+        <span className="flex min-w-0 flex-wrap items-center gap-2 text-text">
+          <Check className="size-4 shrink-0 text-success" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          {t("applied")}
+          <b dir="ltr" className="font-price tabular-nums">{applied.code}</b>
         </span>
-        <IconButton icon={CloseIcon} label={t("remove", { code: applied.code })} size="sm" onClick={onRemoved} />
+        <IconButton icon={X} label={t("remove", { code: applied.code })} size="sm" onClick={onRemoved} />
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor="coupon-code" className="text-xs font-bold">{t("label")}</label>
-      <div className="flex gap-2">
-        <input
-          id="coupon-code" dir="ltr" value={draft} maxLength={30} autoComplete="off" placeholder={t("placeholder")}
-          onChange={(event) => setDraft(event.target.value.toUpperCase())}
-          onKeyDown={(event) => {
-            if (event.key !== "Enter") return;
-            event.preventDefault();
-            void apply();
-          }}
-          className={`${fieldClass} min-w-0 flex-1 text-start`}
-        />
-        <Button type="button" variant="secondary" disabled={checking || !draft.trim()} onClick={() => void apply()}>
-          {checking ? t("checking") : t("apply")}
-        </Button>
-      </div>
-      {problem ? <p role="alert" className="m-0 text-xs text-error-text">{problemText(problem)}</p> : null}
-      {failed ? <p role="alert" className="m-0 text-xs text-error-text">{t("failed")}</p> : null}
+    <div className="flex items-start gap-2">
+      <TextField
+        wrapperClassName="flex-1" label={t("label")} name="couponCode" dir="ltr" value={draft} maxLength={30} autoComplete="off" placeholder={t("placeholder")}
+        onChange={(event) => setDraft(event.target.value.toUpperCase())}
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          event.preventDefault();
+          void apply();
+        }}
+        error={problem ? problemText(problem) : failed ? t("failed") : undefined}
+      />
+      <Button type="button" variant="outline" className="mt-6.5" disabled={!draft.trim()} loading={checking} onClick={() => void apply()}>
+        {t("apply")}
+      </Button>
     </div>
   );
 }

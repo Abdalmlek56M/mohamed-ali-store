@@ -4,8 +4,7 @@ import { useTranslations } from "next-intl";
 import { SelectField } from "@/components/ui/SelectField";
 import { TextAreaField } from "@/components/ui/TextAreaField";
 import { TextField } from "@/components/ui/TextField";
-import { ChipRadio, FormSection } from "@/features/checkout/form-parts";
-import { usePosError, type SetForm } from "./pos-parts";
+import { ChipRadio, FormSection, usePosError, type SetForm } from "./pos-parts";
 import { POS_USAGES, type PosField, type PosForm } from "./pos-rules";
 
 export interface Governorate {

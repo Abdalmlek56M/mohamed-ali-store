@@ -5,8 +5,7 @@ import { Fragment } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ConditionBadge } from "@/components/ui/ConditionBadge";
 import { formatEgp } from "@/lib/format";
-import { FormSection } from "@/features/checkout/form-parts";
-import { MoneyInput, usePosError } from "./pos-parts";
+import { FormSection, MoneyInput, usePosError } from "./pos-parts";
 import {
   moneyValid, shownPrice, type BuildLine, type CartLine, type ItemLine, type PosField, type PriceOption
 } from "./pos-rules";

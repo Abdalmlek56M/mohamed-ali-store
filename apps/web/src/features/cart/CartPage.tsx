@@ -1,63 +1,84 @@
 "use client";
 
+import { ShoppingCart } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { useLocale, useTranslations } from "next-intl";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { CartIcon, WalletIcon } from "@/components/ui/icons";
-import { formatEgp } from "@/lib/format";
+import { Alert } from "@/components/ds/Alert";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { OrderSummary } from "@/components/ds/OrderSummary";
+import { Skeleton } from "@/components/ds/Skeleton";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useCart } from "./cart-context";
-import { CartShippingRow, FreeShippingHint } from "./FreeShipping";
-import { CartLineRow } from "./CartLineRow";
+import { CartLines } from "./CartLines";
 import { CartWhatsAppLink } from "./CartWhatsAppLink";
+import { FreeShipping } from "./FreeShipping";
+import { freeShippingReached } from "./free-shipping";
 
-/** The full cart: the same lines as the drawer, with the summary, checkout and "order on WhatsApp". */
-export function CartPage({ whatsAppNumber, freeShippingMinimum }: { whatsAppNumber: string | null; freeShippingMinimum: number | null }) {
-  const t = useTranslations("cartPage");
-  const locale = useLocale();
+interface CartPageProps {
+  whatsAppNumber: string | null;
+  freeShippingMinimum: number | null;
+  warrantyVisible: boolean;
+}
+
+/** The full cart: lines on one side, the sticky order summary with Checkout and "Order on WhatsApp" on the other. */
+export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible }: CartPageProps) {
+  const t = useTranslations("cart");
   const mounted = useMounted();
-  const { lines, subtotal, refresh, removedNotice } = useCart();
+  const { lines, count, subtotal, refresh, removedNotice } = useCart();
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
-  if (!mounted) return null;
-  if (lines.length === 0) {
-    return (
-      <EmptyState
-        icon={CartIcon}
-        title={t("empty")}
-        action={<ButtonLink href="/products" variant="secondary">{t("browse")}</ButtonLink>}
-      />
-    );
-  }
+  const empty = mounted && lines.length === 0;
 
   return (
-    <div className="grid items-start gap-5 lg:grid-cols-[1fr_340px]">
-      <Card padding="none" className="px-5 py-2 md:px-6">
-        {removedNotice ? <p role="status" className="m-0 border-b border-line py-3 text-sm text-ink-muted">{t("removedNotice")}</p> : null}
-        <ul className="m-0 list-none p-0">
-          {lines.map((line) => (
-            <CartLineRow key={`${line.code}:${line.priceOption}`} line={line} />
-          ))}
-        </ul>
-      </Card>
-      <Card title={t("summary")} icon={WalletIcon} padding="md" className="gap-3 lg:sticky lg:top-24">
-        <dl className="m-0 flex flex-col gap-2.5 text-sm">
-          <CartShippingRow label={t("shipping")} note={t("shippingNote")} minimum={freeShippingMinimum} total={subtotal} />
-          <div className="flex items-baseline justify-between gap-3 border-t border-line pt-3">
-            <dt className="font-bold">{t("subtotal")}</dt>
-            <dd className="m-0 text-[22px] font-bold tabular-nums">{formatEgp(subtotal, locale)}</dd>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
+      <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
+      <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+      {!mounted ? (
+        <Skeleton variant="block" className="h-64 w-full rounded-md" />
+      ) : empty ? (
+        <EmptyState
+          className="rounded-md border border-border bg-surface"
+          icon={ShoppingCart}
+          title={t("empty")}
+          description={t("emptyHint")}
+          action={<Button href="/products">{t("browse")}</Button>}
+        />
+      ) : (
+        <div className="flex flex-col items-start gap-6 lg:flex-row">
+          <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+            {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
+            <section aria-label={t("linesLabel")} className="rounded-md border border-border bg-surface px-4">
+              <CartLines warrantyVisible={warrantyVisible} />
+            </section>
+            <FreeShipping minimum={freeShippingMinimum} total={subtotal} />
           </div>
-        </dl>
-        <FreeShippingHint minimum={freeShippingMinimum} total={subtotal} />
-        <ButtonLink href="/checkout" variant="accent" className="w-full">{t("checkout")}</ButtonLink>
-        <CartWhatsAppLink number={whatsAppNumber} />
-        <ButtonLink href="/products" variant="ghost" className="w-full">{t("continue")}</ButtonLink>
-      </Card>
+          <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
+            <OrderSummary
+              itemCount={count}
+              subtotal={subtotal}
+              shipping={freeShippingReached(freeShippingMinimum, subtotal) ? 0 : null}
+              total={subtotal}
+              action={
+                <div className="flex flex-col gap-2">
+                  <Button href="/checkout" size="lg" fullWidth>
+                    {t("checkout")}
+                  </Button>
+                  <CartWhatsAppLink number={whatsAppNumber} />
+                  <Button href="/products" variant="ghost" fullWidth>
+                    {t("continue")}
+                  </Button>
+                </div>
+              }
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -3,7 +3,8 @@ import { useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
 import type { PaymentMethodKey } from "../ui/payment-marks-rules";
 
-const ICONS: Record<PaymentMethodKey, LucideIcon> = {
+/** One icon per payment mark; the checkout tiles use the same marks as the footer. */
+export const PAYMENT_ICONS: Record<PaymentMethodKey, LucideIcon> = {
   cash: Banknote,
   instaPay: Zap,
   wallet: Wallet,
@@ -17,7 +18,7 @@ export function SitePaymentMarks({ methods }: { methods: readonly PaymentMethodK
   return (
     <>
       {methods.map((method) => {
-        const Icon = ICONS[method];
+        const Icon = PAYMENT_ICONS[method];
         return (
           <span key={method} className="inline-flex h-8 items-center gap-1.5 rounded-xs border border-on-bar-2/30 px-2 text-caption text-on-bar-2">
             <Icon className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />

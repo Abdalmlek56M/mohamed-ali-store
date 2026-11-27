@@ -410,26 +410,29 @@
   "backToTop": "Scroll to top",
   "cart": {
     "title": "Cart",
-    "empty": "No items in your cart yet",
-    "browse": "Browse available stock",
-    "remove": "Remove",
-    "removeAria": "Remove {model} from cart",
-    "quantity": "Quantity",
-    "increase": "Increase quantity",
-    "decrease": "Decrease quantity",
-    "shipping": "Shipping to all governorates",
-    "shippingNote": "Calculated by governorate at checkout",
-    "total": "Total",
-    "checkout": "Proceed to checkout",
-    "removedNotice": "A sold-out item was removed from your cart",
-    "add": "Add to cart",
+    "home": "Home",
+    "empty": "Your cart is empty",
+    "emptyHint": "Add a part or a ready build to start an order.",
+    "browse": "Browse Products",
+    "linesLabel": "Items in your cart",
+    "removedNotice": "An item sold out and was removed from your cart.",
+    "checkout": "Checkout",
+    "continue": "Continue Shopping",
+    "viewCart": "View Cart",
+    "subtotal": "Subtotal",
+    "add": "Add to Cart",
+    "spec": {
+      "New": "New",
+      "Used": "Used",
+      "build": "Ready build",
+      "WithBoard": "With a Mohamed Ali motherboard",
+      "InBuild": "Inside a build"
+    },
     "whatsApp": {
       "cta": "Order on WhatsApp",
       "intro": "Hi Mohamed Ali, I'd like to order:",
       "total": "Total"
-    },
-    "summary": "Order summary",
-    "onePiece": "One piece"
+    }
   },
   "usage": {
     "Gaming": "Gaming",
@@ -1010,32 +1013,26 @@
     "Delivered": "Delivered",
     "Cancelled": "Cancelled"
   },
-  "cartPage": {
-    "title": "Cart",
-    "empty": "Your cart is empty",
-    "browse": "Browse products",
-    "removedNotice": "An item sold out and was removed from your cart",
-    "shipping": "Shipping",
-    "shippingNote": "Calculated at the next step",
-    "subtotal": "Items total",
-    "checkout": "Continue to checkout",
-    "continue": "Keep shopping",
-    "summary": "Order summary"
-  },
+
   "checkout": {
     "title": "Checkout",
+    "home": "Home",
     "steps": {
       "cart": "Cart",
-      "details": "Details and payment",
+      "checkout": "Checkout",
       "confirmation": "Confirmation"
     },
     "empty": "Your cart is empty",
-    "browse": "Browse products",
+    "browse": "Browse Products",
     "loginRequired": "Sign in to complete your order.",
-    "loginLink": "Sign in",
+    "loginHint": "We send a code to your email, or you can use your Google account. There is no password.",
+    "loginLink": "Sign In",
     "loadFailed": "Shipping details could not be loaded. Please try again shortly.",
-    "redirecting": "Redirecting to the confirmation page…",
+    "redirecting": "Taking you to your order confirmation…",
     "removedNotice": "An item is no longer available and was removed from the cart.",
+    "backToCart": "Back to the cart",
+    "missingTitle": "Some details are missing",
+    "missingFields": "Please complete: {fields}.",
     "problems": {
       "gone": "An item in your order is no longer available. Review the cart and continue.",
       "signIn": "Sign in to complete your order.",
@@ -1054,35 +1051,56 @@
       "whatsAppNumber": "Please enter a valid Egyptian WhatsApp number, such as 01xxxxxxxxx."
     },
     "customer": {
-      "title": "Your details",
-      "haveAccount": "You can check out without an account. Have an account?",
-      "login": "Sign in",
-      "name": "Name",
+      "title": "Your Details",
+      "haveAccount": "You can check out without an account. Already have one?",
+      "login": "Sign In",
+      "name": "Full name",
       "phone": "Mobile number",
       "whatsApp": "This number has WhatsApp",
-      "email": "Email",
-      "note": "We will contact you on this number to confirm the order before preparing it.",
-      "loginTitle": "Sign in",
+      "whatsAppNumber": "WhatsApp number",
+      "email": "Email (optional)",
       "emailConfirm": "Confirm email",
-      "whatsAppNumber": "Another WhatsApp number"
+      "note": "We will contact you on this number to confirm the order before preparing it.",
+      "loginTitle": "Sign In"
     },
     "fulfillment": {
-      "title": "Receiving",
-      "pickup": "Pick up from {place}",
-      "pickupNoPlace": "Pick up in person",
-      "pickupBody": "At a time we agree on, with a chance to inspect the items on pickup.",
-      "delivery": "Delivery to all governorates",
-      "deliveryBody": "By courier. The cost appears after choosing the governorate.",
+      "title": "Delivery",
+      "pickup": "Pick up from the shop",
+      "pickupBody": "Pick up at a time we agree on.",
+      "free": "Free",
+      "delivery": "Delivery",
+      "deliveryBody": "By courier to any governorate.",
+      "deliveryTime": "Delivery time: {time}",
       "governorate": "Governorate",
       "governoratePlaceholder": "Choose the governorate",
       "area": "Area",
       "street": "Street name",
-      "building": "Building, floor and apartment",
-      "landmark": "Landmark"
+      "building": "Building, floor and apartment (optional)",
+      "landmark": "Landmark (optional)"
+    },
+    "payment": {
+      "title": "Payment",
+      "note": {
+        "shipping": "Shipping is paid in advance.",
+        "transfer": "The transfer is made after we confirm the order with you.",
+        "deposit": "If the order exceeds <threshold>x</threshold>, a {percent}% deposit is paid now and deducted from the total.",
+        "depositAll": "A {percent}% deposit is paid now and deducted from the total.",
+        "rest": "The rest is paid in cash on delivery.",
+        "pickup": "There is no advance payment for pickup; the amount is paid when you collect the order."
+      },
+      "transferTitle": "How to Pay",
+      "methods": {
+        "CashOnDelivery": "Cash on delivery",
+        "InstaPay": "InstaPay",
+        "Wallet": "E-wallet"
+      }
     },
     "extras": {
-      "notes": "Order notes",
+      "title": "Extras",
+      "notes": "Order notes (optional)",
       "usage": "What will you use it for?",
+      "usageNote": "Usage details",
+      "leadSource": "How did you hear about us?",
       "usages": {
         "Gaming": "Gaming",
         "StudyWork": "Study and work",
@@ -1090,56 +1108,23 @@
         "Streaming": "Streaming",
         "Upgrade": "Upgrade my PC",
         "Other": "Other"
-      },
-      "usageNote": "Usage details",
-      "leadSource": "How did you hear about us?",
-      "leadSourceHint": "This helps us improve our service.",
-      "title": "Extras",
-      "addNote": "Add a note to the order"
-    },
-    "payment": {
-      "title": "Payment",
-      "methods": {
-        "CashOnDelivery": "Cash on delivery",
-        "InstaPay": "InstaPay",
-        "Wallet": "E-wallet"
-      },
-      "note": {
-        "shipping": "Shipping is paid in advance.",
-        "transfer": "The transfer is made by InstaPay or e-wallet after we confirm the order with you.",
-        "deposit": "If the order exceeds {threshold}, a {percent}% deposit is paid and deducted from the total.",
-        "depositAll": "A {percent}% deposit is paid and deducted from the total.",
-        "rest": "The remaining amount is paid in cash on delivery.",
-        "pickup": "There is no advance payment for store pickup; the amount is paid on pickup."
-      },
-      "transferTitle": "How to pay"
+      }
     },
     "summary": {
-      "title": "Your order",
-      "subtotal": "Items",
-      "shipping": "Shipping",
-      "shippingPending": "Set after choosing the governorate",
-      "freeShipping": "Free",
-      "upfront": "Due upfront",
-      "total": "Total",
-      "terms": "I agree to the <terms>terms</terms>, the <warranty>warranty policy</warranty> and the <returns>returns policy</returns>.",
-      "minimum": "The minimum order is {amount}. Add another item to continue.",
-      "confirm": "Confirm order",
-      "sending": "Sending the order…",
-      "callNote": "After confirmation we will contact you on WhatsApp to confirm the details.",
-      "couponDiscount": "Coupon discount"
+      "terms": "I agree to the <terms>terms</terms> and the <returns>returns policy</returns>.",
+      "termsWithWarranty": "I agree to the <terms>terms</terms>, the <warranty>warranty policy</warranty> and the <returns>returns policy</returns>.",
+      "minimum": "The minimum order is <amount>x</amount>. Add another item to continue.",
+      "confirm": "Place Order",
+      "callNote": "After you place the order we will contact you on WhatsApp to confirm the details."
     },
     "coupon": {
       "label": "Discount code",
-      "placeholder": "Enter the coupon code",
+      "placeholder": "Enter code",
       "apply": "Apply",
-      "checking": "Checking…",
       "applied": "Coupon applied",
       "remove": "Remove code {code}",
       "failed": "The code could not be checked now. Please try again shortly."
     },
-    "optional": "Optional",
-    "missingFields": "Please complete: {fields}",
     "fieldNames": {
       "name": "Name",
       "phone": "Phone number",
@@ -1154,40 +1139,32 @@
     }
   },
   "orderSuccess": {
-    "pageTitle": "Order received",
-    "title": "We got your order",
-    "lead": "The order is not confirmed yet. We will contact you on WhatsApp at <phone>x</phone> to confirm the details. If you are in a hurry, message us.",
-    "missing": "There is no order to show here. If you placed one, we will contact you on your number.",
-    "home": "Home",
-    "trackingHelp": "Warranty and order tracking",
+    "pageTitle": "Order Received",
+    "title": "We received your order",
+    "lead": "We will contact you on WhatsApp at <phone>x</phone> to confirm the details. The order is not confirmed until we do.",
+    "orderNumber": "Order number",
+    "track": "Track Order",
+    "whatsApp": "Message Us on WhatsApp",
+    "missing": "There is no order to show here",
+    "missingHint": "If you placed an order, we will contact you on the number you gave.",
+    "browse": "Browse Products",
+    "dueNow": "Amount due now: <amount>x</amount>",
+    "couponUsed": "Coupon {code} applied",
+    "accountHint": "Create an account with your email to follow your orders in one place.",
+    "createAccount": "Create Account",
     "steps": {
-      "title": "What happens next",
-      "confirmTitle": "Confirmation.",
+      "title": "What Happens Next",
+      "confirmTitle": "Confirmation",
       "confirm": "We will contact you on WhatsApp or by phone to confirm the order.",
       "confirmShipping": "We will send you the shipping payment details.",
       "confirmDeposit": "We also send the deposit transfer details ({amount}).",
-      "prepareTitle": "Preparation.",
-      "prepare": "We prepare and pack the items, each with its code sticker and warranty.",
-      "shipTitle": "Shipping.",
-      "ship": "We will send the tracking number; you can follow it from the order link.",
-      "pickupTitle": "Pickup.",
+      "prepareTitle": "Preparation",
+      "prepare": "We prepare and pack your items.",
+      "shipTitle": "Shipping",
+      "ship": "We will send the tracking number; you can follow it from the Track Order button.",
+      "pickupTitle": "Pickup",
       "pickup": "We will agree on a pickup time with you."
-    },
-    "summary": {
-      "title": "Order summary",
-      "shipping": "Shipping",
-      "total": "Total",
-      "upfront": "Due upfront",
-      "couponDiscount": "Coupon discount ({code})",
-      "freeShipping": "Free"
-    },
-    "track": {
-      "title": "Track your order",
-      "accountHint": "Create an account with your email to follow the order and keep every warranty in one place.",
-      "track": "Track your order",
-      "createAccount": "Create an account"
-    },
-    "whatsApp": "Complete the order on WhatsApp"
+    }
   },
   "tracking": {
     "title": "Order tracking",
@@ -5728,7 +5705,9 @@
   },
   "freeShipping": {
     "free": "Free",
-    "hint": "Add {amount} to get free shipping"
+    "hint": "Add <amount>x</amount> to get free shipping",
+    "reached": "Your order qualifies for free shipping.",
+    "progress": "Progress towards free shipping"
   },
   "site": {
     "topBar": {
@@ -5854,6 +5833,8 @@
     "selectRow": "Select row",
     "sortBy": "Sort by {column}",
     "rowActions": "Row actions",
-    "clearAll": "Clear all"
+    "clearAll": "Clear all",
+    "onePiece": "One piece",
+    "dueNow": "Due now"
   }
 }

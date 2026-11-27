@@ -11,6 +11,10 @@ interface OrderSummaryProps {
   /** Amount taken off (positive number). */
   discount?: number;
   total: number;
+  /** Deposit or advance payment due now; shown under the total when above 0. */
+  dueNow?: number;
+  /** Extra content above the totals (the item list, a coupon box). */
+  children?: ReactNode;
   /** The call to action (a Button). */
   action?: ReactNode;
   /** Small print under the action. */
@@ -27,7 +31,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function OrderSummary({ itemCount, subtotal, shipping, discount, total, action, note, className }: OrderSummaryProps) {
+export function OrderSummary({ itemCount, subtotal, shipping, discount, total, dueNow, children, action, note, className }: OrderSummaryProps) {
   const t = useTranslations("ds");
   return (
     <section aria-labelledby="order-summary-title" className={cx("flex flex-col gap-4 rounded-md border border-border bg-surface p-4", className)}>
@@ -37,6 +41,7 @@ export function OrderSummary({ itemCount, subtotal, shipping, discount, total, a
         </h3>
         <span className="text-small text-text-3">{t("items", { count: itemCount })}</span>
       </div>
+      {children}
       <dl className="flex flex-col gap-2">
         <Row label={t("subtotal")}>
           <Price amount={subtotal} size="sm" />
@@ -63,6 +68,12 @@ export function OrderSummary({ itemCount, subtotal, shipping, discount, total, a
         <span className="text-h4 text-text">{t("total")}</span>
         <Price amount={total} size="xl" />
       </div>
+      {dueNow ? (
+        <div className="flex items-baseline justify-between gap-3 rounded-sm bg-primary-soft px-3 py-2">
+          <span className="text-body font-semibold text-text">{t("dueNow")}</span>
+          <Price amount={dueNow} size="sm" />
+        </div>
+      ) : null}
       {action}
       {note ? <div className="text-caption text-text-3">{note}</div> : null}
     </section>

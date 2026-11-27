@@ -16,6 +16,8 @@ export interface IconButtonProps extends Omit<ActionElementProps, "children" | "
   count?: number;
   /** Flips the icon in right-to-left layouts (arrows, chevrons). */
   flipInRtl?: boolean;
+  /** Where the tooltip opens; "bottom" for buttons at the top edge of a panel (drawer and dialog close). */
+  tooltipSide?: "top" | "bottom";
 }
 
 export function IconButton({
@@ -25,12 +27,13 @@ export function IconButton({
   size = "md",
   count,
   flipInRtl = false,
+  tooltipSide = "top",
   disabled = false,
   className,
   ...rest
 }: IconButtonProps) {
   return (
-    <Tooltip label={label}>
+    <Tooltip label={label} side={tooltipSide}>
       <ActionElement {...rest} disabled={disabled} aria-label={label} className={buttonClass(variant, size, disabled, className, true)}>
         <Icon className={cx(ICON[size], flipInRtl && "rtl:rotate-180")} strokeWidth={ICON_STROKE} aria-hidden="true" />
         {count ? (
