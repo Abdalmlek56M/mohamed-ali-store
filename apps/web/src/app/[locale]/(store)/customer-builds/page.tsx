@@ -1,18 +1,18 @@
+import { Cpu, Monitor } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Pagination } from "@/features/catalog/Pagination";
+import { Alert } from "@/components/ds/Alert";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Pagination } from "@/components/ds/Pagination";
 import { CommunityBuildCard } from "@/features/community/CommunityBuildCard";
 import { COMMUNITY_PAGE_SIZE, loadCommunityBuilds } from "@/features/community/load-community";
-import { ButtonLink } from "@/components/ui/Button";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorBlock } from "@/components/ui/ErrorBlock";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { CaseIcon, CpuIcon } from "@/components/ui/icons";
 import { routing } from "@/i18n/routing";
-import { loadStorefront } from "@/lib/storefront";
 import { pageSeo } from "@/lib/seo/page-seo";
+import { loadStorefront } from "@/lib/storefront";
 
 interface Props {
   params: Promise<{ locale: string }>;
@@ -38,37 +38,57 @@ export default async function CustomerBuildsPage({ params, searchParams }: Props
   setRequestLocale(locale);
   // Build sharing is switched off in settings (default): the page does not exist for customers.
   if (!(await loadStorefront()).buildSharingEnabled) notFound();
-  const t = await getTranslations("communityBuilds");
+  const [t, tNav] = await Promise.all([getTranslations("communityBuilds"), getTranslations("builds")]);
   const page = pageOf((await searchParams).page);
   const result = await loadCommunityBuilds(page);
 
   return (
-    <>
-      <PageHeader
-        atmosphere
-        title={t("title")}
-        lead={t("subtitle")}
-        icon={CaseIcon}
-        actions={<ButtonLink href="/builder" variant="primary" icon={CpuIcon}>{t("startOwn")}</ButtonLink>}
-      />
-      <section className="shell pb-16 md:pb-[72px]">
-        {result === null ? (
-          <ErrorBlock message={t("loadFailed")} />
-        ) : result.items.length === 0 ? (
-          <EmptyState icon={CaseIcon} title={t("empty.title")} help={t("empty.body")} action={<ButtonLink href="/builder" variant="secondary">{t("startOwn")}</ButtonLink>} />
-        ) : (
-          <>
-            <ul className="m-0 grid list-none gap-[18px] p-0 md:grid-cols-2 xl:grid-cols-3">
-              {result.items.map((build) => (
-                <li key={build.token} className="flex">
-                  <CommunityBuildCard build={build} />
-                </li>
-              ))}
-            </ul>
-            <Pagination current={result.page} pages={Math.ceil(result.total / COMMUNITY_PAGE_SIZE)} hrefFor={(next) => (next > 1 ? `/customer-builds?page=${next}` : "/customer-builds")} />
-          </>
-        )}
-      </section>
-    </>
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: tNav("home"), href: "/" }, { label: t("title") }]} />
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex flex-col gap-2">
+          <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+          <p className="text-body text-text-2">{t("subtitle")}</p>
+        </div>
+        <Button href="/builder" variant="primary" iconStart={Cpu}>
+          {t("startOwn")}
+        </Button>
+      </header>
+
+      {result === null ? (
+        <Alert tone="danger">{t("loadFailed")}</Alert>
+      ) : result.items.length === 0 ? (
+        <div className="rounded-md border border-border bg-surface">
+          <EmptyState
+            icon={Monitor}
+            title={t("empty.title")}
+            description={t("empty.body")}
+            action={
+              <Button href="/builder" variant="primary">
+                {t("startOwn")}
+              </Button>
+            }
+          />
+        </div>
+      ) : (
+        <>
+          <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {result.items.map((build) => (
+              <li key={build.token} className="flex">
+                <CommunityBuildCard build={build} />
+              </li>
+            ))}
+          </ul>
+          {result.total > COMMUNITY_PAGE_SIZE ? (
+            <Pagination
+              page={result.page}
+              pageSize={COMMUNITY_PAGE_SIZE}
+              total={result.total}
+              hrefFor={(next) => (next > 1 ? `/customer-builds?page=${next}` : "/customer-builds")}
+            />
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }

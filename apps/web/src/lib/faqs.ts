@@ -1,9 +1,15 @@
 import "server-only";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { getLocale } from "next-intl/server";
-import type { FaqEntry } from "@/components/ui/FaqList";
 import { required } from "./api/required";
 import { createServerApi } from "./api/server";
+
+export interface FaqEntry {
+  id: string;
+  question: string;
+  answer: string;
+  embedUrl?: string;
+}
 
 async function toEntries(faqs: Schemas["FaqView"][]): Promise<FaqEntry[]> {
   const english = (await getLocale()) === "en";

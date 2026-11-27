@@ -10,7 +10,7 @@ import { publishedPolicySlugs } from "@/features/policies/published-policies";
 import { Platform, contactHref, displayPhone, findLink, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { localizedName } from "@/lib/localized-name";
 import { loadStorefront, type StorefrontData } from "@/lib/storefront";
-import { BackToTop } from "../layout/BackToTop";
+import { BackToTop } from "./BackToTop";
 import { AddedToCartToast } from "./AddedToCartToast";
 import { SiteHeader } from "./SiteHeader";
 import { SitePaymentMarks } from "./SitePaymentMarks";

@@ -89,7 +89,13 @@
   },
   "notFound": {
     "title": "This page doesn't exist",
-    "home": "Back to home"
+    "description": "The link may be out of date or the item is no longer available.",
+    "searchLabel": "Search products",
+    "searchPlaceholder": "Search for a part, brand or build...",
+    "searchButton": "Search",
+    "home": "Back to Home",
+    "browseProducts": "Browse Products",
+    "popularCategories": "Popular Categories"
   },
   "common": {
     "close": "Close",

@@ -1,11 +1,10 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { fieldClass } from "@/components/ui/field-class";
-import { SearchIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ds/Button";
+import { TextField } from "@/components/ds/TextField";
 import { useRouter } from "@/i18n/navigation";
 import { lookupHref } from "./warranty-query";
 
@@ -21,29 +20,31 @@ export function WarrantySearchForm({ initial, resultFor }: { initial: string; re
   }
 
   return (
-    <Card as="div" padding="md" className="gap-3">
+    <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5 sm:p-6">
       <form onSubmit={submit} role="search" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor="warranty-q" className="text-xs font-bold">{t("label")}</label>
-          <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
-        </div>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <input
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
+          <TextField
             id="warranty-q"
+            label={t("label")}
+            helper={t("hint")}
             type="search"
-            value={text}
+            dir="ltr"
             maxLength={64}
             required
             autoComplete="off"
-            dir="ltr"
             placeholder={t("placeholder")}
+            value={text}
             onChange={(event) => setText(event.target.value)}
-            className={`${fieldClass} min-w-0 flex-1 text-start`}
+            wrapperClassName="flex-1"
           />
-          <Button type="submit" variant="accent" icon={SearchIcon}>{t("submit")}</Button>
+          <Button type="submit" variant="primary" iconStart={Search} className="sm:mb-5">
+            {t("submit")}
+          </Button>
         </div>
       </form>
-      {resultFor ? <p className="m-0 border-t border-line pt-3 text-sm font-bold">{t("resultsFor", { query: resultFor })}</p> : null}
-    </Card>
+      {resultFor ? (
+        <p className="border-t border-border pt-3 text-body font-semibold text-text">{t("resultsFor", { query: resultFor })}</p>
+      ) : null}
+    </div>
   );
 }

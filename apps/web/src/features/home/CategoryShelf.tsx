@@ -3,7 +3,7 @@ import { CategoryTile } from "@/components/ds/CategoryTile";
 import { SectionHeader } from "@/components/ds/SectionHeader";
 import { CATEGORY_LUCIDE } from "@/components/site/category-lucide";
 import { categoryCatalogHref } from "@/components/site/site-nav-rules";
-import { categoryIconKey } from "@/components/ui/category-icon-rules";
+import { categoryIconKey } from "@/lib/category-icon-rules";
 import { localizedName } from "@/lib/localized-name";
 import type { MenuCategory } from "@/lib/storefront";
 

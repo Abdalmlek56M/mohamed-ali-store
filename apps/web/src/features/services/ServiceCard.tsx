@@ -1,18 +1,18 @@
+import { ArrowLeftRight, HelpCircle, Inbox, MessageCircle, Settings, ShieldCheck, Wrench, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/components/ui/Card";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { GearIcon, HelpIcon, InboxIcon, ShieldIcon, SwapIcon, WrenchIcon } from "@/components/ui/icons";
-import { fillTemplate, whatsAppUrl } from "@/lib/contact";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { ICON_STROKE } from "@/components/ds/variants";
+import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 import { textList, type ServiceDef, type ServiceId } from "./services-data";
 
-const ICONS: Record<ServiceId, (p: { size?: number }) => React.JSX.Element> = {
-  consult: HelpIcon,
-  build: WrenchIcon,
-  test: ShieldIcon,
-  maintenance: GearIcon,
-  sourcing: InboxIcon,
-  upgrade: SwapIcon
+const ICONS: Record<ServiceId, LucideIcon> = {
+  consult: HelpCircle,
+  build: Wrench,
+  test: ShieldCheck,
+  maintenance: Settings,
+  sourcing: Inbox,
+  upgrade: ArrowLeftRight
 };
 
 interface ServiceCardProps {
@@ -24,33 +24,41 @@ interface ServiceCardProps {
 /** One service: title, price, what it is, its steps, and a WhatsApp button with a prefilled line. */
 export function ServiceCard({ service, whatsApp }: ServiceCardProps) {
   const t = useTranslations(`services.items.${service.id}`);
-  const accent = service.tone === "accent";
   const ServiceIcon = ICONS[service.id];
   const text = [fillTemplate(whatsApp.template, {}), t("message")].filter(Boolean).join("\n");
   const steps = textList(t.raw("steps"));
 
   return (
-    <Card
-      as="article"
+    <article
       id={`service-${service.id}`}
-      title={t("title")}
-      icon={ServiceIcon}
-      padding="lg"
-      className={`scroll-mt-28 gap-3.5 ${accent ? "accent-panel" : ""}`}
-      actions={<StatusBadge tone="neutral">{t("price")}</StatusBadge>}
+      className="flex scroll-mt-24 flex-col gap-4 rounded-md border border-border bg-surface p-5 sm:p-6"
     >
-      <p className="m-0 text-[15px] leading-[1.75] text-ink-muted">{t("body")}</p>
-      <ol className="m-0 flex list-none flex-col gap-2 p-0 text-sm leading-[1.9] text-ink-muted">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <ServiceIcon className="size-5 shrink-0 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          <h2 className="font-display text-h3 text-text">{t("title")}</h2>
+        </div>
+        <Badge tone={service.tone === "accent" ? "brand" : "neutral"}>{t("price")}</Badge>
+      </div>
+      <p className="text-body text-text-2">{t("body")}</p>
+      <ol className="flex flex-col gap-2 text-small text-text-2">
         {steps.map((step, index) => (
           <li key={step} className="flex items-start gap-2.5">
-            <span aria-hidden="true" className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-paper font-mono text-[11px] font-bold text-ink">{index + 1}</span>
-            {step}
+            <span
+              aria-hidden="true"
+              className="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-3 font-price text-caption font-bold text-text"
+            >
+              {index + 1}
+            </span>
+            <span>{step}</span>
           </li>
         ))}
       </ol>
       {whatsApp.number ? (
-        <WhatsAppButton href={whatsAppUrl(whatsApp.number, text)} className="mt-auto self-start">{t("cta")}</WhatsAppButton>
+        <Button href={whatsAppUrl(whatsApp.number, text)} {...NEW_TAB} variant="whatsapp" iconStart={MessageCircle} className="mt-auto self-start">
+          {t("cta")}
+        </Button>
       ) : null}
-    </Card>
+    </article>
   );
 }

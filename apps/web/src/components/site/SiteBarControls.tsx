@@ -6,7 +6,7 @@ import { Button } from "@/components/ds/Button";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { setTheme, useTheme } from "../layout/use-theme";
+import { setTheme, useTheme } from "@/lib/use-theme";
 
 const BAR_BUTTON = "inline-flex items-center gap-1 rounded-xs transition-colors duration-120 ease-standard hover:text-cyan";
 

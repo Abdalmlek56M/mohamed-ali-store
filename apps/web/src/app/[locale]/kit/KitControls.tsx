@@ -3,7 +3,7 @@
 import { Languages, Moon, Sun } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
-import { setTheme, useTheme } from "@/components/layout/use-theme";
+import { setTheme, useTheme } from "@/lib/use-theme";
 import { usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 

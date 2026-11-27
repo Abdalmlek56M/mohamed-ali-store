@@ -1,6 +1,6 @@
 import { catalogHref, parseCatalogParams } from "../../features/catalog/catalog-query.ts";
 import type { Condition } from "../../lib/condition.ts";
-import { categoryIconKey, type CategoryIconKey } from "../ui/category-icon-rules.ts";
+import { categoryIconKey, type CategoryIconKey } from "../../lib/category-icon-rules.ts";
 
 /** A top category of the mega menu and the phone menu, ready to render (no functions, so it can cross to the client). */
 export interface SiteCategory {
