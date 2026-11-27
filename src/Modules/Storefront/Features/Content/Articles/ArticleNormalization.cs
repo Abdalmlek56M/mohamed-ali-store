@@ -56,16 +56,14 @@ internal static class ArticleNormalization
             : normalized;
     }
 
+    // The site path is checked first: on Linux "/articles/x" also parses as an absolute file:// URI.
     private static void ValidateCanonical(string canonical)
     {
-        if (Uri.TryCreate(canonical, UriKind.Absolute, out var absolute))
-        {
-            if (absolute.Scheme is not ("http" or "https"))
-                throw new StorefrontException(400, "Canonical URL must use http or https.");
-            return;
-        }
-        if (!canonical.StartsWith('/') || canonical.StartsWith("//", StringComparison.Ordinal))
+        if (canonical.StartsWith('/') && !canonical.StartsWith("//", StringComparison.Ordinal)) return;
+        if (!Uri.TryCreate(canonical, UriKind.Absolute, out var absolute) || canonical.StartsWith('/'))
             throw new StorefrontException(400, "Canonical URL must be an absolute URL or a root-relative path.");
+        if (absolute.Scheme is not ("http" or "https"))
+            throw new StorefrontException(400, "Canonical URL must use http or https.");
     }
 }
 
