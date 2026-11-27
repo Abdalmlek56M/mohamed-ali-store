@@ -1,7 +1,8 @@
 "use client";
 
+import { Search } from "lucide-react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { SearchIcon } from "@/components/ui/icons";
+import { ICON_STROKE } from "@/components/ds/variants";
 
 const SEARCH_DELAY_MS = 350;
 
@@ -43,17 +44,27 @@ export function SearchBox({ label, value, onChange, focusKey, onEnter }: SearchB
 
   return (
     <div className="relative w-full min-w-0 md:w-72">
-      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-orange-text"><SearchIcon size={16} /></span>
+      <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3 flex items-center text-text-3">
+        <Search className="size-4" strokeWidth={ICON_STROKE} />
+      </span>
       <input
-        type="search" aria-label={label} placeholder={label} value={text} data-focus={focusKey}
+        type="search"
+        aria-label={label}
+        placeholder={label}
+        value={text}
+        data-focus={focusKey}
         onChange={(event) => type(event.target.value)}
-        onKeyDown={onEnter ? (event) => {
-          // Ctrl+Enter is a screen shortcut (confirm the sale), not a search.
-          if (event.key !== "Enter" || event.ctrlKey || event.metaKey) return;
-          event.preventDefault();
-          void enter();
-        } : undefined}
-        className="h-11 w-full min-w-0 rounded-control border border-input-line bg-surface ps-9 pe-3 text-sm"
+        onKeyDown={
+          onEnter
+            ? (event) => {
+                // Ctrl+Enter is a screen shortcut (confirm the sale), not a search.
+                if (event.key !== "Enter" || event.ctrlKey || event.metaKey) return;
+                event.preventDefault();
+                void enter();
+              }
+            : undefined
+        }
+        className="h-10 w-full min-w-0 rounded-sm border border-border-strong bg-surface ps-9 pe-3 text-body text-text placeholder:text-text-3 transition-colors duration-120 ease-standard hover:border-text-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus"
       />
     </div>
   );
@@ -72,29 +83,38 @@ interface FilterSelectProps<V extends string> {
 export function FilterSelect<V extends string>({ label, value, onChange, options, titled = false }: FilterSelectProps<V>) {
   const select = (
     <select
-      aria-label={label} value={value}
+      aria-label={label}
+      value={value}
       onChange={(event) => {
         const chosen = options.find((option) => option.value === event.target.value);
         if (chosen) onChange(chosen.value);
       }}
-      className="h-11 rounded-control border border-input-line bg-surface px-2.5 text-sm"
+      className="h-10 rounded-sm border border-border-strong bg-surface px-3 text-body text-text transition-colors duration-120 ease-standard hover:border-text-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus"
     >
-      {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      {options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
     </select>
   );
   return titled ? (
     <label className="flex flex-col gap-1">
-      <span className="type-label font-bold">{label}</span>
+      <span className="text-caption font-medium text-text-2">{label}</span>
       {select}
     </label>
-  ) : select;
+  ) : (
+    select
+  );
 }
 
 /** One row above a table: search and filters at the start, extra actions (export, add) at the end; wraps on phones. */
 export function FilterBar({ children, actions }: { children: ReactNode; actions?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2.5">
-      <div role="search" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
+      <div role="search" className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+        {children}
+      </div>
       {actions ? <div className="flex flex-wrap gap-2">{actions}</div> : null}
     </div>
   );

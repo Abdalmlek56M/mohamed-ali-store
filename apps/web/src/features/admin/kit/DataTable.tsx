@@ -1,11 +1,13 @@
 "use client";
 
+import { ArrowDown, ArrowUp, Inbox, RefreshCw } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ds/Button";
+import { Skeleton } from "@/components/ds/Skeleton";
+import { ICON_STROKE } from "@/components/ds/variants";
 import type { Load } from "@/lib/hooks/use-load";
 import { ariaSort, nextSort, type SortState } from "./table-sort";
-import { ArrowDownIcon, ArrowUpIcon, InboxIcon, RefreshIcon } from "@/components/ui/icons";
-import { Button } from "./Button";
 
 export interface Column<T> {
   key: string;
@@ -42,24 +44,24 @@ interface DataTableProps<T> {
 
 const SKELETON_ROWS = 5;
 
-/** The sort arrow of a header: bold for the column being sorted, a faint hint on the others (it brightens on hover or focus). */
+/** The sort arrow of a header: brand blue for the active column, subtle hint on hover/focus for others. */
 function SortMark({ direction }: { direction: SortState["direction"] | null }) {
-  const Arrow = direction === "asc" ? ArrowUpIcon : ArrowDownIcon;
+  const Arrow = direction === "asc" ? ArrowUp : ArrowDown;
   return (
-    <span aria-hidden="true" className={`flex ${direction ? "text-orange-text" : "opacity-30 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
-      <Arrow size={14} />
+    <span aria-hidden="true" className={`flex ${direction ? "text-link" : "opacity-35 group-hover:opacity-100 group-focus-visible:opacity-100"}`}>
+      <Arrow className="size-3.5" strokeWidth={ICON_STROKE} />
     </span>
   );
 }
 
-const PINNED_HEAD = " md:sticky md:end-0 md:bg-paper";
-const PINNED_CELL = " md:sticky md:end-0 md:bg-surface md:border-t md:border-line";
+const PINNED_HEAD = " md:sticky md:end-0 md:bg-surface-2";
+const PINNED_CELL = " md:sticky md:end-0 md:bg-surface md:border-t md:border-border";
 
 // On a phone each row becomes a card: the column names sit above the values (`data-label`), the header row is hidden and empty cells vanish.
-const PHONE_ROW = "max-md:mb-2 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:rounded-card max-md:border max-md:border-line max-md:bg-surface max-md:p-3";
-const PHONE_CELL = "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:text-start max-md:empty:hidden max-md:before:text-xs max-md:before:text-ink-muted max-md:before:content-[attr(data-label)]";
+const PHONE_ROW = "max-md:mb-2 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:rounded-md max-md:border max-md:border-border max-md:bg-surface max-md:p-3";
+const PHONE_CELL = "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:text-start max-md:empty:hidden max-md:before:text-caption max-md:before:text-text-3 max-md:before:content-[attr(data-label)]";
 
-/** The admin list table: sortable headers, loading rows, a retry on failure and an empty message; scrolls sideways on phones. Row height follows the density the person chose (`--row-py`, set by the shell). */
+/** The admin list table: sortable headers, loading rows, retry on failure and empty message; collapses to cards on phones. */
 export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, sort = null, onSort }: DataTableProps<T>) {
   const t = useTranslations("admin.kit");
   const cellAlign = (column: Column<T>) => (column.align === "end" ? "text-end" : "text-start");
@@ -70,16 +72,20 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   if (state.status === "loading") {
     body = Array.from({ length: SKELETON_ROWS }, (_, index) => (
       <tr key={index} aria-hidden="true">
-        <td colSpan={columns.length} className="px-3 py-3"><span className="block h-5 animate-pulse rounded-control bg-line" /></td>
+        <td colSpan={columns.length} className="px-3 py-3">
+          <Skeleton className="h-5 w-full" />
+        </td>
       </tr>
     ));
   } else if (state.status === "error") {
     body = (
       <tr>
         <td colSpan={columns.length} className="px-3 py-8">
-          <div role="alert" className="flex flex-col items-center gap-3">
-            <p className="m-0 font-bold">{t("loadFailed")}</p>
-            <Button variant="primary" icon={RefreshIcon} onClick={onRetry}>{t("retry")}</Button>
+          <div role="alert" className="flex flex-col items-center gap-3 text-center">
+            <p className="text-body font-semibold text-text">{t("loadFailed")}</p>
+            <Button variant="outline" size="sm" iconStart={RefreshCw} onClick={onRetry}>
+              {t("retry")}
+            </Button>
           </div>
         </td>
       </tr>
@@ -88,35 +94,58 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
     body = (
       <tr>
         <td colSpan={columns.length} className="px-3 py-10 text-center">
-          <div className="flex flex-col items-center gap-2 text-ink-muted">
-            <span aria-hidden="true" className="flex size-11 items-center justify-center rounded-full bg-paper"><InboxIcon size={22} /></span>
-            <p className="m-0 text-sm font-bold">{empty}</p>
+          <div className="flex flex-col items-center gap-2 text-text-2">
+            <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-full bg-surface-3">
+              <Inbox className="size-6" strokeWidth={ICON_STROKE} />
+            </span>
+            <p className="text-body font-medium">{empty}</p>
           </div>
         </td>
       </tr>
     );
   } else {
     body = state.data.map((row) => (
-      <tr key={rowKey(row)} className={`border-t border-line max-md:border-t ${PHONE_ROW}`}>
-        {columns.map((column) => <td key={column.key} data-label={header(column)} className={`px-3 py-[var(--row-py,0.625rem)] align-middle ${cellAlign(column)} ${PHONE_CELL}${column.phoneFull ? " max-md:col-span-2" : ""}${column.pinned ? PINNED_CELL : ""}`}>{column.cell(row)}</td>)}
+      <tr key={rowKey(row)} className={`border-t border-border transition-colors duration-120 ease-standard hover:bg-surface-2 max-md:border-t max-md:hover:bg-surface ${PHONE_ROW}`}>
+        {columns.map((column) => (
+          <td
+            key={column.key}
+            data-label={header(column)}
+            className={`px-3 py-[var(--row-py,0.625rem)] align-middle text-body text-text ${cellAlign(column)} ${PHONE_CELL}${column.phoneFull ? " max-md:col-span-2" : ""}${column.pinned ? PINNED_CELL : ""}`}
+          >
+            {column.cell(row)}
+          </td>
+        ))}
       </tr>
     ));
   }
 
   return (
-    <div className="overflow-x-auto rounded-card border border-line bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
-      <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-sm max-md:block ${fixed ? "table-fixed" : ""}`}>
-        {fixed ? <colgroup>{columns.map((column) => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}</colgroup> : null}
-        <thead className="border-b border-line bg-paper text-[13px] text-ink max-md:hidden">
+    <div className="overflow-x-auto rounded-md border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+      <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-small max-md:block ${fixed ? "table-fixed" : ""}`}>
+        {fixed ? (
+          <colgroup>
+            {columns.map((column) => (
+              <col key={column.key} style={column.width ? { width: column.width } : undefined} />
+            ))}
+          </colgroup>
+        ) : null}
+        <thead className="border-b border-border bg-surface-2 text-caption text-text-2 max-md:hidden">
           <tr>
             {columns.map((column) => (
-              <th key={column.key} scope="col" aria-sort={column.sortKey ? ariaSort(sort, column.sortKey) : undefined} className={`whitespace-nowrap px-3 py-[var(--row-py,0.625rem)] font-bold ${cellAlign(column)}${column.pinned ? PINNED_HEAD : ""}`}>
+              <th
+                key={column.key}
+                scope="col"
+                aria-sort={column.sortKey ? ariaSort(sort, column.sortKey) : undefined}
+                className={`whitespace-nowrap px-3 py-[var(--row-py,0.625rem)] font-semibold ${cellAlign(column)}${column.pinned ? PINNED_HEAD : ""}`}
+              >
                 {column.sortKey && onSort ? (
-                  <button type="button" onClick={() => onSort(nextSort(sort, column.sortKey as string))} className="group inline-flex min-h-8 items-center gap-1 font-bold hover:text-ink">
+                  <button type="button" onClick={() => onSort(nextSort(sort, column.sortKey as string))} className="group inline-flex min-h-8 items-center gap-1 font-semibold text-text-2 hover:text-text">
                     {header(column)}
                     <SortMark direction={sort?.key === column.sortKey ? sort.direction : null} />
                   </button>
-                ) : header(column)}
+                ) : (
+                  header(column)
+                )}
               </th>
             ))}
           </tr>

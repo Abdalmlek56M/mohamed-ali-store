@@ -1,7 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
-import { cardClass } from "@/components/ui/Card";
 
-/** A calm admin section: the store's card (same surface and padding) with an icon and a title row, then its content. */
+/** A calm admin section: ds surface card with an optional icon, title row, actions and content. */
 export function SectionCard({ title, icon: Icon, actions, children, className }: {
   title: string;
   icon?: ComponentType<{ size?: number }>;
@@ -10,10 +9,14 @@ export function SectionCard({ title, icon: Icon, actions, children, className }:
   className?: string;
 }) {
   return (
-    <section className={cardClass({ className: `gap-3 ${className ?? ""}` })}>
+    <section className={`flex min-w-0 flex-col gap-3.5 rounded-md border border-border bg-surface p-5 ${className ?? ""}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="m-0 flex min-w-0 items-center gap-2 type-section-title">
-          {Icon ? <span aria-hidden="true" className="flex text-ink-muted"><Icon size={18} /></span> : null}
+        <h2 className="flex min-w-0 items-center gap-2 font-display text-h3 text-text">
+          {Icon ? (
+            <span aria-hidden="true" className="flex text-text-3">
+              <Icon size={18} />
+            </span>
+          ) : null}
           {title}
         </h2>
         {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

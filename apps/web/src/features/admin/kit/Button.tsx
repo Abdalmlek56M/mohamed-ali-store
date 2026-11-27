@@ -1,36 +1,34 @@
 import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
 
 /**
- * The admin button set (4.10b C). Every admin action is one of these: an icon and a label in one of four variants, or an icon-only
- * button with a hover tip. Links that look like buttons use `buttonClass` (plus the icon as their first child).
- *
- * - primary: the one main action of a form or screen (graphite).
- * - secondary: other actions (outlined).
+ * The admin button set, backed by design system semantic tokens.
+ * - primary: main action of a form or screen (brand blue).
+ * - secondary: other actions (outlined surface).
  * - danger: deletes, cancellations, resets (red).
- * - ghost: quiet actions inside rows and toolbars (no border until hover).
+ * - dangerGhost: subtle destructive row action.
+ * - ghost: quiet actions inside rows and toolbars.
  */
 export type ButtonVariant = "primary" | "secondary" | "danger" | "dangerGhost" | "ghost";
 export type ButtonSize = "md" | "sm";
 export type ButtonIcon = ComponentType<{ size?: number }>;
 
 const BASE =
-  "press inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-control font-bold select-none " +
-  // Colours ease on hover; the press scale (0.97, from `.press`) uses the site's strong ease-out so it answers at once.
-  "[transition:background-color_150ms_ease,border-color_150ms_ease,color_150ms_ease,box-shadow_150ms_ease,transform_140ms_var(--ease-out)] " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange " +
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm font-semibold select-none " +
+  "transition-colors duration-120 ease-standard " +
+  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus " +
   "disabled:cursor-not-allowed aria-disabled:pointer-events-none";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "btn-off bg-carbon text-on-carbon hover:bg-carbon-hover hover:shadow-soft",
-  secondary: "btn-off border border-input-line bg-surface text-ink hover:border-ink-muted hover:bg-paper",
-  danger: "btn-off bg-error text-white hover:bg-error-hover hover:shadow-soft",
-  dangerGhost: "btn-off-quiet text-error-text hover:bg-error/10 hover:text-error-text",
-  ghost: "btn-off-quiet text-ink-muted hover:bg-line hover:text-ink"
+  primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:bg-surface-3 disabled:text-text-3",
+  secondary: "border border-border-strong bg-surface text-text hover:border-text-3 hover:bg-surface-2 disabled:border-border disabled:bg-surface-2 disabled:text-text-3",
+  danger: "bg-danger text-on-status hover:bg-danger/90 disabled:bg-surface-3 disabled:text-text-3",
+  dangerGhost: "text-danger hover:bg-danger-soft disabled:text-text-3",
+  ghost: "text-text-2 hover:bg-surface-3 hover:text-text disabled:text-text-3"
 };
 
 const SIZES: Record<ButtonSize, { label: string; square: string; icon: number }> = {
-  md: { label: "h-11 px-4 text-sm", square: "size-11", icon: 18 },
-  sm: { label: "h-9 px-3 text-[13px]", square: "size-9", icon: 16 }
+  md: { label: "h-10 px-4 text-body", square: "size-10", icon: 18 },
+  sm: { label: "h-8 px-3 text-small", square: "size-8", icon: 16 }
 };
 
 /** The classes of a button-looking control (for a `Link`, a file `label` or a `summary`). */
@@ -87,17 +85,17 @@ interface IconButtonProps extends NativeButton {
   loading?: boolean;
 }
 
-/** An icon-only admin action, with its label as `aria-label` and the storefront's hover tip (`.tip` + `data-tip`). */
+/** An icon-only admin action, with its label as `aria-label` and hover title. */
 export function IconButton({ icon: Icon, label, variant = "ghost", size = "md", loading = false, disabled, className, type = "button", ...rest }: IconButtonProps) {
   const iconSize = SIZES[size].icon;
   return (
     <button
       type={type}
       aria-label={label}
-      data-tip={label}
+      title={label}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={`tip ${buttonClass({ variant, size, iconOnly: true })}${className ? ` ${className}` : ""}`}
+      className={`${buttonClass({ variant, size, iconOnly: true })}${className ? ` ${className}` : ""}`}
       {...rest}
     >
       {loading ? <Spinner size={iconSize} /> : <Icon size={iconSize} />}
