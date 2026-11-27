@@ -43,7 +43,7 @@ export function SecurityView({ values, set }: { values: AuditValues; set: AuditS
         <button
           type="button" aria-current={values.entry === event.id ? "true" : undefined}
           onClick={() => set({ entry: event.id, page: values.page })}
-          className={`whitespace-nowrap font-mono text-xs ${values.entry === event.id ? "font-bold text-orange-text" : ""}`}
+          className={`whitespace-nowrap font-mono text-xs ${values.entry === event.id ? "font-bold text-link" : ""}`}
         >
           {formatDateTime(event.occurredAtUtc, locale)}
         </button>

@@ -20,7 +20,7 @@ export function BrandCategoriesField({ tree, value, onChange }: { tree: readonly
               <li key={node.id}>
                 <button
                   type="button" aria-pressed={on} onClick={() => onChange(toggleId(value, node.id))}
-                  className={`press min-h-9 rounded-full border px-3 text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange ${on ? "border-carbon bg-carbon text-on-carbon" : "border-line bg-surface hover:border-ink-muted"}`}
+                  className={`press min-h-9 rounded-full border px-3 text-[13px] font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${on ? "border-carbon bg-primary text-on-primary" : "border-line bg-surface hover:border-ink-muted"}`}
                 >
                   <span dir="auto" className="[unicode-bidi:isolate]">{node.name}</span>
                 </button>

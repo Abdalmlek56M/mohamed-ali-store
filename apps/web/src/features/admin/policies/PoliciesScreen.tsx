@@ -69,14 +69,14 @@ export function PoliciesScreen() {
                 const current = kind.slug === active.slug;
                 return (
                   <li key={kind.slug}>
-                    <button type="button" aria-current={current ? "true" : undefined} onClick={() => set({ kind: kind.slug })} className={`flex w-full flex-col items-start gap-1 rounded-card border bg-surface p-4 text-start ${current ? "border-orange" : "border-line"}`}>
+                    <button type="button" aria-current={current ? "true" : undefined} onClick={() => set({ kind: kind.slug })} className={`flex w-full flex-col items-start gap-1 rounded-card border bg-surface p-4 text-start ${current ? "border-primary" : "border-line"}`}>
                       <span className="font-bold">{kindsText(kind.slug)}</span>
                       {info.published ? (
                         <span className="text-xs text-ink-muted">
                           {t("publishedInfo", { version: info.published.versionNumber, date: formatDateTimeFull(info.published.publishedAtUtc ?? info.published.updatedAtUtc, locale) })}
                         </span>
                       ) : <span className="text-xs text-error-text">{t("notPublished")}</span>}
-                      {info.draft ? <span className="text-xs font-bold text-orange-text">{t("draftWaiting", { version: info.draft.versionNumber })}</span> : null}
+                      {info.draft ? <span className="text-xs font-bold text-link">{t("draftWaiting", { version: info.draft.versionNumber })}</span> : null}
                     </button>
                   </li>
                 );

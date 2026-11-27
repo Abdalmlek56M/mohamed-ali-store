@@ -42,7 +42,7 @@ export function InvoicePreview({ storeName, prefix, backgroundLogo, warrantyQr, 
                 <span className="flex flex-col gap-2 pt-1"><Bar width="70%" /><Bar width="50%" /></span>
                 <span className="flex flex-col gap-2 pt-1"><Bar width="60%" /><Bar width="80%" /></span>
               </InfoGrid>
-              <span className="flex flex-col gap-3"><span aria-hidden="true" className="block h-8 bg-carbon" /><Bar width="100%" /><Bar width="92%" /><Bar width="85%" /></span>
+              <span className="flex flex-col gap-3"><span aria-hidden="true" className="block h-8 bg-bar" /><Bar width="100%" /><Bar width="92%" /><Bar width="85%" /></span>
               {warrantyQr ? (
                 <div className="flex items-start gap-3">
                   <span aria-hidden="true" className="size-20 shrink-0 rounded-control border-2 border-dashed border-line" />

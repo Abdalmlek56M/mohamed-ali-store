@@ -59,14 +59,14 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
     return (
       <span className="flex min-w-0 flex-col gap-0.5">
         <span dir="auto" className="truncate [unicode-bidi:isolate]">{partner.name}</span>
-        <span className={`text-xs ${part.partnerPercentOverride === null ? "text-ink-muted" : "font-bold text-orange-text"}`}>{t("percent", { percent: partnerShare(partner, part.partnerPercentOverride) })}</span>
+        <span className={`text-xs ${part.partnerPercentOverride === null ? "text-ink-muted" : "font-bold text-link"}`}>{t("percent", { percent: partnerShare(partner, part.partnerPercentOverride) })}</span>
       </span>
     );
   };
   const warrantyValue = (part: BuildPart) => (
     <span className="flex min-w-0 flex-col gap-0.5">
       <span className="truncate">{part.warrantyLabel ?? none}</span>
-      {part.warrantyOverridden ? <span className="text-xs text-orange-text">{t("ownWarranty")}</span> : null}
+      {part.warrantyOverridden ? <span className="text-xs text-link">{t("ownWarranty")}</span> : null}
     </span>
   );
 

@@ -39,7 +39,7 @@ export function BackInStockPanel({ onChanged }: { onChanged: () => void }) {
           <li key={item.id} className="flex flex-wrap items-center gap-3 rounded-control border border-line p-3 text-sm">
             <span className="flex min-w-0 flex-1 flex-col">
               <b dir="auto" className="truncate">{item.itemName}</b>
-              <span dir="ltr" className="font-mono text-xs text-orange-text">{item.itemCode}</span>
+              <span dir="ltr" className="font-mono text-xs text-link">{item.itemCode}</span>
               <span className="text-xs text-ink-muted">{t("requestLine", { code: item.code, name: item.name, date: formatDateTime(item.availableAtUtc, locale) })}</span>
               <span className="text-xs text-ink-muted">
                 <bdi dir="ltr">{item.phone}</bdi>

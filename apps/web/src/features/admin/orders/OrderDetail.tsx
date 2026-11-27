@@ -37,7 +37,7 @@ function Trail({ order }: { order: Order }) {
       {steps.map((step, index) => (
         <li
           key={step} aria-current={index === current ? "step" : undefined}
-          className={`min-w-20 flex-1 rounded-control border-2 px-1 py-2 text-center text-xs font-bold ${index === current ? "border-carbon bg-carbon text-on-carbon" : step === next ? "border-orange bg-orange/10 text-orange-text" : index < current ? "border-transparent bg-orange/15 text-orange-text" : "border-transparent bg-paper text-ink-muted"}`}
+          className={`min-w-20 flex-1 rounded-control border-2 px-1 py-2 text-center text-xs font-bold ${index === current ? "border-carbon bg-primary text-on-primary" : step === next ? "border-primary bg-primary-soft text-link" : index < current ? "border-transparent bg-primary-soft text-link" : "border-transparent bg-paper text-ink-muted"}`}
         >
           {t(`statuses.${step}`)}
         </li>
@@ -131,7 +131,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
       </header>
 
       {order.isBlacklisted ? <p role="status" className="m-0 rounded-control border border-error px-3 py-2 text-sm font-bold text-error-text">{t("detail.blacklistWarning")}</p> : null}
-      {order.reservationExpiredAtUtc ? <p role="status" className="m-0 rounded-control border border-orange px-3 py-2 text-sm font-bold text-orange-text">{t("detail.reservationExpired")}</p> : null}
+      {order.reservationExpiredAtUtc ? <p role="status" className="m-0 rounded-control border border-primary px-3 py-2 text-sm font-bold text-link">{t("detail.reservationExpired")}</p> : null}
       <SectionCard title={t("statusCard.title")} icon={CheckIcon}>
         <Trail order={order} />
         <OrderStatusActions {...actionProps} />

@@ -128,7 +128,7 @@ function PaletteBody({ permissions, onClose, onCommand }: BodyProps) {
                   <li
                     key={entry.id} id={`${listId}-${position}`} role="option" aria-selected={position === current}
                     onMouseMove={() => setActive(position)} onClick={() => choose(entry)}
-                    className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2.5 py-1.5 ${position === current ? "bg-paper outline-1 -outline-offset-1 outline-orange" : ""}`}
+                    className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2.5 py-1.5 ${position === current ? "bg-paper outline-1 -outline-offset-1 outline-focus" : ""}`}
                   >
                     <span aria-hidden="true" className="text-ink-muted"><EntryIcon entry={entry} /></span>
                     <span className="flex min-w-0 flex-1 flex-col">
@@ -182,7 +182,7 @@ export function CommandPalette({ open, ...body }: CommandPaletteProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) body.onClose();
       }}
-      className="admin-dialog fixed inset-x-0 top-[6dvh] m-0 mx-auto mb-auto w-[min(640px,calc(100vw-16px))] max-w-none overflow-hidden rounded-panel border-0 bg-surface p-0 text-ink shadow-[0_0_40px_rgba(21,23,27,.25)] backdrop:bg-carbon/50 md:top-[12dvh]"
+      className="admin-dialog fixed inset-x-0 top-[6dvh] m-0 mx-auto mb-auto w-[min(640px,calc(100vw-16px))] max-w-none overflow-hidden rounded-panel border-0 bg-surface p-0 text-ink shadow-[0_0_40px_rgba(21,23,27,.25)] backdrop:bg-scrim md:top-[12dvh]"
     >
       {open ? <PaletteBody {...body} /> : null}
     </dialog>

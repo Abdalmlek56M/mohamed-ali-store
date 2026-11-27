@@ -1,13 +1,11 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { EXPENSE_PERIODS, type ExpensePeriod } from "./expense-rules";
-import { CheckIcon } from "@/components/ui/icons";
-import { Button } from "../kit/Button";
+import { Button } from "@/components/ds/Button";
 import { DateField } from "../kit/DateField";
-
-const segment = "h-9 whitespace-nowrap rounded-control px-3.5 text-[13px]";
+import { EXPENSE_PERIODS, type ExpensePeriod } from "./expense-rules";
 
 /** This month / last month / this year / a custom range (two dates and "show"). */
 export function ExpensePeriodSwitch({ period, from, to, onChange }: {
@@ -22,12 +20,16 @@ export function ExpensePeriodSwitch({ period, from, to, onChange }: {
 
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <div role="group" aria-label={t("label")} className="inline-flex max-w-full flex-wrap gap-1 rounded-card border border-line bg-surface p-1">
+      <div role="group" aria-label={t("label")} className="inline-flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
         {EXPENSE_PERIODS.map((key) => (
           <button
-            key={key} type="button" aria-pressed={period === key}
+            key={key}
+            type="button"
+            aria-pressed={period === key}
             onClick={() => onChange(key === "custom" ? { period: key } : { period: key, from: "", to: "" })}
-            className={`${segment} ${period === key ? "bg-carbon font-bold text-on-carbon" : "font-medium hover:bg-line"}`}
+            className={`h-8 whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
+              period === key ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+            }`}
           >
             {t(key)}
           </button>
@@ -41,9 +43,15 @@ export function ExpensePeriodSwitch({ period, from, to, onChange }: {
             if (draftValid) onChange({ period, ...draft });
           }}
         >
-          <div className="w-40"><DateField label={t("from")} name="periodFrom" max={draft.to || undefined} value={draft.from} onChange={(from) => setDraft({ ...draft, from })} /></div>
-          <div className="w-40"><DateField label={t("to")} name="periodTo" min={draft.from || undefined} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} /></div>
-          <Button type="submit" variant="primary" icon={CheckIcon} disabled={!draftValid}>{t("apply")}</Button>
+          <div className="w-40">
+            <DateField label={t("from")} name="periodFrom" max={draft.to || undefined} value={draft.from} onChange={(next) => setDraft({ ...draft, from: next })} />
+          </div>
+          <div className="w-40">
+            <DateField label={t("to")} name="periodTo" min={draft.from || undefined} value={draft.to} onChange={(next) => setDraft({ ...draft, to: next })} />
+          </div>
+          <Button type="submit" variant="primary" size="md" iconStart={Check} disabled={!draftValid}>
+            {t("apply")}
+          </Button>
         </form>
       ) : null}
     </div>

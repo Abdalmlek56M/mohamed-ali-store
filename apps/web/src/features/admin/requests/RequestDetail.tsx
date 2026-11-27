@@ -36,7 +36,7 @@ function Trail({ steps, current }: { steps: readonly TrailStep[]; current: numbe
         <li
           key={step}
           aria-current={index === current ? "step" : undefined}
-          className={`min-w-20 flex-1 rounded-control px-1 py-2 text-center text-xs font-bold ${index === current ? "bg-carbon text-on-carbon" : index < current ? "bg-orange/15 text-orange-text" : "bg-paper text-ink-muted"}`}
+          className={`min-w-20 flex-1 rounded-control px-1 py-2 text-center text-xs font-bold ${index === current ? "bg-primary text-on-primary" : index < current ? "bg-primary-soft text-link" : "bg-paper text-ink-muted"}`}
         >
           {t(step)}
         </li>
@@ -113,7 +113,7 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <h2 className="m-0 text-[17px] font-bold">{t("detail.heading", { type: t(`types.${typeLabel}`) })}</h2>
-          <span dir="ltr" className="font-mono text-[13px] text-orange-text">{request.code}</span>
+          <span dir="ltr" className="font-mono text-[13px] text-link">{request.code}</span>
           <RequestStatusBadge status={request.status} />
         </div>
         <IconButton icon={CloseIcon} label={t("close")} onClick={onClose} />

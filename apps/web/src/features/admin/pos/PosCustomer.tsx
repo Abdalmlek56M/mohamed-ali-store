@@ -25,7 +25,7 @@ type Search = { status: "idle" | "busy" | "failed" } | { status: "done"; custome
 type PhoneCheck = { phone: string; status: "busy" | "failed" } | { phone: string; status: "done"; customer: FoundCustomer | null };
 
 function Notice({ tone, icon, children, action }: { tone: "known" | "new" | "offer" | "blocked"; icon: ReactNode; children: ReactNode; action?: ReactNode }) {
-  const colors = tone === "known" ? "border-success/40 bg-success/10" : tone === "new" ? "border-line bg-paper" : tone === "blocked" ? "border-error/50 bg-error/10" : "border-orange/40 bg-orange-soft";
+  const colors = tone === "known" ? "border-success/40 bg-success/10" : tone === "new" ? "border-line bg-paper" : tone === "blocked" ? "border-error/50 bg-error/10" : "border-primary/40 bg-primary-soft";
   return (
     <div role="status" className={`flex flex-wrap items-center justify-between gap-3 rounded-control border px-3.5 py-2.5 text-sm ${colors}`}>
       <span className="flex min-w-0 items-center gap-2.5">

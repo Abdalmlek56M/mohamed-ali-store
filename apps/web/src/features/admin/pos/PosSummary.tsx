@@ -71,7 +71,7 @@ export function PosSummary({ lineCount, preview, previewError, busy, saleError, 
         </p>
       ) : null}
       {preview && preview.warnings.length > 0 ? (
-        <div role="status" className="flex flex-col gap-1 rounded-control bg-orange/15 px-3 py-2 text-sm">
+        <div role="status" className="flex flex-col gap-1 rounded-control bg-primary-soft px-3 py-2 text-sm">
           <b>{t("warnings")}</b>
           <ul className="m-0 list-disc ps-5">{preview.warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
         </div>

@@ -205,3 +205,12 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Upgraded the remaining shared `features/admin/kit/` overlays and row actions onto `components/ds`: `Dialog.tsx` (`rounded-lg border-border bg-surface shadow-lg backdrop:bg-scrim`), `EditSheet.tsx` (now wraps ds `Drawer`), `ConfirmDialog.tsx` (ds `Button` + `lucide-react` `Check`/`Trash2`), and `RowAction.tsx` (ds `Button` + `lucide-react` `Eye`/`Pencil`).
   - Inventory (`Inventory.tsx`), Purchases (`Purchases.tsx`, `PurchaseStatusBadge.tsx`), and Builds (`Builds.tsx`, `BuildStatusBadge.tsx`): migrated all primary/secondary actions to ds `Button`, status badges to ds `Badge`, and numeric/code columns to `font-price` and ds semantic tokens.
 - **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), and Playwright visual QA on `/ar/admin/purchases` (1440px & 375px), `/admin/builds` (1440px), and `/ar/admin/inventory` (1440px) with 0 errors, 0 horizontal overflow, and all 4 screenshots visually inspected.
+
+## Phase 7d — Admin users, finance, ops, system and full legacy token sweep (`ui/phase-7d-admin-ops-system`)
+- **Branch:** `ui/phase-7d-admin-ops-system`
+- **Built:**
+  - Upgraded the remaining shared `features/admin/kit/` components onto `components/ds`: `Toast.tsx` (ds semantic tones, `lucide-react` icons, ds `Button`/`IconButton`) and `NameCell.tsx` (`font-price` + `text-text`/`text-text-3`).
+  - Migrated `Partners.tsx` (4 ds `StatCard`s, ds `Badge`, ds `Button`), `UsersView.tsx` (ds `Button`, `font-price`), `ExpensePeriodSwitch.tsx` (ds brand active segment + ds `Button`), and `RequestBadges.tsx` (ds `Badge` + ds `RequestTabs`).
+  - Swept all remaining legacy `orange` and `carbon` utility classes (`text-orange-text`, `bg-orange`, `border-orange`, `outline-orange`, `accent-orange`, `bg-carbon`, `text-on-carbon`) across 67 admin `.tsx` files to design system semantic tokens (`text-link`, `bg-primary`, `border-primary`, `outline-focus`, `accent-primary`, `bg-bar`, `text-on-bar`).
+- **Deleted:** `features/admin/AdminSidebar.tsx` (0 callers after Phase 7a).
+- **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), and Playwright visual QA on `/ar/admin/partners` (1440px & 375px) and `/admin/users` (1440px) with 0 horizontal overflow and screenshots visually inspected.

@@ -29,7 +29,7 @@ export function ImageDropPicker({ label, hint, file, onFile }: { label: string; 
     <div
       {...paste}
       onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
-      className={`flex flex-col gap-2 rounded-control border border-dashed p-3 focus-visible:outline-2 focus-visible:outline-orange ${over ? "border-orange bg-orange-soft" : "border-input-line bg-paper"}`}
+      className={`flex flex-col gap-2 rounded-control border border-dashed p-3 focus-visible:outline-2 focus-visible:outline-focus ${over ? "border-primary bg-primary-soft" : "border-input-line bg-paper"}`}
     >
       <span className="text-[13px] font-bold">{label}</span>
       <div className="flex flex-wrap items-center gap-2">

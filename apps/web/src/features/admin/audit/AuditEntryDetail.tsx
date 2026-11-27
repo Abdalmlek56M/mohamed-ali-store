@@ -74,7 +74,7 @@ export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onCl
 }
 
 const STATUS_TONE: Record<DiffStatus, { item: string; chip: StatusTone }> = {
-  changed: { item: "border-orange/40", chip: "warning" },
+  changed: { item: "border-primary/40", chip: "warning" },
   added: { item: "border-success/40", chip: "success" },
   removed: { item: "border-error/40", chip: "danger" }
 };

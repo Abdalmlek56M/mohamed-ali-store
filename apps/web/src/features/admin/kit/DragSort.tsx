@@ -73,13 +73,13 @@ export function DragItem({ id, as: Tag = "li", handle = false, disabled = false,
       style={style}
       data-dragging={isDragging || undefined}
       data-over={isOver && !isDragging ? true : undefined}
-      className={`${className} data-[dragging]:cursor-grabbing data-[dragging]:opacity-90 data-[dragging]:shadow-[0_8px_24px_rgba(21,23,27,.25)] data-[over]:outline-2 data-[over]:outline-dashed data-[over]:outline-orange ${handle || disabled ? "" : "cursor-grab"}`}
+      className={`${className} data-[dragging]:cursor-grabbing data-[dragging]:opacity-90 data-[dragging]:shadow-[0_8px_24px_rgba(21,23,27,.25)] data-[over]:outline-2 data-[over]:outline-dashed data-[over]:outline-focus ${handle || disabled ? "" : "cursor-grab"}`}
       {...whole}
     >
       {handle && !disabled ? (
         <span
           ref={setActivatorNodeRef} title={label} {...listeners} {...(onStep ? gripKeyboard(label, onStep) : { "aria-hidden": true })}
-          className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-ink-muted focus-visible:outline-2 focus-visible:outline-orange"
+          className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-ink-muted focus-visible:outline-2 focus-visible:outline-focus"
         >
           <GripIcon size={16} />
         </span>

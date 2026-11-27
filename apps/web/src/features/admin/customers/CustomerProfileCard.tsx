@@ -39,7 +39,7 @@ export function CustomerProfileCard({ profile, rates }: { profile: CustomerProfi
   return (
     <section className={cardClass({ className: "gap-4" })}>
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-carbon text-lg font-bold text-on-carbon">
+        <span aria-hidden="true" className="flex h-[52px] w-[52px] shrink-0 items-center justify-center rounded-full bg-bar text-lg font-bold text-on-bar">
           {initials(account.name)}
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
@@ -74,7 +74,7 @@ export function CustomerProfileCard({ profile, rates }: { profile: CustomerProfi
         <div className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
           <b>{t("staffAccount")}</b>
           {profile.linkedStaff.map((staff) => has("System.ManageUsers") ? (
-            <Link key={staff.id} href={`/admin/users/${staff.id}`} className="font-bold text-orange-text hover:underline">{staff.name}</Link>
+            <Link key={staff.id} href={`/admin/users/${staff.id}`} className="font-bold text-link hover:underline">{staff.name}</Link>
           ) : (
             <span key={staff.id} className="font-bold">{staff.name}</span>
           ))}

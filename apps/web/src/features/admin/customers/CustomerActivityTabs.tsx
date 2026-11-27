@@ -73,7 +73,7 @@ export function CustomerActivityTabs({ profile, canManage, onRetry, onChanged }:
   const requests = profile.requests;
 
   const requestColumns: Column<Request>[] = [
-    { key: "code", header: t("requests.code"), cell: (row) => <Link href={`/admin/requests?id=${row.id}`} dir="ltr" className="font-mono text-xs text-orange-text hover:underline">{row.code}</Link> },
+    { key: "code", header: t("requests.code"), cell: (row) => <Link href={`/admin/requests?id=${row.id}`} dir="ltr" className="font-mono text-xs text-link hover:underline">{row.code}</Link> },
     { key: "type", header: t("requests.type"), cell: (row) => <RequestTypeBadge type={row.type} /> },
     { key: "status", header: t("requests.status"), cell: (row) => <RequestStatusBadge status={row.status} /> },
     { key: "date", header: t("requests.date"), cell: (row) => <span dir="ltr" className="whitespace-nowrap font-mono text-xs">{formatDateTime(row.createdAtUtc, locale)}</span> }
@@ -87,7 +87,7 @@ export function CustomerActivityTabs({ profile, canManage, onRetry, onChanged }:
           return (
             <button
               key={key} type="button" aria-pressed={tab === key} onClick={() => setRawTab(key)}
-              className={`${tabButton} ${tab === key ? "bg-carbon font-bold text-on-carbon" : "font-medium hover:bg-line"}`}
+              className={`${tabButton} ${tab === key ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-line"}`}
             >
               {count === null ? t("tabs.notes") : t(`tabs.${key}`, { count })}
             </button>
@@ -113,7 +113,7 @@ export function OrdersTable({ orders, onRetry }: { orders: readonly Order[]; onR
   const locale = useLocale();
   const channelLabels = { Online: t("orders.online"), Store: t("orders.store"), Other: t("none") } as const;
   const orderColumns: Column<Order>[] = [
-    { key: "reference", header: t("orders.reference"), cell: (row) => <span dir="ltr" className="font-mono text-xs text-orange-text">{row.reference}</span> },
+    { key: "reference", header: t("orders.reference"), cell: (row) => <span dir="ltr" className="font-mono text-xs text-link">{row.reference}</span> },
     { key: "date", header: t("orders.date"), cell: (row) => <span dir="ltr" className="whitespace-nowrap font-mono text-xs">{formatDateTime(row.createdAtUtc, locale)}</span> },
     { key: "channel", header: t("orders.channel"), cell: (row) => channelLabels[orderChannelKey(row.channel)] },
     { key: "total", header: t("orders.total"), align: "end", cell: (row) => <span className="whitespace-nowrap font-bold">{formatEgp(row.total, locale)}</span> },
@@ -130,7 +130,7 @@ export function CouponUsesTable({ uses, onRetry }: { uses: readonly CouponUse[];
   const locale = useLocale();
   const columns: Column<CouponUse>[] = [
     { key: "code", header: t("coupons.code"), cell: (row) => <span dir="ltr" className="font-mono text-xs font-bold">{row.code}</span> },
-    { key: "order", header: t("coupons.order"), cell: (row) => <span dir="ltr" className="font-mono text-xs text-orange-text">{row.reference}</span> },
+    { key: "order", header: t("coupons.order"), cell: (row) => <span dir="ltr" className="font-mono text-xs text-link">{row.reference}</span> },
     { key: "date", header: t("coupons.date"), cell: (row) => <span dir="ltr" className="whitespace-nowrap font-mono text-xs">{formatDateTime(row.usedAtUtc, locale)}</span> },
     { key: "discount", header: t("coupons.discount"), align: "end", cell: (row) => <span className="whitespace-nowrap font-bold">{formatEgp(row.discount, locale)}</span> },
     { key: "status", header: t("orders.status"), cell: (row) => <StatusBadge tone={orderTone(row.orderStatus)}>{orderStatus(orderStatusKey(row.orderStatus))}</StatusBadge> }
@@ -144,7 +144,7 @@ export function WarrantiesTable({ warranties, onRetry }: { warranties: readonly 
   const warrantyT = useTranslations("admin.customers.warranties");
   const locale = useLocale();
   const warrantyColumns: Column<Warranty>[] = [
-    { key: "code", header: warrantyT("code"), cell: (row) => <span dir="ltr" className="font-mono text-xs text-orange-text">{row.code}</span> },
+    { key: "code", header: warrantyT("code"), cell: (row) => <span dir="ltr" className="font-mono text-xs text-link">{row.code}</span> },
     { key: "name", header: warrantyT("name"), cell: (row) => <span dir="auto" className="font-bold [unicode-bidi:isolate]">{row.name}</span> },
     { key: "ends", header: warrantyT("ends"), cell: (row) => <span className="whitespace-nowrap">{row.endsAtUtc ? warrantyT("until", { date: formatDate(row.endsAtUtc, locale) }) : t("none")}</span> },
     { key: "status", header: warrantyT("status"), cell: (row) => <WarrantyBadge status={row.status} /> }

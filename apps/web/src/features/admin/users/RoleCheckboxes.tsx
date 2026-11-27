@@ -17,7 +17,7 @@ export function RoleCheckboxes({ roles, selected, onChange, disabled = false }: 
           <label className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-paper px-3 py-1.5 text-sm">
             <input
               type="checkbox" disabled={disabled} checked={selected.includes(role.id)}
-              onChange={(event) => onChange(toggle(selected, role.id, event.target.checked))} className="h-5 w-5 accent-orange"
+              onChange={(event) => onChange(toggle(selected, role.id, event.target.checked))} className="h-5 w-5 accent-primary"
             />
             <span className="flex min-w-0 flex-col">
               <span className="font-bold">{label(role)}</span>

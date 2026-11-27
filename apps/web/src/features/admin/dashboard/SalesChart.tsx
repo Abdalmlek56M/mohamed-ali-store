@@ -42,7 +42,7 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
       {[false, true].map((value) => (
         <button
           key={String(value)} type="button" aria-pressed={weekly === value} onClick={() => setWeekly(value)}
-          className={`h-[30px] rounded-control px-3.5 text-[13px] ${weekly === value ? "bg-carbon font-bold text-on-carbon" : "font-medium hover:bg-line"}`}
+          className={`h-[30px] rounded-control px-3.5 text-[13px] ${weekly === value ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-line"}`}
         >
           {value ? t("weekly") : t("daily")}
         </button>
@@ -54,7 +54,7 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
     <Panel title={t("title")} action={toggle}>
       <div aria-hidden="true" className="flex flex-wrap gap-4 text-xs">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-ink-muted" />{t("sales")}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-orange" />{t("profit")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-primary" />{t("profit")}</span>
       </div>
 
       <div aria-hidden="true" className="flex gap-2">
@@ -72,8 +72,8 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
               {points.map((point) => (
                 <div key={point.date} className="group relative h-full flex-1 px-[1px]">
                   <span className="absolute start-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-ink-muted" style={barStyle(point.grossSales, zero, range)} />
-                  <span className="absolute end-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-orange" style={barStyle(point.netItemProfit, zero, range)} />
-                  <div className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-control bg-carbon px-2.5 py-1.5 text-xs text-on-carbon group-hover:block rtl:translate-x-1/2">
+                  <span className="absolute end-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-primary" style={barStyle(point.netItemProfit, zero, range)} />
+                  <div className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-control bg-bar px-2.5 py-1.5 text-xs text-on-bar group-hover:block rtl:translate-x-1/2">
                     <b className="block">{shortDate(point.date)}</b>
                     {t("sales")}: {formatEgp(point.grossSales, locale)}<br />
                     {t("profit")}: {formatEgp(point.netItemProfit, locale)}

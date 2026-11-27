@@ -73,13 +73,13 @@ export function ShippingForm({ view, rates, onSaved, onStale }: SectionProps & {
                     <label
                       key={rate.code}
                       className={`inline-flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs ${
-                        selected ? "border-carbon bg-carbon text-on-carbon" : usedElsewhere ? "border-line bg-paper text-ink-muted" : "border-input-line bg-surface"
+                        selected ? "border-carbon bg-primary text-on-primary" : usedElsewhere ? "border-line bg-paper text-ink-muted" : "border-input-line bg-surface"
                       }`}
                     >
                       <input
                         type="checkbox" checked={selected} disabled={usedElsewhere && !selected}
                         onChange={() => update(toggleGovernorate(group, rate.code))}
-                        className="h-3.5 w-3.5 accent-orange"
+                        className="h-3.5 w-3.5 accent-primary"
                       />
                       {rate.name}
                     </label>

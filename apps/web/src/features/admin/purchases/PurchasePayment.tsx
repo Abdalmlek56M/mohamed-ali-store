@@ -52,7 +52,7 @@ export function PurchasePayment({ form, errors, missing, submitted, onChange }: 
         <label className="flex items-start gap-2 rounded-control border border-line bg-paper p-3 text-sm">
           <input
             type="checkbox" checked={form.payFromCash} onChange={(event) => set({ payFromCash: event.target.checked })}
-            className="mt-0.5 h-4 w-4 shrink-0 accent-orange"
+            className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
           />
           <span className="flex flex-col gap-0.5">
             <b>{t("payFromCash")}</b>

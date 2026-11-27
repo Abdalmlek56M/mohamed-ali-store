@@ -67,7 +67,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
         <h3 className="m-0 flex min-w-0 flex-1 items-center">
           <button
             type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle}
-            className="flex min-h-11 min-w-0 items-center gap-2 rounded-control text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange"
+            className="flex min-h-11 min-w-0 items-center gap-2 rounded-control text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true" className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}>
               <ChevronDownIcon size={18} />
@@ -128,7 +128,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               />
             </div>
             {line.copyPhotosFromItemId ? (
-              <p role="status" className="m-0 flex flex-wrap items-center gap-2 rounded-control bg-orange-soft px-3 py-2 text-sm">
+              <p role="status" className="m-0 flex flex-wrap items-center gap-2 rounded-control bg-primary-soft px-3 py-2 text-sm">
                 <CopyIcon size={16} />
                 <span className="font-bold">
                   {line.copySource ? t("copied", { code: line.copySource.code, count: line.copySource.photoCount }) : t("copiedSaved")}

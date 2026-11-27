@@ -64,7 +64,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
               <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
                 {state.data.orders.slice(0, 5).map((order) => (
                   <li key={order.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span dir="ltr" className="font-mono text-xs text-orange-text">{order.reference}</span>
+                    <span dir="ltr" className="font-mono text-xs text-link">{order.reference}</span>
                     <span className="text-xs text-ink-muted">{orderStatus(orderStatusKey(order.status))}</span>
                     <b className="whitespace-nowrap">{formatEgp(order.total, locale)}</b>
                   </li>
@@ -92,7 +92,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
               <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
                 {state.data.invoices.slice(0, 5).map((invoice) => (
                   <li key={invoice.number} className="flex flex-wrap items-center justify-between gap-2">
-                    <span dir="ltr" className="font-mono text-xs text-orange-text">{invoice.number}</span>
+                    <span dir="ltr" className="font-mono text-xs text-link">{invoice.number}</span>
                     <b className="whitespace-nowrap">{formatEgp(invoice.total, locale)}</b>
                   </li>
                 ))}
@@ -106,7 +106,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
                 {state.data.couponUses.map((use) => (
                   <li key={use.orderId} className="flex flex-wrap items-center justify-between gap-2">
                     <span dir="ltr" className="font-mono text-xs font-bold">{use.code}</span>
-                    <span dir="ltr" className="font-mono text-xs text-orange-text">{use.reference}</span>
+                    <span dir="ltr" className="font-mono text-xs text-link">{use.reference}</span>
                     <b className="whitespace-nowrap">{formatEgp(use.discount, locale)}</b>
                   </li>
                 ))}
@@ -119,7 +119,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
               <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
                 {state.data.requests.map((request) => (
                   <li key={request.code} className="flex flex-wrap items-center justify-between gap-2">
-                    <span dir="ltr" className="font-mono text-xs text-orange-text">{request.code}</span>
+                    <span dir="ltr" className="font-mono text-xs text-link">{request.code}</span>
                     <RequestTypeBadge type={request.type} />
                     {request.offerAmount !== null ? <b className="whitespace-nowrap">{formatEgp(request.offerAmount, locale)}</b> : null}
                   </li>

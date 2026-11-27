@@ -114,7 +114,7 @@ export function InventoryBuilds() {
                               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                                 {build.units.map((part) => (
                                   <li key={part.unitId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                                    <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="font-mono text-xs font-bold text-orange-text hover:underline">
+                                    <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="font-mono text-xs font-bold text-link hover:underline">
                                       {part.stockItemCode}
                                     </Link>
                                     <span dir="auto" className="[unicode-bidi:isolate]">{part.name}</span>

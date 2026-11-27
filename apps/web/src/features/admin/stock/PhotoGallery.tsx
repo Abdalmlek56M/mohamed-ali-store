@@ -68,7 +68,7 @@ export function PhotoGallery({ photos, name, canManage, upload: uploadPhoto, rem
   const saveOrder = (next: string[]) => reorder && !sameOrder(keys, next) ? change(() => reorder(next), t("reordered")).catch(() => undefined) : Promise.resolve();
 
   return (
-    <div className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3 focus-visible:outline-2 focus-visible:outline-orange" {...(canManage ? paste : {})}>
+    <div className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3 focus-visible:outline-2 focus-visible:outline-focus" {...(canManage ? paste : {})}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 text-[15px] font-bold">{t("title", { count: photos.length })}</h3>
         {photos.length > 0 ? (
@@ -84,9 +84,9 @@ export function PhotoGallery({ photos, name, canManage, upload: uploadPhoto, rem
             <DragItem key={photo.storageKey} id={photo.storageKey} disabled={!sortable || busy} className="relative aspect-square touch-manipulation overflow-hidden rounded-control border border-line bg-surface">
               {/* eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite */}
               <img src={mediaUrl(photo.thumbnailStorageKey)} alt={t("alt", { model: name })} className="h-full w-full object-cover" />
-              <span dir="ltr" className="absolute left-1 top-1 rounded-full bg-carbon/80 px-1.5 py-0.5 font-mono text-[11px] text-on-carbon">{index + 1}</span>
+              <span dir="ltr" className="absolute left-1 top-1 rounded-full bg-bar/80 px-1.5 py-0.5 font-mono text-[11px] text-on-bar">{index + 1}</span>
               {index === 0 ? (
-                <span role="img" aria-label={t("main")} title={t("main")} className="absolute left-8 top-1 flex h-[21px] w-[21px] items-center justify-center rounded-full bg-orange text-on-orange"><StarIcon size={12} /></span>
+                <span role="img" aria-label={t("main")} title={t("main")} className="absolute left-8 top-1 flex h-[21px] w-[21px] items-center justify-center rounded-full bg-primary text-on-orange"><StarIcon size={12} /></span>
               ) : null}
               {sortable ? (
                 <span className="absolute inset-x-1 bottom-1 z-10 flex justify-center gap-1">
