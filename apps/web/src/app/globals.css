@@ -493,19 +493,6 @@
   --rhythm-5: 24px;
   --rhythm-6: 32px;
 
-  /* Builder blueprint steel tokens (blueprint.css) */
-  --pc-black: #050607;
-  --pc-steel-950: #0f1114;
-  --pc-steel-900: #1a1d22;
-  --pc-steel-850: #23262c;
-  --pc-steel-800: #2c3138;
-  --pc-steel-700: #3a3f47;
-  --pc-steel-600: #4a5059;
-  --pc-steel-500: #5a616b;
-  --pc-steel-400: #6b727c;
-  --pc-steel-300: #8a919c;
-  --pc-steel-200: #9aa1ab;
-  --pc-white: #f4f5f7;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dir: 1;
 }
@@ -1124,8 +1111,8 @@ dialog[data-sheet][open]::backdrop {
   }
 
   @page quote {
-    size: 1080px 1350px;
-    margin: 0;
+    size: A4;
+    margin: 10mm;
   }
 
   [data-print-document] {

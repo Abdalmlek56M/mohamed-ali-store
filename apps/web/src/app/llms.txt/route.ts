@@ -1,7 +1,7 @@
 import { absoluteUrl } from "@/lib/seo/urls";
 import { loadStorefront } from "@/lib/storefront";
 
-/** Rebuilt at most hourly: pages switched off in the settings (services, warranty lookup) are left out. */
+/** Rebuilt at most hourly: pages switched off in the settings (services, warranty lookup, customer builds) are left out. */
 export const revalidate = 3600;
 
 const LINKS: [string, string][] = [
@@ -18,8 +18,8 @@ const LINKS: [string, string][] = [
 
 /** A short map of the store for AI assistants (llmstxt.org); Google Search does not use it. */
 export async function GET() {
-  const { servicesEnabled, warrantyEnabled } = await loadStorefront();
-  const links = LINKS.filter(([, path]) => (path !== "/services" || servicesEnabled) && (path !== "/warranty" || warrantyEnabled));
+  const { servicesEnabled, warrantyEnabled, buildSharingEnabled } = await loadStorefront();
+  const links = LINKS.filter(([, path]) => (path !== "/services" || servicesEnabled) && (path !== "/warranty" || warrantyEnabled) && (path !== "/customer-builds" || buildSharingEnabled));
   const body = [
     "# Mohamed Ali Computer Store",
     "",

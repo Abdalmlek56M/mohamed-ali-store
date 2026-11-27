@@ -1,95 +1,72 @@
 "use client";
 
+import { FileText, MessageCircle, Share2, ShoppingCart } from "lucide-react";
+import { useState, type ComponentProps } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { AlertIcon, CartIcon, DocumentIcon, InfoIcon } from "@/components/ui/icons";
-import { fillTemplate, whatsAppUrl } from "@/lib/contact";
+import { Button } from "@/components/ds/Button";
+import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 import { formatEgp } from "@/lib/format";
-import { useCart } from "@/features/cart/cart-context";
-import { cartLinesOf, partsSummaryText, type Evaluation } from "./builder-summary";
+import { partsSummaryText, type Evaluation } from "./builder-summary";
 import { quotePath, type PartInput } from "./builder-state";
-import { ShareBox } from "./ShareBox";
-import type { ShareLink } from "./share-link";
-import type { Visibility } from "./build-visibility";
+import { ShareDialog } from "./ShareDialog";
+import { useAddAll } from "./use-add-all";
 
-interface SummaryActionsProps {
+type ShareProps = Omit<ComponentProps<typeof ShareDialog>, "open" | "onClose" | "canShare">;
+
+interface SummaryActionsProps extends ShareProps {
   evaluation: Evaluation;
   parts: readonly PartInput[];
   /** Waiting for the check of the latest change: nothing can be ordered or shared yet. */
   checking: boolean;
   slotNames: Readonly<Record<string, string>>;
   whatsApp: { number: string | null; template: string };
-  /** The link copied for the current parts, if any; the WhatsApp message carries it, else the public `?parts=` URL. */
-  shared: ShareLink | null;
+  /** Whether the store allows saving and sharing builds; off hides "Save & Share" and WhatsApp carries the plain `?parts=` link. */
+  sharingEnabled: boolean;
   /** Public `?parts=` URL of the build ("" when the store has no domain set). */
   fallbackLink: string;
-  /** The builder's own path with the parts, where sign-in comes back to. */
-  builderPath: string;
-  onCopyLink: () => void;
-  /** The optional name of the build, shown on the shared page. */
-  name: string;
-  onNameChange: (value: string) => void;
-  /** Who may open the shared link; only a signed-in visitor can pick anything but "by link". */
-  visibility: Visibility;
-  onVisibilityChange: (value: Visibility) => void;
-  /** Saving a private or public build failed (it is never shared as an open link instead). */
-  shareFailed: boolean;
 }
 
-/** Add everything to the cart, ask on WhatsApp, the PDF quote, the share box, and the "this does not reserve parts" note. */
-export function SummaryActions({ evaluation, parts, checking, slotNames, whatsApp, shared, fallbackLink, builderPath, ...share }: SummaryActionsProps) {
+/** Add everything to the cart, get a quote, save and share the build (while the store allows it), send it on WhatsApp, and the "this does not reserve parts" note. */
+export function SummaryActions({ evaluation, parts, checking, slotNames, whatsApp, sharingEnabled, fallbackLink, ...share }: SummaryActionsProps) {
   const t = useTranslations("builder.actions");
-  const tc = useTranslations("common.condition");
+  const tc = useTranslations("ds");
   const locale = useLocale();
-  const { add, open } = useCart();
+  const addAll = useAddAll(evaluation);
+  const [sharing, setSharing] = useState(false);
   const hasParts = evaluation.parts.length > 0;
   const canOrder = evaluation.canOrder && !checking;
   const message = [
-    fillTemplate(whatsApp.template, { item: t("whatsAppItem"), price: formatEgp(evaluation.total, locale), link: shared?.url ?? fallbackLink }) || t("whatsAppFallback"),
-    partsSummaryText(evaluation.parts, slotNames, tc)
+    fillTemplate(whatsApp.template, { item: t("whatsAppItem"), price: formatEgp(evaluation.total, locale), link: (sharingEnabled ? share.shared?.url : null) ?? fallbackLink }) || t("whatsAppFallback"),
+    partsSummaryText(evaluation.parts, slotNames, (condition) => (condition === "New" ? tc("new") : tc("used")))
   ].join("\n");
 
   return (
-    <>
-      <div className="flex flex-col gap-2">
-        <Button
-          type="button"
-          variant="accent"
-          icon={CartIcon}
-          disabled={!canOrder}
-          onClick={() => {
-            for (const line of cartLinesOf(evaluation)) add(line);
-            open();
-          }}
-          className="w-full"
-        >
-          {t("addAll")}
+    <div className="flex flex-col gap-2">
+      <Button
+        size="lg"
+        iconStart={ShoppingCart}
+        disabled={!canOrder}
+        onClick={addAll}
+        fullWidth
+      >
+        {t("addAll")}
+      </Button>
+      {hasParts && !canOrder && !checking ? <p className="text-small text-warning">{t("cannotOrder")}</p> : null}
+      <Button href={quotePath(parts)} {...NEW_TAB} variant="outline" iconStart={FileText} disabled={!canOrder} fullWidth>
+        {t("quote")}
+      </Button>
+      {sharingEnabled ? (
+        <Button variant="outline" iconStart={Share2} disabled={!hasParts || checking} onClick={() => setSharing(true)} fullWidth>
+          {t("share")}
         </Button>
-        {hasParts && !canOrder && !checking ? (
-          <p className="m-0 flex gap-1.5 text-xs leading-5 text-orange-text">
-            <span aria-hidden="true" className="mt-0.5 flex shrink-0"><AlertIcon size={14} /></span>
-            {t("cannotOrder")}
-          </p>
-        ) : null}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(0,1fr))] gap-2">
-          {whatsApp.number ? (
-            <WhatsAppButton href={whatsAppUrl(whatsApp.number, message)} variant="outline" disabled={!hasParts}>
-              {t("whatsApp")}
-            </WhatsAppButton>
-          ) : null}
-          {canOrder ? (
-            <ButtonLink href={quotePath(parts)} external variant="secondary" icon={DocumentIcon}>{t("quote")}</ButtonLink>
-          ) : (
-            <Button type="button" variant="secondary" icon={DocumentIcon} disabled>{t("quote")}</Button>
-          )}
-        </div>
-      </div>
-      <ShareBox canShare={hasParts && !checking} shared={shared} builderPath={builderPath} {...share} />
-      <p className="m-0 flex gap-2 text-xs leading-5 text-ink-muted">
-        <span aria-hidden="true" className="mt-0.5 flex shrink-0 text-orange-text"><InfoIcon size={14} /></span>
-        {t("note")}
-      </p>
-    </>
+      ) : null}
+      {whatsApp.number ? (
+        <Button href={whatsAppUrl(whatsApp.number, message)} {...NEW_TAB} variant="whatsapp" iconStart={MessageCircle} disabled={!hasParts} fullWidth>
+          {t("whatsApp")}
+        </Button>
+      ) : null}
+      <p className="pt-1 text-caption text-text-3">{t("note")}</p>
+      {sharingEnabled ? <ShareDialog open={sharing} onClose={() => setSharing(false)} canShare={hasParts && !checking} {...share} /> : null}
+    </div>
   );
 }

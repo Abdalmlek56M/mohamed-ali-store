@@ -2,16 +2,29 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Gallery } from "@/features/product/Gallery";
-import { BuildPartsTable } from "@/features/builds/BuildPartsTable";
-import { BuildPurchasePanel } from "@/features/builds/BuildPurchasePanel";
-import { RelatedBuilds } from "@/features/builds/RelatedBuilds";
+import { Badge } from "@/components/ds/Badge";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { ProductRail } from "@/components/ds/ProductRail";
+import { StockLine } from "@/components/ds/StockLine";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { loadSlots } from "@/features/builder/load-slots";
+import { localizeSlots } from "@/features/builder/slot-names";
+import { BuildCard } from "@/features/builds/BuildCard";
+import { BuildDetails } from "@/features/builds/BuildDetails";
+import { BuildPurchaseBox } from "@/features/builds/BuildPurchaseBox";
+import { buildTitle } from "@/features/builds/build-view";
+import { buildCondition } from "@/features/builds/builds-list-rules";
 import { loadBuild, loadBuilds } from "@/features/builds/load-builds";
 import { pickRelatedBuilds } from "@/features/builds/related-builds";
-import { buildSuitableFor, buildTitle } from "@/features/builds/build-view";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { EMPTY_BUILDS_STATE } from "@/features/builds/build-query";
+import { loadShippingRates } from "@/features/checkout/load-shipping-rates";
+import { featureFacts } from "@/features/home/home-rules";
+import { ProductGallery } from "@/features/product/ProductGallery";
+import { ProductIconActions } from "@/features/product/ProductIconActions";
+import { PurchaseFeatures } from "@/features/product/PurchaseFeatures";
+import { productStock } from "@/features/product/product-rules";
 import { routing } from "@/i18n/routing";
 import { siteUrl, whatsAppNumber } from "@/lib/contact";
 import { mediaUrl } from "@/lib/media";
@@ -24,6 +37,9 @@ import { parseUsage } from "@/lib/usage";
 interface Props {
   params: Promise<{ locale: string; code: string }>;
 }
+
+/** `next/image` sizes of a related build card (the rail slide is 288 to 320 px wide). */
+const RAIL_SIZES = "(min-width: 640px) 320px, 288px";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, code } = await params;
@@ -47,14 +63,17 @@ export default async function BuildPage({ params }: Props) {
   setRequestLocale(locale);
   const build = await loadBuild(code);
   if (!build) notFound();
-  const t = await getTranslations("build");
-  const tu = await getTranslations("usage");
-  const [storefront, allBuilds] = await Promise.all([loadStorefront(), loadBuilds({ usage: null, budget: null })]);
+  const [t, td, tu] = await Promise.all([getTranslations("build"), getTranslations("ds"), getTranslations("usage")]);
+  const [storefront, allBuilds, rawSlots, shipping] = await Promise.all([loadStorefront(), loadBuilds(EMPTY_BUILDS_STATE), loadSlots(), loadShippingRates()]);
+  const slots = rawSlots ? localizeSlots(rawSlots, storefront.categoryTree, locale).map((entry, index) => ({ ...entry, categoryIds: rawSlots[index]?.categoryIds ?? [] })) : [];
   const usage = parseUsage(build.usage);
   const title = buildTitle(build, locale);
-  const suitableFor = buildSuitableFor(build, locale);
+  const condition = buildCondition(build.units);
+  const stock = productStock(build.copies, condition);
+  const warrantyVisible = isCustomerWarrantyVisible(storefront.warrantyEnabled);
   const related = pickRelatedBuilds(build.code, build.usage, allBuilds ?? []);
-  const url = absoluteUrl(localizedPath(locale, `/builds/${build.code}`));
+  const path = `/builds/${build.code}`;
+  const url = absoluteUrl(localizedPath(locale, path));
   const structuredData = [
     productJsonLd({
       name: title, url, images: build.photos.map((photo) => absoluteUrl(mediaUrl(photo.storageKey))), price: build.salePrice,
@@ -69,32 +88,48 @@ export default async function BuildPage({ params }: Props) {
   ];
 
   return (
-    <div className="pb-44 md:pb-0">
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 pt-4 pb-24 md:gap-12 md:pt-6 md:pb-12")}>
       <JsonLd data={structuredData} />
-      <PageHeader
-        breadcrumb={[{ label: t("home"), href: "/" }, { label: t("builds"), href: "/builds" }, { label: title }]}
-        breadcrumbLabel={t("breadcrumb")}
-        title={title}
-        titleDir="auto"
-        lead={suitableFor ? <><b>{t("suitableFor")}</b> {suitableFor}</> : undefined}
-        actions={usage ? <StatusBadge tone="info">{tu(usage)}</StatusBadge> : undefined}
-      />
-      <section className="grid shell items-start gap-6 pb-8 md:grid-cols-2 md:gap-10">
-        <Gallery photos={build.photos} alt={title} favourite={{ code: build.code, modelName: title }} />
-        <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-24">
-          {build.warrantyLabel ? <StatusBadge tone="success">{build.warrantyLabel}</StatusBadge> : null}
-          <BuildPurchasePanel
+      <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("builds"), href: "/builds" }, { label: title }]} />
+
+      <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[11fr_9fr] lg:gap-10">
+        <ProductGallery photos={build.photos} alt={title} />
+        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex min-w-0 flex-col gap-2">
+              {usage ? <span className="text-overline uppercase text-text-3">{tu(usage)}</span> : null}
+              <h1 dir="auto" className="font-display text-h2 text-text md:text-h1">
+                <bdi>{title}</bdi>
+              </h1>
+            </div>
+            <ProductIconActions code={build.code} name={title} url={url} />
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <Badge tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
+            <StockLine status={stock.status} count={stock.count} />
+          </div>
+          <BuildPurchaseBox
             build={build}
+            warrantyVisible={warrantyVisible}
             whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.build }}
-            pageUrl={siteUrl(storefront.domain, `/builds/${build.code}`)}
+            pageUrl={siteUrl(storefront.domain, path)}
           />
+          <PurchaseFeatures facts={featureFacts(storefront, shipping?.governorates.length ?? 0, 0)} />
         </div>
-      </section>
-      <div className="flex shell flex-col gap-6">
-        <BuildPartsTable build={build} />
       </div>
 
-      <RelatedBuilds builds={related} />
+      <BuildDetails build={build} locale={locale} slots={slots} warrantyVisible={warrantyVisible} />
+
+      {related.length > 0 ? (
+        <ProductRail
+          title={t("relatedTitle")}
+          href="/builds"
+          itemClassName="w-72 sm:w-80"
+          items={related.map((entry) => (
+            <BuildCard key={entry.code} build={entry} warrantyVisible={warrantyVisible} sizes={RAIL_SIZES} className="h-full" />
+          ))}
+        />
+      ) : null}
     </div>
   );
 }

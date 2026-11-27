@@ -9,9 +9,10 @@ import { specNameMap } from "@/features/builder/issue-text";
 import { loadSlots } from "@/features/builder/load-slots";
 import { localizeSlots } from "@/features/builder/slot-names";
 import { loadBuilds } from "@/features/builds/load-builds";
-import { HelpLink } from "@/components/ui/HelpLink";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { CpuIcon } from "@/components/ui/icons";
+import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { Alert } from "@/components/ds/Alert";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { routing } from "@/i18n/routing";
 import { whatsAppNumber } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";
@@ -34,21 +35,24 @@ export default async function BuilderPage({ params, searchParams }: Props) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations("builder");
-  const start = parseBuilderParams(await searchParams);
+  const requested = parseBuilderParams(await searchParams);
   const [rawSlots, builds, storefront] = await Promise.all([loadSlots(), loadBuilds({ usage: null, budget: null }), loadStorefront()]);
+  // Saved builds do not exist while build sharing is off: a `saved` link opens the plain builder and never asks the API.
+  const start = storefront.buildSharingEnabled ? requested : { ...requested, saved: null };
   const slots = rawSlots ? localizeSlots(rawSlots, storefront.categoryTree, locale) : null;
 
   return (
-    <>
-      <PageHeader atmosphere
-        title={t("title")}
-        icon={CpuIcon}
-        lead={t("subtitle")}
-        below={<HelpLink href="/#recommend">{t("recommendLink")}</HelpLink>}
-        actions={builds ? <QuickStart builds={builds} /> : undefined}
-      />
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 pt-6 pb-28 md:pt-8 lg:pb-8")}>
+      <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
+      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-1">
+          <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+          <p className="max-w-prose text-body text-text-2">{t("subtitle")}</p>
+        </div>
+        {builds ? <QuickStart builds={builds} /> : null}
+      </div>
       {slots === null ? (
-        <p role="alert" className="shell py-16 text-center">{t("loadFailed")}</p>
+        <Alert tone="danger">{t("loadFailed")}</Alert>
       ) : (
         <BuilderApp
           start={start}
@@ -56,8 +60,10 @@ export default async function BuilderPage({ params, searchParams }: Props) {
           specNames={specNameMap(storefront.categoryTree)}
           whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.build }}
           domain={storefront.domain}
+          warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)}
+          buildSharingEnabled={storefront.buildSharingEnabled}
         />
       )}
-    </>
+    </div>
   );
 }

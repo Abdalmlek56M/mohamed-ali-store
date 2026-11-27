@@ -4,6 +4,7 @@ import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { QuoteSheet } from "@/features/builder/QuoteSheet";
 import { parseBuilderParams } from "@/features/builder/builder-state";
+import { specNameMap } from "@/features/builder/issue-text";
 import { loadSlots } from "@/features/builder/load-slots";
 import { localizeSlots } from "@/features/builder/slot-names";
 import { routing } from "@/i18n/routing";
@@ -25,12 +26,13 @@ export default async function QuotePage({ params, searchParams }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const { parts, saved } = parseBuilderParams(await searchParams);
-  if (parts.length === 0 && !saved) notFound();
-
+  const { parts, saved: requested } = parseBuilderParams(await searchParams);
   const [rawSlots, storefront] = await Promise.all([loadSlots(), loadStorefront()]);
+  // A saved build is only quoted while build sharing is on; otherwise only explicit parts are.
+  const saved = storefront.buildSharingEnabled ? requested : null;
+  if (parts.length === 0 && !saved) notFound();
   const slots = localizeSlots(rawSlots ?? [], storefront.categoryTree, locale);
   const slotNames = Object.fromEntries(slots.map((entry) => [entry.slot, entry.name]));
 
-  return <QuoteSheet parts={parts} saved={saved} slotNames={slotNames} domain={storefront.domain ?? ""} />;
+  return <QuoteSheet parts={parts} saved={saved} slotNames={slotNames} specNames={specNameMap(storefront.categoryTree)} domain={storefront.domain ?? ""} />;
 }

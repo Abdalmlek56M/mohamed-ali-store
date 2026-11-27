@@ -1,17 +1,17 @@
 "use client";
 
+import { CircleAlert, Clock, Check } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { unwrap } from "@mas/api-client";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { AlertIcon, CheckIcon, ClockIcon } from "@/components/ui/icons";
+import { Badge } from "@/components/ds/Badge";
 import { browserApi } from "@/lib/api/browser";
 import { required } from "@/lib/api/required";
 import { moderationNote, parseVisibility, type Moderation, type Visibility } from "./build-visibility";
 import { VisibilityPicker } from "./VisibilityPicker";
 
 const NOTE_TONE = { pending: "warning", approved: "success", rejected: "danger" } as const;
-const NOTE_ICON = { pending: ClockIcon, approved: CheckIcon, rejected: AlertIcon } as const;
+const NOTE_ICON = { pending: Clock, approved: Check, rejected: CircleAlert } as const;
 
 /**
  * The owner's choice for a saved build (private, by link, public) and, for a public one, where the store's decision stands. A change is saved at once;
@@ -23,7 +23,6 @@ export function BuildVisibilityControl({ token, visibility, moderation }: { toke
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const note = moderationNote(state.visibility, state.moderation);
-  const NoteIcon = note ? NOTE_ICON[note] : null;
 
   async function choose(next: Visibility) {
     if (next === state.visibility) return;
@@ -42,8 +41,18 @@ export function BuildVisibilityControl({ token, visibility, moderation }: { toke
   return (
     <div className="flex flex-col gap-3">
       <VisibilityPicker value={state.visibility} onChange={(next) => void choose(next)} busy={busy} />
-      {note && NoteIcon ? <span className="self-start"><StatusBadge tone={NOTE_TONE[note]} icon={NoteIcon}>{t(`moderation.${note}`)}</StatusBadge></span> : null}
-      {failed ? <p role="alert" className="m-0 text-xs text-error-text">{t("failed")}</p> : null}
+      {note ? (
+        <span className="self-start">
+          <Badge tone={NOTE_TONE[note]} icon={NOTE_ICON[note]}>
+            {t(`moderation.${note}`)}
+          </Badge>
+        </span>
+      ) : null}
+      {failed ? (
+        <p role="alert" className="text-small text-danger">
+          {t("failed")}
+        </p>
+      ) : null}
     </div>
   );
 }

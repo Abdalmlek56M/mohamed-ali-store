@@ -68,6 +68,11 @@ export const ACCOUNT_NAV: readonly AccountNavItem[] = [
   { href: "/account/profile", key: "profile" }
 ];
 
+/** The account tabs without "My Builds" while the store does not allow build sharing. */
+export function filterBuildSharingNav<T extends { key: string }>(items: readonly T[], buildSharingEnabled: boolean): T[] {
+  return buildSharingEnabled ? [...items] : items.filter((item) => item.key !== "builds");
+}
+
 /** Whether `pathname` (without the locale) belongs to the nav item; the overview also covers the order pages. */
 export function isActiveNav(href: string, pathname: string): boolean {
   if (href === "/account") return pathname === "/account" || pathname.startsWith("/account/orders");

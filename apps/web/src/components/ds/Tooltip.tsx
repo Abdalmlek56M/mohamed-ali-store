@@ -9,7 +9,7 @@ interface TooltipProps {
 }
 
 /**
- * CSS-only tooltip: shows on hover (pointer devices) and on keyboard focus inside. Hidden with display:none (not opacity)
+ * CSS-only tooltip: shows on hover (pointer devices) and on keyboard focus inside (`:focus-visible`, so a dialog focusing its close button after a click shows nothing). Hidden with display:none (not opacity)
  * so a tooltip of an icon button at the screen edge never widens the page on phones.
  */
 export function Tooltip({ label, children, side = "top", className }: TooltipProps) {
@@ -20,7 +20,7 @@ export function Tooltip({ label, children, side = "top", className }: TooltipPro
         role="tooltip"
         className={cx(
           "pointer-events-none absolute start-1/2 z-50 w-max max-w-60 -translate-x-1/2 rounded-xs bg-secondary px-2 py-1 text-caption text-on-secondary shadow-md hidden rtl:translate-x-1/2 animate-fade-in motion-reduce:animate-none",
-          "group-focus-within/tip:block group-hover/tip:block",
+          "group-has-[:focus-visible]/tip:block group-hover/tip:block",
           side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
         )}
       >

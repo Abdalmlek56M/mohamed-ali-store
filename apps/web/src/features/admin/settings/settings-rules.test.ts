@@ -215,11 +215,12 @@ describe("controls", () => {
     assert.deepEqual(value.homepageSections, [{ key: "offers", visible: false }, { key: "hero", visible: true }]);
   });
 
-  it("sends the warranty and services switches back as they were (a save never turns them off by leaving them out)", () => {
-    const form = controlsForm({ warrantyEnabled: true, servicesEnabled: true, homepageSections: [] });
-    assert.deepEqual([form.warrantyEnabled, form.servicesEnabled], [true, true]);
+  it("sends the warranty, services and build-sharing switches back as they were (a save never turns them off by leaving them out)", () => {
+    const form = controlsForm({ warrantyEnabled: true, servicesEnabled: true, buildSharingEnabled: true, homepageSections: [] });
+    assert.deepEqual([form.warrantyEnabled, form.servicesEnabled, form.buildSharingEnabled], [true, true, true]);
     const value = controlsValue(form);
-    assert.deepEqual([value.warrantyEnabled, value.servicesEnabled], [true, true]);
-    assert.deepEqual([controlsForm({ homepageSections: [] }).warrantyEnabled, controlsForm({ homepageSections: [] }).servicesEnabled], [false, false]);
+    assert.deepEqual([value.warrantyEnabled, value.servicesEnabled, value.buildSharingEnabled], [true, true, true]);
+    const empty = controlsForm({ homepageSections: [] });
+    assert.deepEqual([empty.warrantyEnabled, empty.servicesEnabled, empty.buildSharingEnabled], [false, false, false]);
   });
 });

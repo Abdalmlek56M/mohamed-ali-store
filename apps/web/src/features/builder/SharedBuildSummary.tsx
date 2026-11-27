@@ -1,17 +1,16 @@
 "use client";
 
+import { Check, Copy, MessageCircle, Pencil, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Schemas } from "@mas/api-client";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { CartIcon, CheckIcon, CopyIcon, PencilIcon } from "@/components/ui/icons";
-import { fillTemplate, whatsAppUrl } from "@/lib/contact";
+import { Button } from "@/components/ds/Button";
+import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 import { formatEgp } from "@/lib/format";
-import { useCart } from "@/features/cart/cart-context";
 import { BuildFacts } from "./BuildFacts";
 import { SaveBuildButton } from "./SaveBuildButton";
-import { cartLinesOf, partsSummaryText } from "./builder-summary";
+import { partsSummaryText } from "./builder-summary";
+import { useAddAll } from "./use-add-all";
 
 interface SharedBuildSummaryProps {
   token: string;
@@ -30,13 +29,13 @@ export function SharedBuildSummary({ token, evaluation, slotNames, specNames, wh
   const t = useTranslations("builder.summary");
   const ta = useTranslations("builder.actions");
   const ts = useTranslations("sharedBuild");
-  const tc = useTranslations("common.condition");
+  const td = useTranslations("ds");
   const locale = useLocale();
-  const { add, open } = useCart();
+  const addAll = useAddAll(evaluation);
   const [copied, setCopied] = useState(false);
   const message = [
     fillTemplate(whatsApp.template, { item: ta("whatsAppItem"), price: formatEgp(evaluation.total, locale), link: pageUrl }) || ta("whatsAppFallback"),
-    partsSummaryText(evaluation.parts, slotNames, tc)
+    partsSummaryText(evaluation.parts, slotNames, (condition) => (condition === "New" ? td("new") : td("used")))
   ].join("\n");
 
   async function copyLink() {
@@ -50,30 +49,27 @@ export function SharedBuildSummary({ token, evaluation, slotNames, specNames, wh
   }
 
   return (
-    <aside aria-label={t("label")} className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 shadow-soft lg:sticky lg:top-24">
+    <aside aria-label={t("label")} className="flex w-full flex-col gap-4 rounded-md border border-border bg-surface p-4 lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
       <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} />
-      <Button
-        variant="accent"
-        icon={CartIcon}
-        disabled={!evaluation.canOrder}
-        onClick={() => {
-          for (const line of cartLinesOf(evaluation)) add(line);
-          open();
-        }}
-        className="w-full"
-      >
-        {ta("addAll")}
-      </Button>
-      {!evaluation.canOrder ? <span className="text-xs leading-6 text-orange-text">{ta("cannotOrder")}</span> : null}
-      {canSave ? <SaveBuildButton token={token} /> : null}
-      <ButtonLink href={`/builder?saved=${encodeURIComponent(token)}`} variant="secondary" icon={PencilIcon} className="w-full">{ts("edit")}</ButtonLink>
-      {whatsApp.number ? (
-        <WhatsAppButton href={whatsAppUrl(whatsApp.number, message)} variant="outline" className="w-full">{ta("whatsApp")}</WhatsAppButton>
-      ) : null}
-      <Button variant="secondary" icon={copied ? CheckIcon : CopyIcon} onClick={() => void copyLink()} className="w-full">
-        {copied ? ts("copied") : ta("copyLink")}
-      </Button>
-      <span className="text-xs leading-6 text-ink-muted">{ta("note")}</span>
+      <div className="flex flex-col gap-2">
+        <Button size="lg" iconStart={ShoppingCart} disabled={!evaluation.canOrder} onClick={addAll} fullWidth>
+          {ta("addAll")}
+        </Button>
+        {!evaluation.canOrder ? <p className="text-small text-warning">{ta("cannotOrder")}</p> : null}
+        {canSave ? <SaveBuildButton token={token} /> : null}
+        <Button href={`/builder?saved=${encodeURIComponent(token)}`} variant="outline" iconStart={Pencil} fullWidth>
+          {ts("edit")}
+        </Button>
+        {whatsApp.number ? (
+          <Button href={whatsAppUrl(whatsApp.number, message)} {...NEW_TAB} variant="whatsapp" iconStart={MessageCircle} fullWidth>
+            {ta("whatsApp")}
+          </Button>
+        ) : null}
+        <Button variant="outline" iconStart={copied ? Check : Copy} onClick={() => void copyLink()} fullWidth>
+          {copied ? ts("copied") : ta("copyLink")}
+        </Button>
+        <p className="pt-1 text-caption text-text-3">{ta("note")}</p>
+      </div>
     </aside>
   );
 }

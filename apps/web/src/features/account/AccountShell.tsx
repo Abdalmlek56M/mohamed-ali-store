@@ -13,22 +13,24 @@ import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
 import { usePathname, useRouter } from "@/i18n/navigation";
-import { ACCOUNT_NAV } from "./account-labels";
+import { ACCOUNT_NAV, filterBuildSharingNav } from "./account-labels";
 import { ConfirmButton } from "./ConfirmButton";
 
 /**
  * Account shell (`brief.md §4 & §4.1`):
  * Horizontal top text tabs (`AccountTopTabs`) starting with Overview (`/account`) — NO side navigation, NO sliding indicator.
- * Hides Warranties tab while `warrantyEnabled` is false.
+ * Hides the Warranties tab while `warrantyEnabled` is false and the My Builds tab while `buildSharingEnabled` is false.
  */
 export function AccountShell({
   children,
   englishEnabled = false,
-  warrantyEnabled = false
+  warrantyEnabled = false,
+  buildSharingEnabled = false
 }: {
   children: ReactNode;
   englishEnabled?: boolean;
   warrantyEnabled?: boolean;
+  buildSharingEnabled?: boolean;
 }) {
   const t = useTranslations("account");
   const session = useSession();
@@ -45,7 +47,7 @@ export function AccountShell({
   }
 
   const user = session.status === "signedIn" ? session.user : null;
-  const visibleNav = filterCustomerWarrantyNav(ACCOUNT_NAV, warrantyEnabled);
+  const visibleNav = filterBuildSharingNav(filterCustomerWarrantyNav(ACCOUNT_NAV, warrantyEnabled), buildSharingEnabled);
 
   const tabs: AccountTabItem[] = [
     { key: "overview", href: "/account", label: t("overviewTab"), exact: true },

@@ -1,15 +1,16 @@
-import { useLocale, useTranslations } from "next-intl";
-import { LayersIcon, ShieldIcon } from "@/components/ui/icons";
-import { formatEgp } from "@/lib/format";
-import { FactLabel } from "./FactLabel";
+import { Check, ShieldCheck, TriangleAlert } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Badge, type BadgeTone } from "@/components/ds/Badge";
+import { Divider } from "@/components/ds/Divider";
+import { Price } from "@/components/ds/Price";
+import { ICON_STROKE } from "@/components/ds/variants";
+import { conditionCounts, type Evaluation } from "./builder-summary";
+import { compatibilityStatus, pieceCount, type CompatibilityStatus } from "./builder-view-rules";
 import { IssueList } from "./IssueList";
 import { withoutPowerIssues } from "./issue-text";
 import { PowerMeter } from "./PowerMeter";
-import { conditionCounts, type Evaluation } from "./builder-summary";
 
-/** Tone of a compatibility result: green when fine, orange for a warning, red for a conflict (the build cannot be ordered). */
-const TONE = { ok: "bg-success/12 text-success", warning: "bg-orange-soft text-orange-text", conflict: "bg-error/12 text-error-text" } as const;
-const DOT = { ok: "ok", warning: "warn", conflict: "bad" } as const;
+const STATUS_TONE: Record<CompatibilityStatus, BadgeTone> = { none: "neutral", ok: "success", warning: "warning", conflict: "danger" };
 
 interface BuildFactsProps {
   evaluation: Evaluation;
@@ -18,46 +19,51 @@ interface BuildFactsProps {
 }
 
 /**
- * The build's facts in one framed sheet, in the order a buyer checks them: compatibility (a pill with a dot that pulses green, amber or red),
- * the power draw with its bar and advice, how many parts are new and used; then any problem in words, and the total in its own band.
- * The same block in the builder and on a shared build.
+ * The build's facts in the order a buyer checks them: the total, whether the parts fit (with each problem in words), the power draw against
+ * the power supply, and how many parts are new and used. The same block in the builder and on a shared build.
  */
 export function BuildFacts({ evaluation, slotNames, specNames }: BuildFactsProps) {
   const t = useTranslations("builder.summary");
-  const locale = useLocale();
-  const conflicts = evaluation.issues.some((issue) => issue.level === "Conflict");
-  const status = evaluation.parts.length === 0 ? null : conflicts ? "conflict" : evaluation.issues.length > 0 ? "warning" : "ok";
+  const td = useTranslations("ds");
+  const status = compatibilityStatus(evaluation);
   const counts = conditionCounts(evaluation.parts);
 
   return (
-    <>
-      <div className="flex flex-col divide-y divide-line rounded-card border border-line text-sm">
-        <div className="flex items-center justify-between gap-2.5 px-3.5 py-3">
-          <FactLabel icon={ShieldIcon}>{t("compatibility")}</FactLabel>
-          <span className={`inline-flex items-center gap-2 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${status ? TONE[status] : "bg-paper text-ink-muted"}`}>
-            <span aria-hidden="true" className="status-dot" data-tone={status ? DOT[status] : "idle"} />
-            {status ? t(`status.${status}`) : t("status.none")}
-          </span>
-        </div>
-        <div className="px-3.5 py-3">
-          <PowerMeter evaluation={evaluation} />
-        </div>
-        <div className="flex items-center justify-between gap-2.5 px-3.5 py-3">
-          <FactLabel icon={LayersIcon}>{t("conditions")}</FactLabel>
-          <span className="flex items-center gap-1.5 text-xs font-bold">
-            <span className="rounded-full bg-paper px-2.5 py-1 tabular-nums">{t("newCount", { count: counts.New })}</span>
-            <span className="rounded-full bg-paper px-2.5 py-1 tabular-nums">{t("usedCount", { count: counts.Used })}</span>
-          </span>
-        </div>
-      </div>
-      <IssueList issues={withoutPowerIssues(evaluation.issues)} slotNames={slotNames} specNames={specNames} />
-      <div className="flex items-center justify-between gap-3 rounded-card bg-orange-soft px-4 py-3.5">
-        <span className="flex flex-col gap-0.5">
-          <span className="text-sm font-bold">{t("total")}</span>
-          <span className="type-label">{t("partsCount", { count: evaluation.parts.reduce((sum, part) => sum + part.quantity, 0) })}</span>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <span className="text-small text-text-2">{t("total")}</span>
+        <Price amount={evaluation.total} size="xl" />
+        <span className="text-small text-text-3">
+          {t("parts")} <bdi className="font-price tabular-nums">{pieceCount(evaluation.parts)}</bdi>
         </span>
-        <span className="text-[26px] font-bold leading-none tabular-nums">{formatEgp(evaluation.total, locale)}</span>
       </div>
-    </>
+      <Divider />
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2 text-small font-medium text-text-2">
+            <ShieldCheck className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            {t("compatibility")}
+          </span>
+          <Badge tone={STATUS_TONE[status]} icon={status === "ok" ? Check : status === "none" ? undefined : TriangleAlert}>
+            {t(`status.${status}`)}
+          </Badge>
+        </div>
+        <IssueList issues={withoutPowerIssues(evaluation.issues)} slotNames={slotNames} specNames={specNames} />
+      </div>
+      <Divider />
+      <PowerMeter evaluation={evaluation} />
+      <Divider />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-small font-medium text-text-2">{t("conditions")}</span>
+        <span className="flex items-center gap-1.5">
+          <Badge tone="brand">
+            <bdi className="font-price tabular-nums">{counts.New}</bdi> {td("new")}
+          </Badge>
+          <Badge tone="neutral">
+            <bdi className="font-price tabular-nums">{counts.Used}</bdi> {td("used")}
+          </Badge>
+        </span>
+      </div>
+    </div>
   );
 }

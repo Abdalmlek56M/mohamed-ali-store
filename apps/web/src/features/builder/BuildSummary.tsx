@@ -1,0 +1,43 @@
+"use client";
+
+import type { ComponentProps } from "react";
+import { useTranslations } from "next-intl";
+import { Alert } from "@/components/ds/Alert";
+import { Progress } from "@/components/ds/Progress";
+import { BuildFacts } from "./BuildFacts";
+import { SummaryActions } from "./SummaryActions";
+import type { Evaluation } from "./builder-summary";
+
+type ActionProps = Omit<ComponentProps<typeof SummaryActions>, "evaluation" | "checking" | "slotNames">;
+
+interface BuildSummaryProps extends ActionProps {
+  evaluation: Evaluation;
+  checking: boolean;
+  checkFailed: boolean;
+  slotCount: number;
+  slotNames: Readonly<Record<string, string>>;
+  specNames: Readonly<Record<string, string>>;
+  /** Shows the "Build Summary" heading; a drawer already carries it as its title. */
+  heading?: boolean;
+}
+
+/** "Build Summary": how many slots are filled, the build's facts and total, then the actions. On a desktop it is the sticky side column; on a phone it opens in a drawer. */
+export function BuildSummary({ evaluation, checking, checkFailed, slotCount, slotNames, specNames, heading = true, ...actions }: BuildSummaryProps) {
+  const t = useTranslations("builder.summary");
+  const filled = new Set(evaluation.parts.map((part) => part.slot)).size;
+
+  return (
+    <div aria-busy={checking} className="flex flex-col gap-4">
+      <div className="flex flex-col gap-2">
+        {heading ? <h2 className="font-display text-h3 text-text">{t("title")}</h2> : null}
+        <Progress value={slotCount === 0 ? 0 : (filled / slotCount) * 100} label={t("filledLabel")} />
+        <span className="text-small text-text-3">
+          <bdi className="font-price tabular-nums">{filled}</bdi> / <bdi className="font-price tabular-nums">{slotCount}</bdi> {t("filled")}
+        </span>
+      </div>
+      {checkFailed ? <Alert tone="danger">{t("checkFailed")}</Alert> : null}
+      <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} />
+      <SummaryActions evaluation={evaluation} checking={checking} slotNames={slotNames} {...actions} />
+    </div>
+  );
+}

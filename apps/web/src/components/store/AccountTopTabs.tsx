@@ -32,7 +32,7 @@ export function AccountTopTabs({ items, ariaLabel }: { items: readonly AccountTa
         const active = item.exact ? pathname === item.href : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
-            key={item.href}
+            key={item.key}
             href={item.href}
             ref={active ? activeRef : undefined}
             aria-current={active ? "page" : undefined}
