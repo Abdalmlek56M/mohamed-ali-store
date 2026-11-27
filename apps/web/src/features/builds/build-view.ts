@@ -36,12 +36,13 @@ export function showPartPrices(build: Pick<BuildView, "sellMode">): boolean {
   return build.sellMode === FULL_OR_SPLIT;
 }
 
-export function buildCartLine(build: BuildView, locale: string, quantity = 1): CartLine {
+/** The cart line of a build; its warranty label travels with it only while the shop shows warranty to customers. */
+export function buildCartLine(build: BuildView, locale: string, warrantyVisible: boolean, quantity = 1): CartLine {
   return buildLine(
     {
       code: build.code,
       title: buildTitle(build, locale),
-      warrantyLabel: build.warrantyLabel,
+      warrantyLabel: warrantyVisible ? build.warrantyLabel : null,
       thumbnailStorageKey: build.photos[0]?.thumbnailStorageKey ?? null,
       salePrice: build.salePrice,
       copies: build.copies

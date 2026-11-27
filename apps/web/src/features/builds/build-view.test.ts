@@ -42,15 +42,19 @@ describe("showPartPrices", () => {
 
 describe("buildCartLine", () => {
   it("makes a Build line with the first photo's thumbnail and copies as the cap", () => {
-    const line = buildCartLine(build(), "en", 2);
+    const line = buildCartLine(build(), "en", true, 2);
     assert.deepEqual(
       [line.kind, line.code, line.modelName, line.unitPrice, line.quantity, line.maxQuantity, line.thumbnailStorageKey, line.priceOption],
       ["Build", "BLD-7", "Gaming PC", 30000, 2, 2, "a-thumb", "InBuild"]
     );
   });
   it("defaults to one and has no thumbnail without photos", () => {
-    const line = buildCartLine(build({ photos: [] }), "ar");
+    const line = buildCartLine(build({ photos: [] }), "ar", true);
     assert.equal(line.quantity, 1);
     assert.equal(line.thumbnailStorageKey, null);
+  });
+  it("leaves the warranty label out while warranty is hidden from customers", () => {
+    assert.equal(buildCartLine(build(), "en", true).warrantyLabel, "ضمان سنة");
+    assert.equal(buildCartLine(build(), "en", false).warrantyLabel, null);
   });
 });

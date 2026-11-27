@@ -2,7 +2,7 @@
 
 import { Cpu, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { ChoiceTile } from "@/components/ds/ChoiceTile";
@@ -14,8 +14,9 @@ import type { Condition } from "@/lib/condition";
 import { fillTemplate, whatsAppUrl } from "@/lib/contact";
 import { formatAmount, formatEgp } from "@/lib/format";
 import { PurchaseAction } from "./PurchaseAction";
+import { useStickyBar } from "./use-sticky-bar";
 import { defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, type Prices } from "./price-options";
-import { previousTotal, purchaseMode, showsQuantity, showsStickyBar } from "./product-rules";
+import { previousTotal, purchaseMode, showsQuantity } from "./product-rules";
 
 export interface PurchaseItem {
   code: string;
@@ -48,10 +49,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProp
   const offered = offeredOptions(item.priceOptions);
   const [option, setOption] = useState<PriceOption>(() => defaultOption(offered));
   const [quantity, setQuantity] = useState(1);
-  const [barVisible, setBarVisible] = useState(false);
-  const [footerInView, setFooterInView] = useState(false);
-  const showBar = barVisible && !footerInView;
-  const mainAction = useRef<HTMLDivElement>(null);
+  const { mainAction, showBar } = useStickyBar();
 
   const choices = priceChoices(item.prices, offered);
   const unitPrice = priceOf(item.prices, option);
@@ -62,25 +60,6 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProp
   const count = clampQuantity({ condition: item.condition, maxQuantity }, quantity);
   const line = itemLine(item, option, unitPrice, count);
   const currency = td("currency");
-
-  useEffect(() => {
-    const target = mainAction.current;
-    if (!target) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry) setBarVisible(showsStickyBar({ isIntersecting: entry.isIntersecting, top: entry.boundingClientRect.top }));
-    });
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, []);
-
-  // The phone bar steps aside once the footer is on screen, so it never covers the footer's last row.
-  useEffect(() => {
-    const footer = document.getElementById("site-footer");
-    if (!footer) return;
-    const observer = new IntersectionObserver(([entry]) => setFooterInView(Boolean(entry?.isIntersecting)));
-    observer.observe(footer);
-    return () => observer.disconnect();
-  }, []);
 
   const message =
     fillTemplate(whatsApp.template, { item: item.modelName, code: item.code, price: formatEgp(unitPrice, locale), link: pageUrl }) ||

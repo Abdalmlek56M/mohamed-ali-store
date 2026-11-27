@@ -18,7 +18,7 @@ import { favouriteStore } from "./favourite-store";
 const fetchFavourites = () => required(unwrap(browserApi().GET("/api/v1/account/favourites")));
 
 /** "المفضلة": the account's hearted items and builds still on sale; un-hearting one takes it off the page at once. */
-export function FavouritesList() {
+export function FavouritesList({ warrantyVisible }: { warrantyVisible: boolean }) {
   const t = useTranslations("favourites");
   const { state, reload } = useLoad(fetchFavourites);
   const saved = useSyncExternalStore(favouriteStore.subscribe, favouriteStore.getSnapshot, favouriteStore.getServerSnapshot);
@@ -56,7 +56,7 @@ export function FavouritesList() {
                   <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 xl:grid-cols-2">
                     {builds.map((build) => (
                       <li key={build.code} className="flex">
-                        <BuildCard build={build} />
+                        <BuildCard build={build} warrantyVisible={warrantyVisible} />
                       </li>
                     ))}
                   </ul>

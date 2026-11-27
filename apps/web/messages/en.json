@@ -595,62 +595,67 @@
     "linkCopied": "Link copied"
   },
   "builds": {
-    "title": "Ready-made builds",
-    "subtitle": "Complete assembled PCs. Choose by usage and budget, or choose a build and edit it.",
-    "all": "All",
-    "usageGroup": "Use",
-    "budget": "Budget",
-    "anyBudget": "Any budget",
-    "suitableFor": "Good for:",
-    "priceNote": "Assembly included",
-    "order": "Order it",
-    "edit": "Edit the build",
+    "home": "Home",
+    "title": "Ready Builds",
+    "intro": "Complete PCs, assembled and tested. Pick one by use and budget, or open it in the builder and change any part.",
+    "count": "{count, plural, one {build} other {builds}}",
+    "filters": {
+      "title": "Filters",
+      "open": "Filters",
+      "show": "Show Results",
+      "usage": "Use",
+      "anyUsage": "Any use",
+      "budget": "Budget",
+      "anyBudget": "Any budget",
+      "condition": "Condition",
+      "anyCondition": "Any condition"
+    },
+    "sort": {
+      "label": "Sort",
+      "default": "Default",
+      "price_asc": "Price, low to high",
+      "price_desc": "Price, high to low"
+    },
+    "card": {
+      "view": "View Build"
+    },
     "loadFailed": "Builds could not be loaded now. Please try again shortly.",
     "empty": {
       "title": "No matching builds",
-      "body": "Try another usage or budget, or contact us on WhatsApp for a recommendation.",
-      "all": "Show all builds"
+      "body": "Try another use, budget or condition, or ask us on WhatsApp for a recommendation.",
+      "clear": "Clear Filters",
+      "noneTitle": "No builds yet",
+      "noneBody": "No ready builds are listed right now."
     },
     "banner": {
       "title": "No suitable build?",
       "body": "Tell us how you will use the PC and your budget, and we will recommend a build.",
-      "cta": "Recommend one on WhatsApp",
+      "cta": "Ask on WhatsApp",
       "message": "I would like a build recommendation."
     },
-    "specs": "Specifications",
-    "loading": "Loading builds…",
-    "soldOutBadge": "Sold out",
-    "inStockBadge": "In stock",
-    "customerBuilds": "Customer builds"
+    "loading": "Loading builds"
   },
   "build": {
-    "breadcrumb": "Breadcrumb",
     "home": "Home",
-    "builds": "Builds",
-    "suitableFor": "Good for:",
-    "priceNote": "Assembly included",
+    "builds": "Ready Builds",
     "total": "Total",
-    "quantity": {
-      "label": "Number of builds",
-      "decrease": "Decrease the quantity",
-      "increase": "Increase the quantity"
-    },
-    "soldOut": "This build is not available right now",
-    "buyNow": "Buy now",
+    "quantity": "Quantity",
     "askWhatsApp": "Ask on WhatsApp",
+    "orderWhatsApp": "Order on WhatsApp",
     "whatsApp": "Hello Mohamed Ali, I would like to ask about the build {item} ({code}).",
-    "edit": "Edit the build",
+    "customize": "Customize in the Builder",
     "parts": {
-      "title": "Parts in the build",
-      "name": "Part",
-      "condition": "Condition",
-      "warranty": "Warranty",
-      "price": "Price",
+      "title": "Parts in this build",
       "splitNote": "To order a single part from the build, contact us on WhatsApp."
     },
-    "orderWhatsApp": "Order it on WhatsApp",
-    "relatedTitle": "Other builds",
-    "relatedMore": "View more"
+    "facts": {
+      "title": "Build Facts",
+      "parts": "Parts",
+      "conditions": "Condition",
+      "suitableFor": "Good for",
+      "warranty": "Warranty"
+    },
+    "relatedTitle": "Other Builds"
   },
   "builder": {
     "title": "Build Your PC",
