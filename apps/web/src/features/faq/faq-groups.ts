@@ -20,6 +20,27 @@ export interface FaqGroup {
 const YOUTUBE_HOSTS = new Set(["www.youtube.com", "youtube.com", "www.youtube-nocookie.com"]);
 const WARRANTY_PATTERN = /ضمان|warranty/i;
 
+/** Known Arabic FAQ topic labels mapped to English until the API stores a separate `topicEn` field. */
+const ARABIC_TOPIC_EN: Record<string, string> = {
+  الشحن: "Shipping",
+  "الشحن والتوصيل": "Shipping & Delivery",
+  الاستلام: "Store Pickup",
+  القطع: "Parts",
+  الدفع: "Payment",
+  الاسترجاع: "Returns",
+  الاستبدال: "Exchanges",
+  التجميعات: "Builds",
+  الضمان: "Warranty",
+  عام: "General"
+};
+
+/** Localizes known Arabic FAQ topic names for English pages; passes custom topics through as-is. */
+export function displayFaqTopic(topic: string | null, english: boolean): string | null {
+  if (!topic) return null;
+  if (!english) return topic;
+  return ARABIC_TOPIC_EN[topic] ?? topic;
+}
+
 /** True when a FAQ item is about warranty or warranty lookup (hidden while customer warranty is switched off). */
 export function isWarrantyFaq(faq: Pick<FaqSource, "topic" | "questionAr" | "questionEn" | "answerAr" | "answerEn">): boolean {
   return WARRANTY_PATTERN.test([faq.topic, faq.questionAr, faq.questionEn, faq.answerAr, faq.answerEn].filter(Boolean).join(" "));
@@ -41,7 +62,7 @@ export function privacyEmbedUrl(url: string | null): string | null {
 export function groupFaqs(faqs: readonly FaqSource[], english: boolean, warrantyVisible = true): FaqGroup[] {
   const groups = new Map<string | null, FaqEntry[]>();
   for (const faq of faqs.filter((item) => item.scope === "General" && (warrantyVisible || !isWarrantyFaq(item)))) {
-    const topic = faq.topic?.trim() || null;
+    const topic = displayFaqTopic(faq.topic?.trim() || null, english);
     const embedUrl = privacyEmbedUrl(faq.youTubeEmbedUrl);
     const entry: FaqEntry = {
       id: faq.id,

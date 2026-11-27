@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupFaqs, isWarrantyFaq, privacyEmbedUrl, type FaqSource } from "./faq-groups.ts";
+import { displayFaqTopic, groupFaqs, isWarrantyFaq, privacyEmbedUrl, type FaqSource } from "./faq-groups.ts";
 
 function faq(id: string, extra: Partial<FaqSource> = {}): FaqSource {
   return { id, questionAr: `س${id}`, questionEn: `q${id}`, answerAr: `ج${id}`, answerEn: `a${id}`, topic: null, scope: "General", youTubeEmbedUrl: null, ...extra };
@@ -31,6 +31,18 @@ describe("groupFaqs", () => {
     ];
     const groups = groupFaqs(items, false, false);
     assert.deepEqual(groups.map((group) => [group.topic, group.entries.map((entry) => entry.id)]), [["الشحن", ["1"]]]);
+  });
+  it("translates known Arabic topic names on English pages", () => {
+    const groups = groupFaqs([faq("1", { topic: "الشحن" }), faq("2", { topic: "الدفع" }), faq("3", { topic: "Custom Topic" })], true);
+    assert.deepEqual(groups.map((group) => group.topic), ["Shipping", "Payment", "Custom Topic"]);
+  });
+});
+
+describe("displayFaqTopic", () => {
+  it("returns Arabic topics unchanged in Arabic and maps known ones in English", () => {
+    assert.equal(displayFaqTopic("الاستلام", false), "الاستلام");
+    assert.equal(displayFaqTopic("الاستلام", true), "Store Pickup");
+    assert.equal(displayFaqTopic(null, true), null);
   });
 });
 

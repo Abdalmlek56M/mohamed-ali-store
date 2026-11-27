@@ -56,7 +56,7 @@ export default async function PolicyPage({ params }: Props) {
   const helpText = fillTemplate(storefront.whatsAppTemplates.general, {}) || t("helpMessage", { policy: title });
 
   return (
-    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: tNav("home"), href: "/" }, { label: t("title") }, { label: title }]} />
       <header className="flex flex-col gap-2">
         <h1 className="font-display text-h1 text-text">{title}</h1>
