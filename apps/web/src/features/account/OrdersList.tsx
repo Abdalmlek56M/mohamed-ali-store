@@ -1,79 +1,136 @@
 "use client";
 
-import { BoxIcon, EyeIcon, TruckIcon } from "@/components/ui/icons";
+import { CircleCheck, Hourglass, Package, ShoppingBag } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { orderTone } from "@/components/ui/status-badge-rules";
-import { formatDate, formatEgp } from "@/lib/format";
+import { useState } from "react";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { DataTable, type DataColumn } from "@/components/ds/DataTable";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Pagination } from "@/components/ds/Pagination";
+import { Price } from "@/components/ds/Price";
+import { StatCard } from "@/components/ds/StatCard";
+import { Link } from "@/i18n/navigation";
 import { orderStatusKey } from "@/features/tracking/tracking-steps";
-import { itemsPreview } from "./account-labels";
+import { formatDate } from "@/lib/format";
+import { useLoad } from "@/lib/hooks/use-load";
 import { fetchOrders, type Order } from "./account-api";
 import { CouponHistory } from "./CouponHistory";
-import { OrderItemsAccordion } from "./OrderItemsAccordion";
-import { EmptyState, LoadBoundary } from "./LoadBoundary";
-import { OrderProgress } from "./OrderProgress";
-import { RowLink } from "./RowAction";
-import { useLoad } from "@/lib/hooks/use-load";
+import { LoadBoundary } from "./LoadBoundary";
+import { orderBadgeTone, orderStats, ORDERS_PAGE_SIZE, pageOf, pieceCount } from "./order-view-rules";
 
-const PREVIEW_ITEMS = 2;
+function StatusBadge({ status }: { status: string }) {
+  const t = useTranslations("orderStatus");
+  const key = orderStatusKey(status);
+  return <Badge tone={orderBadgeTone(status)}>{t(key)}</Badge>;
+}
 
-function OrderCard({ order }: { order: Order }) {
-  const t = useTranslations("account.orders");
-  const tStatus = useTranslations("orderStatus");
-  const locale = useLocale();
-  const { shown, more } = itemsPreview(order.items.map((item) => item.name), PREVIEW_ITEMS);
-  const status = orderStatusKey(order.status);
-  const count = order.items.reduce((sum, item) => sum + item.quantity, 0);
-
+function OrderNumber({ order }: { order: Order }) {
   return (
-    <Card as="li" padding="md" className="gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span dir="ltr" className="font-mono text-sm font-semibold text-orange-text">{order.reference}</span>
-        <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone={orderTone(status)}>{tStatus(status)}</StatusBadge>
-          <span className="text-sm text-ink-muted">{formatDate(order.createdAtUtc, locale)}</span>
-        </div>
-      </div>
-      <OrderProgress order={order} />
-      <p dir="auto" className="m-0 text-sm text-ink-muted [unicode-bidi:isolate]">
-        {shown.join("، ")}
-        {more > 0 ? ` ${t("more", { count: more })}` : ""}
-      </p>
-      <OrderItemsAccordion order={order} />
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-line pt-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-          <b className="tabular-nums">{formatEgp(order.total, locale)}</b>
-          <span className="text-sm text-ink-muted">{t("itemCount", { count })}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <RowLink href={`/account/orders/${order.id}`} label={t("details")} icon={EyeIcon} />
-          <RowLink href={`/t/${order.trackingToken}`} label={t("track")} icon={TruckIcon} />
-        </div>
-      </div>
-    </Card>
+    <Link href={`/account/orders/${order.id}`} className="font-price font-semibold text-link hover:underline">
+      <bdi dir="ltr">{order.reference}</bdi>
+    </Link>
   );
 }
 
-/** "طلباتي": the person's orders, newest first (the API's order), each with its status, progress and actions. */
-export function OrdersList() {
+function ViewButton({ order }: { order: Order }) {
   const t = useTranslations("account.orders");
-  const { state, reload } = useLoad(fetchOrders);
+  return (
+    <Button href={`/account/orders/${order.id}`} variant="outline" size="sm">
+      {t("view")}
+    </Button>
+  );
+}
+
+function OrderCard({ order }: { order: Order }) {
+  const t = useTranslations("account.orders");
+  const locale = useLocale();
+  return (
+    <li className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
+      <div className="flex items-center justify-between gap-3">
+        <OrderNumber order={order} />
+        <StatusBadge status={order.status} />
+      </div>
+      <p className="text-small text-text-2">
+        {formatDate(order.createdAtUtc, locale)} · {t("itemCount", { count: pieceCount(order.items) })}
+      </p>
+      <div className="flex items-center justify-between gap-3">
+        <Price amount={order.total} />
+        <ViewButton order={order} />
+      </div>
+    </li>
+  );
+}
+
+function Orders({ orders }: { orders: Order[] }) {
+  const t = useTranslations("account.orders");
+  const locale = useLocale();
+  const [requested, setRequested] = useState(1);
+  const { rows, page } = pageOf(orders, requested, ORDERS_PAGE_SIZE);
+
+  const columns: DataColumn<Order>[] = [
+    { id: "reference", header: t("columns.order"), cell: (order) => <OrderNumber order={order} /> },
+    { id: "date", header: t("columns.date"), cell: (order) => formatDate(order.createdAtUtc, locale) },
+    { id: "items", header: t("columns.items"), cell: (order) => <span className="font-price tabular-nums">{pieceCount(order.items)}</span> },
+    { id: "status", header: t("columns.status"), cell: (order) => <StatusBadge status={order.status} /> },
+    { id: "total", header: t("columns.total"), align: "end", cell: (order) => <Price amount={order.total} size="sm" className="items-end" /> },
+    { id: "view", header: t("columns.view"), align: "end", cell: (order) => <ViewButton order={order} /> }
+  ];
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="sr-only">{t("title")}</h2>
+      <div className="hidden md:block">
+        <DataTable label={t("title")} columns={columns} rows={rows} getRowId={(order) => order.id} />
+      </div>
+      <ul className="flex flex-col gap-3 md:hidden">
+        {rows.map((order) => (
+          <OrderCard key={order.id} order={order} />
+        ))}
+      </ul>
+      {orders.length > ORDERS_PAGE_SIZE ? <Pagination page={page} pageSize={ORDERS_PAGE_SIZE} total={orders.length} onPageChange={setRequested} /> : null}
+    </div>
+  );
+}
+
+function Overview({ orders }: { orders: Order[] }) {
+  const t = useTranslations("account.orders");
+  const stats = orderStats(orders);
+
+  if (orders.length === 0) {
+    return (
+      <EmptyState
+        className="rounded-md border border-border bg-surface"
+        icon={Package}
+        title={t("empty")}
+        description={t("emptyHint")}
+        action={<Button href="/products" iconStart={ShoppingBag}>{t("shop")}</Button>}
+      />
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="grid grid-cols-3 gap-3">
+        <StatCard label={t("stats.orders")} value={String(stats.total)} icon={Package} />
+        <StatCard label={t("stats.inProgress")} value={String(stats.inProgress)} icon={Hourglass} />
+        <StatCard label={t("stats.delivered")} value={String(stats.delivered)} icon={CircleCheck} />
+      </div>
+      <section aria-labelledby="orders-title" className="flex flex-col gap-3">
+        <h2 id="orders-title" className="font-display text-h3 text-text">{t("title")}</h2>
+        <Orders orders={orders} />
+      </section>
+    </div>
+  );
+}
+
+/** The account overview: three figures, then the person's orders (newest first, the API's order) as a table or cards. */
+export function OrdersList() {
+  const { state, reload } = useLoad(fetchOrders);
+
+  return (
+    <div className="flex flex-col gap-8">
       <LoadBoundary state={state} reload={reload}>
-        {(orders) =>
-          orders.length === 0 ? (
-            <EmptyState icon={BoxIcon} message={t("empty")} action={<ButtonLink href="/products" variant="secondary" size="sm">{t("browse")}</ButtonLink>} />
-          ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {orders.map((order) => <OrderCard key={order.id} order={order} />)}
-            </ul>
-          )
-        }
+        {(orders) => <Overview orders={orders} />}
       </LoadBoundary>
       <CouponHistory />
     </div>

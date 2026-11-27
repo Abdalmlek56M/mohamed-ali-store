@@ -398,7 +398,8 @@
         "cancelOrder": "إلغاء الطلب",
         "noOrders": "لا توجد طلبات",
         "noOrdersText": "جرّب بحثًا آخر أو امسح الفلاتر."
-      }
+      },
+      "orderLine": "بند طلب (للعرض فقط)"
     }
   },
   "locale": {
@@ -974,7 +975,7 @@
     "email": {
       "title": "تسجيل الدخول",
       "subtitle": "طلباتك وضمانك وفواتيرك في حسابك.",
-      "google": "أو بالبريد الإلكتروني",
+      "or": "أو بالبريد الإلكتروني",
       "label": "البريد الإلكتروني",
       "placeholder": "name@gmail.com",
       "send": "إرسال الكود",
@@ -1189,18 +1190,20 @@
       "submit": "أرسل التقييم",
       "thanks": "شكرًا على تقييمك.",
       "already": "تقييمك للطلب:",
-      "failed": "تعذّر إرسال التقييم. حاول مرة أخرى."
+      "failed": "تعذّر إرسال التقييم. حاول مرة أخرى.",
+      "scoreOf": "{score} من 5"
     },
     "details": "تفاصيل الطلب",
     "phone": "رقم الهاتف",
     "expiredTitle": "تفاصيل الطلب",
-    "expired": "مرّت مدة على تسليم هذا الطلب، لذلك نعرض حالته فقط. للاستفسار تواصل معنا عبر واتساب."
+    "expired": "مرّت مدة على تسليم هذا الطلب، لذلك نعرض حالته فقط. للاستفسار تواصل معنا عبر واتساب.",
+    "home": "الرئيسية",
+    "total": "الإجمالي"
   },
   "account": {
     "greeting": "أهلًا بك، {name}",
     "signOut": "تسجيل الخروج",
     "navLabel": "أقسام الحساب",
-    "overviewTab": "نظرة عامة",
     "nav": {
       "orders": "الطلبات",
       "favourites": "المفضلة",
@@ -1236,26 +1239,31 @@
     "orders": {
       "title": "طلباتي",
       "empty": "لا توجد طلبات بعد.",
-      "browse": "تصفح المنتجات",
-      "details": "التفاصيل",
-      "track": "تتبع الطلب",
-      "more": "و{count} أخرى",
       "itemCount": "{count, plural, one {قطعة واحدة} two {قطعتان} few {{count} قطع} other {{count} قطعة}}",
-      "showItems": "عرض البنود ({count})",
-      "hideItems": "إخفاء البنود"
+      "shop": "تسوق الآن",
+      "emptyHint": "ستظهر هنا الطلبات التي تقوم بها.",
+      "view": "عرض",
+      "columns": {
+        "order": "الطلب",
+        "date": "التاريخ",
+        "items": "القطع",
+        "status": "الحالة",
+        "total": "الإجمالي",
+        "view": "الإجراءات"
+      },
+      "stats": {
+        "orders": "الطلبات",
+        "inProgress": "قيد التنفيذ",
+        "delivered": "تم تسليمها"
+      }
     },
     "order": {
       "back": "العودة إلى طلباتي",
       "timeline": "مراحل الطلب",
       "items": "في الطلب",
-      "totals": "الحساب",
-      "subtotal": "إجمالي القطع",
-      "shipping": "الشحن",
-      "total": "الإجمالي",
       "paid": "المدفوع",
       "refunded": "المسترد",
       "remaining": "الباقي عند الاستلام",
-      "upfrontDue": "المطلوب مقدّم",
       "pickupTitle": "الاستلام",
       "deliveryTitle": "الشحن",
       "pickupFrom": "الاستلام من",
@@ -1268,12 +1276,12 @@
       "ask": "لديّ سؤال عن الطلب",
       "track": "تتبع الطلب",
       "notFound": "الطلب غير موجود.",
-      "couponDiscount": "خصم الكوبون ({code})",
-      "itemCount": "{count, plural, one {قطعة واحدة} two {قطعتان} few {{count} قطع} other {{count} قطعة}}",
-      "reference": "رقم الطلب",
-      "status": "الحالة",
-      "date": "تاريخ الطلب",
-      "freeShipping": "مجاني"
+      "crumb": "تفاصيل الطلب",
+      "heading": "الطلب <reference>x</reference>",
+      "placedOn": "تاريخ الطلب: {date}",
+      "method": "الطريقة",
+      "invoice": "عرض الفاتورة",
+      "couponUsed": "تم تطبيق الكوبون {code}"
     },
     "warranties": {
       "title": "ضمان منتجاتي",
@@ -1468,7 +1476,9 @@
       "title": "الكوبونات المستخدمة",
       "saved": "وفّرت {amount}",
       "discount": "خصم {amount}"
-    }
+    },
+    "home": "الرئيسية",
+    "title": "حسابي"
   },
   "favourites": {
     "title": "المفضلة",

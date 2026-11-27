@@ -1,76 +1,94 @@
-import { useLocale, useTranslations } from "next-intl";
+import { Package } from "lucide-react";
+import { useTranslations } from "next-intl";
 import type { Schemas } from "@mas/api-client";
-import { Card } from "@/components/ui/Card";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { BoxIcon, InfoIcon, TruckIcon } from "@/components/ui/icons";
-import { formatEgp } from "@/lib/format";
+import { Alert } from "@/components/ds/Alert";
+import { Badge } from "@/components/ds/Badge";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { Price } from "@/components/ds/Price";
+import { BAR_CONTAINER, cx, ICON_STROKE } from "@/components/ds/variants";
+import { isOpenOrder, orderBadgeTone } from "@/features/account/order-view-rules";
+import { OrderProgress } from "./OrderProgress";
+import { OrderFact, OrderFacts, OrderSection } from "./OrderSection";
 import { OrderWhatsAppLink, type OrderWhatsApp } from "./OrderWhatsAppLink";
 import { RatingForm } from "./RatingForm";
-import { TrackingTimeline } from "./TrackingTimeline";
-import { orderStatusKey, trackingSteps } from "./tracking-steps";
+import { orderStatusKey } from "./tracking-steps";
 
 /**
- * What the tracking link shows: status, timeline, delivery details (the phone only masked), items and the rating. Long after delivery the API
- * sends `detailsHidden` and the page keeps only the status and the timeline.
+ * What the tracking link shows: status, progress, delivery details (the phone only masked), items and the rating. Long after delivery the API
+ * sends `detailsHidden` and the page keeps only the status and the progress.
  */
 export function TrackingOrder({ view, token, whatsApp }: { view: Schemas["TrackingView"]; token: string; whatsApp: OrderWhatsApp }) {
   const t = useTranslations("tracking");
-  const locale = useLocale();
+  const tStatus = useTranslations("orderStatus");
   const status = orderStatusKey(view.status);
-  const open = status !== "Delivered" && status !== "Cancelled";
-  const showRemaining = open && view.remaining > 0;
+  const open = isOpenOrder(view.status);
 
   return (
-    <div className="mx-auto flex max-w-3xl flex-col gap-4">
-      <PageHeader
-        contained={false}
-        eyebrow={view.reference}
-        title={t(`headings.${status}`)}
-        lead={open && view.deliveryTime ? t("expected", { time: view.deliveryTime }) : undefined}
-      />
+    <div className={cx(BAR_CONTAINER, "py-6 md:py-8")}>
+      <div className="mx-auto flex max-w-3xl flex-col gap-5">
+        <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
+        <header className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <bdi dir="ltr" className="font-price text-h4 tabular-nums text-text-2">{view.reference}</bdi>
+            <Badge tone={orderBadgeTone(view.status)}>{tStatus(status)}</Badge>
+          </div>
+          <h1 className="font-display text-h1 text-text">{t(`headings.${status}`)}</h1>
+          {open && view.deliveryTime ? <p className="text-body-lg text-text-2">{t("expected", { time: view.deliveryTime })}</p> : null}
+        </header>
 
-      <Card title={t("timeline")} icon={TruckIcon} padding="md">
-        <TrackingTimeline steps={trackingSteps(view.status, view.fulfillmentMethod, view.timeline)} />
-      </Card>
+        <OrderSection title={t("timeline")}>
+          <OrderProgress status={view.status} fulfillmentMethod={view.fulfillmentMethod} timeline={view.timeline} />
+        </OrderSection>
 
-      {view.detailsHidden ? (
-        <Card title={t("expiredTitle")} icon={InfoIcon} padding="md" className="gap-3">
-          <p className="m-0 text-sm leading-7 text-ink-muted">{t("expired")}</p>
-          <OrderWhatsAppLink whatsApp={whatsApp} reference={view.reference} label={t("ask")} variant="solid" className="self-start" />
-        </Card>
-      ) : (
-        <>
-      <Card title={t("details")} icon={InfoIcon} padding="md" className="gap-3">
-        <InfoGrid columns={2} className="gap-y-3">
-          {view.maskedPhone ? <InfoField label={t("phone")} ltr value={view.maskedPhone} /> : null}
-          {view.courierName ? <InfoField label={t("courier")} value={view.courierName} /> : null}
-          {view.waybillNumber ? <InfoField label={t("waybill")} ltr value={view.waybillNumber} /> : null}
-          {view.area ? <InfoField label={t("address")} value={view.area} wide /> : null}
-          {showRemaining ? <InfoField label={t("remaining")} value={formatEgp(view.remaining, locale)} /> : null}
-          {open && view.upfrontDue > 0 ? <InfoField label={t("upfrontDue")} value={formatEgp(view.upfrontDue, locale)} /> : null}
-        </InfoGrid>
-        <OrderWhatsAppLink whatsApp={whatsApp} reference={view.reference} label={t("ask")} variant="solid" className="self-start" />
-      </Card>
+        {view.detailsHidden ? (
+          <Alert tone="info" title={t("expiredTitle")} action={<OrderWhatsAppLink whatsApp={whatsApp} reference={view.reference} label={t("ask")} size="sm" />}>
+            {t("expired")}
+          </Alert>
+        ) : (
+          <>
+            <section aria-labelledby="tracking-items-title" className="rounded-md border border-border bg-surface px-4 py-4 md:px-5 md:py-5">
+              <h3 id="tracking-items-title" className="font-display text-h3 text-text">{t("items")}</h3>
+              <ul className="mt-2 divide-y divide-border">
+                {view.items.map((item, index) => (
+                  <li key={`${index}-${item.name}`} className="flex items-center gap-3 py-3">
+                    <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface-2 text-text-3">
+                      <Package className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    </span>
+                    <span dir="auto" className="min-w-0 flex-1 text-body text-text">
+                      <bdi>{item.name}</bdi>
+                    </span>
+                    <span className="shrink-0 font-price text-small tabular-nums text-text-2">× {item.quantity}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
 
-      <Card title={t("items")} icon={BoxIcon} padding="md" className="gap-3">
-        <ul className="m-0 flex list-none flex-col gap-2 p-0">
-          {view.items.map((item) => (
-            <li key={`${item.code}-${item.name}`} className="flex justify-between gap-3 text-sm">
-              <span dir="auto" className="min-w-0 [unicode-bidi:isolate]">
-                {item.name}
-                {item.code ? <span dir="ltr" className="ms-1.5 font-mono text-xs text-ink-muted">{item.code}</span> : null}
-              </span>
-              {item.quantity > 1 ? <span dir="ltr" className="shrink-0 font-mono">× {item.quantity}</span> : null}
-            </li>
-          ))}
-        </ul>
-      </Card>
+            <OrderSection title={t("details")}>
+              <OrderFacts>
+                {view.maskedPhone ? (
+                  <OrderFact label={t("phone")}>
+                    <bdi dir="ltr" className="font-price tabular-nums">{view.maskedPhone}</bdi>
+                  </OrderFact>
+                ) : null}
+                {view.area ? <OrderFact label={t("address")}><span dir="auto">{view.area}</span></OrderFact> : null}
+                {view.courierName ? <OrderFact label={t("courier")}>{view.courierName}</OrderFact> : null}
+                {view.waybillNumber ? (
+                  <OrderFact label={t("waybill")}>
+                    <bdi dir="ltr" className="font-price tabular-nums">{view.waybillNumber}</bdi>
+                  </OrderFact>
+                ) : null}
+                <OrderFact label={t("total")}><Price amount={view.total} size="sm" /></OrderFact>
+                {open && view.remaining > 0 ? <OrderFact label={t("remaining")}><Price amount={view.remaining} size="sm" /></OrderFact> : null}
+                {open && view.upfrontDue > 0 ? <OrderFact label={t("upfrontDue")}><Price amount={view.upfrontDue} size="sm" /></OrderFact> : null}
+              </OrderFacts>
+              <OrderWhatsAppLink whatsApp={whatsApp} reference={view.reference} label={t("ask")} className="self-start" />
+            </OrderSection>
 
-      <RatingForm token={token} canRate={view.canRate} score={view.satisfactionScore} />
-        </>
-      )}
-      <p className="m-0 text-center text-xs text-ink-muted">{t("privateNote")}</p>
+            <RatingForm token={token} canRate={view.canRate} score={view.satisfactionScore} />
+          </>
+        )}
+        <p className="text-center text-caption text-text-3">{t("privateNote")}</p>
+      </div>
     </div>
   );
 }

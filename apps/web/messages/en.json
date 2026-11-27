@@ -398,7 +398,8 @@
         "cancelOrder": "Cancel order",
         "noOrders": "No orders found",
         "noOrdersText": "Try another search or clear the filters."
-      }
+      },
+      "orderLine": "Order line (read-only)"
     }
   },
   "locale": {
@@ -974,7 +975,7 @@
     "email": {
       "title": "Sign in",
       "subtitle": "Your orders, warranties and invoices are in your account.",
-      "google": "Or with your email",
+      "or": "Or with your email",
       "label": "Email",
       "placeholder": "name@gmail.com",
       "send": "Send the code",
@@ -1189,18 +1190,20 @@
       "submit": "Send rating",
       "thanks": "Thank you for rating.",
       "already": "Your rating:",
-      "failed": "The rating was not sent. Please try again."
+      "failed": "The rating was not sent. Please try again.",
+      "scoreOf": "{score} out of 5"
     },
     "details": "Order details",
     "phone": "Phone number",
     "expiredTitle": "Order details",
-    "expired": "Some time has passed since this order was delivered, so only its status is shown. Message us on WhatsApp with any question."
+    "expired": "Some time has passed since this order was delivered, so only its status is shown. Message us on WhatsApp with any question.",
+    "home": "Home",
+    "total": "Total"
   },
   "account": {
     "greeting": "Hello, {name}",
     "signOut": "Sign out",
     "navLabel": "Account sections",
-    "overviewTab": "Overview",
     "nav": {
       "orders": "Orders",
       "favourites": "Favourites",
@@ -1236,26 +1239,31 @@
     "orders": {
       "title": "My orders",
       "empty": "No orders yet.",
-      "browse": "Browse products",
-      "details": "Details",
-      "track": "Track order",
-      "more": "and {count} more",
       "itemCount": "{count, plural, one {One item} other {# items}}",
-      "showItems": "Show items ({count})",
-      "hideItems": "Hide items"
+      "shop": "Shop Now",
+      "emptyHint": "Orders you place will appear here.",
+      "view": "View",
+      "columns": {
+        "order": "Order",
+        "date": "Date",
+        "items": "Items",
+        "status": "Status",
+        "total": "Total",
+        "view": "Actions"
+      },
+      "stats": {
+        "orders": "Orders",
+        "inProgress": "In progress",
+        "delivered": "Delivered"
+      }
     },
     "order": {
       "back": "Back to my orders",
       "timeline": "Order progress",
       "items": "In this order",
-      "totals": "Summary",
-      "subtotal": "Items",
-      "shipping": "Shipping",
-      "total": "Total",
       "paid": "Paid",
       "refunded": "Refunded",
       "remaining": "Due on receipt",
-      "upfrontDue": "Due upfront",
       "pickupTitle": "Pickup",
       "deliveryTitle": "Delivery",
       "pickupFrom": "Pick up from",
@@ -1268,12 +1276,12 @@
       "ask": "I have a question about the order",
       "track": "Track order",
       "notFound": "This order does not exist.",
-      "couponDiscount": "Coupon discount ({code})",
-      "itemCount": "{count, plural, one {One item} other {# items}}",
-      "reference": "Order number",
-      "status": "Status",
-      "date": "Order date",
-      "freeShipping": "Free"
+      "crumb": "Order details",
+      "heading": "Order <reference>x</reference>",
+      "placedOn": "Placed on {date}",
+      "method": "Method",
+      "invoice": "View Invoice",
+      "couponUsed": "Coupon {code} applied"
     },
     "warranties": {
       "title": "My warranties",
@@ -1468,7 +1476,9 @@
       "title": "Coupons used",
       "saved": "You saved {amount}",
       "discount": "{amount} off"
-    }
+    },
+    "home": "Home",
+    "title": "My Account"
   },
   "favourites": {
     "title": "Favourites",

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  filterBuildSharingNav, invoiceKindKey, invoiceTokenFor, isActiveNav, itemsPreview, paymentMethodKey, requestStatusKey, requestTypeKey, warrantyStatusKey
+  filterBuildSharingNav, invoiceKindKey, invoiceTokenFor, isActiveNav, paymentMethodKey, requestStatusKey, requestTypeKey, warrantyStatusKey
 } from "./account-labels.ts";
 
 describe("label keys", () => {
@@ -18,13 +18,6 @@ describe("label keys", () => {
     assert.equal(invoiceKindKey("x"), null);
     assert.equal(paymentMethodKey("Wallet"), "Wallet");
     assert.equal(paymentMethodKey("Card"), null);
-  });
-});
-
-describe("itemsPreview", () => {
-  it("cuts the list and counts the rest", () => {
-    assert.deepEqual(itemsPreview(["a", "b", "c", "d"], 2), { shown: ["a", "b"], more: 2 });
-    assert.deepEqual(itemsPreview(["a"], 2), { shown: ["a"], more: 0 });
   });
 });
 

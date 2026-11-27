@@ -1,10 +1,7 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { Card } from "@/components/ui/Card";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TicketIcon } from "@/components/ui/icons";
-import { orderTone } from "@/components/ui/status-badge-rules";
+import { Badge } from "@/components/ds/Badge";
 import { orderStatusKey } from "@/features/tracking/tracking-steps";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatEgp } from "@/lib/format";
@@ -13,8 +10,8 @@ import { fetchCouponUses } from "./account-api";
 import { totalSaved } from "./coupon-history";
 
 /**
- * "الكوبونات التي استخدمتها": every coupon the customer used, with what it took off and the order it was used on. Nothing is shown when
- * there is none (or while loading), so a customer who never used a coupon sees no empty card.
+ * "Coupons used": every coupon the customer used, with what it took off and the order it was used on. Nothing is shown when
+ * there is none (or while loading), so a customer who never used a coupon sees no empty block.
  */
 export function CouponHistory() {
   const t = useTranslations("account.coupons");
@@ -25,31 +22,30 @@ export function CouponHistory() {
   const uses = state.data;
 
   return (
-    <Card
-      title={t("title")} icon={TicketIcon} padding="md" className="gap-3"
-      actions={<StatusBadge tone="success">{t("saved", { amount: formatEgp(totalSaved(uses), locale) })}</StatusBadge>}
-    >
-      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
-        {uses.map((use) => {
-          const status = orderStatusKey(use.orderStatus);
-          return (
-            <li key={use.orderId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 border-b border-dashed border-line pb-2.5 last:border-b-0 last:pb-0">
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span dir="ltr" className="font-mono text-sm font-bold">{use.code}</span>
-                <span className="text-xs text-ink-muted">
-                  <Link href={`/account/orders/${use.orderId}`} dir="ltr" className="font-mono text-orange-text hover:underline">{use.reference}</Link>
-                  {" "}
-                  {formatDate(use.usedAtUtc, locale)}
-                </span>
+    <section aria-labelledby="coupons-title" className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="coupons-title" className="font-display text-h3 text-text">{t("title")}</h2>
+        <Badge tone="success">{t("saved", { amount: formatEgp(totalSaved(uses), locale) })}</Badge>
+      </div>
+      <ul className="flex flex-col divide-y divide-border">
+        {uses.map((use) => (
+          <li key={use.orderId} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5 first:pt-0 last:pb-0">
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <bdi dir="ltr" className="font-price text-body font-semibold text-text">{use.code}</bdi>
+              <span className="text-small text-text-3">
+                <Link href={`/account/orders/${use.orderId}`} className="font-price text-link hover:underline">
+                  <bdi dir="ltr">{use.reference}</bdi>
+                </Link>{" "}
+                · {formatDate(use.usedAtUtc, locale)}
               </span>
-              <span className="flex items-center gap-2">
-                {status === "Cancelled" ? <StatusBadge tone={orderTone(status)}>{tStatus(status)}</StatusBadge> : null}
-                <b className="tabular-nums">{t("discount", { amount: formatEgp(use.discount, locale) })}</b>
-              </span>
-            </li>
-          );
-        })}
+            </span>
+            <span className="flex items-center gap-2">
+              {orderStatusKey(use.orderStatus) === "Cancelled" ? <Badge tone="danger">{tStatus("Cancelled")}</Badge> : null}
+              <span className="text-body font-semibold text-text">{t("discount", { amount: formatEgp(use.discount, locale) })}</span>
+            </span>
+          </li>
+        ))}
       </ul>
-    </Card>
+    </section>
   );
 }

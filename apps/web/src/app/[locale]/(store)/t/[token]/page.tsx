@@ -27,12 +27,10 @@ export default async function TrackingPage({ params }: Props) {
   if (!view) notFound();
 
   return (
-    <section className="shell pb-16 pt-8 md:pt-10">
-      <TrackingOrder
-        view={view}
-        token={token}
-        whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.order }}
-      />
-    </section>
+    <TrackingOrder
+      view={view}
+      token={token}
+      whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.order }}
+    />
   );
 }

@@ -1,9 +1,12 @@
 "use client";
 
+import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/TextField";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { Divider } from "@/components/ds/Divider";
+import { TextField } from "@/components/ds/TextField";
 import { GOOGLE_SIGN_IN_ENABLED, GoogleButton } from "./GoogleButton";
 
 interface EmailStepProps {
@@ -29,36 +32,33 @@ export function EmailStep({ initialEmail, busy, error, onSubmit, onGoogle }: Ema
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="m-0 type-page-title">{t("title")}</h1>
-        <p className="m-0 text-[15px] text-ink-muted">{t("subtitle")}</p>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-display text-h2 text-text">{t("title")}</h1>
+        <p className="text-body text-text-2">{t("subtitle")}</p>
       </div>
+      {error ? <Alert tone="danger">{error}</Alert> : null}
       {GOOGLE_SIGN_IN_ENABLED ? (
         <>
           <GoogleButton onCredential={onGoogle} />
-          <div className="flex items-center gap-3 text-[13px] text-ink-muted">
-            <span className="h-px flex-1 bg-line" />
-            {t("google")}
-            <span className="h-px flex-1 bg-line" />
-          </div>
+          <Divider label={t("or")} />
         </>
       ) : null}
       <TextField
         label={t("label")}
         name="email"
         type="email"
-        ltr
+        dir="ltr"
         autoComplete="email"
+        startIcon={Mail}
         placeholder={t("placeholder")}
         value={email}
-        onChange={setEmail}
-        error={invalid ? t("invalid") : null}
+        onChange={(event) => setEmail(event.target.value)}
+        error={invalid ? t("invalid") : undefined}
       />
-      {error ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{error}</p> : null}
-      <Button type="submit" variant="accent" loading={busy} className="w-full">
+      <Button type="submit" size="lg" loading={busy} fullWidth>
         {busy ? t("sending") : t("send")}
       </Button>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="text-center text-caption text-text-3">{t("hint")}</p>
     </form>
   );
 }

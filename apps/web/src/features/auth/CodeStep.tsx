@@ -1,9 +1,12 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState, type FormEvent } from "react";
-import { Button } from "@/components/ui/Button";
-import { fieldClass } from "@/components/ui/field-class";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { Checkbox } from "@/components/ds/Checkbox";
+import { TextField } from "@/components/ds/TextField";
 import { formatCountdown, maskEmail, normalizeCode } from "./auth-rules";
 
 interface CodeStepProps {
@@ -38,52 +41,47 @@ export function CodeStep({ email, resendAfterSeconds, sentAt, busy, error, codeD
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-[18px]">
-      <div className="flex flex-col gap-1.5">
-        <h1 className="m-0 type-page-title">{t("title")}</h1>
-        <p className="m-0 text-[15px] text-ink-muted">
+    <form onSubmit={submit} className="flex flex-col gap-5">
+      <Button type="button" variant="ghost" size="sm" iconStart={Pencil} onClick={onChangeEmail} className="-ms-3 self-start">
+        {t("changeEmail")}
+      </Button>
+      <div className="flex flex-col gap-1">
+        <h1 className="font-display text-h2 text-text">{t("title")}</h1>
+        <p className="text-body text-text-2">
           {t.rich("sentTo", {
-            email: () => <bdi dir="ltr" className="font-mono text-sm text-ink">{maskEmail(email)}</bdi>
+            email: () => <bdi dir="ltr" className="font-price font-semibold text-text">{maskEmail(email)}</bdi>
           })}
         </p>
       </div>
-      <label className="flex flex-col gap-1.5 text-[13px] font-bold">
-        {t("label")}
-        <input
-          name="code"
-          dir="ltr"
-          value={code}
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          autoFocus
-          aria-invalid={error ? true : undefined}
-          onChange={(event) => setCode(normalizeCode(event.target.value))}
-          className={`${fieldClass} h-[60px] text-center font-mono text-2xl font-medium tracking-[0.5em] ${error ? "border-2 border-error" : ""}`}
-        />
-      </label>
-      {error ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{error}</p> : null}
-      <Button type="submit" variant="accent" loading={busy} disabled={code.length < 6 || codeDead} className="w-full">
+      {error ? <Alert tone="danger">{error}</Alert> : null}
+      <TextField
+        label={t("label")}
+        name="code"
+        dir="ltr"
+        value={code}
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        autoFocus
+        size="lg"
+        onChange={(event) => setCode(normalizeCode(event.target.value))}
+        className="text-center font-price text-h3 tracking-widest"
+      />
+      <Button type="submit" size="lg" loading={busy} disabled={code.length < 6 || codeDead} fullWidth>
         {busy ? t("submitting") : t("submit")}
       </Button>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+      <Checkbox checked={remember} onChange={(event) => setRemember(event.target.checked)} label={t("remember")} />
+      <div className="flex justify-center text-small">
         {secondsLeft > 0 ? (
-          <span className="text-ink-muted">
-            {t.rich("resendIn", { time: () => <bdi dir="ltr" className="font-mono">{formatCountdown(secondsLeft)}</bdi> })}
+          <span className="text-text-2">
+            {t.rich("resendIn", { time: () => <bdi dir="ltr" className="font-price font-semibold tabular-nums text-text">{formatCountdown(secondsLeft)}</bdi> })}
           </span>
         ) : (
-          <button type="button" onClick={resend} disabled={busy} className="min-h-11 font-bold text-orange-text">
+          <Button type="button" variant="link" onClick={resend} disabled={busy}>
             {t("resend")}
-          </button>
+          </Button>
         )}
-        <button type="button" onClick={onChangeEmail} className="ms-auto min-h-11 font-bold text-orange-text">
-          {t("changeEmail")}
-        </button>
       </div>
-      <label className="flex items-center gap-2 text-[13px]">
-        <input type="checkbox" checked={remember} onChange={(event) => setRemember(event.target.checked)} className="h-4 w-4 accent-orange" />
-        {t("remember")}
-      </label>
     </form>
   );
 }

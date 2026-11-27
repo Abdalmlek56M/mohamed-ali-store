@@ -38,11 +38,6 @@ export function paymentMethodKey(method: string): PaymentMethodKey | null {
   return known(["CashOnDelivery", "InstaPay", "Wallet"] as const, method);
 }
 
-/** The first `max` names to list on an order card and how many more there are. */
-export function itemsPreview(names: readonly string[], max: number): { shown: string[]; more: number } {
-  return { shown: names.slice(0, max), more: Math.max(0, names.length - max) };
-}
-
 /** The invoice link token for a warranty: matched by invoice number, else by the order it belongs to. */
 export function invoiceTokenFor(
   warranty: { invoiceNumber: string | null; orderReference: string },

@@ -177,6 +177,11 @@ export function KitCommerce() {
           <KitCell caption={t("d.withShipping")}>
             <OrderSummary itemCount={1} subtotal={4800} shipping={60} total={4860} action={<Button size="lg" fullWidth>{t("d.checkout")}</Button>} />
           </KitCell>
+          <KitCell caption={t("d.orderLine")}>
+            <div className="rounded-md border border-border bg-surface px-4">
+              <CartLine readOnly line={{ id: "order-line", name: LONG_NAME_PRODUCT.name, unitPrice: 4800, quantity: 2 }} />
+            </div>
+          </KitCell>
         </div>
       </KitBlock>
 
