@@ -974,7 +974,7 @@
     "title": "Sign in",
     "email": {
       "title": "Sign in",
-      "subtitle": "Your orders, warranties and invoices are in your account.",
+      "subtitle": "Your orders and invoices are in your account.",
       "or": "Or with your email",
       "label": "Email",
       "placeholder": "name@gmail.com",
@@ -1262,6 +1262,7 @@
       "timeline": "Order progress",
       "items": "In this order",
       "paid": "Paid",
+      "depositDue": "Deposit to pay now",
       "refunded": "Refunded",
       "remaining": "Due on receipt",
       "pickupTitle": "Pickup",

@@ -24,6 +24,11 @@ export function isOpenOrder(status: string): boolean {
   return key !== "Delivered" && key !== "Cancelled";
 }
 
+/** What is left to pay when the order arrives: the remaining amount less a deposit still due before it ships. */
+export function onReceipt(order: { remaining: number; upfrontDue: number }): number {
+  return Math.max(0, order.remaining - Math.max(0, order.upfrontDue));
+}
+
 /** The three figures on top of the orders page. */
 export function orderStats(orders: readonly { status: string }[]): { total: number; inProgress: number; delivered: number } {
   return {

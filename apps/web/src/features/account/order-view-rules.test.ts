@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isOpenOrder, orderBadgeTone, orderStats, pageOf, paymentMark, pieceCount } from "./order-view-rules.ts";
+import { isOpenOrder, onReceipt, orderBadgeTone, orderStats, pageOf, paymentMark, pieceCount } from "./order-view-rules.ts";
 
 describe("order status", () => {
   it("picks a badge tone per status, Completed reading as Delivered", () => {
@@ -41,5 +41,13 @@ describe("paymentMark", () => {
     assert.equal(paymentMark("InstaPay"), "instaPay");
     assert.equal(paymentMark("Wallet"), "wallet");
     assert.equal(paymentMark("Card"), null);
+  });
+});
+
+describe("onReceipt", () => {
+  it("takes a deposit still due off what is paid on receipt", () => {
+    assert.equal(onReceipt({ remaining: 13440, upfrontDue: 1380 }), 12060);
+    assert.equal(onReceipt({ remaining: 13440, upfrontDue: 0 }), 13440);
+    assert.equal(onReceipt({ remaining: 0, upfrontDue: 0 }), 0);
   });
 });

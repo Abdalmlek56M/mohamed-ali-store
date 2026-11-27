@@ -20,7 +20,7 @@ import { mediaUrl } from "@/lib/media";
 import { fetchOrder, type Order } from "./account-api";
 import { LoadBoundary } from "./LoadBoundary";
 import { OrderInvoiceLink } from "./OrderInvoiceLink";
-import { isOpenOrder, orderBadgeTone, paymentMark, pieceCount } from "./order-view-rules";
+import { isOpenOrder, onReceipt, orderBadgeTone, paymentMark, pieceCount } from "./order-view-rules";
 
 function Items({ order }: { order: Order }) {
   const t = useTranslations("account.order");
@@ -94,7 +94,8 @@ function Payment({ order }: { order: Order }) {
           ) : null}
           <OrderFact label={t("paid")}><Price amount={order.paidAmount} size="sm" /></OrderFact>
           {order.refundedAmount > 0 ? <OrderFact label={t("refunded")}><Price amount={order.refundedAmount} size="sm" /></OrderFact> : null}
-          {open ? <OrderFact label={t("remaining")}><Price amount={order.remaining} size="sm" /></OrderFact> : null}
+          {open && order.upfrontDue > 0 ? <OrderFact label={t("depositDue")}><Price amount={order.upfrontDue} size="sm" /></OrderFact> : null}
+          {open ? <OrderFact label={t("remaining")}><Price amount={onReceipt(order)} size="sm" /></OrderFact> : null}
         </OrderFacts>
       </div>
     </OrderSection>
