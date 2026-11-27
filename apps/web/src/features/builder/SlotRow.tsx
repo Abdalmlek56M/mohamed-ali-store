@@ -1,0 +1,113 @@
+"use client";
+
+import { TriangleAlert, X } from "lucide-react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import type { Schemas } from "@mas/api-client";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { IconButton } from "@/components/ds/IconButton";
+import { QuantityStepper } from "@/components/ds/QuantityStepper";
+import { cx } from "@/components/ds/variants";
+import { BuildPartRow } from "./BuildPartRow";
+import { partCeiling, pieceCount, type Severity } from "./builder-view-rules";
+import { slotLimit, takesQuantity, takesSeveralParts } from "./slot-limits";
+import { SlotIcon } from "./SlotIcon";
+
+type Part = Schemas["BuilderPartView"];
+
+interface SlotRowProps {
+  slot: string;
+  name: string;
+  /** The parts chosen in this slot. */
+  held: Part[];
+  /** The slot's options are showing (in the panel under it, or in the drawer on a phone). */
+  open: boolean;
+  /** The worst problem this slot is part of. */
+  severity: Severity | undefined;
+  warrantyVisible: boolean;
+  onToggle: (slot: string) => void;
+  /** Empties a slot that holds one model. */
+  onClear: (slot: string) => void;
+  /** Takes one model out of a slot that holds several (storage). */
+  onRemove: (code: string) => void;
+  onQuantity: (slot: string, code: string, quantity: number) => void;
+  /** The option picker, when it sits under this row. */
+  children?: ReactNode;
+}
+
+/**
+ * One slot of the build: its icon and name, a problem badge, what is chosen (a row per part, with a quantity stepper for memory and fans and a
+ * remove button) and the Choose / Change button. The open slot has a blue frame and holds the picker under its parts.
+ */
+export function SlotRow({ slot, name, held, open, severity, warrantyVisible, onToggle, onClear, onRemove, onQuantity, children }: SlotRowProps) {
+  const t = useTranslations("builder.slots");
+  const ti = useTranslations("builder.issues");
+  const panelId = useId();
+  const row = useRef<HTMLLIElement>(null);
+  const several = takesSeveralParts(slot);
+  const filled = held.length > 0;
+
+  // Moving on to the next slot brings its row into view.
+  useEffect(() => {
+    if (open) row.current?.scrollIntoView({ block: "nearest" });
+  }, [open]);
+
+  const status = !filled ? (
+    t("empty")
+  ) : several ? (
+    <>
+      <bdi className="font-price tabular-nums">{pieceCount(held)}</bdi> / <bdi className="font-price tabular-nums">{slotLimit(slot).units}</bdi> {t("chosen")}
+    </>
+  ) : null;
+  const action = open ? t("close") : !filled ? t("choose") : several && pieceCount(held) < slotLimit(slot).units ? t("add") : t("change");
+
+  return (
+    <li ref={row} className={cx("scroll-mt-24 overflow-hidden rounded-md border bg-surface", open ? "border-primary ring-1 ring-primary" : "border-border")}>
+      <div className="flex items-center gap-3 p-3 sm:p-4">
+        <span className={cx("inline-flex size-10 shrink-0 items-center justify-center rounded-sm", filled ? "bg-primary-soft text-link" : "bg-surface-2 text-text-2")}>
+          <SlotIcon slot={slot} className="size-5" />
+        </span>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <h3 className="text-h4 text-text">{name}</h3>
+          {status ? <span className="text-small text-text-3">{status}</span> : null}
+        </div>
+        {severity ? (
+          <Badge tone={severity === "conflict" ? "danger" : "warning"} icon={TriangleAlert}>
+            {ti(severity)}
+          </Badge>
+        ) : null}
+        <Button variant={open ? "ghost" : "outline"} size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => onToggle(slot)}>
+          <span className="sr-only">{name}: </span>
+          {action}
+        </Button>
+      </div>
+      {filled ? (
+        <ul className="divide-y divide-border border-t border-border">
+          {held.map((part) => (
+            <li key={part.item.code} className="p-3 sm:p-4">
+              <BuildPartRow
+                part={part}
+                warrantyVisible={warrantyVisible}
+                controls={
+                  takesQuantity(slot) && !several ? (
+                    <QuantityStepper size="sm" value={part.quantity} max={partCeiling(part, held)} onChange={(value) => onQuantity(slot, part.item.code, value)} />
+                  ) : undefined
+                }
+                actions={
+                  <IconButton
+                    icon={X}
+                    size="sm"
+                    label={several ? t("removeModel", { model: part.item.modelName }) : t("remove", { slot: name })}
+                    onClick={() => (several ? onRemove(part.item.code) : onClear(slot))}
+                  />
+                }
+              />
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div id={panelId}>{open && children ? <div className="border-t border-border bg-surface-2 p-3 sm:p-4">{children}</div> : null}</div>
+    </li>
+  );
+}

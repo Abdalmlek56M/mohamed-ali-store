@@ -18,7 +18,7 @@ describe("localizeSlots", () => {
     assert.deepEqual(localizeSlots(slots, tree, "en").slice(0, 2).map((entry) => entry.name), ["Processor", "Motherboard"]);
   });
 
-  it("names every slot of the blueprint", () => {
+  it("names every slot the builder knows", () => {
     const codes = ["CPU", "BOARD", "RAM", "GPU", "SSD", "PSU", "COOL", "CASE", "FAN"].map((slot) => ({ slot, name: "x", categoryIds: [] }));
     assert.deepEqual(localizeSlots(codes, tree, "ar").map((entry) => entry.name), ["معالج", "بوردة", "رامات", "كرت شاشة", "تخزين", "باور سبلاي", "تبريد", "كيسة", "مروحة"]);
   });

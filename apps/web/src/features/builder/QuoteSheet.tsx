@@ -1,45 +1,48 @@
 "use client";
 
+import { Check, Pencil, Printer, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, unwrap, type Schemas } from "@mas/api-client";
-import { DocumentFrame } from "@/components/document/DocumentFrame";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { Logo } from "@/components/ui/Logo";
-import { ArrowBackIcon, PrinterIcon } from "@/components/ui/icons";
+import { Badge } from "@/components/ds/Badge";
+import { BrandLogo } from "@/components/ds/BrandLogo";
+import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Price } from "@/components/ds/Price";
+import { Skeleton } from "@/components/ds/Skeleton";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { browserApi } from "@/lib/api/browser";
 import { required } from "@/lib/api/required";
 import { parseCondition } from "@/lib/condition";
-import { formatDate, formatEgp } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import { parseUsage } from "@/lib/usage";
 import { builderPath, partsOf, type PartInput } from "./builder-state";
+import type { Evaluation } from "./builder-summary";
+import { compatibilityStatus, pieceCount } from "./builder-view-rules";
+import { ConditionTag } from "./ConditionTag";
+import { IssueList } from "./IssueList";
+import { withoutPowerIssues } from "./issue-text";
+import { PartPhoto } from "./PartPhoto";
 
 type Quote = Schemas["QuoteDocument"];
 type Outcome =
-  | { status: "ready"; document: Quote; parts: PartInput[]; slotByCode: ReadonlyMap<string, string> }
+  | { status: "ready"; document: Quote; evaluation: Evaluation; parts: PartInput[] }
   | { status: "unavailable" }
   | { status: "failed" };
 
 const CONFLICT = 409;
-const DESIGN_WIDTH = 1080;
-const DESIGN_HEIGHT = 1350;
-/** More lines than this (up to 11 with several drives and fans) make the rows tighter, so the whole table still fits the 1350 px sheet. */
-const DENSE_LINES = 8;
 
-/** Prices a build into a quote: from explicit parts or from a saved build (its name and usage carry over). */
+/** Prices a build into a quote: from explicit parts or from a saved build (its name and usage carry over). The check supplies the photos and the compatibility. */
 async function loadQuote(parts: PartInput[], saved: string | null): Promise<Outcome> {
   try {
     const api = browserApi();
-    const source = saved
-      ? await required(unwrap(api.GET("/api/v1/builder/saved/{token}", { params: { path: { token: saved } } })))
-      : null;
+    const source = saved ? await required(unwrap(api.GET("/api/v1/builder/saved/{token}", { params: { path: { token: saved } } }))) : null;
     const quoteParts = source ? partsOf(source.evaluation) : parts;
     const [document, evaluation] = await Promise.all([
       required(unwrap(api.POST("/api/v1/builder/quote", { body: { name: source?.name ?? null, usage: source?.usage ?? null, parts: quoteParts } }))),
       required(unwrap(api.POST("/api/v1/builder/check", { body: { parts: quoteParts } })))
     ]);
-    return { status: "ready", document, parts: quoteParts, slotByCode: new Map(evaluation.parts.map((part) => [part.item.code, part.slot])) };
+    return { status: "ready", document, evaluation, parts: quoteParts };
   } catch (error) {
     return error instanceof ApiError && (error.status === CONFLICT || error.status === 404) ? { status: "unavailable" } : { status: "failed" };
   }
@@ -49,13 +52,15 @@ interface QuoteSheetProps {
   parts: PartInput[];
   saved: string | null;
   slotNames: Readonly<Record<string, string>>;
-  /** The store's domain, shown on the card ("" when not set). */
+  specNames: Readonly<Record<string, string>>;
+  /** The store's domain, shown under the sheet ("" when not set). */
   domain: string;
 }
 
-/** The quote as an official store document (1080×1350 on light paper, scaled to fit): no invoice number and no customer data; copy it as a picture or print / save it as a PDF. */
-export function QuoteSheet({ parts, saved, slotNames, domain }: QuoteSheetProps) {
+/** The quote as a clean read-only sheet: the store's mark, the build's name, whether the parts fit, one row per part with its photo and price, and the total. It prints on A4 in light colours whatever the page theme. */
+export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: QuoteSheetProps) {
   const t = useTranslations("builder.quote");
+  const ts = useTranslations("builder.summary");
   const tu = useTranslations("usage");
   const locale = useLocale();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -70,86 +75,129 @@ export function QuoteSheet({ parts, saved, slotNames, domain }: QuoteSheetProps)
     };
   }, [parts, saved]);
 
-  if (outcome === null) return <p role="status" className="px-4 py-16 text-center text-ink-muted">{t("loading")}</p>;
+  if (outcome === null) {
+    return (
+      <div role="status" aria-label={t("loading")} className={cx(BAR_CONTAINER, "flex max-w-4xl flex-col gap-4 py-8")}>
+        <Skeleton className="h-96 w-full rounded-md" />
+      </div>
+    );
+  }
   if (outcome.status !== "ready") {
     return (
-      <div role="alert" className="mx-auto flex max-w-[640px] flex-col items-center gap-3 px-4 py-16 text-center">
-        <b className="text-lg">{t(outcome.status === "unavailable" ? "unavailable" : "failed")}</b>
-        <ButtonLink href="/builder" variant="secondary" icon={ArrowBackIcon}>{t("backToBuilder")}</ButtonLink>
+      <div className={cx(BAR_CONTAINER, "max-w-4xl py-8")}>
+        <EmptyState
+          className="rounded-md border border-border bg-surface"
+          icon={TriangleAlert}
+          title={t(outcome.status === "unavailable" ? "unavailable" : "failed")}
+          action={
+            <Button href="/builder" variant="outline">
+              {t("backToBuilder")}
+            </Button>
+          }
+        />
       </div>
     );
   }
 
   const { quote } = outcome.document;
   const usage = parseUsage(quote.usage);
-  const count = quote.lines.reduce((sum, line) => sum + line.quantity, 0);
-  const meta = usage ? t("metaWithUsage", { usage: tu(usage), count }) : t("meta", { count });
-  const modelAlign = locale === "ar" ? "text-right" : "text-left";
-  const dense = quote.lines.length > DENSE_LINES;
+  const status = compatibilityStatus(outcome.evaluation);
+  const partOf = new Map(outcome.evaluation.parts.map((part) => [part.item.code, part]));
 
   return (
-    <div data-print-document className="mx-auto flex max-w-[1080px] flex-col gap-4 px-4 py-8 md:py-12 print:max-w-none print:p-0">
-      <DocumentFrame
-        width={DESIGN_WIDTH} fileKind="quote" fileLabel={quote.title ?? ""}
-        leading={<ButtonLink href={builderPath(outcome.parts)} variant="secondary" icon={ArrowBackIcon}>{t("backToBuilder")}</ButtonLink>}
-        actions={<Button type="button" variant="primary" icon={PrinterIcon} onClick={() => window.print()}>{t("print")}</Button>}
-      >
-        <article
-         
-          className="doc-paper flex flex-col overflow-hidden"
-          style={{ width: DESIGN_WIDTH, height: DESIGN_HEIGHT, printColorAdjust: "exact" }}
-        >
-          <header className="flex items-center justify-between bg-carbon px-16 py-10 text-on-carbon">
-            <Logo width={200} />
-            <div className="flex flex-col items-end gap-1.5 text-end">
-              <span className="text-[44px] leading-none font-bold">{t("document")}</span>
-              <span className="text-xl opacity-80">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</span>
-            </div>
-          </header>
-          <div className="flex flex-1 flex-col gap-8 px-16 py-12">
-            <div className="flex flex-col gap-2.5 border-b-2 border-ink pb-6">
-              <span className="text-[22px] text-ink-muted">{t("label")}</span>
-              <h1 dir="auto" className="m-0 text-[52px] leading-[1.2] font-bold [unicode-bidi:isolate]">{quote.title || t("label")}</h1>
-              <span className="text-[22px] text-ink-muted">{meta}</span>
-            </div>
-            <div className="flex flex-col">
-            <div className="grid grid-cols-[170px_1fr_120px_170px] gap-[18px] bg-paper px-3 py-3 text-lg font-bold [print-color-adjust:exact]">
-              <span>{t("part")}</span>
-              <span>{t("item")}</span>
-              <span>{t("condition")}</span>
-              <span className={locale === "ar" ? "text-left" : "text-right"}>{t("price")}</span>
-            </div>
-            <ul className="m-0 flex list-none flex-col p-0">
-              {quote.lines.map((line) => {
-                const condition = parseCondition(line.condition);
-                const slot = line.code ? outcome.slotByCode.get(line.code) : undefined;
-                return (
-                  <li key={`${line.code}-${line.name}`} className={`grid grid-cols-[170px_1fr_120px_170px] items-center gap-[18px] border-b border-line px-3 ${dense ? "py-3" : "py-[18px]"}`}>
-                    <span className="text-xl text-ink-muted">{slot ? (slotNames[slot] ?? slot) : ""}</span>
-                    <span dir="ltr" className={`text-2xl font-bold [unicode-bidi:isolate] ${modelAlign}`}>
-                      {line.name}{line.quantity > 1 ? ` ×${line.quantity}` : ""}
-                    </span>
-                    {condition ? <span className="justify-self-start"><ConditionBadge condition={condition} /></span> : <span />}
-                    <span dir="ltr" className={`text-[22px] ${locale === "ar" ? "text-left" : "text-right"}`}>{formatEgp(line.lineTotal, locale)}</span>
-                  </li>
-                );
-              })}
-            </ul>
-            </div>
-            <div className="mt-auto flex items-end justify-between gap-8">
-              <div className="flex flex-col gap-2 text-lg text-ink-muted">
-                <span>{t("validity")}</span>
-                <span>{t("cta")}</span>
-                {domain ? <span dir="ltr" className="font-mono text-2xl text-ink">{domain}</span> : null}
-              </div>
-              <div className="flex w-[440px] shrink-0 items-center justify-between gap-4 rounded-control bg-carbon px-6 py-5 text-on-carbon [print-color-adjust:exact]">
-                <span className="text-[22px]">{t("total")}</span>
-                <span className="text-[44px] leading-none font-bold">{formatEgp(quote.total, locale)}</span>
-              </div>
-            </div>
+    <div data-print-document className={cx(BAR_CONTAINER, "flex max-w-4xl flex-col gap-4 py-6 md:py-8 print:max-w-none print:p-0")}>
+      <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Button href={builderPath(outcome.parts)} variant="ghost" iconStart={Pencil}>
+          {t("backToBuilder")}
+        </Button>
+        <Button iconStart={Printer} onClick={() => window.print()}>
+          {t("print")}
+        </Button>
+      </div>
+      <article data-theme="light" className="flex flex-col gap-6 rounded-md border border-border bg-surface p-4 text-text sm:p-8 print:border-0 print:p-0">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
+          <BrandLogo />
+          <div className="flex flex-col gap-1 text-end">
+            <p className="font-display text-h3">{t("document")}</p>
+            <p className="text-small text-text-2">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</p>
           </div>
-        </article>
-      </DocumentFrame>
+        </header>
+        <div className="flex flex-col gap-3">
+          <h1 dir="auto" className="font-display text-h1">
+            <bdi>{quote.title || t("label")}</bdi>
+          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            {usage ? <Badge tone="brand">{tu(usage)}</Badge> : null}
+            <span className="text-small text-text-2">
+              {ts("parts")} <bdi className="font-price tabular-nums">{pieceCount(quote.lines)}</bdi>
+            </span>
+            {status !== "none" ? (
+              <Badge tone={status === "ok" ? "success" : status === "warning" ? "warning" : "danger"} icon={status === "ok" ? Check : TriangleAlert}>
+                {ts(`status.${status}`)}
+              </Badge>
+            ) : null}
+          </div>
+          <IssueList issues={withoutPowerIssues(outcome.evaluation.issues)} slotNames={slotNames} specNames={specNames} />
+        </div>
+        <table className="w-full border-collapse text-start">
+          <thead className="bg-surface-2 text-small text-text-2">
+            <tr>
+              <th scope="col" className="px-3 py-2 text-start font-medium">
+                {t("item")}
+              </th>
+              <th scope="col" className="px-3 py-2 text-center font-medium">
+                {t("quantity")}
+              </th>
+              <th scope="col" className="px-3 py-2 text-end font-medium">
+                {t("price")}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {quote.lines.map((line) => {
+              const part = line.code ? partOf.get(line.code) : undefined;
+              const condition = parseCondition(line.condition);
+              return (
+                <tr key={`${line.code}-${line.name}`} className="border-b border-border align-middle">
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-3">
+                      <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="size-14 rounded-sm" />
+                      <div className="flex min-w-0 flex-col gap-1">
+                        {part ? <span className="text-caption text-text-3">{slotNames[part.slot] ?? part.slot}</span> : null}
+                        <span dir="auto" className="text-body font-medium">
+                          <bdi>{line.name}</bdi>
+                        </span>
+                        {condition ? (
+                          <span>
+                            <ConditionTag condition={condition} />
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 text-center font-price tabular-nums">{line.quantity}</td>
+                  <td className="px-3 py-3 text-end">
+                    <Price amount={line.lineTotal} size="md" className="items-end" />
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <div className="flex items-center justify-between gap-4 rounded-md bg-surface-2 p-4">
+          <span className="font-display text-h3">{t("total")}</span>
+          <Price amount={quote.total} size="xl" className="items-end" />
+        </div>
+        <footer className="flex flex-col gap-1 text-small text-text-2">
+          <span>{t("validity")}</span>
+          <span>{t("cta")}</span>
+          {domain ? (
+            <span dir="ltr" className="font-medium text-text">
+              {domain}
+            </span>
+          ) : null}
+        </footer>
+      </article>
     </div>
   );
 }

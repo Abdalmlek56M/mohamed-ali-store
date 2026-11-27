@@ -1,10 +1,10 @@
 "use client";
 
+import { FolderPlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { unwrap } from "@mas/api-client";
-import { Button } from "@/components/ui/Button";
-import { FolderIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ds/Button";
 import { loginHref } from "@/features/auth/auth-rules";
 import { useSession } from "@/features/auth/use-session";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -42,8 +42,14 @@ export function SaveBuildButton({ token }: { token: string }) {
 
   return (
     <>
-      <Button variant="secondary" icon={FolderIcon} loading={busy} onClick={() => void save()} className="w-full">{t("button")}</Button>
-      {failed ? <span role="alert" className="text-xs text-error-text">{t("failed")}</span> : null}
+      <Button variant="outline" iconStart={FolderPlus} loading={busy} onClick={() => void save()} fullWidth>
+        {t("button")}
+      </Button>
+      {failed ? (
+        <p role="alert" className="text-small text-danger">
+          {t("failed")}
+        </p>
+      ) : null}
     </>
   );
 }

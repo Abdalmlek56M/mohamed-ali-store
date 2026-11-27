@@ -13,10 +13,11 @@ import { parseVisibility } from "@/features/builder/build-visibility";
 import { loadSlots } from "@/features/builder/load-slots";
 import { localizeSlots } from "@/features/builder/slot-names";
 import { BuildReactions } from "@/features/community/BuildReactions";
-import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { EyeIcon } from "@/components/ui/icons";
+import { Alert } from "@/components/ds/Alert";
+import { Badge } from "@/components/ds/Badge";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
 import { routing } from "@/i18n/routing";
 import { siteUrl, whatsAppNumber } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";
@@ -49,31 +50,32 @@ export default async function SharedBuildPage({ params }: Props) {
   const visibility = parseVisibility(build.visibility);
 
   return (
-    <>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
       {visibility !== "Private" && !build.isOwner ? <BuildViewBeacon token={token} /> : null}
-      <PageHeader
-        breadcrumb={[{ label: t("home"), href: "/" }, { label: t("builder"), href: "/builder" }, { label: build.name ?? t("untitled") }]}
-        breadcrumbLabel={t("breadcrumb")}
-        title={build.name ?? t("untitled")}
-        titleDir="auto"
-        lead={build.authorName ? t("by", { name: build.authorName }) : undefined}
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            {usage ? <StatusBadge tone="info">{tu(usage)}</StatusBadge> : null}
-            {visibility !== "Private" ? <BuildReactions token={token} initial={build.reactions} /> : null}
-          </div>
-        }
-      />
-      <div className="grid shell items-start gap-5 pb-16 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <div className="flex min-w-0 flex-col gap-4">
-          {evaluation.missingCodes.length > 0 ? (
-            <Card padding="sm"><p className="m-0 text-sm">{t("missing")}</p></Card>
-          ) : null}
-          <SharedBuildParts parts={evaluation.parts} slotNames={slotNames} />
+      <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("builder"), href: "/builder" }, { label: build.name ?? t("untitled") }]} />
+      <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+        <div className="flex min-w-0 flex-col gap-1">
+          <h1 dir="auto" className="font-display text-h1 text-text">
+            <bdi>{build.name ?? t("untitled")}</bdi>
+          </h1>
+          {build.authorName ? <p className="text-body text-text-2">{t("by", { name: build.authorName })}</p> : null}
+        </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {usage ? <Badge tone="brand">{tu(usage)}</Badge> : null}
+          {visibility !== "Private" ? <BuildReactions token={token} initial={build.reactions} /> : null}
+        </div>
+      </div>
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+          {evaluation.missingCodes.length > 0 ? <Alert tone="warning">{t("missing")}</Alert> : null}
+          <SharedBuildParts parts={evaluation.parts} slotNames={slotNames} warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)} />
           {build.isOwner ? (
-            <Card title={t("visibilityTitle")} icon={EyeIcon}>
+            <section aria-labelledby="shared-build-visibility" className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
+              <h2 id="shared-build-visibility" className="font-display text-h4 text-text">
+                {t("visibilityTitle")}
+              </h2>
               <BuildVisibilityControl token={token} visibility={visibility} moderation={build.moderation ?? null} />
-            </Card>
+            </section>
           ) : null}
         </div>
         <SharedBuildSummary
@@ -86,6 +88,6 @@ export default async function SharedBuildPage({ params }: Props) {
           canSave={!build.isOwner}
         />
       </div>
-    </>
+    </div>
   );
 }

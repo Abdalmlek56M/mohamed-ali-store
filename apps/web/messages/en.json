@@ -653,52 +653,51 @@
     "relatedMore": "View more"
   },
   "builder": {
-    "title": "Build your own PC",
-    "subtitle": "Pick each part, new or used, and the site checks that they fit together.",
-    "recommendLink": "Not sure? Let us suggest a build",
-    "quickStart": {
-      "label": "Quick start",
-      "Gaming": "Start from a gaming build",
-      "Editing": "Start from an editing build"
-    },
-    "opening": "Opening your build...",
-    "noSlots": "The builder isn't available right now",
-    "noSlotsBody": "We're getting the parts ready. Until then, message us on WhatsApp and we'll put the PC together for you, or browse the ready builds.",
-    "noSlotsWhatsApp": "Message us on WhatsApp",
-    "noSlotsBuilds": "See ready builds",
-    "loadFailed": "We can't open the builder right now. Please try again in a moment.",
-    "openFailed": "That link doesn't work, so we started from an empty build.",
-    "unmatched": "We couldn't find these parts available in the same model right now. Pick a replacement:",
-    "missing": "Parts no longer available:",
-    "removeMissing": "remove",
+    "title": "Build Your PC",
+    "home": "Home",
+    "subtitle": "Choose each part and we check that they fit together.",
     "help": "Not sure what to pick?",
     "helpLink": "Tell us what you'll use it for",
+    "quickStart": {
+      "label": "Start from a ready build",
+      "Gaming": "Gaming",
+      "Editing": "Editing"
+    },
+    "opening": "Opening your build",
+    "noSlots": "The builder isn't available right now",
+    "noSlotsBody": "We're getting the parts ready. Until then, message us on WhatsApp and we'll put the PC together for you, or browse the ready builds.",
+    "noSlotsWhatsApp": "Message Us on WhatsApp",
+    "noSlotsBuilds": "See Ready Builds",
+    "loadFailed": "We can't open the builder right now. Please try again in a moment.",
+    "openFailed": "That link doesn't work, so we started with an empty build.",
+    "unmatched": "These parts are not available in the same model right now. Choose a replacement:",
+    "missing": "Some parts are no longer available.",
+    "removeMissing": "Remove Them",
     "slots": {
-      "choosing": "Choosing now…",
       "empty": "Not chosen yet",
+      "chosen": "chosen",
+      "choose": "Choose",
+      "change": "Change",
+      "add": "Add",
+      "close": "Close",
       "remove": "Remove {slot}",
-      "units": "{count} of {max}",
-      "quantity": "Quantity",
-      "quantityOf": "{slot} quantity",
-      "decrease": "Decrease {slot} quantity",
-      "increase": "Increase {slot} quantity",
       "removeModel": "Remove {model}"
     },
     "options": {
       "title": "Choose {slot}",
-      "conditionTabs": "Type",
+      "conditionTabs": "Condition",
       "all": "All",
       "hint": "Shows the parts that fit what you've chosen and are in stock now.",
+      "hintSeveral": "You can add up to {max} parts here. Select a chosen part again to remove it.",
       "search": "Search by model",
       "failed": "We can't load the parts right now. Please try again.",
       "empty": "No parts match this choice.",
-      "more": "Show more",
+      "more": "Show More",
       "conditionGroup": "New or used: {model}",
       "unavailable": "Unavailable",
-      "incompatible": "Not compatible",
+      "incompatible": "Doesn't fit",
       "full": "Full",
-      "hintSeveral": "You can add up to {max} parts here. Choose a chosen part again to remove it.",
-      "chosen": "Chosen"
+      "chosen": "Selected"
     },
     "issues": {
       "conflict": "Conflict",
@@ -707,82 +706,81 @@
       "overLimit": "{slot} is over the limit {other} supports ({spec}).",
       "generic": "There is a problem with the compatibility of {slot}."
     },
+    "part": {
+      "quantity": "Qty",
+      "unavailable": "Unavailable"
+    },
     "summary": {
       "label": "Build summary",
-      "title": "Your build",
-      "show": "Details",
-      "hide": "Hide",
+      "title": "Build Summary",
+      "filledLabel": "Slots chosen",
+      "filled": "chosen",
+      "viewSummary": "View Summary",
       "checkFailed": "We can't check compatibility right now. Please try again in a moment.",
       "compatibility": "Compatibility",
       "status": {
-        "ok": "No conflicts",
+        "ok": "All parts fit",
         "warning": "Has a notice",
         "conflict": "Has a conflict",
         "none": "No parts yet"
       },
       "conditions": "Condition",
-      "total": "Estimated total",
-      "newCount": "{count} new",
-      "usedCount": "{count} used",
-      "filled": "{count} of {total} slots",
-      "partsCount": "{count, plural, =0 {No parts} one {One part} other {# parts}}"
+      "total": "Total",
+      "parts": "Parts"
     },
     "actions": {
-      "addAll": "Add all to cart",
+      "addAll": "Add All to Cart",
+      "addAllShort": "Add All",
       "cannotOrder": "To add it to the cart: no conflicts, and every part in stock.",
-      "whatsApp": "WhatsApp",
+      "whatsApp": "Send on WhatsApp",
       "whatsAppItem": "my build from the PC builder",
       "whatsAppFallback": "Hi Mohamed Ali, I'd like to review a build with you:",
-      "copyLink": "Copy link",
-      "quote": "Quote",
-      "copiedSaved": "Build link copied.",
-      "copiedPlain": "A link with the parts was copied.",
-      "note": "A build doesn't reserve parts. We confirm availability with you before preparing the order.",
-      "shareTitle": "Share this build",
-      "shareName": "Build name",
-      "shareNamePlaceholder": "For example: Gaming PC",
-      "copiedPrivate": "Link copied. Only you can open it.",
-      "copiedPublic": "Link copied. The build will show in customer builds once the store approves it.",
-      "shareFailed": "We could not save the build, so no link was copied. Please try again.",
-      "shareHelp": "Copy a link that opens the build with the same parts.",
+      "copyLink": "Copy Link",
+      "quote": "Get a Quote",
+      "share": "Save & Share",
+      "note": "A build doesn't reserve parts. We confirm availability with you before preparing the order."
+    },
+    "share": {
+      "title": "Save & Share",
+      "description": "Save this build and copy a link that opens it with the same parts.",
+      "name": "Build name",
+      "namePlaceholder": "For example: Gaming PC",
       "optional": "Optional",
-      "whoSees": "Who can see it?"
+      "whoSees": "Who can see it?",
+      "copyLink": "Copy Link",
+      "close": "Close",
+      "linkLabel": "Build link",
+      "copiedSaved": "Link copied. The build is saved.",
+      "copiedPlain": "Link copied. It lists the parts.",
+      "copiedPrivate": "Link copied. Only you can open it.",
+      "copiedPublic": "Link copied. The build shows in customer builds once the store approves it.",
+      "failed": "We could not save the build, so no link was copied. Please try again.",
+      "signIn": {
+        "title": "Sign in first",
+        "body": "To keep the build private or show it in customer builds, sign in with your email or Google. You'll come back to the same build.",
+        "action": "Sign In"
+      }
     },
     "quote": {
       "title": "Quote",
-      "loading": "Preparing the quote...",
+      "loading": "Preparing the quote",
       "unavailable": "This build can't be ordered right now, so we can't make a quote for it.",
       "failed": "We can't prepare the quote right now. Please try again in a moment.",
-      "backToBuilder": "Back to the builder",
-      "print": "Print / save as PDF",
+      "backToBuilder": "Edit in the Builder",
+      "print": "Print / Save as PDF",
       "total": "Total",
       "label": "My build",
-      "meta": "{count} parts",
-      "metaWithUsage": "{usage}, {count} parts",
       "pricedOn": "Prices as of {date}",
       "cta": "Build yours on the website",
       "document": "Price quote",
-      "part": "Category",
-      "item": "Part",
-      "condition": "Condition",
+      "item": "Item",
+      "quantity": "Qty",
       "price": "Price",
       "validity": "Prices as of the pricing date."
     },
-    "blueprint": {
-      "title": "Case blueprint",
-      "label": "{count} of {total} parts chosen",
-      "partEmpty": "{slot}: not chosen yet",
-      "partFilled": "{slot}: {model}",
-      "legendOn": "Chosen",
-      "legendOff": "Not chosen",
-      "boardFacts": "What the drawing shows of the motherboard",
-      "ramSlots": "Memory slots: {used} of {total}",
-      "wifi": "Wi-Fi"
-    },
     "power": {
       "label": "Estimated power",
-      "of": "{estimate} W of {capacity} W",
-      "estimateOnly": "{estimate} W",
+      "unit": "W",
       "meter": "Estimated power against the power supply",
       "ok": "The power supply is enough.",
       "near": "The margin is tight. A power supply of {watts} W or more is better.",
@@ -812,12 +810,6 @@
         "rejected": "The store did not approve it for display"
       },
       "failed": "We could not save your choice. Please try again."
-    },
-    "signIn": {
-      "title": "Sign in first",
-      "body": "To keep the build private or show it in customer builds, sign in with your email or Google. You'll come back to your build with the same parts.",
-      "signIn": "Sign in",
-      "later": "Not now"
     }
   },
   "services": {
@@ -1013,7 +1005,6 @@
     "Delivered": "Delivered",
     "Cancelled": "Cancelled"
   },
-
   "checkout": {
     "title": "Checkout",
     "home": "Home",
@@ -5616,19 +5607,17 @@
   },
   "sharedBuild": {
     "home": "Home",
-    "builder": "Build your own PC",
+    "builder": "Build Your PC",
     "breadcrumb": "Breadcrumb",
     "untitled": "A PC build",
     "by": "Assembled by {name}",
     "parts": "Parts",
-    "quantity": "Quantity: {count}",
-    "unavailable": "Currently unavailable",
     "missing": "Some parts of this build are no longer available in the store.",
-    "edit": "Edit it in the builder",
-    "copied": "Link copied",
+    "edit": "Edit in the Builder",
+    "copied": "Link Copied",
     "visibilityTitle": "Who can see this build?",
     "save": {
-      "button": "Save to my builds",
+      "button": "Save to My Builds",
       "failed": "We could not save the build. Please try again."
     }
   },

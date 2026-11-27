@@ -1,21 +1,24 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { Cpu, MessageCircle } from "lucide-react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { EmptyState } from "@/components/ui/EmptyState";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { CpuIcon } from "@/components/ui/icons";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { Drawer } from "@/components/ds/Drawer";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Skeleton } from "@/components/ds/Skeleton";
 import { Link } from "@/i18n/navigation";
-import { fillTemplate, siteUrl, whatsAppUrl } from "@/lib/contact";
-import { CaseBlueprint } from "./CaseBlueprint";
-import { OptionPanel } from "./OptionPanel";
+import { fillTemplate, NEW_TAB, siteUrl, whatsAppUrl } from "@/lib/contact";
+import { BuildSummary } from "./BuildSummary";
+import { MobileBuildBar } from "./MobileBuildBar";
+import { OptionPicker } from "./OptionPicker";
 import { SlotList, type SlotInfo } from "./SlotList";
-import { SummaryPanel } from "./SummaryPanel";
 import { partsParam, type BuilderParams } from "./builder-state";
+import { nextEmptySlot } from "./builder-view-rules";
 import { slotIsFull, takesSeveralParts } from "./slot-limits";
 import { useBuilder } from "./use-builder";
+import { useWideScreen } from "./use-wide-screen";
 
 interface BuilderAppProps {
   start: BuilderParams;
@@ -24,118 +27,154 @@ interface BuilderAppProps {
   whatsApp: { number: string | null; template: string };
   /** The store's domain, for the public link in the WhatsApp message. */
   domain: string | null;
+  /** The warranty label shows only while the shop shows warranty to customers. */
+  warrantyVisible: boolean;
 }
 
-const MOBILE_QUERY = "(max-width: 1023px)";
-
-/** The free builder: slots, the active slot's options and the summary. The chosen parts live in the URL. */
-export function BuilderApp({ start, slots, specNames, whatsApp, domain }: BuilderAppProps) {
+/**
+ * The free builder: the slots on the start side (the open slot's options under it, or in a drawer on a phone) and the sticky summary on the end side
+ * (a bottom bar and a drawer on a phone). The chosen parts live in the URL.
+ */
+export function BuilderApp({ start, slots, specNames, whatsApp, domain, warrantyVisible }: BuilderAppProps) {
   const t = useTranslations("builder");
   const b = useBuilder(start);
-  const [chosenSlot, setChosenSlot] = useState<string | null>(null);
-  const panel = useRef<HTMLDivElement>(null);
+  const wide = useWideScreen();
+  // `undefined`: the visitor has not touched the slots yet (a desktop opens the first empty one, a phone opens none).
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const slotNames = Object.fromEntries(slots.map((entry) => [entry.slot, entry.name]));
   const filled = b.evaluation.parts.map((part) => part.slot);
-  const nextEmpty = (taken: readonly string[]) => slots.find((entry) => !taken.includes(entry.slot))?.slot ?? null;
-  const active = chosenSlot ?? nextEmpty(filled) ?? slots[0]?.slot ?? null;
+  const openSlot = chosen === undefined ? (wide ? nextEmptySlot(slots, filled) : null) : chosen;
 
-  function selectSlot(slot: string) {
-    setChosenSlot(slot);
-    if (window.matchMedia(MOBILE_QUERY).matches) panel.current?.scrollIntoView({ block: "start" });
-  }
-
-  if (!b.ready) return <p role="status" className="shell py-16 text-center text-ink-muted">{t("opening")}</p>;
-  if (active === null) {
+  if (!b.ready) {
     return (
-      <div className="shell py-16">
-        <EmptyState
-          icon={CpuIcon}
-          title={t("noSlots")}
-          help={t("noSlotsBody")}
-          action={
-            <div className="flex flex-wrap justify-center gap-2.5">
-              {whatsApp.number ? (
-                <WhatsAppButton href={whatsAppUrl(whatsApp.number, fillTemplate(whatsApp.template, {}))}>{t("noSlotsWhatsApp")}</WhatsAppButton>
-              ) : null}
-              <ButtonLink href="/builds" variant="secondary">{t("noSlotsBuilds")}</ButtonLink>
-            </div>
-          }
-        />
+      <div role="status" aria-label={t("opening")} className="flex flex-col gap-3">
+        <Skeleton className="h-20 w-full rounded-md" />
+        <Skeleton className="h-20 w-full rounded-md" />
+        <Skeleton className="h-20 w-full rounded-md" />
       </div>
     );
   }
+  if (slots.length === 0) {
+    return (
+      <EmptyState
+        className="rounded-md border border-border bg-surface"
+        icon={Cpu}
+        title={t("noSlots")}
+        description={t("noSlotsBody")}
+        action={
+          <div className="flex flex-wrap justify-center gap-2">
+            {whatsApp.number ? (
+              <Button href={whatsAppUrl(whatsApp.number, fillTemplate(whatsApp.template, {}))} {...NEW_TAB} variant="whatsapp" iconStart={MessageCircle}>
+                {t("noSlotsWhatsApp")}
+              </Button>
+            ) : null}
+            <Button href="/builds" variant="outline">
+              {t("noSlotsBuilds")}
+            </Button>
+          </div>
+        }
+      />
+    );
+  }
+
+  function pick(slot: string, code: string) {
+    b.pick(slot, code);
+    // Storage stays open so a second drive is one more tap; a desktop moves on to the next empty slot; a phone closes the drawer.
+    setChosen(takesSeveralParts(slot) ? slot : wide ? nextEmptySlot(slots, [...filled, slot]) : null);
+  }
+
+  const picker =
+    openSlot === null ? null : (
+      <OptionPicker
+        key={openSlot}
+        slot={openSlot}
+        partsKey={partsParam(b.parts)}
+        selectedCodes={new Set(b.parts.map((part) => part.code))}
+        filledSlots={filled}
+        slotFull={slotIsFull(openSlot, b.evaluation.parts.filter((part) => part.slot === openSlot))}
+        slotNames={slotNames}
+        specNames={specNames}
+        warrantyVisible={warrantyVisible}
+        onPick={(code) => pick(openSlot, code)}
+      />
+    );
+  const summary = {
+    evaluation: b.evaluation,
+    parts: b.parts,
+    checking: b.checking,
+    checkFailed: b.checkFailed,
+    slotCount: slots.length,
+    slotNames,
+    specNames,
+    whatsApp,
+    shared: b.share,
+    fallbackLink: siteUrl(domain, b.path),
+    builderPath: b.path,
+    onCopyLink: b.copyLink,
+    name: b.name,
+    onNameChange: b.setName,
+    visibility: b.visibility,
+    onVisibilityChange: b.setVisibility,
+    shareFailed: b.shareFailed
+  };
 
   return (
-    <div className="flex shell flex-col gap-4 pb-32 pt-2 lg:pb-16">
-      {b.openFailed ? <Card padding="sm"><p className="m-0 text-sm">{t("openFailed")}</p></Card> : null}
+    <div className="flex flex-col gap-5">
+      {b.openFailed ? <Alert tone="warning">{t("openFailed")}</Alert> : null}
       {b.unmatched.length > 0 ? (
-        <Card padding="sm" className="gap-2">
-          <b className="text-sm">{t("unmatched")}</b>
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm text-ink-muted">
+        <Alert tone="warning" title={t("unmatched")}>
+          <ul className="list-disc ps-5">
             {b.unmatched.map((part) => (
-              <li key={`${part.modelName}-${part.condition}`} dir="auto" className="[unicode-bidi:isolate]">{part.modelName}</li>
+              <li key={`${part.modelName}-${part.condition}`} dir="auto">
+                <bdi>{part.modelName}</bdi>
+              </li>
             ))}
           </ul>
-        </Card>
+        </Alert>
       ) : null}
       {b.evaluation.missingCodes.length > 0 ? (
-        <Card padding="sm" className="gap-3">
-          <span className="text-sm">{t("missing")}</span>
-          <div className="flex flex-wrap gap-2">
-            {b.evaluation.missingCodes.map((code) => (
-              <Button key={code} type="button" variant="secondary" size="sm" onClick={() => b.remove(code)} className="font-mono">
-                {code} — {t("removeMissing")}
-              </Button>
-            ))}
-          </div>
-        </Card>
-      ) : null}
-      <div className="grid items-start gap-5 lg:grid-cols-[300px_minmax(0,1fr)_340px] xl:grid-cols-[340px_minmax(0,1fr)_340px]">
-        <div className="flex flex-col gap-4">
-          <CaseBlueprint slots={slots} parts={b.evaluation.parts} issues={b.evaluation.issues} active={active} onSelect={selectSlot} />
-          <SlotList slots={slots} parts={b.evaluation.parts} active={active} onSelect={selectSlot} onClear={b.clear} onRemove={b.remove} onQuantity={b.changeQuantity} />
-        </div>
-        <div ref={panel} className="scroll-mt-4">
-          <OptionPanel
-            key={active}
-            slot={active}
-            slotName={slotNames[active] ?? active}
-            partsKey={partsParam(b.parts)}
-            selectedCodes={new Set(b.parts.map((part) => part.code))}
-            filledSlots={filled}
-            slotFull={slotIsFull(active, b.evaluation.parts.filter((part) => part.slot === active))}
-            slotNames={slotNames}
-            specNames={specNames}
-            onPick={(code) => {
-              b.pick(active, code);
-              // Storage keeps the focus so a second drive is one more tap; every other slot moves on to the next empty one.
-              setChosenSlot(takesSeveralParts(active) ? active : (nextEmpty([...filled, active]) ?? active));
-            }}
-          />
-        </div>
-        <SummaryPanel
-          evaluation={b.evaluation}
-          parts={b.parts}
-          checking={b.checking}
-          checkFailed={b.checkFailed}
-          slotCount={slots.length}
-          slotNames={slotNames}
-          specNames={specNames}
-          whatsApp={whatsApp}
-          shared={b.share}
-          fallbackLink={siteUrl(domain, b.path)}
-          builderPath={b.path}
-          onCopyLink={b.copyLink}
-          name={b.name}
-          onNameChange={b.setName}
-          visibility={b.visibility}
-          onVisibilityChange={b.setVisibility}
-          shareFailed={b.shareFailed}
+        <Alert
+          tone="warning"
+          title={t("missing")}
+          action={
+            <Button variant="outline" size="sm" onClick={() => b.evaluation.missingCodes.forEach((code) => b.remove(code))}>
+              {t("removeMissing")}
+            </Button>
+          }
         />
+      ) : null}
+      <div className="flex flex-col items-start gap-6 lg:flex-row">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+          <SlotList
+            slots={slots}
+            evaluation={b.evaluation}
+            openSlot={openSlot}
+            warrantyVisible={warrantyVisible}
+            onToggle={(slot) => setChosen(openSlot === slot ? null : slot)}
+            onClear={b.clear}
+            onRemove={b.remove}
+            onQuantity={b.changeQuantity}
+            picker={wide ? picker : null}
+          />
+          <p className="text-small text-text-2">
+            {t("help")}{" "}
+            <Link href="/#recommend" className="text-link hover:underline">
+              {t("helpLink")}
+            </Link>
+          </p>
+        </div>
+        <aside aria-label={t("summary.label")} className="hidden w-full rounded-md border border-border bg-surface p-4 lg:sticky lg:top-24 lg:block lg:max-h-dvh lg:w-96 lg:shrink-0 lg:overflow-y-auto">
+          <BuildSummary {...summary} />
+        </aside>
       </div>
-      <p className="m-0 text-sm text-ink-muted">
-        {t("help")} <Link href="/#recommend" className="text-orange-text underline hover:text-orange-text-hover">{t("helpLink")}</Link>
-      </p>
+      <MobileBuildBar evaluation={b.evaluation} checking={b.checking} onOpenSummary={() => setSummaryOpen(true)} />
+      <Drawer open={!wide && openSlot !== null} onClose={() => setChosen(null)} title={t("options.title", { slot: slotNames[openSlot ?? ""] ?? "" })}>
+        {wide ? null : picker}
+      </Drawer>
+      <Drawer open={!wide && summaryOpen} onClose={() => setSummaryOpen(false)} title={t("summary.title")}>
+        <BuildSummary {...summary} heading={false} />
+      </Drawer>
     </div>
   );
 }

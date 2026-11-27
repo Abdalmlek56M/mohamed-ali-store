@@ -3,8 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { unwrap } from "@mas/api-client";
-import { Button } from "@/components/ui/Button";
-import { EyeIcon, HeartIcon, ThumbUpIcon } from "@/components/ui/icons";
+import { Eye, Heart, ThumbsUp } from "lucide-react";
+import { buttonClass } from "@/components/ds/Button";
+import { cx, ICON_STROKE } from "@/components/ds/variants";
 import { loginHref } from "@/features/auth/auth-rules";
 import { useSession } from "@/features/auth/use-session";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -49,36 +50,36 @@ export function BuildReactions({ token, initial }: { token: string; initial: Rea
   }
 
   const buttons = [
-    { kind: "Heart" as const, icon: HeartIcon, count: reactions.hearts, on: reactions.hearted, label: t(reactions.hearted ? "heartRemove" : "heartAdd") },
-    { kind: "Like" as const, icon: ThumbUpIcon, count: reactions.likes, on: reactions.liked, label: t(reactions.liked ? "likeRemove" : "likeAdd") }
+    { kind: "Heart" as const, icon: Heart, count: reactions.hearts, on: reactions.hearted, label: t(reactions.hearted ? "heartRemove" : "heartAdd"), tone: "text-sale" },
+    { kind: "Like" as const, icon: ThumbsUp, count: reactions.likes, on: reactions.liked, label: t(reactions.liked ? "likeRemove" : "likeAdd"), tone: "text-link" }
   ];
 
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span
-        title={t("views", { count: reactions.views })} aria-label={t("views", { count: reactions.views })}
-        className="inline-flex h-9 items-center gap-1.5 rounded-control px-2 text-[13px] font-bold text-ink-muted"
-      >
-        <EyeIcon size={16} />
-        <span dir="ltr" className="font-mono tabular-nums">{reactions.views}</span>
+      <span title={t("views", { count: reactions.views })} className="inline-flex h-8 items-center gap-1.5 px-2 text-small text-text-2">
+        <Eye className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+        <bdi className="font-price tabular-nums" aria-hidden="true">{reactions.views}</bdi>
+        <span className="sr-only">{t("views", { count: reactions.views })}</span>
       </span>
-      {buttons.map(({ kind, icon: ReactionIcon, count, on, label }) => (
-        <Button
+      {buttons.map(({ kind, icon: ReactionIcon, count, on, label, tone }) => (
+        <button
           key={kind}
           type="button"
-          variant="secondary"
-          size="sm"
           aria-label={label}
           aria-pressed={on}
           title={session.status === "signedOut" ? t("signIn") : label}
-          icon={({ size }: { size?: number }) => <ReactionIcon size={size} filled={on} />}
           onClick={() => void press(kind)}
-          className={on ? "text-orange-text" : "text-ink-muted"}
+          className={buttonClass("outline", "sm", false, cx(on && tone))}
         >
-          <span dir="ltr" className="font-mono tabular-nums">{count}</span>
-        </Button>
+          <ReactionIcon className={cx("size-4", on && "fill-current")} strokeWidth={ICON_STROKE} aria-hidden="true" />
+          <bdi className="font-price tabular-nums">{count}</bdi>
+        </button>
       ))}
-      {failed ? <span role="alert" className="text-xs text-error-text">{t("failed")}</span> : null}
+      {failed ? (
+        <span role="alert" className="text-small text-danger">
+          {t("failed")}
+        </span>
+      ) : null}
     </div>
   );
 }

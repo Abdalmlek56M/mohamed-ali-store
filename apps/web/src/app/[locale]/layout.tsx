@@ -12,7 +12,6 @@ import { BRAND_NAME } from "@/lib/seo/brand";
 import { openGraphBase } from "@/lib/seo/page-seo";
 import { siteOrigin } from "@/lib/seo/urls";
 import "../globals.css";
-import "../blueprint.css";
 
 /** Latin UI and body text. */
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
