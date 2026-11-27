@@ -1,13 +1,14 @@
 "use client";
 
+import { Ban, Check, Eye, Plus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ds/Button";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { fetchCategories } from "../categories/categories-api";
 import { parentOptions } from "../categories/category-rules";
-import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { DataTable } from "../kit/DataTable";
+import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
 import { Pager } from "../kit/Pager";
 import { useToast } from "../kit/Toast";
@@ -16,13 +17,11 @@ import { useUrlFilters } from "../kit/use-url-filters";
 import { PartnersFailed } from "../stock/PartnersFailed";
 import { loadedPartners, usePartners } from "../stock/use-partners";
 import { usePermissions } from "../use-permissions";
-import { InventoryBuilds } from "./InventoryBuilds";
-import { QuickEditSheet } from "./QuickEditSheet";
 import { fetchStockItems, setItemsHidden, type StockItem } from "./inventory-api";
 import { countTooFewPhotos, groupByBuild, photosTooFew, pickedIds, triState, type StockRow } from "./inventory-rules";
+import { InventoryBuilds } from "./InventoryBuilds";
+import { QuickEditSheet } from "./QuickEditSheet";
 import { useInventoryColumns } from "./use-inventory-columns";
-import { BanIcon, CheckIcon, EyeIcon, PlusIcon } from "@/components/ui/icons";
-import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 const FILTERS = { q: "", category: "", condition: "", stock: "", hidden: "", page: "1" };
 
@@ -59,7 +58,9 @@ export function Inventory() {
   const tableState: Load<readonly StockRow[]> = state.status === "ready" ? { status: "ready", data: rows } : state;
 
   const columns = useInventoryColumns({
-    tree, partners, selected,
+    tree,
+    partners,
+    selected,
     onToggle: (id) => setSelected((current) => {
       const next = new Set(current);
       if (!next.delete(id)) next.add(id);
@@ -117,8 +118,16 @@ export function Inventory() {
         title={t("title")}
         actions={
           <>
-            {has("Purchasing.CreateOrder") ? <Link href="/admin/purchases/new" className={buttonClass()}><PlusIcon size={buttonIconSize()} />{t("newPurchase")}</Link> : null}
-            {has("Catalog.ManageProducts") ? <Link href="/admin/builds?new=1" className={buttonClass()}><PlusIcon size={buttonIconSize()} />{t("newBuild")}</Link> : null}
+            {has("Purchasing.CreateOrder") ? (
+              <Button href="/admin/purchases/new" variant="outline" size="sm" iconStart={Plus}>
+                {t("newPurchase")}
+              </Button>
+            ) : null}
+            {has("Catalog.ManageProducts") ? (
+              <Button href="/admin/builds?new=1" variant="primary" size="sm" iconStart={Plus}>
+                {t("newBuild")}
+              </Button>
+            ) : null}
           </>
         }
       />
@@ -127,18 +136,28 @@ export function Inventory() {
         <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
         <FilterSelect label={t("filters.category")} value={values.category} onChange={(category) => set({ category })} options={[{ value: "", label: t("filters.allCategories") }, ...categoryOptions]} />
         <FilterSelect
-          label={t("filters.condition")} value={values.condition} onChange={(condition) => set({ condition })}
+          label={t("filters.condition")}
+          value={values.condition}
+          onChange={(condition) => set({ condition })}
           options={[{ value: "", label: t("filters.allConditions") }, { value: "New", label: t("filters.new") }, { value: "Used", label: t("filters.used") }]}
         />
         <FilterSelect label={t("filters.stock.label")} value={values.stock} onChange={(stock) => set({ stock })} options={triOptions("stock")} />
         <FilterSelect label={t("filters.hidden.label")} value={values.hidden} onChange={(hidden) => set({ hidden })} options={triOptions("hidden")} />
       </FilterBar>
       {has("Inventory.StockAdjust") ? (
-        <div className="flex flex-wrap items-center gap-2 text-sm">
-          <Button icon={CheckIcon} disabled={items.length === 0} onClick={() => setSelected(new Set(items.map((item) => item.id)))}>{t("bulk.selectAll")}</Button>
-          <span aria-live="polite" className="font-bold">{t("bulk.picked", { count: picked.length })}</span>
-          <Button icon={BanIcon} loading={busy} disabled={picked.length === 0} onClick={() => void setHidden(true)}>{t("bulk.hide")}</Button>
-          <Button icon={EyeIcon} loading={busy} disabled={picked.length === 0} onClick={() => void setHidden(false)}>{t("bulk.show")}</Button>
+        <div className="flex flex-wrap items-center gap-2 text-small">
+          <Button variant="outline" size="sm" iconStart={Check} disabled={items.length === 0} onClick={() => setSelected(new Set(items.map((item) => item.id)))}>
+            {t("bulk.selectAll")}
+          </Button>
+          <span aria-live="polite" className="font-semibold text-text">
+            {t("bulk.picked", { count: picked.length })}
+          </span>
+          <Button variant="outline" size="sm" iconStart={Ban} loading={busy} disabled={picked.length === 0} onClick={() => void setHidden(true)}>
+            {t("bulk.hide")}
+          </Button>
+          <Button variant="outline" size="sm" iconStart={Eye} loading={busy} disabled={picked.length === 0} onClick={() => void setHidden(false)}>
+            {t("bulk.show")}
+          </Button>
         </div>
       ) : null}
       {partnerSource?.state.status === "error" ? <PartnersFailed onRetry={partnerSource.reload} /> : null}
@@ -146,7 +165,7 @@ export function Inventory() {
       {state.status === "ready" ? (
         <Pager info={{ page: state.data.page, pageSize: state.data.pageSize, total: state.data.total }} onPage={(next) => set({ page: String(next) })} />
       ) : null}
-      <p className="m-0 text-sm text-ink-muted">{t("hiddenNote")}</p>
+      <p className="text-small text-text-3">{t("hiddenNote")}</p>
       <QuickEditSheet item={quickEdit} tree={tree} onClose={() => setQuickEdit(null)} onChanged={reload} />
     </>
   );
