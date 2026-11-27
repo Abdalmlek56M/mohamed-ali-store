@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { InboxIcon } from "@/components/ui/icons";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { FeedbackForm } from "@/features/feedback/FeedbackForm";
 import { routing } from "@/i18n/routing";
 import { pageSeo } from "@/lib/seo/page-seo";
@@ -23,14 +22,16 @@ export default async function FeedbackPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const t = await getTranslations("feedback");
+  const [t, tNav] = await Promise.all([getTranslations("feedback"), getTranslations("builds")]);
 
   return (
-    <>
-      <PageHeader title={t("title")} lead={t("lead")} icon={InboxIcon} />
-      <section className="shell pb-14">
-        <FeedbackForm />
-      </section>
-    </>
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: tNav("home"), href: "/" }, { label: t("title") }]} />
+      <header className="flex flex-col gap-2">
+        <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+        <p className="text-body text-text-2">{t("lead")}</p>
+      </header>
+      <FeedbackForm />
+    </div>
   );
 }

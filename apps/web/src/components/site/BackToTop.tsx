@@ -1,8 +1,9 @@
 "use client";
 
+import { ArrowUp } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowUpIcon } from "@/components/ui/icons";
+import { ICON_STROKE } from "@/components/ds/variants";
 
 const SHOW_AFTER_PX = 560;
 
@@ -14,7 +15,7 @@ function subscribe(onChange: () => void): () => void {
 const isScrolled = () => window.scrollY > SHOW_AFTER_PX;
 const isScrolledOnServer = () => false;
 
-/** Compact scroll-to-top button at inline-end above the mobile tab bar. */
+/** Compact scroll-to-top button at inline-end. */
 export function BackToTop() {
   const t = useTranslations();
   const visible = useSyncExternalStore(subscribe, isScrolled, isScrolledOnServer);
@@ -31,9 +32,9 @@ export function BackToTop() {
       type="button"
       aria-label={t("backToTop")}
       onClick={scrollTop}
-      className="back-to-top fixed bottom-[calc(4.5rem+env(safe-area-inset-bottom))] end-4 z-30 flex size-10 items-center justify-center rounded-sm border border-line-strong bg-panel text-fg transition-colors duration-150 hover:border-blue hover:text-blue-text lg:bottom-5 lg:end-5"
+      className="fixed bottom-5 end-4 z-30 inline-flex size-10 items-center justify-center rounded-sm border border-border-strong bg-surface text-text shadow-sm transition-colors duration-120 ease-standard hover:border-primary hover:text-link lg:end-5"
     >
-      <ArrowUpIcon size={18} />
+      <ArrowUp className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
     </button>
   );
 }

@@ -89,7 +89,13 @@
   },
   "notFound": {
     "title": "هذه الصفحة غير موجودة",
-    "home": "ارجع للرئيسية"
+    "description": "قد يكون الرابط قديمًا أو أن الصفحة لم تعد متاحة.",
+    "searchLabel": "ابحث في المنتجات",
+    "searchPlaceholder": "ابحث عن قطعة أو ماركة أو تجميعة...",
+    "searchButton": "بحث",
+    "home": "العودة للرئيسية",
+    "browseProducts": "تصفح المنتجات",
+    "popularCategories": "أقسام شائعة"
   },
   "common": {
     "close": "إغلاق",

@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { unwrap, type Schemas } from "@mas/api-client";
-import { categoryHref } from "@/components/layout/nav-links";
+import { categoryCatalogHref as categoryHref } from "@/components/site/site-nav-rules";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
 import { createServerApi } from "@/lib/api/server";
 import { indexedLocales } from "@/lib/seo/page-seo";

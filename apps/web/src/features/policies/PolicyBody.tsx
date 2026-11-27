@@ -8,20 +8,26 @@ export function PolicyBody({ body }: { body: string }) {
   const idFor = (blockIndex: number) => headingId(headingIndexes.indexOf(blockIndex));
 
   return (
-    <div className="flex flex-col gap-4 leading-8">
+    <div className="flex flex-col gap-4 text-body-lg text-text-2">
       {blocks.map((block, index) => {
         if (block.type === "heading") {
-          return <h2 key={index} id={idFor(index)} className="m-0 mt-3 scroll-mt-24 type-section-title">{block.text}</h2>;
+          return (
+            <h2 key={index} id={idFor(index)} className="mt-3 scroll-mt-24 font-display text-h3 text-text">
+              {block.text}
+            </h2>
+          );
         }
         if (block.type === "list") {
           return (
-            <ul key={index} className="m-0 flex list-disc flex-col gap-1.5 ps-6">
-              {block.items.map((item, i) => <li key={i}>{item}</li>)}
+            <ul key={index} className="flex list-disc flex-col gap-1.5 ps-6">
+              {block.items.map((item, i) => (
+                <li key={i}>{item}</li>
+              ))}
             </ul>
           );
         }
         return (
-          <p key={index} className="m-0">
+          <p key={index}>
             {block.lines.map((line, i) => (
               <Fragment key={i}>
                 {i > 0 ? <br /> : null}

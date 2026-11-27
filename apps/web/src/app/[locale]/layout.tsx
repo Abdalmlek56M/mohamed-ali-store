@@ -6,7 +6,7 @@ import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Analytics } from "@/components/analytics/Analytics";
-import { THEME_COOKIE, THEME_INIT_SCRIPT, parseTheme } from "@/components/layout/theme-script";
+import { THEME_COOKIE, THEME_INIT_SCRIPT, parseTheme } from "@/lib/theme-script";
 import { localeDirection, routing } from "@/i18n/routing";
 import { BRAND_NAME } from "@/lib/seo/brand";
 import { openGraphBase } from "@/lib/seo/page-seo";

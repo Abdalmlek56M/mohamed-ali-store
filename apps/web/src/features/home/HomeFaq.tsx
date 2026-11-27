@@ -2,7 +2,7 @@ import { MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { Accordion } from "@/components/ds/Accordion";
 import { Button } from "@/components/ds/Button";
-import type { FaqEntry } from "@/components/ui/FaqList";
+import type { FaqEntry } from "@/lib/faqs";
 import { NEW_TAB } from "@/lib/contact";
 
 /** The general FAQs in an accordion, with a WhatsApp button when the store has a number. */

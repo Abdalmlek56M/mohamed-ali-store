@@ -7,7 +7,7 @@ import { Accordion } from "@/components/ds/Accordion";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { StockLine } from "@/components/ds/StockLine";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
-import { categoryHref } from "@/components/layout/nav-links";
+import { categoryCatalogHref as categoryHref } from "@/components/site/site-nav-rules";
 import { BrandMark } from "@/features/catalog/BrandMark";
 import { toItemCard, type CardContext } from "@/features/catalog/item-card-rules";
 import { loadShippingRates } from "@/features/checkout/load-shipping-rates";

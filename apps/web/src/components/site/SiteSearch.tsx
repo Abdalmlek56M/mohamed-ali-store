@@ -16,7 +16,7 @@ import { localizedName } from "@/lib/localized-name";
 import { mediaUrl } from "@/lib/media";
 import { productPath } from "@/lib/seo/urls";
 import type { MenuCategory } from "@/lib/storefront";
-import { categoryHref } from "../layout/nav-links";
+import { categoryCatalogHref as categoryHref } from "./site-nav-rules";
 import { RECENT_SEARCHES_KEY, matchCategories, parseRecentSearches, pushRecentSearch } from "../layout/recent-searches-rules";
 import { moveHighlight } from "../layout/search-rules";
 import { useSearchSuggestions } from "./use-search-suggestions";

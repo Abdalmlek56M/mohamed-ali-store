@@ -8,7 +8,7 @@ import { MainHeader } from "@/components/ds/MainHeader";
 import { MobileHeader } from "@/components/ds/MobileHeader";
 import { NavBar } from "@/components/ds/NavBar";
 import { TopBar } from "@/components/ds/TopBar";
-import { setTheme, useTheme } from "@/components/layout/use-theme";
+import { setTheme, useTheme } from "@/lib/use-theme";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { demoBanners, demoCategories, demoFooterColumns, demoFooterContacts, demoNavLinks, DEMO_SOCIAL } from "./demo-data";

@@ -1,18 +1,15 @@
+import { MessageCircle, ShieldCheck } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Schemas } from "@mas/api-client";
-import { Card } from "@/components/ui/Card";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { warrantyTone } from "@/components/ui/status-badge-rules";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { ShieldIcon } from "@/components/ui/icons";
-import { warrantyStatusKey } from "@/features/account/account-labels";
-import { WarrantyBattery } from "./WarrantyBattery";
-import { warrantyBattery } from "./warranty-battery";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { Progress } from "@/components/ds/Progress";
+import { ICON_STROKE } from "@/components/ds/variants";
+import { batteryProgressTone, warrantyBadgeTone, warrantyStatusKey } from "@/features/account/account-labels";
 import { parseCondition } from "@/lib/condition";
-import { fillTemplate, whatsAppUrl } from "@/lib/contact";
+import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 import { formatDate } from "@/lib/format";
+import { warrantyBattery } from "./warranty-battery";
 import { daysLeftToShow } from "./warranty-query";
 
 export interface WarrantyWhatsApp {
@@ -21,45 +18,70 @@ export interface WarrantyWhatsApp {
 }
 
 async function WarrantyCard({ item, whatsApp }: { item: Schemas["WarrantyPublicView"]; whatsApp: WarrantyWhatsApp }) {
-  const t = await getTranslations("account.warranties");
-  const tCommon = await getTranslations("common");
-  const locale = await getLocale();
+  const [t, td, locale] = await Promise.all([getTranslations("account.warranties"), getTranslations("ds"), getLocale()]);
   const status = warrantyStatusKey(item.status);
   const condition = parseCondition(item.condition);
   const days = daysLeftToShow(item.status, item.daysLeft);
   const battery = warrantyBattery(item.status, item.daysLeft, item.startsAtUtc, item.endsAtUtc);
-  const text = fillTemplate(whatsApp.template, { item: item.name, code: item.code })
-    || t("whatsAppMessage", { name: item.name, code: item.code });
+  const text = fillTemplate(whatsApp.template, { item: item.name, code: item.code }) || t("whatsAppMessage", { name: item.name, code: item.code });
 
   return (
-    <Card
-      as="li"
-      title={<span dir="auto" className="[unicode-bidi:isolate]">{item.name}</span>}
-      icon={ShieldIcon}
-      padding="md"
-      className="gap-3"
-      actions={status ? <StatusBadge tone={warrantyTone(status)}>{t(`status.${status}`)}</StatusBadge> : undefined}
-    >
-      {battery ? <WarrantyBattery battery={battery} days={days} /> : null}
-      <InfoGrid columns={2} className="gap-y-3">
-        <InfoField label={t("code")} ltr value={item.code} copy={{ value: item.code, label: tCommon("copy"), copiedLabel: tCommon("copied") }} />
-        {condition ? <InfoField label={t("condition")} value={<ConditionBadge condition={condition} />} /> : null}
-        {item.buildCode ? <InfoField label={t("build")} ltr value={item.buildCode} /> : null}
-        <InfoField label={t("plan")} value={item.label} />
-        <InfoField label={t("from")} value={formatDate(item.startsAtUtc, locale)} />
-        <InfoField label={t("until")} value={item.endsAtUtc ? formatDate(item.endsAtUtc, locale) : undefined} />
-      </InfoGrid>
-      {whatsApp.number ? (
-        <WhatsAppButton href={whatsAppUrl(whatsApp.number, text)} variant="outline" size="sm" className="self-start">{t("problem")}</WhatsAppButton>
+    <li className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <ShieldCheck className="size-5 shrink-0 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          <h3 dir="auto" className="truncate font-display text-h4 text-text [unicode-bidi:isolate]">
+            {item.name}
+          </h3>
+        </div>
+        {status ? <Badge tone={warrantyBadgeTone(status)}>{t(`status.${status}`)}</Badge> : null}
+      </div>
+
+      {battery ? (
+        <div className="flex items-center gap-3">
+          <Progress value={Math.round(battery.charge * 100)} label={t("batteryLabel")} tone={batteryProgressTone(battery.tone)} className="flex-1" />
+          {days !== null ? <span className="font-price text-small font-semibold text-text">{t("daysCount", { days })}</span> : null}
+        </div>
       ) : null}
-    </Card>
+
+      <dl className="grid grid-cols-2 gap-3 text-small">
+        {condition ? (
+          <div className="flex flex-col gap-1">
+            <dt className="text-text-3">{t("condition")}</dt>
+            <dd>
+              <Badge tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
+            </dd>
+          </div>
+        ) : null}
+        <div className="flex flex-col gap-1">
+          <dt className="text-text-3">{t("plan")}</dt>
+          <dd className="font-medium text-text">{item.label}</dd>
+        </div>
+        <div className="flex flex-col gap-1">
+          <dt className="text-text-3">{t("from")}</dt>
+          <dd className="font-medium text-text">{formatDate(item.startsAtUtc, locale)}</dd>
+        </div>
+        {item.endsAtUtc ? (
+          <div className="flex flex-col gap-1">
+            <dt className="text-text-3">{t("until")}</dt>
+            <dd className="font-medium text-text">{formatDate(item.endsAtUtc, locale)}</dd>
+          </div>
+        ) : null}
+      </dl>
+
+      {whatsApp.number ? (
+        <Button href={whatsAppUrl(whatsApp.number, text)} {...NEW_TAB} variant="whatsapp" size="sm" iconStart={MessageCircle} className="self-start">
+          {t("problem")}
+        </Button>
+      ) : null}
+    </li>
   );
 }
 
 /** The warranty of every item the search matched, one card each. */
 export async function WarrantyResults({ items, whatsApp }: { items: Schemas["WarrantyPublicView"][]; whatsApp: WarrantyWhatsApp }) {
   return (
-    <ul className={`m-0 grid list-none gap-3 p-0 ${items.length > 1 ? "md:grid-cols-2" : ""}`}>
+    <ul className={`grid gap-4 ${items.length > 1 ? "md:grid-cols-2" : ""}`}>
       {items.map((item) => (
         <WarrantyCard key={item.code} item={item} whatsApp={whatsApp} />
       ))}

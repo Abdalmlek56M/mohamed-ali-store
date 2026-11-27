@@ -1,13 +1,14 @@
 "use client";
 
+import { CheckCircle2, Plus, X } from "lucide-react";
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Button, IconButton } from "@/components/ui/Button";
-import { Card, cardClass } from "@/components/ui/Card";
-import { SelectField } from "@/components/ui/SelectField";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { TextField } from "@/components/ui/TextField";
-import { CheckIcon, CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { Alert } from "@/components/ds/Alert";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { IconButton } from "@/components/ds/IconButton";
+import { Select } from "@/components/ds/Select";
+import { TextField } from "@/components/ds/TextField";
 import { isEgyptMobile } from "@/features/requests/request-fields";
 import { addPhotos, MAX_PHOTOS, PHOTO_TYPES, type PhotoProblem } from "@/features/requests/request-photos";
 import { submitRequest, type SubmitOutcome } from "@/features/requests/submit-request";
@@ -80,11 +81,13 @@ export function SellTradeForm() {
 
   if (result?.outcome.status === "sent") {
     return (
-      <Card padding="lg" className="flex-1 basis-[480px] gap-3">
-        <StatusBadge tone="success" icon={CheckIcon}>{t("sentTitle")}</StatusBadge>
-        <p className="m-0 text-sm leading-7">{t("sent")}</p>
-        {result.photosFailed > 0 ? <p className="m-0 text-sm leading-7 text-error-text">{t("photosFailed", { count: result.photosFailed })}</p> : null}
-      </Card>
+      <div className="flex flex-col items-start gap-3 rounded-md border border-border bg-surface p-6">
+        <Badge tone="success" icon={CheckCircle2}>
+          {t("sentTitle")}
+        </Badge>
+        <p className="text-body text-text-2">{t("sent")}</p>
+        {result.photosFailed > 0 ? <Alert tone="warning">{t("photosFailed", { count: result.photosFailed })}</Alert> : null}
+      </div>
     );
   }
 
@@ -93,10 +96,10 @@ export function SellTradeForm() {
       aria-label={t("label")}
       onSubmit={submit}
       noValidate
-      className={`${cardClass({ padding: "lg", layout: "grid" })} flex-1 basis-[480px] grid-cols-1 gap-3.5 sm:grid-cols-2`}
+      className="grid grid-cols-1 gap-4 rounded-md border border-border bg-surface p-5 sm:grid-cols-2 sm:p-6"
     >
-      <fieldset className="m-0 flex flex-col gap-3 border-0 p-0 sm:col-span-2">
-        <legend className="mb-1 text-xs font-bold">{t("parts")}</legend>
+      <fieldset className="flex flex-col gap-3 border-0 p-0 sm:col-span-2">
+        <legend className="mb-1 text-small font-medium text-text">{t("parts")}</legend>
         {parts.map((part, index) => (
           <SellPartFields
             key={part.key}
@@ -109,32 +112,48 @@ export function SellTradeForm() {
           />
         ))}
         {parts.length < MAX_PARTS ? (
-          <Button type="button" variant="secondary" icon={PlusIcon} onClick={addPart} className="w-full border-dashed">{t("addPart")}</Button>
+          <Button type="button" variant="outline" iconStart={Plus} onClick={addPart} fullWidth>
+            {t("addPart")}
+          </Button>
         ) : (
-          <span className="text-xs text-ink-muted">{t("maxParts", { max: MAX_PARTS })}</span>
+          <span className="text-caption text-text-3">{t("maxParts", { max: MAX_PARTS })}</span>
         )}
       </fieldset>
-      <SelectField
-        label={t("want")} name="want" value={want} onChange={setWant}
-        options={SELL_WANTS.map((value) => ({ value, label: t(`wants.${value}`) }))}
-      />
+
+      <Select
+        label={t("want")}
+        name="want"
+        value={want}
+        onChange={(event) => setWant(event.target.value as SellWant)}
+      >
+        {SELL_WANTS.map((value) => (
+          <option key={value} value={value}>
+            {t(`wants.${value}`)}
+          </option>
+        ))}
+      </Select>
+
       <div className="flex flex-col gap-1.5 sm:col-span-2">
-        <label htmlFor="sell-photos" className="text-xs font-bold">{t("photos")}</label>
+        <label htmlFor="sell-photos" className="text-small font-medium text-text">
+          {t("photos")}
+        </label>
         <label
           htmlFor="sell-photos"
-          className="flex min-h-[90px] cursor-pointer items-center justify-center rounded-card border-2 border-dashed border-input-line bg-surface px-3 text-center text-sm text-ink-muted"
+          className="flex min-h-24 cursor-pointer items-center justify-center rounded-md border border-dashed border-border-strong bg-surface-2 px-4 text-center text-body text-text-2 transition-colors duration-120 ease-standard hover:border-text-3 hover:text-text"
         >
           {t("photosDrop", { max: MAX_PHOTOS })}
         </label>
         <input id="sell-photos" type="file" multiple accept={PHOTO_TYPES.join(",")} onChange={choosePhotos} className="sr-only" />
-        {photoProblem ? <span role="alert" className="text-xs text-error-text">{t(`photoProblems.${photoProblem}`, { max: MAX_PHOTOS })}</span> : null}
+        {photoProblem ? <Alert tone="danger">{t(`photoProblems.${photoProblem}`, { max: MAX_PHOTOS })}</Alert> : null}
         {photos.length > 0 ? (
-          <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
+          <ul className="flex flex-wrap gap-2">
             {photos.map((photo, index) => (
-              <li key={`${photo.name}-${index}`} className="flex items-center gap-2 rounded-control bg-paper px-2.5 py-1 text-xs">
-                <span dir="auto" className="max-w-[160px] truncate [unicode-bidi:isolate]">{photo.name}</span>
+              <li key={`${photo.name}-${index}`} className="flex items-center gap-1.5 rounded-sm border border-border bg-surface-2 ps-2.5 pe-1 py-1 text-caption text-text">
+                <span dir="auto" className="max-w-40 truncate [unicode-bidi:isolate]">
+                  {photo.name}
+                </span>
                 <IconButton
-                  icon={CloseIcon}
+                  icon={X}
                   label={t("removePhoto", { name: photo.name })}
                   variant="ghost"
                   size="sm"
@@ -145,15 +164,36 @@ export function SellTradeForm() {
           </ul>
         ) : null}
       </div>
-      <TextField label={t("name")} name="name" value={name} onChange={setName} autoComplete="name" required error={errors.name ?? null} />
+
       <TextField
-        label={t("phone")} name="phone" type="tel" ltr autoComplete="tel" placeholder="01xxxxxxxxx" required
-        value={phone} onChange={setPhone} error={errors.phone ?? null}
+        label={t("name")}
+        name="name"
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        autoComplete="name"
+        required
+        error={errors.name}
+      />
+      <TextField
+        label={t("phone")}
+        name="phone"
+        type="tel"
+        dir="ltr"
+        autoComplete="tel"
+        placeholder="01xxxxxxxxx"
+        required
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
+        error={errors.phone}
       />
       {result ? (
-        <p role="alert" className="m-0 text-sm text-error-text sm:col-span-2">{t(result.outcome.status === "invalid" ? "errors.invalid" : "errors.failed")}</p>
+        <Alert tone="danger" className="sm:col-span-2">
+          {t(result.outcome.status === "invalid" ? "errors.invalid" : "errors.failed")}
+        </Alert>
       ) : null}
-      <Button type="submit" variant="accent" loading={busy} className="w-full sm:col-span-2">{t("submit")}</Button>
+      <Button type="submit" variant="primary" size="lg" loading={busy} fullWidth className="sm:col-span-2">
+        {t("submit")}
+      </Button>
     </form>
   );
 }

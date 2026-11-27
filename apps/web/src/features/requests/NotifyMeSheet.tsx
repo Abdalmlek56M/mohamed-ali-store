@@ -1,15 +1,15 @@
 "use client";
 
+import { Layers, Package, Repeat } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { ButtonLink } from "@/components/ui/Button";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/TextField";
-import { RequestSheet } from "./RequestSheet";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { ChoiceTile } from "@/components/ds/ChoiceTile";
+import { Sheet } from "@/components/ds/Sheet";
+import { TextField } from "@/components/ds/TextField";
 import { isEgyptMobile, isEmail } from "./request-fields";
 import { submitRequest, type SubmitOutcome } from "./submit-request";
-import { ChoiceRadioTile } from "@/components/ui/ChoiceTile";
-import { conditionIcon } from "@/components/ui/condition-icon";
 
 export interface NotifyTarget {
   /** The MA code of the sold-out item (the server finds its model). */
@@ -29,6 +29,8 @@ type Errors = Partial<Record<"name" | "phone" | "email", string>>;
 /** "Any" is sent as no condition: any new or used item of the model ends the wait. */
 const CONDITIONS = ["Any", "New", "Used"] as const;
 type Condition = (typeof CONDITIONS)[number];
+
+const CONDITION_ICONS = { Any: Layers, New: Package, Used: Repeat } as const;
 
 /** "بلغني لما يتوفر": phone required, email optional. Handles the "available now" answer (409) and success. */
 export function NotifyMeSheet({ open, onClose, target }: NotifyMeSheetProps) {
@@ -64,57 +66,87 @@ export function NotifyMeSheet({ open, onClose, target }: NotifyMeSheetProps) {
   }
 
   return (
-    <RequestSheet open={open} onClose={onClose} title={t("title")}>
+    <Sheet open={open} onClose={onClose} title={t("title")}>
       {outcome?.status === "sent" ? (
-        <p role="status" className="text-sm leading-7">{t("sent", { model: target.modelName })}</p>
+        <Alert tone="success">{t("sent", { model: target.modelName })}</Alert>
       ) : outcome?.status === "conflict" ? (
-        <div role="status" className="flex flex-col gap-3 text-sm leading-7">
-          <p>{t("availableNow")}</p>
-          <ButtonLink
-            href={`/products?search=${encodeURIComponent(target.modelName)}`}
-            variant="secondary"
-            size="sm"
-            className="self-start"
-            onClick={onClose}
-          >
-            {t("seeAvailable")}
-          </ButtonLink>
-        </div>
+        <Alert
+          tone="info"
+          action={
+            <Button
+              href={`/products?search=${encodeURIComponent(target.modelName)}`}
+              variant="outline"
+              size="sm"
+              onClick={onClose}
+            >
+              {t("seeAvailable")}
+            </Button>
+          }
+        >
+          {t("availableNow")}
+        </Alert>
       ) : (
-        <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-          <span dir="auto" className="text-[13px] text-ink-muted [unicode-bidi:isolate]">{target.modelName}</span>
+        <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+          <p dir="auto" className="text-small font-medium text-text-2 [unicode-bidi:isolate]">
+            {target.modelName}
+          </p>
           <div className="flex flex-col gap-1.5">
-            <span className="text-[13px] font-bold">{t("condition")}</span>
+            <span className="text-small font-medium text-text">{t("condition")}</span>
             <div role="radiogroup" aria-label={t("condition")} className="grid grid-cols-3 gap-2">
               {CONDITIONS.map((value) => (
-                <ChoiceRadioTile
-                  key={value} name="notify-condition" value={value} icon={conditionIcon(value)} label={t(`conditions.${value}`)}
-                  selected={condition === value} onSelect={() => setCondition(value)}
+                <ChoiceTile
+                  key={value}
+                  name="notify-condition"
+                  value={value}
+                  icon={CONDITION_ICONS[value]}
+                  title={t(`conditions.${value}`)}
+                  checked={condition === value}
+                  onChange={() => setCondition(value)}
                 />
               ))}
             </div>
           </div>
-          <TextField label={t("name")} name="name" value={name} onChange={setName} autoComplete="name" required error={errors.name ?? null} />
           <TextField
-            label={t("phone")} name="phone" type="tel" ltr autoComplete="tel" placeholder="01xxxxxxxxx" required
-            value={phone} onChange={setPhone} error={errors.phone ?? null}
+            label={t("name")}
+            name="name"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            autoComplete="name"
+            required
+            error={errors.name}
           />
           <TextField
-            label={t("email")} name="email" type="email" ltr autoComplete="email" placeholder="name@gmail.com"
-            value={email} onChange={setEmail} error={errors.email ?? null}
+            label={t("phone")}
+            name="phone"
+            type="tel"
+            dir="ltr"
+            autoComplete="tel"
+            placeholder="01xxxxxxxxx"
+            required
+            value={phone}
+            onChange={(event) => setPhone(event.target.value)}
+            error={errors.phone}
           />
-          {outcome ? <p role="alert" className="text-sm text-error-text">{t(outcome.status === "invalid" ? "errors.invalid" : "errors.failed")}</p> : null}
-          <Button
-            type="submit"
-            variant="primary"
-            loading={busy}
-            className="w-full"
-          >
+          <TextField
+            label={t("email")}
+            name="email"
+            type="email"
+            dir="ltr"
+            autoComplete="email"
+            placeholder="name@gmail.com"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            error={errors.email}
+          />
+          {outcome ? (
+            <Alert tone="danger">{t(outcome.status === "invalid" ? "errors.invalid" : "errors.failed")}</Alert>
+          ) : null}
+          <Button type="submit" variant="primary" loading={busy} fullWidth>
             {t("submit")}
           </Button>
-          <p className="text-xs text-ink-muted">{t("note")}</p>
+          <p className="text-caption text-text-3">{t("note")}</p>
         </form>
       )}
-    </RequestSheet>
+    </Sheet>
   );
 }

@@ -1,14 +1,12 @@
 "use client";
 
+import { Package, Repeat, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { IconButton } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
-import { TrashIcon } from "@/components/ui/icons";
-import { PART_CONDITIONS, PART_TYPES, type OfferedPart } from "./services-data";
-import { ChoiceRadioTile } from "@/components/ui/ChoiceTile";
-import { conditionIcon } from "@/components/ui/condition-icon";
+import { ChoiceTile } from "@/components/ds/ChoiceTile";
+import { IconButton } from "@/components/ds/IconButton";
+import { Select } from "@/components/ds/Select";
+import { TextField } from "@/components/ds/TextField";
+import { PART_CONDITIONS, PART_TYPES, type OfferedPart, type PartType } from "./services-data";
 
 export type SellPart = OfferedPart & { key: number };
 
@@ -28,45 +26,66 @@ export function SellPartFields({ part, index, count, modelError, onChange, onRem
   const t = useTranslations("services.sell.form");
 
   return (
-    <Card as="div" padding="sm" className="part-row gap-3">
+    <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-4">
       <div className="flex min-h-8 items-center justify-between gap-3">
-        <b className="text-sm">{t("partNumber", { number: index + 1 })}</b>
+        <span className="text-body font-semibold text-text">{t("partNumber", { number: index + 1 })}</span>
         {count > 1 ? (
           <IconButton
-            icon={TrashIcon}
+            icon={Trash2}
             label={t("removePart", { number: index + 1 })}
             variant="ghost"
             size="sm"
-            className="text-ink-muted hover:bg-error/10 hover:text-error-text"
             onClick={onRemove}
           />
         ) : null}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        <SelectField
-          label={t("partType")} name={`partType-${part.key}`} value={part.type} onChange={(type) => onChange({ type })}
-          options={PART_TYPES.map((value) => ({ value, label: t(`partTypes.${value}`) }))}
-        />
+        <Select
+          label={t("partType")}
+          name={`partType-${part.key}`}
+          value={part.type}
+          onChange={(event) => onChange({ type: event.target.value as PartType })}
+        >
+          {PART_TYPES.map((value) => (
+            <option key={value} value={value}>
+              {t(`partTypes.${value}`)}
+            </option>
+          ))}
+        </Select>
         <TextField
-          label={t("model")} name={`model-${part.key}`} value={part.model} onChange={(model) => onChange({ model })}
-          placeholder={t("modelPlaceholder")} autoComplete="off" required error={modelError ? t("errors.model") : null}
+          label={t("model")}
+          name={`model-${part.key}`}
+          value={part.model}
+          onChange={(event) => onChange({ model: event.target.value })}
+          placeholder={t("modelPlaceholder")}
+          autoComplete="off"
+          required
+          error={modelError ? t("errors.model") : undefined}
         />
         <div className="flex flex-col gap-1.5">
-          <span className="text-xs font-bold">{t("condition")}</span>
+          <span className="text-small font-medium text-text">{t("condition")}</span>
           <div role="radiogroup" aria-label={t("condition")} className="grid grid-cols-2 gap-2">
             {PART_CONDITIONS.map((condition) => (
-              <ChoiceRadioTile
-                key={condition} name={`condition-${part.key}`} value={condition} icon={conditionIcon(condition)} label={t(`conditions.${condition}`)}
-                selected={part.condition === condition} onSelect={() => onChange({ condition })}
+              <ChoiceTile
+                key={condition}
+                name={`condition-${part.key}`}
+                value={condition}
+                icon={condition === "New" ? Package : Repeat}
+                title={t(`conditions.${condition}`)}
+                checked={part.condition === condition}
+                onChange={() => onChange({ condition })}
               />
             ))}
           </div>
         </div>
         <TextField
-          label={t("ownedFor")} name={`ownedFor-${part.key}`} value={part.ownedFor} onChange={(ownedFor) => onChange({ ownedFor })}
+          label={t("ownedFor")}
+          name={`ownedFor-${part.key}`}
+          value={part.ownedFor}
+          onChange={(event) => onChange({ ownedFor: event.target.value })}
           placeholder={t("ownedForPlaceholder")}
         />
       </div>
-    </Card>
+    </div>
   );
 }

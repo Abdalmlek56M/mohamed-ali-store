@@ -1,20 +1,21 @@
+import { ListTree, MessageCircle } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Card } from "@/components/ui/Card";
-import { PageHeader } from "@/components/ui/PageHeader";
-import { WhatsAppButton } from "@/components/ui/WhatsAppButton";
-import { BookIcon, DocumentIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
+import { Button } from "@/components/ds/Button";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { loadPolicy } from "@/features/policies/load-policy";
 import { POLICY_KINDS, policyApiKind, policyDescription, policyHeadings } from "@/features/policies/policy-body";
 import { PolicyBody } from "@/features/policies/PolicyBody";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { fillTemplate, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
+import { fillTemplate, NEW_TAB, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { formatDate } from "@/lib/format";
-import { loadStorefront } from "@/lib/storefront";
 import { pageSeo } from "@/lib/seo/page-seo";
+import { loadStorefront } from "@/lib/storefront";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 
 interface Props {
   params: Promise<{ locale: string; kind: string }>;
@@ -39,8 +40,15 @@ export default async function PolicyPage({ params }: Props) {
   const apiKind = policyApiKind(kind);
   if (!hasLocale(routing.locales, locale) || !apiKind) notFound();
   setRequestLocale(locale);
-  const [policy, storefront, t] = await Promise.all([loadPolicy(apiKind), loadStorefront(), getTranslations("policies")]);
+  const [policy, storefront, t, tNav] = await Promise.all([
+    loadPolicy(apiKind),
+    loadStorefront(),
+    getTranslations("policies"),
+    getTranslations("builds")
+  ]);
   if (!policy) notFound();
+  const warrantyVisible = isCustomerWarrantyVisible(storefront.warrantyEnabled);
+  const visibleKinds = POLICY_KINDS.filter((item) => item.slug !== "warranty" || warrantyVisible);
   const title = localized(locale, policy.titleAr, policy.titleEn);
   const body = localized(locale, policy.bodyAr, policy.bodyEn);
   const headings = policyHeadings(body);
@@ -48,57 +56,76 @@ export default async function PolicyPage({ params }: Props) {
   const helpText = fillTemplate(storefront.whatsAppTemplates.general, {}) || t("helpMessage", { policy: title });
 
   return (
-    <div className="shell pb-16">
-      <PageHeader
-        title={title}
-        icon={DocumentIcon}
-        lead={
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            {policy.publishedAtUtc ? <span>{t("updated", { date: formatDate(policy.publishedAtUtc, locale) })}</span> : null}
-            {policy.publishedAtUtc ? <span aria-hidden="true">·</span> : null}
-            <span>{t("version", { version: policy.versionNumber })}</span>
-          </span>
-        }
-      />
-      <div className="grid items-start gap-6 lg:grid-cols-[240px_minmax(0,1fr)]">
-        <nav aria-label={t("navLabel")} className="lg:sticky lg:top-24 lg:self-start">
+    <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: tNav("home"), href: "/" }, { label: t("title") }, { label: title }]} />
+      <header className="flex flex-col gap-2">
+        <h1 className="font-display text-h1 text-text">{title}</h1>
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-small text-text-3">
+          {policy.publishedAtUtc ? <span>{t("updated", { date: formatDate(policy.publishedAtUtc, locale) })}</span> : null}
+          {policy.publishedAtUtc ? <span aria-hidden="true">·</span> : null}
+          <span>{t("version", { version: policy.versionNumber })}</span>
+        </p>
+      </header>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8">
+        <nav aria-label={t("navLabel")} className="flex flex-col gap-4 lg:sticky lg:top-24 lg:self-start">
           {headings.length > 0 ? (
-            <Card title={t("toc")} icon={BookIcon} padding="sm" className="hidden gap-2 lg:flex">
-              <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+            <div className="hidden flex-col gap-2 rounded-md border border-border bg-surface p-4 lg:flex">
+              <div className="flex items-center gap-2 text-small font-semibold text-text">
+                <ListTree className="size-4 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span>{t("toc")}</span>
+              </div>
+              <ul className="flex flex-col gap-1 text-small">
                 {headings.map((heading) => (
                   <li key={heading.id}>
-                    <a href={`#${heading.id}`} className="flex min-h-9 items-center rounded-control px-2 text-ink-muted transition-colors hover:bg-paper hover:text-ink">
+                    <a
+                      href={`#${heading.id}`}
+                      className="flex min-h-8 items-center rounded-sm px-2 text-text-2 transition-colors duration-120 ease-standard hover:bg-surface-2 hover:text-text"
+                    >
                       {heading.text}
                     </a>
                   </li>
                 ))}
               </ul>
-            </Card>
+            </div>
           ) : null}
-          <ul className="m-0 flex list-none flex-row flex-wrap gap-2 p-0 lg:mt-4 lg:flex-col lg:gap-1">
-            {POLICY_KINDS.map((item) => (
-              <li key={item.slug}>
-                <Link
-                  href={`/policies/${item.slug}`}
-                  aria-current={item.slug === kind ? "page" : undefined}
-                  className={`flex min-h-11 items-center rounded-control px-4 text-sm font-bold ${item.slug === kind ? "surface-strong" : "border border-line bg-surface hover:border-orange"}`}
-                >
-                  {t(`kinds.${item.slug}`)}
-                </Link>
-              </li>
-            ))}
+
+          <ul className="flex flex-row flex-wrap gap-2 lg:flex-col lg:gap-1">
+            {visibleKinds.map((item) => {
+              const active = item.slug === kind;
+              return (
+                <li key={item.slug}>
+                  <Link
+                    href={`/policies/${item.slug}`}
+                    aria-current={active ? "page" : undefined}
+                    className={`flex min-h-10 items-center rounded-sm border px-3 text-body transition-colors duration-120 ease-standard ${
+                      active
+                        ? "border-primary/30 bg-primary-soft font-semibold text-link"
+                        : "border-border bg-surface text-text-2 hover:border-border-strong hover:bg-surface-2 hover:text-text"
+                    }`}
+                  >
+                    {t(`kinds.${item.slug}`)}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card padding="lg">
-            <article className="min-w-0 max-w-[72ch] text-[15px] leading-8">
+
+        <div className="flex min-w-0 flex-col gap-6">
+          <article className="min-w-0 rounded-md border border-border bg-surface p-5 sm:p-8">
+            <div className="max-w-[72ch]">
               <PolicyBody body={body} />
-            </article>
-          </Card>
+            </div>
+          </article>
+
           {number ? (
-            <Card title={t("helpTitle")} icon={WhatsAppIcon} padding="md" className="gap-3">
-              <WhatsAppButton href={whatsAppUrl(number, helpText)} variant="outline" className="self-start">{t("helpLink")}</WhatsAppButton>
-            </Card>
+            <div className="flex flex-wrap items-center justify-between gap-4 rounded-md border border-border bg-surface p-5 sm:p-6">
+              <p className="font-display text-h3 text-text">{t("helpTitle")}</p>
+              <Button href={whatsAppUrl(number, helpText)} {...NEW_TAB} variant="whatsapp" iconStart={MessageCircle}>
+                {t("helpLink")}
+              </Button>
+            </div>
           ) : null}
         </div>
       </div>
