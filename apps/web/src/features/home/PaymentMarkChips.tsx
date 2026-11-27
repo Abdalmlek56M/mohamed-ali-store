@@ -1,7 +1,7 @@
 import { Banknote, CreditCard, Landmark, Wallet, Zap, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
-import type { PaymentMethodKey } from "@/components/ui/payment-marks-rules";
+import type { PaymentMethodKey } from "@/lib/payment-marks-rules";
 
 const ICONS: Record<PaymentMethodKey, LucideIcon> = { cash: Banknote, instaPay: Zap, wallet: Wallet, bankTransfer: Landmark, card: CreditCard };
 

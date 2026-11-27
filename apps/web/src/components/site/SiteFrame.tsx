@@ -2,11 +2,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { Footer, type FooterColumn, type FooterContact } from "@/components/ds/Footer";
 import type { SocialLink } from "@/components/ds/SocialIcon";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
-import { enabledPaymentMethods } from "@/components/ui/payment-marks-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
+import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
 import { CartProvider } from "@/features/cart/cart-context";
 import { MiniCart } from "@/features/cart/MiniCart";
-import { CategoryTreeProvider } from "@/features/catalog/category-tree-context";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
 import { Platform, contactHref, displayPhone, findLink, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { localizedName } from "@/lib/localized-name";
@@ -41,7 +40,6 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
     publishedPolicySlugs()
   ]);
 
-  const brandNames = Object.fromEntries(storefront.brands.map((brand) => [brand.id, brand.name]));
   const phoneLink = findLink(storefront.contactLinks, Platform.Phone);
   const whatsAppDigits = whatsAppNumber(storefront.contactLinks);
   const phone = phoneLink ? { label: displayPhone(phoneLink.value), href: contactHref(phoneLink) } : undefined;
@@ -118,9 +116,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
         menuCategories={storefront.categories}
       />
       <main className="min-w-0">
-        <CategoryTreeProvider tree={storefront.categoryTree} brandNames={brandNames}>
-          {children}
-        </CategoryTreeProvider>
+        {children}
       </main>
       <Footer
         id="site-footer"

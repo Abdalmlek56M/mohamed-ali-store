@@ -1,11 +1,12 @@
 "use client";
 
-import type { ComponentType, ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Button } from "@/components/ds/Button";
+import { EmptyState } from "@/components/ds/EmptyState";
 import { Skeleton } from "@/components/ds/Skeleton";
-import { EmptyState as KitEmptyState } from "@/components/ui/EmptyState";
 import type { Load } from "@/lib/hooks/use-load";
 
 function LoadingRows() {
@@ -36,7 +37,7 @@ export function LoadBoundary<T>({ state, reload, children }: LoadBoundaryProps<T
   return <>{children(state.data)}</>;
 }
 
-/** The empty state of a list, with an optional way on. */
-export function EmptyState({ message, action, icon }: { message: string; action?: ReactNode; icon: ComponentType<{ size?: number }> }) {
-  return <div role="status"><KitEmptyState icon={icon} title={message} action={action} /></div>;
+/** The empty state of a list in its own bordered block, with an optional hint and way on. */
+export function ListEmpty({ message, hint, action, icon }: { message: string; hint?: string; action?: ReactNode; icon: LucideIcon }) {
+  return <EmptyState className="rounded-md border border-border bg-surface" icon={icon} title={message} description={hint} action={action} />;
 }

@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import type { PaymentMethodKey } from "./payment-marks-rules";
+import type { PaymentMethodKey } from "@/lib/payment-marks-rules";
 
 function MarkGlyph({ method }: { method: PaymentMethodKey }) {
   switch (method) {

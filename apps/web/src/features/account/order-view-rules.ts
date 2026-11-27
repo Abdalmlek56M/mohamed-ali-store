@@ -1,5 +1,5 @@
 import type { BadgeTone } from "../../components/ds/Badge.tsx";
-import type { PaymentMethodKey as PaymentMarkKey } from "../../components/ui/payment-marks-rules.ts";
+import type { PaymentMethodKey as PaymentMarkKey } from "../../lib/payment-marks-rules.ts";
 import { orderStatusKey } from "../tracking/tracking-steps.ts";
 
 export const ORDERS_PAGE_SIZE = 8;

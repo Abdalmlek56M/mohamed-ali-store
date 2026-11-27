@@ -5,15 +5,19 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { Accordion } from "@/components/ds/Accordion";
 import { Button } from "@/components/ds/Button";
+import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { Dialog } from "@/components/ds/Dialog";
 import { Drawer } from "@/components/ds/Drawer";
 import { DropdownMenu } from "@/components/ds/DropdownMenu";
 import { Popover } from "@/components/ds/Popover";
+import { Sheet } from "@/components/ds/Sheet";
 import { KitBlock, KitSection } from "./KitSection";
 
 export function KitOverlays() {
   const t = useTranslations("kit");
   const [dialog, setDialog] = useState(false);
+  const [confirm, setConfirm] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [drawerStart, setDrawerStart] = useState(false);
   const [drawerEnd, setDrawerEnd] = useState(false);
 
@@ -39,6 +43,28 @@ export function KitOverlays() {
             </>
           }
         />
+      </KitBlock>
+
+      <KitBlock title="ConfirmDialog · Sheet">
+        <div className="flex flex-wrap gap-4">
+          <Button variant="outline" onClick={() => setConfirm(true)}>
+            {t("s.openDialog")}
+          </Button>
+          <Button variant="outline" onClick={() => setSheet(true)}>
+            {t("s.filters")}
+          </Button>
+        </div>
+        <ConfirmDialog
+          open={confirm}
+          onClose={() => setConfirm(false)}
+          onConfirm={() => setConfirm(false)}
+          title={t("s.dialogTitle")}
+          description={t("s.dialogText")}
+          confirmLabel={t("s.remove")}
+        />
+        <Sheet open={sheet} onClose={() => setSheet(false)} title={t("s.filters")} footer={<Button onClick={() => setSheet(false)}>{t("s.apply")}</Button>}>
+          <p className="text-body text-text-2">{t("s.accordionContent")}</p>
+        </Sheet>
       </KitBlock>
 
       <KitBlock title="Drawer">

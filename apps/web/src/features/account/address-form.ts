@@ -1,4 +1,5 @@
 import type { Schemas } from "@mas/api-client";
+import { joinValues } from "../../lib/format.ts";
 import { localizedName } from "../../lib/localized-name.ts";
 import { isEgyptMobile, normalizePhone } from "../requests/request-fields.ts";
 
@@ -92,12 +93,12 @@ export function governorateOptions(governorates: readonly GovernorateOption[], c
 
 type AddressParts = Pick<Schemas["CustomerAddressView"], "city" | "street" | "building" | "floor" | "apartment" | "landmark">;
 
-/** One line for the address card: area, street, building, floor, apartment, landmark. */
-export function addressLine(address: AddressParts, labels: { floor: string; apartment: string }): string {
-  return [
-    address.city, address.street, address.building,
+/** One line for the address card: the governorate (when given), area, street, building, floor, apartment, landmark, in the language's list separator. */
+export function addressLine(address: AddressParts, labels: { floor: string; apartment: string }, locale: string, governorate?: string): string {
+  return joinValues([
+    governorate, address.city, address.street, address.building,
     address.floor ? `${labels.floor} ${address.floor}` : null,
     address.apartment ? `${labels.apartment} ${address.apartment}` : null,
     address.landmark
-  ].filter(Boolean).join("، ");
+  ], locale);
 }

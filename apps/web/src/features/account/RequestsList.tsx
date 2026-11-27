@@ -1,68 +1,82 @@
 "use client";
 
-import { InboxIcon, PencilIcon } from "@/components/ui/icons";
+import { Inbox, MessageSquarePlus, MessagesSquare } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { requestTone } from "@/components/ui/status-badge-rules";
-import { formatDate, formatEgp } from "@/lib/format";
-import { fetchRequests } from "./account-api";
-import { requestStatusKey, requestTypeKey } from "./account-labels";
-import { EmptyState, LoadBoundary } from "./LoadBoundary";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { Price } from "@/components/ds/Price";
+import { formatDate } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
+import { fetchRequests } from "./account-api";
+import { requestBadgeTone, requestItemName, requestStatusKey, requestTypeKey } from "./account-labels";
+import { LoadBoundary, ListEmpty } from "./LoadBoundary";
+import { PageHeader } from "./PageHeader";
 
-/** "طلباتي الخاصة": the sell / trade / upgrade / service requests, complaints and suggestions, each with where it stands, any offer and the store's reply. */
-export function RequestsList() {
+type Request = Awaited<ReturnType<typeof fetchRequests>>[number];
+
+function RequestCard({ request }: { request: Request }) {
   const t = useTranslations("account.requests");
   const locale = useLocale();
+  const status = requestStatusKey(request.status);
+  const subject = request.subject || requestItemName(request.item);
+
+  return (
+    <li className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4 md:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <h3 className="font-display text-h4 text-text">{t(`type.${requestTypeKey(request.type)}`)}</h3>
+          <p className="text-small text-text-3">
+            <bdi dir="ltr" className="font-price tabular-nums">{request.code}</bdi> · {formatDate(request.createdAtUtc, locale)}
+          </p>
+        </div>
+        <Badge tone={requestBadgeTone(status)}>{t(`status.${status}`)}</Badge>
+      </div>
+      {subject ? (
+        <p dir="auto" className="text-body font-medium text-text [unicode-bidi:isolate]">{subject}</p>
+      ) : null}
+      {request.message ? (
+        <p dir="auto" className="whitespace-pre-wrap rounded-sm bg-surface-2 p-3 text-body text-text-2 [unicode-bidi:isolate]">{request.message}</p>
+      ) : null}
+      {request.offerAmount !== null ? (
+        <div className="flex items-center gap-3">
+          <span className="text-small text-text-3">{t("offerLabel")}</span>
+          <Price amount={request.offerAmount} size="sm" />
+        </div>
+      ) : null}
+      {request.reply ? (
+        <div className="flex flex-col gap-1.5 rounded-sm border border-primary/30 bg-primary-soft p-3">
+          <span className="flex items-center gap-2 text-small font-semibold text-link">
+            <MessagesSquare className="size-4" aria-hidden="true" />
+            {t("reply")}
+            {request.repliedAtUtc ? <span className="font-normal text-text-3">· {formatDate(request.repliedAtUtc, locale)}</span> : null}
+          </span>
+          <p dir="auto" className="whitespace-pre-wrap text-body text-text [unicode-bidi:isolate]">{request.reply}</p>
+        </div>
+      ) : null}
+    </li>
+  );
+}
+
+/** "Requests": the customer's own requests (contact, part request, back-in-stock ...) with where each stands and the store's reply. */
+export function RequestsList() {
+  const t = useTranslations("account.requests");
   const { state, reload } = useLoad(fetchRequests);
 
   return (
     <div className="flex flex-col gap-4">
-      <h2 className="sr-only">{t("title")}</h2>
-      <div className="flex justify-end">
-        <ButtonLink href="/feedback" variant="secondary" size="sm" icon={PencilIcon}>{t("write")}</ButtonLink>
-      </div>
+      <PageHeader
+        title={t("title")}
+        action={<Button href="/feedback" variant="outline" size="sm" iconStart={MessageSquarePlus}>{t("write")}</Button>}
+      />
       <LoadBoundary state={state} reload={reload}>
         {(requests) =>
           requests.length === 0 ? (
-            <EmptyState icon={InboxIcon} message={t("empty")} />
+            <ListEmpty icon={Inbox} message={t("empty")} hint={t("emptyHint")} />
           ) : (
-            <ul className="m-0 flex list-none flex-col gap-3 p-0">
-              {requests.map((request) => {
-                const status = requestStatusKey(request.status);
-                return (
-                  <Card
-                    key={request.code}
-                    as="li"
-                    title={<span dir="ltr" className="font-mono text-orange-text">{request.code}</span>}
-                    icon={InboxIcon}
-                    padding="md"
-                    className="gap-3"
-                    actions={<StatusBadge tone={requestTone(status)}>{t(`status.${status}`)}</StatusBadge>}
-                  >
-                    <InfoGrid columns={2} className="gap-y-3">
-                      <InfoField label={t("typeLabel")} value={t(`type.${requestTypeKey(request.type)}`)} />
-                      <InfoField label={t("date")} value={formatDate(request.createdAtUtc, locale)} />
-                      {request.item ? <InfoField label={t("item")} value={request.item} wide /> : null}
-                      {request.subject ? <InfoField label={t("subject")} value={request.subject} wide /> : null}
-                      {request.offerAmount !== null ? <InfoField label={t("offerLabel")} value={formatEgp(request.offerAmount, locale)} /> : null}
-                    </InfoGrid>
-                    {request.message ? <p dir="auto" className="m-0 whitespace-pre-wrap rounded-control bg-paper p-3 text-sm leading-7 [unicode-bidi:isolate]">{request.message}</p> : null}
-                    {request.reply ? (
-                      <div className="flex flex-col gap-1.5 rounded-control border border-orange/40 bg-surface p-3">
-                        <span className="type-label font-bold text-orange-text">
-                          {t("reply")}
-                          {request.repliedAtUtc ? ` (${formatDate(request.repliedAtUtc, locale)})` : ""}
-                        </span>
-                        <p dir="auto" className="m-0 whitespace-pre-wrap text-sm leading-7 [unicode-bidi:isolate]">{request.reply}</p>
-                      </div>
-                    ) : null}
-                  </Card>
-                );
-              })}
+            <ul className="flex flex-col gap-3">
+              {requests.map((request) => (
+                <RequestCard key={request.code} request={request} />
+              ))}
             </ul>
           )
         }

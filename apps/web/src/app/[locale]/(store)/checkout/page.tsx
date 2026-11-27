@@ -6,7 +6,7 @@ import { Alert } from "@/components/ds/Alert";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { Stepper } from "@/components/ds/Stepper";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { CheckoutForm } from "@/features/checkout/CheckoutForm";
 import { loadShippingRates } from "@/features/checkout/load-shipping-rates";
 import { routing } from "@/i18n/routing";

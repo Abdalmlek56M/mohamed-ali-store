@@ -1,19 +1,20 @@
 "use client";
 
+import { Pencil } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { STEP_UP_HEADER, unwrap } from "@mas/api-client";
-import { Button, IconButton } from "@/components/ui/Button";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
-import { PencilIcon } from "@/components/ui/icons";
-import { TextField } from "@/components/ui/TextField";
-import { browserApi } from "@/lib/api/browser";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { TextField } from "@/components/ds/TextField";
 import { isEmail } from "@/features/requests/request-fields";
+import { OrderFact, OrderFacts } from "@/features/tracking/OrderSection";
+import { browserApi } from "@/lib/api/browser";
 import { StepUpCode } from "./StepUpCode";
 
 type Step = "closed" | "email" | "code" | "done";
 
-/** Shows the email on the account and changes it: new address → emailed code → a confirmation link goes to the new address. */
+/** Shows the email on the account and changes it: new address, then an emailed code in a dialog, then a confirmation link goes to the new address. */
 export function EmailChange({ email }: { email: string }) {
   const t = useTranslations("account.profile.email");
   const [step, setStep] = useState<Step>("closed");
@@ -25,39 +26,36 @@ export function EmailChange({ email }: { email: string }) {
     setStep("done");
   }
 
-  function proceed() {
+  function proceed(event: React.FormEvent) {
+    event.preventDefault();
     const valid = isEmail(next);
     setInvalid(!valid);
     if (valid) setStep("code");
   }
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <InfoGrid columns={1}>
-          <InfoField label={t("label")} ltr value={email} />
-        </InfoGrid>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <OrderFacts>
+          <OrderFact label={t("label")}>
+            <bdi dir="ltr">{email}</bdi>
+          </OrderFact>
+        </OrderFacts>
         {step === "closed" || step === "done" ? (
-          <IconButton
-            icon={PencilIcon}
-            label={t("change")}
-            variant="secondary"
-            size="sm"
-            onClick={() => { setNext(""); setStep("email"); }}
-          />
+          <Button variant="outline" size="sm" iconStart={Pencil} onClick={() => { setNext(""); setStep("email"); }}>{t("change")}</Button>
         ) : null}
       </div>
-      {step === "done" ? <p role="status" className="m-0 text-sm text-success">{t("sent")}</p> : null}
-      {step === "email" ? (
-        <div className="flex flex-col gap-3">
-          <TextField label={t("newEmail")} name="newEmail" type="email" ltr autoComplete="email" value={next} onChange={setNext} error={invalid ? t("invalid") : null} />
-          <div className="flex flex-wrap gap-3">
-            <Button type="button" variant="primary" onClick={proceed}>{t("continue")}</Button>
-            <Button type="button" variant="secondary" onClick={() => setStep("closed")}>{t("cancel")}</Button>
+      {step === "done" ? <Alert tone="success">{t("sent")}</Alert> : null}
+      {step === "email" || step === "code" ? (
+        <form onSubmit={proceed} noValidate className="flex flex-col gap-3">
+          <TextField label={t("newEmail")} name="newEmail" type="email" dir="ltr" autoComplete="email" value={next} onChange={(event) => setNext(event.target.value)} error={invalid ? t("invalid") : undefined} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit">{t("continue")}</Button>
+            <Button variant="outline" onClick={() => setStep("closed")}>{t("cancel")}</Button>
           </div>
-        </div>
+        </form>
       ) : null}
-      {step === "code" ? <StepUpCode onConfirm={request} onCancel={() => setStep("closed")} /> : null}
+      {step === "code" ? <StepUpCode onConfirm={request} onCancel={() => setStep("email")} /> : null}
     </div>
   );
 }

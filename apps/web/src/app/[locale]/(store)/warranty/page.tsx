@@ -15,7 +15,7 @@ import { WarrantyResults } from "@/features/warranty/WarrantyResults";
 import { WarrantySearchForm } from "@/features/warranty/WarrantySearchForm";
 import { Link } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { fillTemplate, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";
 import { pageSeo } from "@/lib/seo/page-seo";

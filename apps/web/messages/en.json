@@ -443,10 +443,8 @@
   },
   "item": {
     "soldOutBadge": "Sold out",
-    "inBuildOnly": "In a build",
     "soldOut": "Not available right now",
-    "buildIt": "Build your PC",
-    "inStockBadge": "In stock"
+    "buildIt": "Build your PC"
   },
   "notify": {
     "cta": "Notify when in stock",
@@ -1228,13 +1226,7 @@
     "state": {
       "loading": "Loading account data…",
       "failed": "Could not load data right now.",
-      "retry": "Try again",
-      "sure": "This action runs immediately once confirmed.",
-      "sureShort": "Sure?",
-      "yes": "Yes",
-      "no": "No",
-      "confirm": "Confirm",
-      "cancel": "Cancel"
+      "retry": "Try again"
     },
     "orders": {
       "title": "My orders",
@@ -1312,15 +1304,20 @@
         "Parts": "Single parts"
       },
       "void": "Void",
-      "open": "Open the invoice",
-      "kindLabel": "Type",
-      "date": "Issued",
-      "total": "Total"
+      "view": "View",
+      "emptyHint": "Invoices for your orders appear here.",
+      "columns": {
+        "invoice": "Invoice",
+        "date": "Issued",
+        "order": "Order",
+        "kind": "Type",
+        "total": "Total",
+        "view": "Actions"
+      }
     },
     "requests": {
       "title": "My own requests",
       "empty": "No requests yet.",
-      "offer": "Offer:",
       "type": {
         "Sell": "Sell",
         "TradeIn": "Trade-in",
@@ -1342,13 +1339,10 @@
         "Converted": "Converted to an order",
         "Closed": "Closed"
       },
-      "typeLabel": "Request type",
-      "date": "Request date",
-      "item": "Item",
       "offerLabel": "Offer",
       "write": "Complaint or suggestion",
-      "subject": "Subject",
-      "reply": "Store reply"
+      "reply": "Store reply",
+      "emptyHint": "Requests and messages you send to the store appear here."
     },
     "builds": {
       "title": "Saved builds",
@@ -1362,7 +1356,9 @@
       "usage": "Usage",
       "partsLabel": "Parts",
       "updated": "Last updated",
-      "views": "Views"
+      "views": "Views",
+      "deleteTitle": "Delete this build?",
+      "deleteText": "{name} will be removed from your saved builds."
     },
     "addresses": {
       "title": "Addresses",
@@ -1399,7 +1395,11 @@
         "city": "Please enter the area.",
         "street": "Please enter the street."
       },
-      "address": "Address"
+      "address": "Address",
+      "editTitle": "Edit address",
+      "deleteTitle": "Delete this address?",
+      "deleteText": "{label} will be removed from your address book.",
+      "emptyHint": "Add an address once and use it at checkout."
     },
     "stepUp": {
       "intro": "For your security, we email you a code before this change.",
@@ -1416,11 +1416,11 @@
         "send": "We could not send the code. Try again.",
         "wrong": "The code is wrong or expired. Try again.",
         "failed": "The change was not made. Try again."
-      }
+      },
+      "title": "Confirm with a code"
     },
     "profile": {
       "title": "Profile and security",
-      "security": "Security",
       "form": {
         "fullName": "Name",
         "phone": "Mobile",
@@ -1441,7 +1441,8 @@
           "type": "The image must be JPG, PNG or WebP.",
           "size": "The image is larger than 12 MB.",
           "failed": "The image could not be saved. Please try again."
-        }
+        },
+        "hint": "JPG, PNG or WebP, up to 12 MB."
       },
       "email": {
         "label": "Email",
@@ -1458,11 +1459,14 @@
         "on": "On",
         "notLinked": "Not linked",
         "unlink": "Unlink",
-        "unlinkFailed": "It could not be unlinked. Please try again."
+        "unlinkFailed": "It could not be unlinked. Please try again.",
+        "unlinkTitle": "Unlink Google?",
+        "unlinkText": "You will sign in with an email code only. You can link Google again at any time."
       },
       "alerts": {
         "label": "Email me when someone signs in from a new device",
-        "failed": "The setting could not be changed. Please try again."
+        "failed": "The setting could not be changed. Please try again.",
+        "helper": "We email you when your account is opened on a device we have not seen before."
       },
       "sessions": {
         "title": "Devices signed in",
@@ -1470,7 +1474,14 @@
         "lastActive": "Last active:",
         "signOut": "Sign out of this device",
         "signOutOthers": "Sign out of all other devices",
-        "failed": "The action could not be completed. Please try again."
+        "failed": "The action could not be completed. Please try again.",
+        "confirmOne": "{device} will need to sign in again.",
+        "confirmOthers": "Every device except this one will need to sign in again.",
+        "confirmLabel": "Sign Out"
+      },
+      "sections": {
+        "profile": "Profile",
+        "email": "Email"
       }
     },
     "coupons": {
@@ -5614,15 +5625,6 @@
       "Other": "This coupon code is not valid."
     }
   },
-  "quickView": {
-    "title": "Quick view",
-    "open": "Quick view: {item}",
-    "photo": "Photo {number}",
-    "brand": "Brand",
-    "warranty": "Warranty",
-    "failed": "The details could not be loaded. You can open the product page.",
-    "openPage": "Product page"
-  },
   "sharedBuild": {
     "home": "Home",
     "builder": "Build Your PC",
@@ -5842,6 +5844,7 @@
     "rowActions": "Row actions",
     "clearAll": "Clear all",
     "onePiece": "One piece",
-    "dueNow": "Due now"
+    "dueNow": "Due now",
+    "cancel": "Cancel"
   }
 }

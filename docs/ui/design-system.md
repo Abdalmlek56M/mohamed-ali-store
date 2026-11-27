@@ -158,7 +158,7 @@ and states, in both themes and both directions. Old components in `components/ui
 
 **Overlays**
 - `Dialog` (native `<dialog>`, title, body, footer buttons, Esc and backdrop close, focus trap), `Drawer` (start/end
-  side, phone menu, filters, mini cart), `Dropdown` / `Menu` (account menu, sort), `Popover`.
+  side, phone menu, filters, mini cart), `ConfirmDialog` (title, one sentence, Cancel and the verb), `Sheet` (a form panel: Dialog from md up, Drawer on phones), `Dropdown` / `Menu` (account menu, sort), `Popover`.
 
 **Commerce**
 - `ProductCard` — the most important element. Square photo on `--surface-2` with 12 px padding (photo scales 1.04 on

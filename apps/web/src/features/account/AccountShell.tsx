@@ -9,11 +9,12 @@ import { Button } from "@/components/ds/Button";
 import { Skeleton } from "@/components/ds/Skeleton";
 import { Tabs } from "@/components/ds/Tabs";
 import { BAR_CONTAINER, cx, ICON_STROKE } from "@/components/ds/variants";
-import { filterCustomerWarrantyNav } from "@/components/store/warranty-visibility-rules";
+import { filterCustomerWarrantyNav } from "@/lib/warranty-visibility-rules";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { mediaUrl } from "@/lib/media";
 import { ACCOUNT_NAV, filterBuildSharingNav, isActiveNav, type AccountNavItem } from "./account-labels";
 
 const NAV_ICONS: Record<AccountNavItem["key"], LucideIcon> = {
@@ -81,7 +82,7 @@ export function AccountShell({
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
         {user ? (
           <div className="flex min-w-0 items-center gap-3">
-            <Avatar name={name} size="lg" />
+            <Avatar name={name} size="lg" imageSrc={user.avatarStorageKey ? mediaUrl(user.avatarStorageKey) : undefined} />
             <div className="flex min-w-0 flex-col">
               <h1 className="truncate font-display text-h2 text-text">{t("greeting", { name })}</h1>
               {user.fullName ? <p dir="ltr" className="truncate text-start text-small text-text-3">{user.email}</p> : null}

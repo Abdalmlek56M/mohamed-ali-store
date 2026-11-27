@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError, unwrap } from "@mas/api-client";
-import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/TextField";
+import { Alert } from "@/components/ds/Alert";
+import { Button } from "@/components/ds/Button";
+import { Dialog } from "@/components/ds/Dialog";
+import { TextField } from "@/components/ds/TextField";
 import { normalizeCode } from "@/features/auth/auth-rules";
 import { browserApi } from "@/lib/api/browser";
 
@@ -14,7 +16,7 @@ interface StepUpCodeProps {
   onCancel: () => void;
 }
 
-/** Security changes ask for a fresh code emailed to the person: first send it, then type it and confirm. */
+/** Security changes ask for a fresh code emailed to the person: a dialog that first sends it, then takes it and confirms. */
 export function StepUpCode({ onConfirm, onCancel }: StepUpCodeProps) {
   const t = useTranslations("account.stepUp");
   const [sent, setSent] = useState(false);
@@ -59,27 +61,38 @@ export function StepUpCode({ onConfirm, onCancel }: StepUpCodeProps) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-control border border-line bg-sand p-4">
-      <p className="m-0 text-sm">{sent ? t("sent") : t("intro")}</p>
-      {sent ? <p className="m-0 text-xs text-ink-muted">{t("spam")}</p> : null}
-      {sent ? (
-        <TextField label={t("code")} name="stepUpCode" ltr value={code} onChange={(value) => setCode(normalizeCode(value))} autoComplete="one-time-code" />
-      ) : null}
-      {sent ? (
-        <Button variant="ghost" size="sm" disabled={busy || secondsLeft > 0} onClick={() => void send(true)} className="self-start">
-          {secondsLeft > 0 ? t("resendIn", { seconds: secondsLeft }) : t("resend")}
-        </Button>
-      ) : null}
-      {resent ? <p role="status" className="m-0 text-sm font-bold text-success">{t("resent")}</p> : null}
-      {problem ? <p role="alert" className="m-0 text-sm text-error-text">{t(`errors.${problem}`)}</p> : null}
-      <div className="flex flex-wrap gap-3">
+    <Dialog
+      open
+      onClose={onCancel}
+      size="sm"
+      title={t("title")}
+      description={sent ? t("sent") : t("intro")}
+      footer={
+        <>
+          <Button variant="outline" onClick={onCancel}>{t("cancel")}</Button>
+          {sent ? (
+            <Button loading={busy} disabled={code.length !== 6} onClick={() => void confirm()}>{t("confirm")}</Button>
+          ) : (
+            <Button loading={busy} onClick={() => void send()}>{t("send")}</Button>
+          )}
+        </>
+      }
+    >
+      <div className="flex flex-col gap-3 pb-2">
         {sent ? (
-          <Button type="button" variant="accent" loading={busy} disabled={code.length !== 6} onClick={() => void confirm()}>{t("confirm")}</Button>
-        ) : (
-          <Button type="button" variant="primary" loading={busy} onClick={() => void send()}>{t("send")}</Button>
-        )}
-        <Button type="button" variant="secondary" onClick={onCancel}>{t("cancel")}</Button>
+          <>
+            <TextField
+              label={t("code")} name="stepUpCode" dir="ltr" inputMode="numeric" maxLength={6} value={code}
+              onChange={(event) => setCode(normalizeCode(event.target.value))} autoComplete="one-time-code" helper={t("spam")}
+            />
+            <Button variant="link" size="sm" disabled={busy || secondsLeft > 0} onClick={() => void send(true)} className="self-start">
+              {secondsLeft > 0 ? t("resendIn", { seconds: secondsLeft }) : t("resend")}
+            </Button>
+          </>
+        ) : null}
+        {resent ? <Alert tone="success">{t("resent")}</Alert> : null}
+        {problem ? <Alert tone="danger">{t(`errors.${problem}`)}</Alert> : null}
       </div>
-    </div>
+    </Dialog>
   );
 }

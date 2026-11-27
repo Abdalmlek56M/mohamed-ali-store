@@ -9,7 +9,7 @@ import { specNameMap } from "@/features/builder/issue-text";
 import { loadSlots } from "@/features/builder/load-slots";
 import { localizeSlots } from "@/features/builder/slot-names";
 import { loadBuilds } from "@/features/builds/load-builds";
-import { isCustomerWarrantyVisible } from "@/components/store/warranty-visibility-rules";
+import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { Alert } from "@/components/ds/Alert";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
