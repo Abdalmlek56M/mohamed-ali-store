@@ -2,18 +2,18 @@
 
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
-import { RowAction } from "../kit/RowAction";
 import { FilterBar, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
 import { Pager } from "../kit/Pager";
+import { RowAction } from "../kit/RowAction";
 import { pageNumber } from "../kit/url-filters";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { fetchCustomers, type CustomerRow } from "./customers-api";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 
 const FILTERS = { search: "", page: "1" };
 
@@ -34,20 +34,46 @@ export function Customers() {
       cell: (row) => (
         <span className="flex flex-col gap-0.5">
           <span className="flex flex-wrap items-center gap-2">
-            <Link href={`/admin/customers/${row.customer.id}`} className="font-bold hover:underline">{row.customer.name}</Link>
-            {row.customer.isActive ? null : <StatusBadge tone="neutral">{t("inactive")}</StatusBadge>}
+            <Link href={`/admin/customers/${row.customer.id}`} className="font-semibold text-text hover:text-link hover:underline">
+              {row.customer.name}
+            </Link>
+            {row.customer.isActive ? null : <Badge tone="neutral">{t("inactive")}</Badge>}
           </span>
-          <span dir="ltr" className="whitespace-nowrap font-mono text-xs text-ink-muted">{row.customer.personCode}</span>
+          <span dir="ltr" className="whitespace-nowrap font-price text-caption text-text-3">
+            {row.customer.personCode}
+          </span>
         </span>
       )
     },
-    { key: "phone", header: t("columns.phone"), cell: (row) => <span dir="ltr" className="font-mono text-xs">{row.customer.phone ?? t("none")}</span> },
-    { key: "orders", header: t("columns.orders"), align: "end", cell: (row) => <span className="font-bold">{row.orderCount}</span> },
-    { key: "spent", header: t("columns.spent"), align: "end", cell: (row) => <span className="whitespace-nowrap font-bold">{formatEgp(row.totalSpent, locale)}</span> },
+    {
+      key: "phone",
+      header: t("columns.phone"),
+      cell: (row) => (
+        <span dir="ltr" className="font-price text-small text-text-2">
+          {row.customer.phone ?? t("none")}
+        </span>
+      )
+    },
+    {
+      key: "orders",
+      header: t("columns.orders"),
+      align: "end",
+      cell: (row) => <span className="font-price font-bold text-text">{row.orderCount}</span>
+    },
+    {
+      key: "spent",
+      header: t("columns.spent"),
+      align: "end",
+      cell: (row) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(row.totalSpent, locale)}</span>
+    },
     {
       key: "lastOrder",
       header: t("columns.lastOrder"),
-      cell: (row) => <span dir="ltr" className="whitespace-nowrap font-mono text-xs">{row.lastOrderAtUtc ? formatDateTime(row.lastOrderAtUtc, locale) : t("never")}</span>
+      cell: (row) => (
+        <span dir="ltr" className="whitespace-nowrap font-price text-caption text-text-3">
+          {row.lastOrderAtUtc ? formatDateTime(row.lastOrderAtUtc, locale) : t("never")}
+        </span>
+      )
     },
     actionsColumn((row) => <RowAction kind="view" subject={row.customer.name} href={`/admin/customers/${row.customer.id}`} />)
   ];

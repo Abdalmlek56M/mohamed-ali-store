@@ -1,24 +1,24 @@
 "use client";
 
+import { X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ModalSheet } from "@/components/ui/ModalSheet";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { CloseIcon } from "@/components/ui/icons";
-import { Button } from "../kit/Button";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { Drawer } from "@/components/ds/Drawer";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
-import { usePermissions } from "../use-permissions";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
-import { RowAction } from "../kit/RowAction";
 import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
+import { RowAction } from "../kit/RowAction";
 import { useUrlFilters } from "../kit/use-url-filters";
+import { usePermissions } from "../use-permissions";
 import { BlacklistPanel } from "./BlacklistPanel";
-import { OrderDetail } from "./OrderDetail";
 import { OrderStatusBadge, OrderTabs, PaymentStatusBadge } from "./OrderBadges";
-import { fetchOrders, type Order } from "./orders-api";
+import { OrderDetail } from "./OrderDetail";
 import { filterOrders, matchesOrderTodo, orderContent, orderTodoKey, ORDER_CHANNELS, reservationState } from "./order-rules";
+import { fetchOrders, type Order } from "./orders-api";
 
 const FILTERS = { status: "", channel: "", q: "", id: "", todo: "" };
 
@@ -28,12 +28,12 @@ const LIST_LIMIT = 300;
 function ReservationCell({ order }: { order: Order }) {
   const t = useTranslations("admin.orders");
   const state = reservationState(order, new Date());
-  if (state.kind === "held") return <span className="whitespace-nowrap">{t("reservation.held", { hours: state.hoursLeft })}</span>;
-  if (state.kind === "expired") return <span className="whitespace-nowrap font-bold text-error-text">{t("reservation.expired")}</span>;
-  return <span className="text-ink-muted">{t("none")}</span>;
+  if (state.kind === "held") return <span className="whitespace-nowrap text-small text-text">{t("reservation.held", { hours: state.hoursLeft })}</span>;
+  if (state.kind === "expired") return <span className="whitespace-nowrap text-small font-semibold text-danger">{t("reservation.expired")}</span>;
+  return <span className="text-text-3">{t("none")}</span>;
 }
 
-/** ADM-Orders: the order list with status tabs, the selected order in a drawer over the list (the list keeps its place), and the blacklist. */
+/** ADM-Orders: the order list with status tabs, the selected order in a drawer over the list, and the blacklist. */
 export function Orders() {
   const t = useTranslations("admin.orders");
   const locale = useLocale();
@@ -57,16 +57,22 @@ export function Orders() {
     {
       key: "order",
       header: t("columns.order"),
-      // The date sits under the number, so the row's status columns and buttons fit without scrolling sideways.
       cell: (order) => (
         <span className="flex flex-col items-start gap-0.5">
           <button
-            type="button" dir="ltr" aria-current={values.id === order.id ? "true" : undefined} onClick={() => set({ id: order.id })}
-            className={`min-h-8 whitespace-nowrap font-mono text-[13px] font-bold ${values.id === order.id ? "text-orange-text" : ""}`}
+            type="button"
+            dir="ltr"
+            aria-current={values.id === order.id ? "true" : undefined}
+            onClick={() => set({ id: order.id })}
+            className={`min-h-8 whitespace-nowrap font-price text-small font-bold transition-colors duration-120 ease-standard hover:text-link hover:underline ${
+              values.id === order.id ? "text-link" : "text-text"
+            }`}
           >
             {order.reference}
           </button>
-          <span dir="ltr" className="whitespace-nowrap font-mono text-xs text-ink-muted">{formatDateTime(order.createdAtUtc, locale)}</span>
+          <span dir="ltr" className="whitespace-nowrap font-price text-caption text-text-3">
+            {formatDateTime(order.createdAtUtc, locale)}
+          </span>
         </span>
       )
     },
@@ -76,10 +82,10 @@ export function Orders() {
       cell: (order) => (
         <span className="flex flex-col items-start gap-0.5">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="whitespace-nowrap">{order.customerName}</span>
-            {order.isBlacklisted ? <StatusBadge tone="danger">{t("blacklisted")}</StatusBadge> : null}
+            <span className="whitespace-nowrap font-medium text-text">{order.customerName}</span>
+            {order.isBlacklisted ? <Badge tone="danger">{t("blacklisted")}</Badge> : null}
           </span>
-          <span className="whitespace-nowrap text-xs text-ink-muted">{t(`channels.${order.channel === "Store" ? "Store" : "Online"}`)}</span>
+          <span className="whitespace-nowrap text-caption text-text-3">{t(`channels.${order.channel === "Store" ? "Store" : "Online"}`)}</span>
         </span>
       )
     },
@@ -90,13 +96,24 @@ export function Orders() {
         const { first, more } = orderContent(order);
         return (
           <span className="flex items-center gap-1.5">
-            <span dir="auto" className="max-w-40 truncate [unicode-bidi:isolate]">{first}</span>
-            {more > 0 ? <span dir="ltr" className="text-xs text-ink-muted">{t("moreItems", { count: more })}</span> : null}
+            <span dir="auto" className="max-w-40 truncate [unicode-bidi:isolate]">
+              {first}
+            </span>
+            {more > 0 ? (
+              <span dir="ltr" className="text-caption text-text-3">
+                {t("moreItems", { count: more })}
+              </span>
+            ) : null}
           </span>
         );
       }
     },
-    { key: "total", header: t("columns.total"), align: "end", cell: (order) => <span className="whitespace-nowrap font-bold">{formatEgp(order.total, locale)}</span> },
+    {
+      key: "total",
+      header: t("columns.total"),
+      align: "end",
+      cell: (order) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(order.total, locale)}</span>
+    },
     { key: "status", header: t("columns.status"), cell: (order) => <OrderStatusBadge status={order.status} /> },
     { key: "payment", header: t("columns.payment"), cell: (order) => <PaymentStatusBadge status={order.paymentStatus} /> },
     { key: "reservation", header: t("columns.reservation"), cell: (order) => <ReservationCell order={order} /> },
@@ -109,27 +126,36 @@ export function Orders() {
       <OrderTabs active={values.status} onChange={(status) => set({ status, id: "", todo: "" })} />
       {todo ? (
         <div className="flex flex-wrap items-center gap-2">
-          <StatusBadge tone="warning">{t(`todo.${todo}`)}</StatusBadge>
-          <Button size="sm" variant="ghost" icon={CloseIcon} onClick={() => set({ todo: "" })}>{t("todo.clear")}</Button>
+          <Badge tone="warning">{t(`todo.${todo}`)}</Badge>
+          <Button size="sm" variant="ghost" iconStart={X} onClick={() => set({ todo: "" })}>
+            {t("todo.clear")}
+          </Button>
         </div>
       ) : null}
       <FilterBar>
         <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
         <FilterSelect
-          label={t("channelLabel")} value={values.channel} onChange={(channel) => set({ channel })}
+          label={t("channelLabel")}
+          value={values.channel}
+          onChange={(channel) => set({ channel })}
           options={[{ value: "", label: t("channels.All") }, ...ORDER_CHANNELS.map((channel) => ({ value: channel, label: t(`channels.${channel}`) }))]}
         />
       </FilterBar>
       <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(order) => order.id} empty={t("empty")} />
-      {state.status === "ready" && state.data.length >= LIST_LIMIT ? <p className="m-0 text-sm text-ink-muted">{t("newestOnly", { count: LIST_LIMIT })}</p> : null}
-      <ModalSheet open={values.id !== ""} onClose={() => set({ id: "" })} label={t("detail.heading")} edge="end" fullHeight wide>
-        <div className="h-full overflow-y-auto overscroll-contain bg-paper p-4 md:p-5">
+      {state.status === "ready" && state.data.length >= LIST_LIMIT ? (
+        <p className="text-small text-text-3">{t("newestOnly", { count: LIST_LIMIT })}</p>
+      ) : null}
+      <Drawer open={values.id !== ""} onClose={() => set({ id: "" })} title={t("detail.heading")} side="end">
+        {values.id ? (
           <OrderDetail
-            key={`${values.id}-${blacklistVersion}`} id={values.id} onClose={() => set({ id: "" })}
-            onChanged={reload} onBlacklistChanged={blacklistChanged}
+            key={`${values.id}-${blacklistVersion}`}
+            id={values.id}
+            onClose={() => set({ id: "" })}
+            onChanged={reload}
+            onBlacklistChanged={blacklistChanged}
           />
-        </div>
-      </ModalSheet>
+        ) : null}
+      </Drawer>
       {has("Sales.ViewCustomerContact") ? <BlacklistPanel reloadKey={blacklistVersion} onChanged={blacklistChanged} canManage={has("Sales.ApproveOrder")} /> : null}
     </>
   );

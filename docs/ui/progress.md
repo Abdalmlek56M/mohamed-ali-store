@@ -189,3 +189,12 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Deleted:** `features/admin/use-collapsed-groups.ts` (0 callers).
 - **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), `/robots.txt` verified, signed-out redirects verified, and Playwright visual QA across EN & AR at `1440px` and `375px` caught and fixed 3 visual polish items (mobile top-bar POS button hiding, cashier top-bar icon contrast on navy, and localized Arabic order/payment status badges on `/ar/cashier`).
 - **Left:** Phase 7b (Orders, POS internals, Customers), Phase 7c (Inventory, Purchases, Builds), Phase 7d (Users, Partners, Expenses, Accounts, Requests, Content, Audit, System), and Phase 8 (final cleanup of `components/store/`, `components/ui/`, `components/layout/`).
+
+## Phase 7b — Admin shared kit, orders, customers and POS (`ui/phase-7b-admin-sales-customers`)
+- **Branch:** `ui/phase-7b-admin-sales-customers`
+- **Built:**
+  - Upgraded the shared `features/admin/kit/` primitives onto `components/ds` semantic tokens and components (lifting all 31 admin screens onto the new system consistently): `PageHeader.tsx`, `LoadState.tsx` (`LoadingCard`, `ErrorPanel`, `EmptyPanel`), `StickySaveBar.tsx`, `FilterBar.tsx` (`SearchBox`, `FilterSelect`, `FilterBar`), `SectionCard.tsx`, `DataTable.tsx`, `Pager.tsx`, and `Button.tsx` (brand blue primary, `border-border-strong` secondary, `focus` ring, `lucide-react` icons, zero legacy orange/carbon tokens).
+  - Orders (`OrderBadges.tsx`, `Orders.tsx`): migrated `OrderStatusBadge` and `PaymentStatusBadge` to ds `Badge`, `OrderTabs` to ds brand primary tabs, `ModalSheet` to ds `Drawer`, and table cells to `font-price` and ds semantic tokens.
+  - Customers (`Customers.tsx`): migrated status badges to ds `Badge`, typography and numbers to `font-price` and ds semantic tokens.
+  - POS (`pos-parts.tsx`): migrated `FormSection`, `MoneyInput`, and `ChipRadio` (rectangular ds radio chips replacing old black rounded-full pills) to ds semantic tokens.
+- **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), and Playwright visual QA on `/admin/orders`, `/ar/admin/orders`, `/admin/customers`, `/ar/admin/customers`, and `/ar/admin/pos` at `1440px` and `375px` (0 errors, 0 horizontal overflow, screenshots visually verified).
