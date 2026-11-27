@@ -35,8 +35,10 @@ export default async function BuilderPage({ params, searchParams }: Props) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const t = await getTranslations("builder");
-  const start = parseBuilderParams(await searchParams);
+  const requested = parseBuilderParams(await searchParams);
   const [rawSlots, builds, storefront] = await Promise.all([loadSlots(), loadBuilds({ usage: null, budget: null }), loadStorefront()]);
+  // Saved builds do not exist while build sharing is off: a `saved` link opens the plain builder and never asks the API.
+  const start = storefront.buildSharingEnabled ? requested : { ...requested, saved: null };
   const slots = rawSlots ? localizeSlots(rawSlots, storefront.categoryTree, locale) : null;
 
   return (
@@ -59,6 +61,7 @@ export default async function BuilderPage({ params, searchParams }: Props) {
           whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.build }}
           domain={storefront.domain}
           warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)}
+          buildSharingEnabled={storefront.buildSharingEnabled}
         />
       )}
     </div>

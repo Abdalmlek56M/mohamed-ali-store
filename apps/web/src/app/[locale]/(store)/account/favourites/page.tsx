@@ -10,5 +10,6 @@ export function generateMetadata(props: AccountPageProps): Promise<Metadata> {
 
 export default async function FavouritesPage(props: AccountPageProps) {
   await enterAccountPage(props);
-  return <FavouritesList warrantyVisible={isCustomerWarrantyVisible((await loadStorefront()).warrantyEnabled)} />;
+  const storefront = await loadStorefront();
+  return <FavouritesList warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)} sharedBuildsVisible={storefront.buildSharingEnabled} />;
 }

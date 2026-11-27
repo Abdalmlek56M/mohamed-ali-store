@@ -61,7 +61,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   ]);
   const paths = [
     // Pages switched off in the store settings are not listed (they answer 404).
-    ...STATIC_PATHS.filter((path) => (path !== "/services" || storefront.servicesEnabled) && (path !== "/warranty" || storefront.warrantyEnabled)),
+    ...STATIC_PATHS.filter((path) => (path !== "/services" || storefront.servicesEnabled) && (path !== "/warranty" || storefront.warrantyEnabled) && (path !== "/customer-builds" || storefront.buildSharingEnabled)),
     ...categoryPaths(storefront.categoryTree),
     ...policies,
     ...builds.map((code) => `/builds/${code}`),

@@ -18,7 +18,7 @@ import { favouriteStore } from "./favourite-store";
 const fetchFavourites = () => required(unwrap(browserApi().GET("/api/v1/account/favourites")));
 
 /** "المفضلة": the account's hearted items and builds still on sale; un-hearting one takes it off the page at once. */
-export function FavouritesList({ warrantyVisible }: { warrantyVisible: boolean }) {
+export function FavouritesList({ warrantyVisible, sharedBuildsVisible }: { warrantyVisible: boolean; sharedBuildsVisible: boolean }) {
   const t = useTranslations("favourites");
   const { state, reload } = useLoad(fetchFavourites);
   const saved = useSyncExternalStore(favouriteStore.subscribe, favouriteStore.getSnapshot, favouriteStore.getServerSnapshot);
@@ -30,7 +30,7 @@ export function FavouritesList({ warrantyVisible }: { warrantyVisible: boolean }
         {(list) => {
           const items = list.items.filter((item) => saved.includes(item.code));
           const builds = list.builds.filter((build) => saved.includes(build.code));
-          const shared = list.sharedBuilds;
+          const shared = sharedBuildsVisible ? list.sharedBuilds : [];
           if (items.length === 0 && builds.length === 0 && shared.length === 0) {
             return (
               <EmptyState

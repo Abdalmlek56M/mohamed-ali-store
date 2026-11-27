@@ -29,13 +29,15 @@ interface BuilderAppProps {
   domain: string | null;
   /** The warranty label shows only while the shop shows warranty to customers. */
   warrantyVisible: boolean;
+  /** Saving and sharing the build (`Save & Share`) shows only while the store allows build sharing. */
+  buildSharingEnabled: boolean;
 }
 
 /**
  * The free builder: the slots on the start side (the open slot's options under it, or in a drawer on a phone) and the sticky summary on the end side
  * (a bottom bar and a drawer on a phone). The chosen parts live in the URL.
  */
-export function BuilderApp({ start, slots, specNames, whatsApp, domain, warrantyVisible }: BuilderAppProps) {
+export function BuilderApp({ start, slots, specNames, whatsApp, domain, warrantyVisible, buildSharingEnabled }: BuilderAppProps) {
   const t = useTranslations("builder");
   const b = useBuilder(start);
   const wide = useWideScreen();
@@ -108,6 +110,7 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
     slotNames,
     specNames,
     whatsApp,
+    sharingEnabled: buildSharingEnabled,
     shared: b.share,
     fallbackLink: siteUrl(domain, b.path),
     builderPath: b.path,

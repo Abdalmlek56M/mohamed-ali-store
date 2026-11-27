@@ -30,7 +30,7 @@ interface Props {
 /** A shared build is one person's link, not a page to find in search. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, token } = await params;
-  if (!hasLocale(routing.locales, locale) || !isSavedToken(token)) return {};
+  if (!hasLocale(routing.locales, locale) || !isSavedToken(token) || !(await loadStorefront()).buildSharingEnabled) return {};
   const t = await getTranslations({ locale, namespace: "sharedBuild" });
   const build = await loadSharedBuild(token);
   return { title: build?.name ?? t("untitled"), robots: { index: false, follow: false } };
@@ -40,9 +40,12 @@ export default async function SharedBuildPage({ params }: Props) {
   const { locale, token } = await params;
   if (!hasLocale(routing.locales, locale) || !isSavedToken(token)) notFound();
   setRequestLocale(locale);
+  const storefront = await loadStorefront();
+  // Build sharing is switched off in settings (default): shared builds do not exist for customers.
+  if (!storefront.buildSharingEnabled) notFound();
   const build = await loadSharedBuild(token);
   if (!build) notFound();
-  const [t, tu, rawSlots, storefront] = await Promise.all([getTranslations("sharedBuild"), getTranslations("usage"), loadSlots(), loadStorefront()]);
+  const [t, tu, rawSlots] = await Promise.all([getTranslations("sharedBuild"), getTranslations("usage"), loadSlots()]);
   const slots = rawSlots ? localizeSlots(rawSlots, storefront.categoryTree, locale) : [];
   const slotNames = Object.fromEntries(slots.map((entry) => [entry.slot, entry.name]));
   const usage = parseUsage(build.usage);

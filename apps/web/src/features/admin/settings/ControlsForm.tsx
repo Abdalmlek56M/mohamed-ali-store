@@ -51,6 +51,7 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
             <CheckField label={t("guestCheckout")} hint={t("guestCheckoutHint")} checked={form.guestCheckoutEnabled} onChange={(guestCheckoutEnabled) => set({ guestCheckoutEnabled })} />
             <CheckField label={t("warranty")} hint={t("warrantyHint")} checked={form.warrantyEnabled} onChange={(warrantyEnabled) => set({ warrantyEnabled })} />
             <CheckField label={t("services")} hint={t("servicesHint")} checked={form.servicesEnabled} onChange={(servicesEnabled) => set({ servicesEnabled })} />
+            <CheckField label={t("buildSharing")} hint={t("buildSharingHint")} checked={form.buildSharingEnabled} onChange={(buildSharingEnabled) => set({ buildSharingEnabled })} />
           </div>
           <FieldGrid>
             <TextField label={t("minimumOrder")} name="minimumOrderAmount" type="number" min="0" max="10000000" step="0.01" ltr value={form.minimumOrderAmount} onChange={(minimumOrderAmount) => set({ minimumOrderAmount })} />

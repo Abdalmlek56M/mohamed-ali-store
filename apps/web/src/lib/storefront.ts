@@ -66,6 +66,8 @@ export interface StorefrontData {
   warrantyEnabled: boolean;
   /** The services offer (`controls.servicesEnabled`, default false): the services page and the sell / trade-in / service forms. */
   servicesEnabled: boolean;
+  /** Customer builds and sharing (`controls.buildSharingEnabled`, default false): saved builds, /b/ links, the customer-builds page, account builds and community builds. */
+  buildSharingEnabled: boolean;
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -92,6 +94,7 @@ const FALLBACK: StorefrontData = {
   showSoldOut: true,
   warrantyEnabled: false,
   servicesEnabled: false,
+  buildSharingEnabled: false,
   categories: [],
   categoryTree: [],
   brands: []
@@ -182,6 +185,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       showSoldOut: settings.controls.showSoldOut ?? true,
       warrantyEnabled: settings.controls.warrantyEnabled ?? false,
       servicesEnabled: settings.controls.servicesEnabled ?? false,
+      buildSharingEnabled: settings.controls.buildSharingEnabled ?? false,
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  invoiceKindKey, invoiceTokenFor, isActiveNav, itemsPreview, paymentMethodKey, requestStatusKey, requestTypeKey, warrantyStatusKey
+  filterBuildSharingNav, invoiceKindKey, invoiceTokenFor, isActiveNav, itemsPreview, paymentMethodKey, requestStatusKey, requestTypeKey, warrantyStatusKey
 } from "./account-labels.ts";
 
 describe("label keys", () => {
@@ -46,5 +46,13 @@ describe("isActiveNav", () => {
     assert.equal(isActiveNav("/account", "/account/profile"), false);
     assert.equal(isActiveNav("/account/profile", "/account/profile"), true);
     assert.equal(isActiveNav("/account/builds", "/account/addresses"), false);
+  });
+});
+
+describe("filterBuildSharingNav", () => {
+  const nav = [{ key: "orders" }, { key: "builds" }, { key: "profile" }];
+  it("drops My Builds while build sharing is off and keeps everything while it is on", () => {
+    assert.deepEqual(filterBuildSharingNav(nav, false).map((item) => item.key), ["orders", "profile"]);
+    assert.deepEqual(filterBuildSharingNav(nav, true).map((item) => item.key), ["orders", "builds", "profile"]);
   });
 });

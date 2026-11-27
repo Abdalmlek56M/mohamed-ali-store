@@ -5227,6 +5227,8 @@
         "warrantyHint": "Off hides the warranty lookup, the warranty in the account, on invoices and in emails. The admin keeps every warranty either way.",
         "services": "Services and selling devices",
         "servicesHint": "Off hides the services page and the sell, trade-in, upgrade and service forms. Requests already received stay in the inbox.",
+        "buildSharing": "Customer builds and sharing",
+        "buildSharingHint": "Customers can save, share and publish builds, and the customer-builds page shows. Off: hidden for customers; the admin review list stays.",
         "minimumOrder": "Minimum order amount",
         "homepageTitle": "Homepage section order",
         "homepageHint": "Drag each section by its grip to change the order, or focus the grip and press the up and down arrows, and choose what shows.",
