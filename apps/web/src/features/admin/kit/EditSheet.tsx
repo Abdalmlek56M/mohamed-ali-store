@@ -8,7 +8,7 @@ import { Drawer } from "@/components/ds/Drawer";
  */
 export function EditSheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <Drawer open={open} onClose={onClose} title={title} side="end">
+    <Drawer open={open} onClose={onClose} title={title} side="end" wide>
       <div className="flex flex-col gap-4">{children}</div>
     </Drawer>
   );
