@@ -1,24 +1,24 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Button } from "@/components/ds/Button";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatEgp } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
-import { RowAction } from "../kit/RowAction";
 import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
-import { PageHeader } from "../kit/PageHeader";
 import { NameCell } from "../kit/NameCell";
+import { PageHeader } from "../kit/PageHeader";
 import { Pager } from "../kit/Pager";
+import { RowAction } from "../kit/RowAction";
 import { pageNumber } from "../kit/url-filters";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
-import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
-import { fetchPurchases, type PurchaseListItem } from "./purchases-api";
 import { isDraft, kindKey, PURCHASE_STATUSES } from "./purchase-rules";
-import { PlusIcon } from "@/components/ui/icons";
-import { buttonClass, buttonIconSize } from "../kit/Button";
+import { fetchPurchases, type PurchaseListItem } from "./purchases-api";
+import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
 
 const FILTERS = { status: "", q: "", page: "1" };
 
@@ -39,7 +39,11 @@ export function Purchases() {
     {
       key: "code",
       header: t("columns.code"),
-      cell: (purchase) => <Link href={`/admin/purchases/${purchase.id}`} dir="ltr" className="whitespace-nowrap font-mono text-[13px] font-bold hover:underline">{purchase.code}</Link>
+      cell: (purchase) => (
+        <Link href={`/admin/purchases/${purchase.id}`} dir="ltr" className="whitespace-nowrap font-price text-small font-bold text-text hover:text-link hover:underline">
+          {purchase.code}
+        </Link>
+      )
     },
     {
       key: "seller",
@@ -47,14 +51,18 @@ export function Purchases() {
       cell: (purchase) => <NameCell name={purchase.seller.name} detail={purchase.seller.phone} />
     },
     { key: "kind", header: t("columns.kind"), cell: (purchase) => <span className="whitespace-nowrap">{t(`kinds.${kindKey(purchase.kind)}`)}</span> },
-    { key: "date", header: t("columns.date"), cell: (purchase) => <span className="whitespace-nowrap text-xs">{formatDate(purchase.purchaseDate, locale)}</span> },
-    { key: "lines", header: t("columns.lines"), align: "end", cell: (purchase) => <span>{purchase.lineCount}</span> },
-    { key: "total", header: t("columns.total"), align: "end", cell: (purchase) => <span className="whitespace-nowrap font-bold">{formatEgp(purchase.total, locale)}</span> },
+    { key: "date", header: t("columns.date"), cell: (purchase) => <span className="whitespace-nowrap font-price text-caption text-text-3">{formatDate(purchase.purchaseDate, locale)}</span> },
+    { key: "lines", header: t("columns.lines"), align: "end", cell: (purchase) => <span className="font-price">{purchase.lineCount}</span> },
+    { key: "total", header: t("columns.total"), align: "end", cell: (purchase) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(purchase.total, locale)}</span> },
     {
       key: "remaining",
       header: t("columns.remaining"),
       align: "end",
-      cell: (purchase) => <span className={`whitespace-nowrap ${purchase.remaining > 0 ? "font-bold text-error-text" : "text-ink-muted"}`}>{formatEgp(purchase.remaining, locale)}</span>
+      cell: (purchase) => (
+        <span className={`whitespace-nowrap font-price ${purchase.remaining > 0 ? "font-bold text-danger" : "text-text-3"}`}>
+          {formatEgp(purchase.remaining, locale)}
+        </span>
+      )
     },
     { key: "status", header: t("columns.status"), cell: (purchase) => <PurchaseStatusBadge status={purchase.status} /> },
     actionsColumn((purchase) => (
@@ -66,12 +74,20 @@ export function Purchases() {
     <>
       <PageHeader
         title={t("title")}
-        actions={has("Purchasing.CreateOrder") ? <Link href="/admin/purchases/new" className={buttonClass({ variant: "primary" })}><PlusIcon size={buttonIconSize()} />{t("new")}</Link> : null}
+        actions={
+          has("Purchasing.CreateOrder") ? (
+            <Button href="/admin/purchases/new" variant="primary" size="sm" iconStart={Plus}>
+              {t("new")}
+            </Button>
+          ) : null
+        }
       />
       <FilterBar>
         <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
         <FilterSelect
-          label={t("statusLabel")} value={values.status} onChange={(status) => set({ status })}
+          label={t("statusLabel")}
+          value={values.status}
+          onChange={(status) => set({ status })}
           options={[{ value: "", label: t("statuses.all") }, ...PURCHASE_STATUSES.map((status) => ({ value: status, label: t(`statuses.${status}`) }))]}
         />
       </FilterBar>

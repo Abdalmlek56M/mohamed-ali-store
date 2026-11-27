@@ -1,9 +1,9 @@
 "use client";
 
+import { Check, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { CheckIcon, TrashIcon } from "@/components/ui/icons";
-import { Button } from "./Button";
+import { Button } from "@/components/ds/Button";
 import { Dialog } from "./Dialog";
 
 interface ConfirmDialogProps {
@@ -38,10 +38,12 @@ export function ConfirmDialog({ open, title, body, confirmLabel, danger = false,
 
   return (
     <Dialog open={open} onClose={onClose} title={title}>
-      {body ? <p className="m-0 text-sm text-ink-muted">{body}</p> : null}
+      {body ? <p className="text-body text-text-2">{body}</p> : null}
       <div className="flex flex-wrap justify-end gap-2">
-        <Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>
-        <Button variant={danger ? "danger" : "primary"} icon={danger ? TrashIcon : CheckIcon} loading={busy} onClick={() => void confirm()}>
+        <Button variant="outline" onClick={onClose}>
+          {t("cancel")}
+        </Button>
+        <Button variant={danger ? "danger" : "primary"} iconStart={danger ? Trash2 : Check} loading={busy} onClick={() => void confirm()}>
           {confirmLabel ?? t("confirm")}
         </Button>
       </div>

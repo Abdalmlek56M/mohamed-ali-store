@@ -1,13 +1,12 @@
 import { useTranslations } from "next-intl";
+import { Badge, type BadgeTone } from "@/components/ds/Badge";
 import { statusKey } from "./purchase-rules";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
 
-const TONES = { Draft: "neutral", Received: "warning", Cancelled: "neutral", other: "neutral" } as const satisfies Record<string, StatusTone>;
+const TONES = { Draft: "neutral", Received: "success", Cancelled: "danger", other: "neutral" } as const satisfies Record<string, BadgeTone>;
 
 /** Draft, Received or Cancelled; any other word the server may send reads as a generic label. */
 export function PurchaseStatusBadge({ status }: { status: string }) {
   const t = useTranslations("admin.purchases.statuses");
   const key = statusKey(status);
-  return <StatusBadge tone={TONES[key]}>{t(key)}</StatusBadge>;
+  return <Badge tone={TONES[key]}>{t(key)}</Badge>;
 }

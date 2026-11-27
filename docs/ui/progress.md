@@ -198,3 +198,10 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Customers (`Customers.tsx`): migrated status badges to ds `Badge`, typography and numbers to `font-price` and ds semantic tokens.
   - POS (`pos-parts.tsx`): migrated `FormSection`, `MoneyInput`, and `ChipRadio` (rectangular ds radio chips replacing old black rounded-full pills) to ds semantic tokens.
 - **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), and Playwright visual QA on `/admin/orders`, `/ar/admin/orders`, `/admin/customers`, `/ar/admin/customers`, and `/ar/admin/pos` at `1440px` and `375px` (0 errors, 0 horizontal overflow, screenshots visually verified).
+
+## Phase 7c — Admin overlays, inventory, purchases and builds (`ui/phase-7c-admin-stock-builds`)
+- **Branch:** `ui/phase-7c-admin-stock-builds`
+- **Built:**
+  - Upgraded the remaining shared `features/admin/kit/` overlays and row actions onto `components/ds`: `Dialog.tsx` (`rounded-lg border-border bg-surface shadow-lg backdrop:bg-scrim`), `EditSheet.tsx` (now wraps ds `Drawer`), `ConfirmDialog.tsx` (ds `Button` + `lucide-react` `Check`/`Trash2`), and `RowAction.tsx` (ds `Button` + `lucide-react` `Eye`/`Pencil`).
+  - Inventory (`Inventory.tsx`), Purchases (`Purchases.tsx`, `PurchaseStatusBadge.tsx`), and Builds (`Builds.tsx`, `BuildStatusBadge.tsx`): migrated all primary/secondary actions to ds `Button`, status badges to ds `Badge`, and numeric/code columns to `font-price` and ds semantic tokens.
+- **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), and Playwright visual QA on `/ar/admin/purchases` (1440px & 375px), `/admin/builds` (1440px), and `/ar/admin/inventory` (1440px) with 0 errors, 0 horizontal overflow, and all 4 screenshots visually inspected.
