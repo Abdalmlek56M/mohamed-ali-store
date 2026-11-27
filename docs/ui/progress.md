@@ -214,3 +214,15 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Swept all remaining legacy `orange` and `carbon` utility classes (`text-orange-text`, `bg-orange`, `border-orange`, `outline-orange`, `accent-orange`, `bg-carbon`, `text-on-carbon`) across 67 admin `.tsx` files to design system semantic tokens (`text-link`, `bg-primary`, `border-primary`, `outline-focus`, `accent-primary`, `bg-bar`, `text-on-bar`).
 - **Deleted:** `features/admin/AdminSidebar.tsx` (0 callers after Phase 7a).
 - **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded), and Playwright visual QA on `/ar/admin/partners` (1440px & 375px) and `/admin/users` (1440px) with 0 horizontal overflow and screenshots visually inspected.
+
+## Phase 8 — Cleanup and full audit (`ui/phase-8-cleanup`)
+- **Branch:** `ui/phase-8-cleanup`
+- **Deleted (14 verified zero-caller legacy components):**
+  - `components/store/`: `CounterGallery.tsx`, `FlatItemTile.tsx`, `HorizontalBarList.tsx`, `InlineNotifyMe.tsx`, `LoadMoreBar.tsx`, `OrderTimeline.tsx`, `Ticket.tsx`.
+  - `components/ui/`: `Chip.tsx`, `condition-icon.ts`, `CountBadge.tsx`, `ErrorBlock.tsx`, `FaqList.tsx`, `PaymentMarks.tsx`, `WhatsAppButton.tsx`.
+- **Audit results:**
+  - **i18n parity (`en.json` vs `ar.json`):** 0 missing keys in either locale (100% parity).
+  - **Hard-coded hex colors:** 0 in storefront/admin screens (only the official 4-color Google G icon SVG paths and brand/print assets).
+  - **Storefront legacy imports:** 0 outside the formal print invoice `/i/[token]` (`components/document/`).
+  - **Admin legacy orange/carbon tokens:** 0 remaining in `features/admin/`.
+- **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded in 2.4s).
