@@ -25,9 +25,9 @@ export function CategoryIconPicker({ value, slug, onChange }: { value: string; s
               role="radio"
               aria-checked={selected}
               onClick={() => onChange(choice.key)}
-              className={`${tile} ${selected ? "border-orange bg-orange-soft text-orange-text" : "border-line bg-surface text-ink-muted hover:border-orange/50 hover:text-ink"}`}
+              className={`${tile} ${selected ? "border-primary bg-primary-soft text-link" : "border-line bg-surface text-ink-muted hover:border-primary/50 hover:text-ink"}`}
             >
-              <span aria-hidden="true" className="flex text-orange-text">
+              <span aria-hidden="true" className="flex text-link">
                 {choice.key === "" ? <CategoryIcon slug={slug} size={22} /> : <CategoryIconByKey iconKey={choice.key as (typeof CATEGORY_ICON_KEYS)[number]} size={22} />}
               </span>
               {choice.label}

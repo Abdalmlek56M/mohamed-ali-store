@@ -136,7 +136,7 @@ export function ComboBox({ label, name, value, options, onChange, placeholder, e
             {showCreate ? (
               <li
                 id={createId} role="option" aria-selected={false} onClick={create} dir="auto"
-                className={`flex min-h-11 cursor-pointer items-center rounded-control px-2.5 text-start text-sm text-orange-text ${activeRow === visible.length ? "bg-paper font-bold" : "hover:bg-paper"}`}
+                className={`flex min-h-11 cursor-pointer items-center rounded-control px-2.5 text-start text-sm text-link ${activeRow === visible.length ? "bg-paper font-bold" : "hover:bg-paper"}`}
               >
                 {t("create", { text: typed })}
               </li>

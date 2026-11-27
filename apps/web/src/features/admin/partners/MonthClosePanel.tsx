@@ -64,7 +64,7 @@ export function MonthClosePanel({ today, onClosed }: { today: string; onClosed: 
         onClose={() => setConfirming(false)} onConfirm={close}
       />
       {result ? (
-        <div role="status" className="flex flex-col gap-2 rounded-control border border-orange p-3">
+        <div role="status" className="flex flex-col gap-2 rounded-control border border-primary p-3">
           <h3 className="m-0 text-[15px] font-bold">{t("resultTitle", { month: formatMonth(result.month, locale), year: result.month.slice(0, 4) })}</h3>
           <dl className="m-0 flex flex-col">
             {rows.map((row) => (

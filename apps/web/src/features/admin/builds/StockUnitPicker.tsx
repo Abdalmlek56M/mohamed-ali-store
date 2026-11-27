@@ -60,7 +60,7 @@ export function StockUnitPicker({ categoryId, pickedId, actionLabel, onPick }: {
                       </span>
                       <button
                         type="button" aria-pressed={pickedId === unit.id} onClick={() => onPick(unit)}
-                        className={`h-10 rounded-control border px-4 text-sm font-bold ${pickedId === unit.id ? "border-carbon bg-carbon text-on-carbon" : "border-input-line bg-surface"}`}
+                        className={`h-10 rounded-control border px-4 text-sm font-bold ${pickedId === unit.id ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`}
                       >
                         {pickedId === unit.id ? t("picked") : actionLabel}
                       </button>

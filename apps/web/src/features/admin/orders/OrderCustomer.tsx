@@ -118,7 +118,7 @@ export function OrderMoney({ order }: { order: Order }) {
         {rows.filter((row) => row.always || row.strong || row.amount > 0).map((row) => (
           <div key={row.label} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0">
             <dt className="text-ink-muted">{row.label}</dt>
-            <dd className={`m-0 whitespace-nowrap ${row.strong ? "font-bold" : ""} ${row.orange ? "text-orange-text" : ""}`}>
+            <dd className={`m-0 whitespace-nowrap ${row.strong ? "font-bold" : ""} ${row.orange ? "text-link" : ""}`}>
               {row.minus ? "− " : ""}{formatEgp(row.amount, locale)}
             </dd>
           </div>

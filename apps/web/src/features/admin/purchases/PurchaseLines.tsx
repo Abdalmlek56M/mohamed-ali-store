@@ -72,7 +72,7 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
   }
 
   return (
-    <section data-field="lines" tabIndex={-1} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 focus:outline-2 focus:outline-offset-2 focus:outline-orange">
+    <section data-field="lines" tabIndex={-1} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 focus:outline-2 focus:outline-offset-2 focus:outline-focus">
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
         {lines.map((line, index) => (

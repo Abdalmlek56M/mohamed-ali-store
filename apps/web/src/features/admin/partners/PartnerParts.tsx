@@ -37,8 +37,8 @@ export function PartnerParts({ parts }: { parts: readonly FinancedPart[] }) {
       align: "end",
       cell: (part) => (
         <span className="flex flex-col items-end gap-0.5 whitespace-nowrap">
-          <span className={part.percentOverridden ? "font-bold text-orange-text" : ""}>{t("percent", { percent: part.percent })}</span>
-          {part.percentOverridden ? <span className="text-xs text-orange-text">{t("changed")}</span> : null}
+          <span className={part.percentOverridden ? "font-bold text-link" : ""}>{t("percent", { percent: part.percent })}</span>
+          {part.percentOverridden ? <span className="text-xs text-link">{t("changed")}</span> : null}
         </span>
       )
     }

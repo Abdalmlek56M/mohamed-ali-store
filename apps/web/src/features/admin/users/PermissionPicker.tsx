@@ -17,14 +17,14 @@ export function PermissionPicker({ codes, selected, onChange }: { codes: readonl
           <fieldset key={group.prefix} className="m-0 flex min-w-0 flex-col gap-1 rounded-control border border-line bg-paper p-3">
             <legend className="px-1 text-sm font-bold">{key ? t(`groups.${key}`) : group.prefix}</legend>
             <label className="flex min-h-11 items-center gap-3 text-xs font-bold text-ink-muted">
-              <input type="checkbox" checked={all} onChange={(event) => onChange(setGroup(group, selected, event.target.checked))} className="h-5 w-5 accent-orange" />
+              <input type="checkbox" checked={all} onChange={(event) => onChange(setGroup(group, selected, event.target.checked))} className="h-5 w-5 accent-primary" />
               {t("selectGroup")}
             </label>
             {group.codes.map((code) => {
               const readable = permissionLabel(code, labels);
               return (
                 <label key={code} className="flex min-h-11 items-center gap-3 text-sm">
-                  <input type="checkbox" checked={selected.includes(code)} onChange={(event) => onChange(toggle(selected, code, event.target.checked))} className="h-5 w-5 accent-orange" />
+                  <input type="checkbox" checked={selected.includes(code)} onChange={(event) => onChange(toggle(selected, code, event.target.checked))} className="h-5 w-5 accent-primary" />
                   <span className="flex min-w-0 flex-col">
                     {readable ? <span>{readable}</span> : null}
                     <span dir="ltr" className="font-mono text-[11px] text-ink-muted [overflow-wrap:anywhere]">{code}</span>

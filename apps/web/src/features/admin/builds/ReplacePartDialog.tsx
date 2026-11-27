@@ -20,7 +20,7 @@ import { Button, IconButton } from "../kit/Button";
 
 type Source = "stock" | "build";
 
-const tab = (active: boolean) => `h-11 flex-1 rounded-control border px-3 text-sm font-bold ${active ? "border-carbon bg-carbon text-on-carbon" : "border-input-line bg-surface"}`;
+const tab = (active: boolean) => `h-11 flex-1 rounded-control border px-3 text-sm font-bold ${active ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`;
 
 /** Swaps a part for one from free stock, or for a part of another open build (the two builds trade places; the other's row version travels with the call). */
 export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActionProps & { part: BuildPart; tree: readonly Category[]; onClose: () => void }) {
@@ -57,7 +57,7 @@ export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActio
       {source === "stock" ? (
         <div className="flex flex-col gap-2">
           {categoryId ? (
-            <span className="flex flex-wrap items-center gap-2 self-start rounded-full bg-orange-soft px-3 py-1 text-xs font-bold text-orange-text">
+            <span className="flex flex-wrap items-center gap-2 self-start rounded-full bg-primary-soft px-3 py-1 text-xs font-bold text-link">
               {t("categoryChip", { name: categoryPath(tree, categoryId) || categoryId })}
               <IconButton icon={CloseIcon} label={t("clearCategory")} size="sm" className="-me-2" onClick={() => { setCategoryId(""); setPickedId(""); }} />
             </span>
@@ -81,7 +81,7 @@ export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActio
                 </span>
                 <button
                   type="button" aria-pressed={pickedId === unit.unitId} onClick={() => setPickedId(unit.unitId)}
-                  className={`h-10 rounded-control border px-4 text-sm font-bold ${pickedId === unit.unitId ? "border-carbon bg-carbon text-on-carbon" : "border-input-line bg-surface"}`}
+                  className={`h-10 rounded-control border px-4 text-sm font-bold ${pickedId === unit.unitId ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`}
                 >
                   {pickedId === unit.unitId ? t("picked") : t("pick")}
                 </button>

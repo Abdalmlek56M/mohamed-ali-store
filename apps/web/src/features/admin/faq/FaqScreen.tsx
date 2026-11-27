@@ -54,7 +54,7 @@ export function FaqScreen() {
       key: "question",
       header: t("columns.question"),
       cell: (faq) => (
-        <button type="button" aria-current={faq.id === activeId ? "true" : undefined} onClick={() => select(faq.id)} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${faq.id === activeId ? "text-orange-text" : ""}`}>
+        <button type="button" aria-current={faq.id === activeId ? "true" : undefined} onClick={() => select(faq.id)} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${faq.id === activeId ? "text-link" : ""}`}>
           <span dir="auto" className="max-w-72 truncate font-bold [unicode-bidi:isolate]">{faq.questionAr}</span>
           {faq.topic ? <span className="text-xs text-ink-muted">{faq.topic}</span> : null}
         </button>

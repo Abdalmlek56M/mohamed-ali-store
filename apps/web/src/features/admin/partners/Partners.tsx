@@ -1,27 +1,29 @@
 "use client";
 
+import { Boxes, Handshake, Plus, RotateCcw, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { StatCard } from "@/components/ds/StatCard";
 import { formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { cairoToday } from "../dashboard/dashboard-rules";
 import { fetchPartners, type Partner } from "../expenses/expenses-api";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
-import { RowAction } from "../kit/RowAction";
 import { PageHeader } from "../kit/PageHeader";
+import { RowAction } from "../kit/RowAction";
 import { useReveal } from "../kit/use-reveal";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
 import { MonthClosePanel } from "./MonthClosePanel";
 import { NewPartnerDialog } from "./NewPartnerDialog";
-import { PartnerDetail } from "./PartnerDetail";
 import { basisKey, partnerTotals } from "./partner-rules";
-import { PlusIcon } from "@/components/ui/icons";
-import { Button } from "../kit/Button";
+import { PartnerDetail } from "./PartnerDetail";
 
 const FILTERS = { partner: "" };
 
-/** ADM-Partners: the partners with their capital and what they are owed, and the picked partner (agreement, financed parts, capital, payouts, statement) below. */
+/** ADM-Partners: the partners with their capital and what they are owed, and the picked partner below. */
 export function Partners() {
   const t = useTranslations("admin.partners");
   const basis = useTranslations("admin.partners.form.bases");
@@ -34,7 +36,7 @@ export function Partners() {
   const detailRef = useReveal<HTMLDivElement>(values.partner || null);
   const totals = useMemo(() => (state.status === "ready" ? partnerTotals(state.data) : null), [state]);
   const canManage = has("Finance.ManagePartnerAgreements");
-  const money = (value: number) => <span className="whitespace-nowrap">{formatEgp(value, locale)}</span>;
+  const money = (value: number) => <span className="whitespace-nowrap font-price">{formatEgp(value, locale)}</span>;
 
   const columns: Column<Partner>[] = [
     {
@@ -42,64 +44,60 @@ export function Partners() {
       header: t("columns.name"),
       cell: (partner) => (
         <button
-          type="button" aria-current={values.partner === partner.id ? "true" : undefined} onClick={() => set({ partner: partner.id })}
-          className={`min-h-8 text-start font-bold ${values.partner === partner.id ? "text-orange-text" : ""}`}
+          type="button"
+          aria-current={values.partner === partner.id ? "true" : undefined}
+          onClick={() => set({ partner: partner.id })}
+          className={`min-h-8 text-start font-semibold transition-colors duration-120 ease-standard hover:text-link hover:underline ${
+            values.partner === partner.id ? "text-link" : "text-text"
+          }`}
         >
-          <span dir="auto" className="[unicode-bidi:isolate]">{partner.name}</span>
+          <span dir="auto" className="[unicode-bidi:isolate]">
+            {partner.name}
+          </span>
         </button>
       )
     },
     { key: "basis", header: t("columns.basis"), cell: (partner) => <span className="whitespace-nowrap">{basis(basisKey(partner.basis))}</span> },
-    { key: "percent", header: t("columns.percent"), align: "end", cell: (partner) => t("percent", { percent: partner.defaultPercent }) },
+    { key: "percent", header: t("columns.percent"), align: "end", cell: (partner) => <span className="font-price">{t("percent", { percent: partner.defaultPercent })}</span> },
     { key: "capital", header: t("columns.capital"), align: "end", cell: (partner) => money(partner.capitalBalance) },
-    { key: "units", header: t("columns.units"), align: "end", cell: (partner) => partner.unsoldFinancedUnits },
-    { key: "due", header: t("columns.due"), align: "end", cell: (partner) => <span className={partner.due > 0 ? "font-bold" : "text-ink-muted"}>{money(partner.due)}</span> },
-    { key: "active", header: t("columns.active"), cell: (partner) => <span className={partner.isActive ? "" : "text-ink-muted"}>{partner.isActive ? t("active") : t("inactive")}</span> },
+    { key: "units", header: t("columns.units"), align: "end", cell: (partner) => <span className="font-price">{partner.unsoldFinancedUnits}</span> },
+    { key: "due", header: t("columns.due"), align: "end", cell: (partner) => <span className={partner.due > 0 ? "font-bold text-text" : "text-text-3"}>{money(partner.due)}</span> },
+    {
+      key: "active",
+      header: t("columns.active"),
+      cell: (partner) => <Badge tone={partner.isActive ? "success" : "neutral"}>{partner.isActive ? t("active") : t("inactive")}</Badge>
+    },
     actionsColumn((partner) => (
       <RowAction kind={canManage ? "viewEdit" : "view"} subject={partner.name} current={values.partner === partner.id} onClick={() => set({ partner: partner.id })} />
     ))
   ];
 
-  const kpis = totals
-    ? [
-        { key: "capital", label: t("kpi.capital"), value: money(totals.capital) },
-        { key: "due", label: t("kpi.due"), value: money(totals.due) },
-        { key: "recoverable", label: t("kpi.recoverable"), value: money(totals.recoverable) },
-        { key: "units", label: t("kpi.units"), value: totals.unsoldUnits }
-      ]
-    : [];
-
   return (
     <>
       <PageHeader
         title={t("title")}
-        actions={canManage ? <Button variant="primary" icon={PlusIcon} onClick={() => setCreating(true)}>{t("new")}</Button> : null}
+        actions={
+          canManage ? (
+            <Button variant="primary" size="sm" iconStart={Plus} onClick={() => setCreating(true)}>
+              {t("new")}
+            </Button>
+          ) : null
+        }
       />
-      {kpis.length > 0 ? (
-        <dl className="m-0 grid grid-cols-2 gap-3 xl:grid-cols-4">
-          {kpis.map((kpi) => (
-            <div key={kpi.key} className="flex flex-col gap-1 rounded-card border border-line bg-surface p-4">
-              <dt className="text-[13px] text-ink-muted">{kpi.label}</dt>
-              <dd className="m-0 text-[19px] font-bold">{kpi.value}</dd>
-            </div>
-          ))}
-        </dl>
+      {totals ? (
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <StatCard label={t("kpi.capital")} value={formatEgp(totals.capital, locale)} icon={Wallet} />
+          <StatCard label={t("kpi.due")} value={formatEgp(totals.due, locale)} icon={Handshake} />
+          <StatCard label={t("kpi.recoverable")} value={formatEgp(totals.recoverable, locale)} icon={RotateCcw} />
+          <StatCard label={t("kpi.units")} value={String(totals.unsoldUnits)} icon={Boxes} />
+        </div>
       ) : null}
       <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(partner) => partner.id} empty={t("empty")} />
       <div ref={detailRef} className="scroll-mt-20 empty:hidden">
         {values.partner ? <PartnerDetail key={values.partner} id={values.partner} today={today} onClose={() => set({ partner: "" })} onChanged={reload} /> : null}
       </div>
-      {canManage ? <MonthClosePanel today={today} onClosed={reload} /> : null}
-      {creating ? (
-        <NewPartnerDialog
-          today={today} onClose={() => setCreating(false)}
-          onCreated={(partner) => {
-            setCreating(false);
-            reload();
-            set({ partner: partner.id });
-          }}
-        />
-      ) : null}
+      {state.status === "ready" && canManage ? <MonthClosePanel today={today} onClosed={reload} /> : null}
+      {creating ? <NewPartnerDialog today={today} onClose={() => setCreating(false)} onCreated={reload} /> : null}
     </>
   );
 }

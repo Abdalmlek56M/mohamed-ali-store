@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 interface NameCellProps {
   /** The person or company, shown as typed (never forced to capitals). */
   name: ReactNode;
-  /** A phone number or code: shown under the name in mono, always left-to-right. */
+  /** A phone number or code: shown under the name in tabular figures, always left-to-right. */
   detail?: string | null;
 }
 
@@ -11,8 +11,14 @@ interface NameCellProps {
 export function NameCell({ name, detail }: NameCellProps) {
   return (
     <span className="flex min-w-0 flex-col gap-0.5">
-      <span dir="auto" className="font-bold [unicode-bidi:isolate]">{name}</span>
-      {detail ? <span dir="ltr" className="text-start font-mono text-xs text-ink-muted">{detail}</span> : null}
+      <span dir="auto" className="font-semibold text-text [unicode-bidi:isolate]">
+        {name}
+      </span>
+      {detail ? (
+        <span dir="ltr" className="text-start font-price text-caption text-text-3">
+          {detail}
+        </span>
+      ) : null}
     </span>
   );
 }

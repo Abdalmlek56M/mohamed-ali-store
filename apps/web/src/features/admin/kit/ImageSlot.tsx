@@ -72,7 +72,7 @@ export function ImageSlot({ storageKey, canManage, text, onUpload, onRemove }: {
   const paste = useImagePaste((file) => void upload(file), busy || !canManage);
   if (!canManage && !storageKey) return null;
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3 focus-visible:outline-2 focus-visible:outline-orange" {...(canManage ? paste : {})}>
+    <div className="flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3 focus-visible:outline-2 focus-visible:outline-focus" {...(canManage ? paste : {})}>
       <h3 className="m-0 text-[15px] font-bold">{text.title}</h3>
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface">

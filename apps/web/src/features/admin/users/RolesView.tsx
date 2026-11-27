@@ -30,7 +30,7 @@ export function RolesView({ values, set }: { values: UserValues; set: UserSet })
       key: "name", header: t("columns.role"), cell: (role) => (
         <button
           type="button" aria-current={values.role === role.id ? "true" : undefined} onClick={() => set({ role: role.id })}
-          className={`text-start font-bold [overflow-wrap:anywhere] ${values.role === role.id ? "text-orange-text" : ""}`}
+          className={`text-start font-bold [overflow-wrap:anywhere] ${values.role === role.id ? "text-link" : ""}`}
         >
           {label(role)}
         </button>

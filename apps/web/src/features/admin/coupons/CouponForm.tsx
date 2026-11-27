@@ -21,7 +21,7 @@ import { createCoupon, deleteCoupon, updateCoupon, type Coupon } from "./coupons
 
 const CheckRow = ({ label, checked, onChange }: { label: string; checked: boolean; onChange: (checked: boolean) => void }) => (
   <label className="flex items-center gap-2.5 text-sm font-bold">
-    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-5 w-5 accent-orange" />
+    <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="h-5 w-5 accent-primary" />
     {label}
   </label>
 );

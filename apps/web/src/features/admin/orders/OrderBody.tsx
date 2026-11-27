@@ -119,7 +119,7 @@ export function OrderTimeline({ order }: { order: Order }) {
         <ol className="relative m-0 flex list-none flex-col gap-4 p-0 ps-5 before:absolute before:bottom-1 before:start-[6px] before:top-1 before:w-px before:bg-line">
           {orderTimeline(order.events).map((event, index) => (
             <li key={`${event.createdAtUtc}-${index}`} className="relative min-w-0">
-              <span aria-hidden="true" className="absolute -start-[18px] top-1.5 size-2.5 rounded-full bg-orange-text ring-4 ring-surface" />
+              <span aria-hidden="true" className="absolute -start-[18px] top-1.5 size-2.5 rounded-full bg-primary-text ring-4 ring-surface" />
               <p className="m-0 text-sm font-bold">{label(event)}</p>
               {showsNote(event) ? <p dir="auto" className="m-0 mt-0.5 text-xs text-ink-muted [unicode-bidi:isolate]">{event.notes}</p> : null}
               <p className="m-0 mt-0.5 text-xs text-ink-muted"><time dir="ltr" dateTime={event.createdAtUtc}>{formatDateTime(event.createdAtUtc, locale)}</time></p>

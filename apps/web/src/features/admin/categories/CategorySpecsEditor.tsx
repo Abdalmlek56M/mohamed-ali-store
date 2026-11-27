@@ -22,7 +22,7 @@ import { Button, IconButton } from "../kit/Button";
 
 const SPEC_TYPES = ["Choice", "Number", "YesNo", "Text"] as const;
 const inputClass = "h-9 rounded-control border border-input-line bg-surface px-2 text-sm";
-const checkClass = "h-4 w-4 accent-orange";
+const checkClass = "h-4 w-4 accent-primary";
 
 /** The read-only specs table (inherited ones, or own ones for a viewer without the manage permission). */
 function ReadOnlySpecs({ rows, label, onRetry }: { rows: readonly SpecRow[]; label: string; onRetry: () => void }) {

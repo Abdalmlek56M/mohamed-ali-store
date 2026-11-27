@@ -80,7 +80,7 @@ export function ArticlePublishCard({ detail, revisions, onSaved, onDeleted, onSt
             {detail.products.map((product) => (
               <li key={product.code} className="flex flex-wrap items-center justify-between gap-2">
                 <span dir="auto" className="[unicode-bidi:isolate]">{product.modelName}</span>
-                <span dir="ltr" className="font-mono text-orange-text">{product.code}</span>
+                <span dir="ltr" className="font-mono text-link">{product.code}</span>
               </li>
             ))}
           </ul>

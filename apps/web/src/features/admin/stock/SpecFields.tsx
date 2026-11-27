@@ -69,7 +69,7 @@ export function SpecFields({ categoryId, values, onChange, namePrefix, error }: 
       <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{schema.map(field)}</div>
       {dropped.length > 0 ? (
-        <p role="status" className="m-0 rounded-control bg-orange-soft px-3 py-2 text-xs">
+        <p role="status" className="m-0 rounded-control bg-primary-soft px-3 py-2 text-xs">
           <span className="font-bold">{t("old")}</span>{" "}
           <span dir="auto" className="[unicode-bidi:isolate]">{joinValues(dropped.map(([key, value]) => `${key}: ${value}`), locale)}</span>
         </p>

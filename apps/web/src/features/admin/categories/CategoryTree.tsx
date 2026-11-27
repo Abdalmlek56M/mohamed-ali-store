@@ -53,7 +53,7 @@ export function CategoryTree({ nodes, selectedId, collapsed, onSelect, onToggle,
             return (
               <DragItem
                 key={node.id} id={node.id} handle disabled={!onReorder} label={t("drag")} onStep={(direction) => step(node.id, direction)}
-                className={`flex min-h-11 items-center gap-1.5 border-b border-line bg-surface pe-2 last:border-b-0 ${selected ? "border-s-[3px] border-s-orange bg-orange/10" : ""}`}
+                className={`flex min-h-11 items-center gap-1.5 border-b border-line bg-surface pe-2 last:border-b-0 ${selected ? "border-s-[3px] border-s-orange bg-primary-soft" : ""}`}
               >
                 <span className="flex min-w-0 flex-1 items-center gap-1.5" style={{ paddingInlineStart: depth * 22 }}>
                   {hasChildren ? (

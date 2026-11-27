@@ -60,7 +60,7 @@ export function Coupons() {
     {
       key: "source", header: t("columns.source"),
       cell: (coupon) => (
-        <button type="button" aria-current={coupon.id === activeId ? "true" : undefined} onClick={() => { setCreating(false); set({ id: coupon.id }); }} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${coupon.id === activeId ? "text-orange-text" : ""}`}>
+        <button type="button" aria-current={coupon.id === activeId ? "true" : undefined} onClick={() => { setCreating(false); set({ id: coupon.id }); }} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${coupon.id === activeId ? "text-link" : ""}`}>
           <span dir="auto" className="max-w-64 truncate font-bold [unicode-bidi:isolate]">{coupon.sourceName}</span>
           <span dir="ltr" className="font-mono text-xs text-ink-muted">{coupon.code}</span>
         </button>

@@ -62,11 +62,11 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
       key: "code",
       header: t("columns.code"),
       cell: (row) => row.kind === "build" ? (
-        <Link href={`/admin/builds/${row.build.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-orange-text hover:underline">
+        <Link href={`/admin/builds/${row.build.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-link hover:underline">
           {row.build.code}
         </Link>
       ) : (
-        <Link href={`/admin/inventory/${row.item.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-orange-text hover:underline">
+        <Link href={`/admin/inventory/${row.item.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-link hover:underline">
           {row.item.code}
         </Link>
       )
@@ -85,7 +85,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
           <span className="whitespace-nowrap text-xs text-ink-muted">{t("build.parts", { count: row.count })}</span>
         </span>
       ) : (
-        <Link href={`/admin/inventory/${row.item.id}`} dir="auto" className={`block max-w-56 truncate font-bold hover:text-orange-text hover:underline [unicode-bidi:isolate] ${row.underBuild ? "ms-5" : ""}`}>
+        <Link href={`/admin/inventory/${row.item.id}`} dir="auto" className={`block max-w-56 truncate font-bold hover:text-link hover:underline [unicode-bidi:isolate] ${row.underBuild ? "ms-5" : ""}`}>
           {row.item.modelName}
           {row.item.excludedFromStockValue === true ? <span className="ms-2 align-middle"><StatusBadge tone="neutral">{t("excludedBadge")}</StatusBadge></span> : null}
         </Link>

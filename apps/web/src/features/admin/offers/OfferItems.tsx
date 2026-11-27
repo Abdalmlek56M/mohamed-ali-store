@@ -63,7 +63,7 @@ export function OfferItems({ items, products, onChange, onReload }: {
           <ul className="m-0 flex list-none flex-col gap-1 rounded-control border border-line p-2">
             {matches.map((product) => (
               <li key={product.id} className="flex flex-wrap items-center gap-2 text-sm">
-                <button type="button" onClick={() => onChange(addOfferItem(items, product))} className="min-w-0 flex-1 text-start font-bold hover:text-orange-text">
+                <button type="button" onClick={() => onChange(addOfferItem(items, product))} className="min-w-0 flex-1 text-start font-bold hover:text-link">
                   <span dir="auto" className="[unicode-bidi:isolate]">{product.name}</span> <span dir="ltr" className="font-mono text-xs text-ink-muted">{product.sku}</span>
                 </button>
                 <span className="whitespace-nowrap text-xs text-ink-muted">{formatEgp(product.basePrice, locale)}</span>

@@ -69,7 +69,7 @@ export function StaffProfileScreen({ id }: { id: string }) {
             {staffTabs(isSelf).map((key) => (
               <button
                 key={key} type="button" aria-pressed={tab === key} onClick={() => setRawTab(key)}
-                className={`${tabButton} ${tab === key ? "bg-carbon font-bold text-on-carbon" : "font-medium hover:bg-line"}`}
+                className={`${tabButton} ${tab === key ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-line"}`}
               >
                 {tabLabel(key)}
               </button>

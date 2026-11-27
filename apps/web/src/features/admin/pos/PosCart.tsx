@@ -91,7 +91,7 @@ function ModeToggle({ line, onChange }: { line: BuildLine; onChange: (line: Buil
       {(["whole", "split"] as const).map((mode) => (
         <button
           key={mode} type="button" role="radio" aria-checked={line.mode === mode} onClick={() => onChange({ ...line, mode })}
-          className={`h-11 whitespace-nowrap rounded-control border px-3 text-sm ${line.mode === mode ? "border-carbon bg-carbon font-bold text-on-carbon" : "border-input-line bg-surface"}`}
+          className={`h-11 whitespace-nowrap rounded-control border px-3 text-sm ${line.mode === mode ? "border-carbon bg-bar font-bold text-on-bar" : "border-input-line bg-surface"}`}
         >
           {t(`mode.${mode}`)}
         </button>

@@ -27,7 +27,7 @@ export function BrandList({ brands, selectedId, onSelect, onReorder }: {
         {brands.map((brand, index) => {
           const active = brand.id === selectedId;
           return (
-            <DragItem key={brand.id} id={brand.id} handle disabled={!onReorder} label={t("drag")} className={`flex min-h-11 items-center gap-1 rounded-control bg-surface ${active ? "bg-orange/10" : ""}`}>
+            <DragItem key={brand.id} id={brand.id} handle disabled={!onReorder} label={t("drag")} className={`flex min-h-11 items-center gap-1 rounded-control bg-surface ${active ? "bg-primary-soft" : ""}`}>
               <button
                 type="button" aria-current={active ? "true" : undefined} onClick={() => onSelect(brand.id)}
                 className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-start text-sm hover:bg-paper ${active ? "font-bold" : ""}`}

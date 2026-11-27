@@ -8,7 +8,7 @@ import { withShares } from "./dashboard-rules";
 import { Empty, Panel } from "./Panel";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 
-function Bar({ width, tone = "bg-carbon" }: { width: number; tone?: string }) {
+function Bar({ width, tone = "bg-bar" }: { width: number; tone?: string }) {
   return (
     <span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-full bg-line">
       <span className={`block h-full rounded-full ${tone}`} style={{ width: `${width}%` }} />
@@ -100,7 +100,7 @@ export function CategoriesPanel({ rows }: { rows: DashboardData["topCategories"]
                 <span className="truncate font-bold">{row.categoryName ?? t("categories.none")}</span>
                 <span className="whitespace-nowrap text-ink-muted">{t("categories.salesMargin", { sales: formatEgp(row.sales, locale), margin: row.marginPercent })}</span>
               </span>
-              <Bar width={row.width} tone="bg-orange" />
+              <Bar width={row.width} tone="bg-primary" />
             </li>
           ))}
         </ul>

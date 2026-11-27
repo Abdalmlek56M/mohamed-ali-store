@@ -58,7 +58,7 @@ export function WatermarkPreview({ logoKey, enabled, position, opacityText, size
   return (
     <figure className="m-0 flex max-w-md flex-col gap-2">
       <figcaption className="type-label font-bold">{t("title")}</figcaption>
-      <div dir="ltr" role="img" aria-label={t("alt")} className="relative aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-carbon">
+      <div dir="ltr" role="img" aria-label={t("alt")} className="relative aspect-[4/3] w-full overflow-hidden rounded-control border border-line bg-bar">
         <SamplePhoto />
         {placed && logoKey ? (
           // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite

@@ -66,7 +66,7 @@ export function BrandForm({ brand, tree, canManage, onSaved, onStale, onCancel }
         <p className="m-0 text-xs text-ink-muted">{t("slugHint")}</p>
         <BrandCategoriesField tree={tree} value={form.categoryIds} onChange={(categoryIds) => set({ categoryIds })} />
         <label className="flex min-h-11 items-center gap-2 text-sm font-bold">
-          <input type="checkbox" checked={form.isActive} onChange={(event) => set({ isActive: event.target.checked })} className="h-5 w-5 accent-orange" />
+          <input type="checkbox" checked={form.isActive} onChange={(event) => set({ isActive: event.target.checked })} className="h-5 w-5 accent-primary" />
           {t("fields.active")}
         </label>
         <FormMessage message={submit.errors.general} />

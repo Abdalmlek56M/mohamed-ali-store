@@ -50,7 +50,7 @@ export function SellerPaymentCard({ purchase, onUpdated, onStale }: { purchase: 
         <div className="flex flex-col gap-0.5"><dt className="text-xs text-ink-muted">{t("paid")}</dt><dd className="m-0 font-bold">{formatEgp(purchase.paidAmount, locale)}</dd></div>
         <div className="flex flex-col gap-0.5">
           <dt className="text-xs text-ink-muted">{t("remaining")}</dt>
-          <dd className={`m-0 font-bold ${purchase.remaining > 0 ? "text-orange-text" : ""}`}>{purchase.remaining > 0 ? formatEgp(purchase.remaining, locale) : t("settled")}</dd>
+          <dd className={`m-0 font-bold ${purchase.remaining > 0 ? "text-link" : ""}`}>{purchase.remaining > 0 ? formatEgp(purchase.remaining, locale) : t("settled")}</dd>
         </div>
       </dl>
       {open ? (

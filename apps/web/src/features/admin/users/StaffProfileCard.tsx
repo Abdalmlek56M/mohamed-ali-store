@@ -33,7 +33,7 @@ export function StaffProfileCard({ profile, roleNames }: { profile: StaffProfile
   return (
     <section className={cardClass({ className: "gap-4" })}>
       <div className="flex items-center gap-3">
-        <span aria-hidden="true" className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-carbon text-lg font-bold text-on-carbon">
+        <span aria-hidden="true" className="flex size-[52px] shrink-0 items-center justify-center rounded-full bg-bar text-lg font-bold text-on-bar">
           {initials(user.fullName)}
         </span>
         <span className="flex min-w-0 flex-col gap-1">
@@ -63,7 +63,7 @@ export function StaffProfileCard({ profile, roleNames }: { profile: StaffProfile
         <b>{t("customerRecord")}</b>
         {records.length === 0 ? <span className="text-ink-muted">{t("noCustomerRecord")}</span> : null}
         {records.map((customer) => has("Customers.View") ? (
-          <Link key={customer.id} href={`/admin/customers/${customer.id}`} className="font-bold text-orange-text hover:underline">
+          <Link key={customer.id} href={`/admin/customers/${customer.id}`} className="font-bold text-link hover:underline">
             {customer.name}{listSeparator(locale)}<span dir="ltr" className="font-mono text-xs">{customer.personCode}</span>
           </Link>
         ) : (

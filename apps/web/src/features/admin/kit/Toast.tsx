@@ -1,11 +1,12 @@
 "use client";
 
+import { AlertCircle, CheckCircle2, Info, RotateCcw, X, type LucideIcon } from "lucide-react";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import { AlertIcon, CheckIcon, CloseIcon, InfoIcon, UndoIcon } from "@/components/ui/icons";
-import { Button, IconButton } from "./Button";
-import { TOAST_CARD_CLASS, TOAST_REGION_CLASS, TOAST_TONE_CLASS } from "@/components/ui/toast-class";
+import { Button } from "@/components/ds/Button";
+import { IconButton } from "@/components/ds/IconButton";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { dropToast, pushToast, toastDuration, type ToastItem, type ToastTone } from "./toast-queue";
 
 type ShowToast = (message: string, tone?: ToastTone, detail?: string) => void;
@@ -14,17 +15,16 @@ type ShowUndoToast = (message: string, onUndo: () => void | Promise<void>) => vo
 
 const ToastContext = createContext<{ show: ShowToast; undo: ShowUndoToast } | null>(null);
 
-const TONES: Record<ToastTone, { role: "status" | "alert"; icon: typeof CheckIcon }> = {
-  success: { role: "status", icon: CheckIcon },
-  error: { role: "alert", icon: AlertIcon },
-  info: { role: "status", icon: InfoIcon }
+const TONES: Record<ToastTone, { role: "status" | "alert"; Icon: LucideIcon; edge: string; iconBg: string }> = {
+  success: { role: "status", Icon: CheckCircle2, edge: "border-s-4 border-s-success", iconBg: "bg-success-soft text-success" },
+  error: { role: "alert", Icon: AlertCircle, edge: "border-s-4 border-s-danger", iconBg: "bg-danger-soft text-danger" },
+  info: { role: "status", Icon: Info, edge: "border-s-4 border-s-primary", iconBg: "bg-primary-soft text-link" }
 };
 
 /** One toast: enters, waits five seconds (eight with an undo button; paused while hovered or focused), then leaves. */
 function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }) {
   const t = useTranslations("admin.kit");
-  const tone = TONES[toast.tone];
-  const Icon = tone.icon;
+  const { role, Icon, edge, iconBg } = TONES[toast.tone];
   const [entered, setEntered] = useState(false);
   const [paused, setPaused] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -79,22 +79,27 @@ function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }
 
   return (
     <div
-      role={tone.role}
+      role={role}
       onMouseEnter={pause}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={pause}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
       }}
-      className={`${TOAST_CARD_CLASS} ${TOAST_TONE_CLASS[toast.tone].edge} transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${entered && !leaving ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
+      className={`pointer-events-auto flex w-[min(400px,calc(100vw-2rem))] items-start gap-3 rounded-md border border-border bg-surface p-3.5 text-text shadow-lg ${edge} transition-[opacity,transform] duration-200 ease-standard motion-reduce:transition-none ${entered && !leaving ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
     >
-      <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full ${TOAST_TONE_CLASS[toast.tone].icon}`}><Icon size={16} /></span>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-1">
-        <p className="m-0 text-sm font-bold">{toast.message}</p>
-        {toast.detail ? <p className="m-0 text-xs text-ink-muted">{toast.detail}</p> : null}
+      <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full ${iconBg}`}>
+        <Icon className="size-4" strokeWidth={ICON_STROKE} />
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5 pt-0.5">
+        <p className="text-body font-semibold text-text">{toast.message}</p>
+        {toast.detail ? <p className="text-caption text-text-2">{toast.detail}</p> : null}
         {toast.action ? (
           <Button
-            size="sm" variant="secondary" icon={UndoIcon} className="mt-1.5 self-start"
+            size="sm"
+            variant="outline"
+            iconStart={RotateCcw}
+            className="mt-1.5 self-start"
             onClick={() => {
               toast.action?.run();
               setLeaving(true);
@@ -103,19 +108,16 @@ function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }
             {toast.action.label}
           </Button>
         ) : null}
-        <span aria-hidden="true" className="mt-2 h-0.5 overflow-hidden rounded-full bg-line">
-          <span ref={bar} className="block h-full origin-left bg-ink-muted/50 rtl:origin-right motion-reduce:hidden" />
+        <span aria-hidden="true" className="mt-2 h-0.5 overflow-hidden rounded-full bg-surface-3">
+          <span ref={bar} className="block h-full origin-left bg-text-3/60 rtl:origin-right motion-reduce:hidden" />
         </span>
       </div>
-      <IconButton icon={CloseIcon} label={t("toasts.close")} size="sm" className="-me-1 -mt-1" onClick={() => setLeaving(true)} />
+      <IconButton icon={X} label={t("toasts.close")} size="sm" variant="ghost" className="-me-1 -mt-1" onClick={() => setLeaving(true)} />
     </div>
   );
 }
 
-/**
- * The toast stack. It lives in the browser's top layer (a manual popover) and is shown again when a toast arrives, so a toast is
- * seen above an open drawer or dialog instead of behind its backdrop.
- */
+/** The toast stack rendered in the browser's top layer so it appears above open drawers and dialogs. */
 function ToastRegion({ toasts, onClose }: { toasts: readonly ToastItem[]; onClose: (id: number) => void }) {
   const t = useTranslations("admin.kit");
   const region = useRef<HTMLElement>(null);
@@ -129,10 +131,14 @@ function ToastRegion({ toasts, onClose }: { toasts: readonly ToastItem[]; onClos
 
   return (
     <section
-      ref={region} popover="manual" aria-label={t("toasts.region")}
-      className={`${TOAST_REGION_CLASS} overflow-visible border-0 bg-transparent p-0`}
+      ref={region}
+      popover="manual"
+      aria-label={t("toasts.region")}
+      className="pointer-events-none fixed inset-x-0 top-4 z-80 mx-auto flex w-fit flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0"
     >
-      {toasts.map((toast) => <ToastCard key={toast.id} toast={toast} onClose={() => onClose(toast.id)} />)}
+      {toasts.map((toast) => (
+        <ToastCard key={toast.id} toast={toast} onClose={() => onClose(toast.id)} />
+      ))}
     </section>
   );
 }

@@ -16,7 +16,7 @@ export function AuditEntryRow({ entry, picked, onPick }: { entry: AuditEntry; pi
     <li>
       <button
         type="button" aria-current={picked ? "true" : undefined} onClick={() => onPick(entry.id)}
-        className={`flex w-full min-w-0 items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-paper ${picked ? "bg-orange/10 hover:bg-orange/10" : ""}`}
+        className={`flex w-full min-w-0 items-start gap-3 px-4 py-3 text-start transition-colors hover:bg-paper ${picked ? "bg-primary-soft hover:bg-primary-soft" : ""}`}
       >
         <AuditActionBadge action={entry.action} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

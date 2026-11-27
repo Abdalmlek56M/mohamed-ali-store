@@ -52,7 +52,7 @@ export function Articles() {
         <button
           type="button" aria-current={article.id === values.id ? "true" : undefined}
           onClick={() => { setCreating(false); set({ id: article.id }); }}
-          className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${article.id === values.id ? "text-orange-text" : ""}`}
+          className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${article.id === values.id ? "text-link" : ""}`}
         >
           <span dir="auto" className="max-w-72 truncate font-bold [unicode-bidi:isolate]">{article.titleAr}</span>
           <span dir="ltr" className="font-mono text-xs text-ink-muted">{article.slug}</span>
