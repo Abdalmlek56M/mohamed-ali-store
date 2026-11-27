@@ -443,6 +443,7 @@ public static class ApiErrorMessages
         ["Warranty months must be between 1 and 120."] = "يجب أن يكون عدد أشهر الضمان بين 1 و120.",
         ["Warranty was not found."] = "الضمان غير موجود.",
         ["This request is not available."] = "هذا الطلب غير متاح حاليًا.",
+        ["This feature is not available."] = "هذه الخدمة غير متاحة حاليًا.",
         ["Whole-shop partner percentages together cannot exceed 100%."] = "لا يمكن أن يتجاوز مجموع نسب شركاء المتجر بالكامل 100%.",
         ["Write the usage when choosing Other."] = "اكتب الاستخدام عند اختيار Other.",
         ["Write what the seller took as trade-in."] = "اكتب ما استلمه البائع كاستبدال.",

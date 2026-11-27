@@ -80,6 +80,18 @@ public static class ServicesSwitch
     }
 }
 
+/// <summary>Switches customers' saved and shared builds (save, share links, my builds, gallery, reactions); off by default.</summary>
+public static class BuildSharingSwitch
+{
+    public static async Task SetAsync(IServiceProvider services, bool enabled, Guid actorId)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
+        var current = await settings.GetAdminAsync();
+        await settings.UpdateSectionAsync(current.Controls with { BuildSharingEnabled = enabled }, current.RowVersion, actorId);
+    }
+}
+
 /// <summary>Partner helpers for tests.</summary>
 public static class RetailPartners
 {
