@@ -1,0 +1,425 @@
+"use client";
+
+import { CheckCircle2, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Sun } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
+import { Alert } from "@/components/ds/Alert";
+import { Badge, type BadgeTone } from "@/components/ds/Badge";
+import { BrandLogo } from "@/components/ds/BrandLogo";
+import { Button } from "@/components/ds/Button";
+import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
+import { EmptyState } from "@/components/ds/EmptyState";
+import { Price } from "@/components/ds/Price";
+import { Skeleton } from "@/components/ds/Skeleton";
+import { TextField } from "@/components/ds/TextField";
+import { ICON_STROKE } from "@/components/ds/variants";
+import { loginHref } from "@/features/auth/auth-rules";
+import { signOut } from "@/features/auth/session-store";
+import { useSession } from "@/features/auth/use-session";
+import { useRouter } from "@/i18n/navigation";
+import { formatDateTime, formatEgp } from "@/lib/format";
+import { setTheme, useTheme } from "@/lib/use-theme";
+import { ADMIN_HOME, isCashierOnly, isStaff } from "../admin-nav";
+import { cairoToday } from "../dashboard/dashboard-rules";
+import { ToastProvider, useToast } from "../kit/Toast";
+import { fetchOrders, setOrderStatus, type Order } from "../orders/orders-api";
+import { orderStatusKey, paymentStatusKey } from "../orders/order-rules";
+import { Pos } from "../pos/Pos";
+import { isPickupWaiting, matchesOrderQuery, todayPosSummary } from "./cashier-rules";
+
+type CashierTab = "pos" | "pickup" | "lookup";
+
+interface CashierScreenProps {
+  leadSources: string[];
+  governorates: { code: string; name: string }[];
+}
+
+function statusTone(status: string): BadgeTone {
+  switch (status) {
+    case "Delivered":
+    case "Completed":
+      return "success";
+    case "Cancelled":
+      return "danger";
+    case "Preparing":
+    case "Confirmed":
+      return "brand";
+    default:
+      return "warning";
+  }
+}
+
+function CashierContent({ leadSources, governorates }: CashierScreenProps) {
+  const t = useTranslations("cashier");
+  const tShell = useTranslations("admin.shell");
+  const tOrderStatus = useTranslations("admin.orders.statuses");
+  const tPaymentStatus = useTranslations("admin.orders.paymentStatuses");
+  const locale = useLocale();
+
+  const statusLabel = (status: string) => tOrderStatus(orderStatusKey(status));
+  const paymentLabel = (paymentStatus: string) => tPaymentStatus(paymentStatusKey(paymentStatus));
+  const router = useRouter();
+  const session = useSession();
+  const theme = useTheme();
+  const toast = useToast();
+
+  const [tab, setTab] = useState<CashierTab>("pos");
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [ordersError, setOrdersError] = useState(false);
+  const [query, setQuery] = useState("");
+  const [handingOver, setHandingOver] = useState<Order | null>(null);
+  const [confirmSignOut, setConfirmSignOut] = useState(false);
+  const [today] = useState(() => cairoToday(new Date()));
+
+  const user = session.status === "signedIn" ? session.user : null;
+  const permissions = user?.permissions ?? [];
+  const roles = user?.roles ?? [];
+  const canPos = permissions.includes("Sales.CreatePOS");
+  const canViewOrders = permissions.includes("Sales.ViewOrders");
+  const showAdminLink = user !== null && !isCashierOnly(roles, permissions) && isStaff(permissions);
+
+  useEffect(() => {
+    if (session.status === "signedOut") router.replace(loginHref("/cashier"));
+  }, [session.status, router]);
+
+  const loadOrders = useCallback(async () => {
+    if (!canViewOrders) return;
+    setLoadingOrders(true);
+    setOrdersError(false);
+    try {
+      setOrders(await fetchOrders(""));
+    } catch {
+      setOrdersError(true);
+    } finally {
+      setLoadingOrders(false);
+    }
+  }, [canViewOrders]);
+
+  useEffect(() => {
+    if (!user || !canPos || !canViewOrders) return;
+    let active = true;
+    fetchOrders("").then(
+      (list) => {
+        if (!active) return;
+        setOrders(list);
+        setOrdersError(false);
+      },
+      () => {
+        if (active) setOrdersError(true);
+      }
+    );
+    return () => {
+      active = false;
+    };
+  }, [user, canPos, canViewOrders]);
+
+  const pickupWaiting = useMemo(() => orders.filter(isPickupWaiting), [orders]);
+  const todaySummary = useMemo(() => todayPosSummary(orders, today), [orders, today]);
+  const lookupMatches = useMemo(() => orders.filter((order) => matchesOrderQuery(order, query)).slice(0, 50), [orders, query]);
+
+  async function confirmHandOver() {
+    if (!handingOver) return;
+    const target = handingOver;
+    try {
+      await setOrderStatus(target.id, "Delivered", null, target.rowVersion);
+      toast(t("pickup.handedOver", { reference: target.reference }));
+      await loadOrders();
+    } catch {
+      toast(t("pickup.failed"), "error");
+    }
+  }
+
+  async function leave() {
+    await signOut();
+    router.replace("/");
+  }
+
+  if (!user) return <div aria-hidden="true" className="min-h-dvh bg-bg" />;
+
+  if (!canPos) {
+    return (
+      <main className="mx-auto max-w-2xl px-4 py-16">
+        <Alert
+          tone="danger"
+          title={tShell("forbidden.title")}
+          action={
+            <Button href="/" variant="outline" size="sm">
+              {tShell("forbidden.store")}
+            </Button>
+          }
+        >
+          {tShell("forbidden.body")}
+        </Alert>
+      </main>
+    );
+  }
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-bg text-text">
+      <ConfirmDialog
+        open={confirmSignOut}
+        title={tShell("signOutConfirm.title")}
+        description={tShell("signOutConfirm.body")}
+        confirmLabel={tShell("signOutConfirm.action")}
+        tone="danger"
+        onConfirm={leave}
+        onClose={() => setConfirmSignOut(false)}
+      />
+
+      <ConfirmDialog
+        open={handingOver !== null}
+        title={t("pickup.confirmTitle")}
+        description={handingOver ? t("pickup.confirmBody", { reference: handingOver.reference, customer: handingOver.customerName }) : ""}
+        confirmLabel={t("pickup.confirmAction")}
+        tone="primary"
+        onConfirm={confirmHandOver}
+        onClose={() => setHandingOver(null)}
+      />
+
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-bar px-4 py-2.5 text-on-bar">
+        <div className="flex items-center gap-3">
+          <BrandLogo size="sm" />
+          <Badge tone="brand" appearance="solid">
+            {t("badge")}
+          </Badge>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4 text-small">
+          {canViewOrders ? (
+            <>
+              <div className="hidden items-center gap-2 sm:flex">
+                <span className="text-on-bar-2">{t("todaySales")}:</span>
+                <span className="font-price font-bold text-on-bar">
+                  {todaySummary.count} · {formatEgp(todaySummary.total, locale)}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab("pickup")}
+                className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-on-bar transition-colors duration-120 ease-standard hover:bg-white/10"
+              >
+                <PackageCheck className="size-4 text-cyan" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span>{t("pickupWaiting")}</span>
+                <Badge tone={pickupWaiting.length > 0 ? "warning" : "neutral"} appearance="solid">
+                  {pickupWaiting.length}
+                </Badge>
+              </button>
+            </>
+          ) : null}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {showAdminLink ? (
+            <Button href={ADMIN_HOME} variant="secondary" size="sm" iconStart={LayoutDashboard}>
+              {t("backToAdmin")}
+            </Button>
+          ) : null}
+          <button
+            type="button"
+            aria-label={theme === "dark" ? tShell("menu.light") : tShell("menu.dark")}
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            className="inline-flex size-9 items-center justify-center rounded-sm text-on-bar transition-colors duration-120 ease-standard hover:bg-white/10"
+          >
+            {theme === "dark" ? (
+              <Sun className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            ) : (
+              <Moon className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            )}
+          </button>
+          <span className="hidden max-w-36 truncate text-small font-medium text-on-bar-2 md:inline">
+            {user.fullName || user.email}
+          </span>
+          <button
+            type="button"
+            aria-label={tShell("menu.signOut")}
+            onClick={() => setConfirmSignOut(true)}
+            className="inline-flex size-9 items-center justify-center rounded-sm text-on-bar transition-colors duration-120 ease-standard hover:bg-white/10"
+          >
+            <LogOut className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </button>
+        </div>
+      </header>
+
+      <nav aria-label={t("tabsLabel")} className="border-b border-border bg-surface px-4">
+        <div role="tablist" className="flex flex-wrap gap-1">
+          {(
+            [
+              { id: "pos", label: t("tabs.pos"), Icon: ScanBarcode, count: null },
+              ...(canViewOrders
+                ? [
+                    { id: "pickup" as const, label: t("tabs.pickup"), Icon: PackageCheck, count: pickupWaiting.length },
+                    { id: "lookup" as const, label: t("tabs.lookup"), Icon: Search, count: null }
+                  ]
+                : [])
+            ] as const
+          ).map(({ id, label, Icon, count }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => {
+                  setTab(id);
+                  if (id !== "pos" && canViewOrders) void loadOrders();
+                }}
+                className={`inline-flex min-h-12 items-center gap-2 border-b-2 px-4 text-body font-semibold transition-colors duration-120 ease-standard ${
+                  active ? "border-primary text-link" : "border-transparent text-text-2 hover:text-text"
+                }`}
+              >
+                <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span>{label}</span>
+                {count !== null && count > 0 ? <Badge tone="warning">{count}</Badge> : null}
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+
+      <main className="flex-1 p-4 md:p-6">
+        {tab === "pos" ? (
+          <Pos leadSources={leadSources} governorates={governorates} />
+        ) : tab === "pickup" ? (
+          <div className="mx-auto flex max-w-5xl flex-col gap-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="font-display text-h2 text-text">{t("pickup.title")}</h1>
+              <Button variant="outline" size="sm" iconStart={RefreshCw} onClick={() => void loadOrders()} loading={loadingOrders}>
+                {t("refresh")}
+              </Button>
+            </div>
+            {ordersError ? (
+              <Alert tone="danger">{t("ordersFailed")}</Alert>
+            ) : loadingOrders && orders.length === 0 ? (
+              <div className="flex flex-col gap-3">
+                <Skeleton variant="row" />
+                <Skeleton variant="row" />
+                <Skeleton variant="row" />
+              </div>
+            ) : pickupWaiting.length === 0 ? (
+              <div className="rounded-md border border-border bg-surface">
+                <EmptyState icon={PackageCheck} title={t("pickup.empty")} />
+              </div>
+            ) : (
+              <ul className="grid gap-3 md:grid-cols-2">
+                {pickupWaiting.map((order) => (
+                  <li key={order.id} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex flex-col gap-0.5">
+                        <span dir="ltr" className="font-price text-h4 font-bold text-text">
+                          {order.reference}
+                        </span>
+                        <span className="text-body font-medium text-text">{order.customerName}</span>
+                        <span dir="ltr" className="font-price text-small text-text-2">
+                          {order.phoneNumber}
+                        </span>
+                      </div>
+                      <div className="flex flex-col items-end gap-1.5">
+                        <Badge tone={statusTone(order.status)}>{statusLabel(order.status)}</Badge>
+                        <Badge tone={order.paymentStatus === "Paid" ? "success" : "warning"}>{paymentLabel(order.paymentStatus)}</Badge>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between border-t border-border pt-3">
+                      <Price amount={order.total} size="md" />
+                      <Button variant="primary" size="md" iconStart={CheckCircle2} onClick={() => setHandingOver(order)}>
+                        {t("pickup.handOver")}
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ) : (
+          <div className="mx-auto flex max-w-5xl flex-col gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <TextField
+                label={t("lookup.label")}
+                placeholder={t("lookup.placeholder")}
+                startIcon={Search}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                onClear={() => setQuery("")}
+                wrapperClassName="w-full max-w-md"
+              />
+              <Button variant="outline" size="md" iconStart={RefreshCw} onClick={() => void loadOrders()} loading={loadingOrders}>
+                {t("refresh")}
+              </Button>
+            </div>
+            {ordersError ? (
+              <Alert tone="danger">{t("ordersFailed")}</Alert>
+            ) : lookupMatches.length === 0 ? (
+              <div className="rounded-md border border-border bg-surface">
+                <EmptyState icon={Search} title={t("lookup.empty")} />
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-md border border-border bg-surface">
+                <table className="w-full border-collapse text-small">
+                  <thead className="border-b border-border bg-surface-2 text-caption text-text-2">
+                    <tr>
+                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.reference")}</th>
+                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.customer")}</th>
+                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.status")}</th>
+                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.total")}</th>
+                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.date")}</th>
+                      <th className="px-4 py-3 text-end font-semibold">{t("lookup.action")}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border">
+                    {lookupMatches.map((order) => (
+                      <tr key={order.id} className="hover:bg-surface-2">
+                        <td dir="ltr" className="px-4 py-3 font-price font-semibold text-text">
+                          {order.reference}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-text">{order.customerName}</div>
+                          <div dir="ltr" className="font-price text-caption text-text-3">
+                            {order.phoneNumber}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            <Badge tone={statusTone(order.status)}>{statusLabel(order.status)}</Badge>
+                            <Badge tone={order.paymentStatus === "Paid" ? "success" : "neutral"}>{paymentLabel(order.paymentStatus)}</Badge>
+                          </div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <Price amount={order.total} size="sm" />
+                        </td>
+                        <td dir="ltr" className="px-4 py-3 font-price text-caption text-text-3">
+                          {formatDateTime(order.createdAtUtc, locale)}
+                        </td>
+                        <td className="px-4 py-3 text-end">
+                          {isPickupWaiting(order) ? (
+                            <Button variant="primary" size="sm" onClick={() => setHandingOver(order)}>
+                              {t("pickup.handOver")}
+                            </Button>
+                          ) : showAdminLink ? (
+                            <Button href={`/admin/orders?search=${encodeURIComponent(order.reference)}`} variant="outline" size="sm">
+                              {t("lookup.open")}
+                            </Button>
+                          ) : null}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+/** Dedicated full-screen cashier workspace: POS, pickup hand-over, and fast order lookup. */
+export function CashierScreen(props: CashierScreenProps) {
+  return (
+    <ToastProvider>
+      <CashierContent {...props} />
+    </ToastProvider>
+  );
+}

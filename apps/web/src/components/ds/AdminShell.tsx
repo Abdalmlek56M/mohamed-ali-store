@@ -15,6 +15,8 @@ export interface AdminNavItem {
   href: string;
   icon: LucideIcon;
   active?: boolean;
+  /** Optional unread/pending count badge shown at the end of the row. */
+  badge?: number;
 }
 
 interface AdminShellProps {
@@ -31,7 +33,7 @@ interface AdminShellProps {
 function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapsed: boolean; onNavigate?: () => void }) {
   return (
     <ul className="flex flex-col gap-1">
-      {nav.map(({ id, label, href, icon: Icon, active }) => (
+      {nav.map(({ id, label, href, icon: Icon, active, badge }) => (
         <li key={id}>
           <Link
             href={href}
@@ -39,12 +41,22 @@ function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapse
             title={collapsed ? label : undefined}
             aria-current={active ? "page" : undefined}
             className={cx(
-              "flex h-10 items-center gap-3 rounded-sm px-3 text-body font-medium transition-colors duration-120 ease-standard",
+              "relative flex h-10 items-center gap-3 rounded-sm px-3 text-body font-medium transition-colors duration-120 ease-standard",
               active ? "bg-primary-soft text-link" : "text-text-2 hover:bg-surface-3 hover:text-text"
             )}
           >
             <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            <span className={cx("truncate", collapsed && "sr-only")}>{label}</span>
+            <span className={cx("min-w-0 flex-1 truncate", collapsed && "sr-only")}>{label}</span>
+            {badge && badge > 0 ? (
+              <span
+                className={cx(
+                  "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-price text-caption font-bold text-on-primary",
+                  collapsed && "absolute end-1 top-1 h-4 min-w-4 px-1 text-[10px]"
+                )}
+              >
+                {badge > 99 ? "99+" : badge}
+              </span>
+            ) : null}
           </Link>
         </li>
       ))}

@@ -36,15 +36,15 @@ export function SectionForm({ title, hint, onSubmit, dirty, onReset, busy, error
 
   return (
     <form
-      className="flex min-w-0 flex-col gap-4"
+      className="flex min-w-0 flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
     >
-      <div className="flex flex-col gap-1">
-        <h2 className="m-0 type-section-title">{title}</h2>
-        <p className="m-0 text-sm text-ink-muted">{hint}</p>
+      <div className="flex flex-col gap-1 border-b border-border pb-4">
+        <h2 className="font-display text-h3 text-text">{title}</h2>
+        <p className="text-body text-text-2">{hint}</p>
       </div>
       {children}
       <FormMessage message={error} />

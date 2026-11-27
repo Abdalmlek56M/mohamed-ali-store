@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { areaFor, firstAreaHref, isStaff, visibleNav } from "./admin-nav.ts";
+import { areaFor, firstAreaHref, isCashierOnly, isStaff, visibleNav } from "./admin-nav.ts";
 
 describe("visibleNav", () => {
   it("shows only the areas the permissions open and drops empty groups", () => {
@@ -55,5 +55,17 @@ describe("firstAreaHref", () => {
   it("is the first visible area, or null", () => {
     assert.equal(firstAreaHref(["Inventory.View", "Sales.ViewOrders"]), "/admin/orders");
     assert.equal(firstAreaHref([]), null);
+  });
+});
+
+describe("isCashierOnly", () => {
+  it("is true for the built-in كاشير role with Sales.CreatePOS", () => {
+    assert.equal(isCashierOnly(["كاشير"], ["Sales.CreatePOS", "Sales.ViewOrders"]), true);
+    assert.equal(isCashierOnly(["Cashier"], ["Sales.CreatePOS"]), true);
+  });
+  it("is false for owners/managers or users without POS permission", () => {
+    assert.equal(isCashierOnly(["Owner", "كاشير"], ["Sales.CreatePOS"]), false);
+    assert.equal(isCashierOnly(["كاشير"], ["Sales.ViewOrders"]), false);
+    assert.equal(isCashierOnly(["Owner"], ["Sales.CreatePOS"]), false);
   });
 });

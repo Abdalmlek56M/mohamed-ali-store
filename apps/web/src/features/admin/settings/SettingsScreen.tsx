@@ -2,8 +2,8 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
+import { Select } from "@/components/ds/Select";
 import { useLoad } from "@/lib/hooks/use-load";
-import { FilterSelect } from "../kit/FilterBar";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { PageHeader } from "../kit/PageHeader";
 import { useUnsavedGuard } from "../kit/use-unsaved-guard";
@@ -17,9 +17,9 @@ import { LeadSourcesForm } from "./LeadSourcesForm";
 import { PaymentForm } from "./PaymentForm";
 import { ReviewsForm } from "./ReviewsForm";
 import { SalesForm } from "./SalesForm";
+import { DirtyReportContext } from "./SectionForm";
 import { fetchSettings, fetchShippingRates, type GovernorateRate, type SettingsView } from "./settings-api";
 import { SETTINGS_FILTERS, SETTINGS_SECTIONS, settingsSection, type SectionProps, type SettingsSection } from "./settings-rules";
-import { DirtyReportContext } from "./SectionForm";
 import { ShippingForm } from "./ShippingForm";
 import { StoreInfoForm } from "./StoreInfoForm";
 import { WarrantyForm } from "./WarrantyForm";
@@ -76,22 +76,31 @@ export function SettingsScreen() {
     setGeneration((current) => current + 1);
     reload();
   };
-  const options = SETTINGS_SECTIONS.map((key) => ({ value: key, label: t(`sections.${key}`) }));
 
   return (
     <>
       {dialog}
       <PageHeader title={t("title")} />
       <div className="lg:hidden">
-        <FilterSelect label={t("sectionsLabel")} value={section} onChange={choose} options={options} />
+        <Select label={t("sectionsLabel")} value={section} onChange={(event) => choose(event.target.value)}>
+          {SETTINGS_SECTIONS.map((key) => (
+            <option key={key} value={key}>
+              {t(`sections.${key}`)}
+            </option>
+          ))}
+        </Select>
       </div>
-      <div className="grid gap-4 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-        <nav aria-label={t("sectionsLabel")} className="hidden flex-col gap-1 rounded-card border border-line bg-surface p-2 lg:flex">
+      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
+        <nav aria-label={t("sectionsLabel")} className="hidden flex-col gap-1 rounded-md border border-border bg-surface p-2 lg:flex">
           {SETTINGS_SECTIONS.map((key) => (
             <button
-              key={key} type="button" aria-current={key === section ? "page" : undefined}
+              key={key}
+              type="button"
+              aria-current={key === section ? "page" : undefined}
               onClick={() => choose(key)}
-              className={`h-10 rounded-control px-3 text-start text-sm font-bold ${key === section ? "bg-carbon text-on-carbon" : "hover:bg-paper"}`}
+              className={`h-10 rounded-sm px-3 text-start text-body transition-colors duration-120 ease-standard ${
+                key === section ? "bg-primary-soft font-semibold text-link" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+              }`}
             >
               {t(`sections.${key}`)}
             </button>
@@ -102,7 +111,7 @@ export function SettingsScreen() {
           {state.status === "error" ? (
             <ErrorPanel message={t("failed")} retryLabel={t("retry")} onRetry={reload} />
           ) : view ? (
-            <section key={`${section}-${generation}`} className="min-w-0 rounded-card border border-line bg-surface p-5 md:p-6">
+            <section key={`${section}-${generation}`} className="min-w-0 rounded-md border border-border bg-surface p-5 md:p-6">
               <DirtyReportContext.Provider value={setDirty}>
                 <SectionBody section={section} view={view} rates={state.status === "ready" ? state.data.rates.governorates : []} onSaved={onSaved} onStale={onStale} />
               </DirtyReportContext.Provider>

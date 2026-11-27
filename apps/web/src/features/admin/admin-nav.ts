@@ -22,6 +22,19 @@ export interface AdminGroup {
 }
 
 export const ADMIN_HOME = "/admin";
+export const CASHIER_HOME = "/cashier";
+
+const CASHIER_ROLE_NAMES = new Set(["كاشير", "cashier"]);
+const MANAGER_ROLE_NAMES = new Set(["owner", "admin", "manager", "مالك", "مدير"]);
+
+/** True when the signed-in user is in the built-in cashier role (and not an owner/manager) and should land on `/cashier`. */
+export function isCashierOnly(roles: readonly string[], permissions: readonly string[]): boolean {
+  if (!permissions.includes("Sales.CreatePOS")) return false;
+  const normalized = roles.map((role) => role.trim().toLowerCase());
+  const hasCashier = normalized.some((role) => CASHIER_ROLE_NAMES.has(role));
+  const hasManager = normalized.some((role) => MANAGER_ROLE_NAMES.has(role));
+  return hasCashier && !hasManager;
+}
 
 export const ADMIN_NAV: readonly AdminGroup[] = [
   { key: "home", areas: [{ key: "dashboard", href: ADMIN_HOME, anyOf: ["Finance.ViewReports"] }] },

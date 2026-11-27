@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { absoluteUrl, localizedPath } from "@/lib/seo/urls";
 
 /** Private or per-customer areas (they are also `noindex`); listed for both locales. */
-const PRIVATE_PATHS = ["/admin", "/account", "/cart", "/checkout", "/login", "/builder/quote", "/i/", "/t/"];
+const PRIVATE_PATHS = ["/admin", "/cashier", "/account", "/cart", "/checkout", "/login", "/builder/quote", "/i/", "/t/"];
 
 /**
  * One policy for every crawler, AI search and training bots included: the store wants its parts found and cited.
