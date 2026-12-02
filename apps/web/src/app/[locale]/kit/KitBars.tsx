@@ -11,7 +11,7 @@ import { TopBar } from "@/components/ds/TopBar";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { demoBanners, demoCategories, demoFooterColumns, demoFooterContacts, demoNavLinks, DEMO_SOCIAL } from "./demo-data";
+import { demoCategories, demoFooterColumns, demoFooterContacts, demoNavLinks, DEMO_SOCIAL } from "./demo-data";
 import { KitControls } from "./KitControls";
 import { KitBlock, KitSection } from "./KitSection";
 
@@ -70,8 +70,6 @@ export function KitBars() {
   const t = useTranslations("kit");
   const categories = demoCategories(t);
   const links = demoNavLinks(t);
-  const banners = demoBanners(t);
-  const featured = banners[0];
   const year = new Date().getFullYear();
 
   const topBar = (
@@ -124,7 +122,7 @@ export function KitBars() {
       <KitBlock title="NavBar · MegaMenu" note={t("d.megaNote")}>
         <div className="min-h-112 overflow-x-auto rounded-md border border-border">
           <div className="min-w-4xl">
-            <NavBar categories={categories} links={links} featured={featured} />
+            <NavBar categories={categories} links={links} />
           </div>
         </div>
       </KitBlock>
@@ -153,7 +151,7 @@ export function KitBars() {
           <div className="min-w-5xl">
             {topBar}
             {header()}
-            <NavBar categories={categories} links={links} featured={featured} />
+            <NavBar categories={categories} links={links} />
             <div className="flex h-56 items-center justify-center bg-bg text-body text-text-3">{t("d.pageContent")}</div>
             {footer}
           </div>

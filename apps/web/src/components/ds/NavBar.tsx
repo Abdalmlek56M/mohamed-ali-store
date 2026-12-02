@@ -5,20 +5,17 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { NavCategory, NavLinkItem } from "./bar-types";
 import { MegaMenu } from "./MegaMenu";
-import type { PromoBannerData } from "./PromoBanner";
 import { usePopover } from "./use-popover";
 import { BAR_CONTAINER, cx, ICON_STROKE } from "./variants";
 
 interface NavBarProps {
   categories: NavCategory[];
   links: NavLinkItem[];
-  /** Promo shown inside the mega menu. */
-  featured?: PromoBannerData;
   className?: string;
 }
 
-/** 48 px navy bar: "All Categories" opens the mega menu, then the quick links. Esc and an outside press close it. */
-export function NavBar({ categories, links, featured, className }: NavBarProps) {
+/** 48 px navy bar: "All Categories" opens the cascading category menu, then the quick links. Esc and an outside press close it. */
+export function NavBar({ categories, links, className }: NavBarProps) {
   const t = useTranslations("ds");
   const { open, setOpen, rootRef, panelId } = usePopover();
 
@@ -41,9 +38,9 @@ export function NavBar({ categories, links, featured, className }: NavBarProps) 
           {open ? (
             <div
               id={panelId}
-              className="absolute start-0 top-full z-50 mt-1 max-h-[70vh] w-[min(44rem,calc(100vw-2rem))] overflow-y-auto rounded-md border border-border bg-surface text-text shadow-lg animate-pop"
+              className="absolute start-0 top-full z-50 mt-1 animate-pop"
             >
-              <MegaMenu categories={categories} featured={featured} onNavigate={() => setOpen(false)} />
+              <MegaMenu categories={categories} onNavigate={() => setOpen(false)} />
             </div>
           ) : null}
         </div>

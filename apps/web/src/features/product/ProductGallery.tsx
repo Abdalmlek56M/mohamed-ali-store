@@ -74,7 +74,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
               priority={selected === 0}
               sizes={MAIN_SIZES}
               style={{ transformOrigin: origin } as CSSProperties}
-              className="object-contain p-4 transition-transform duration-200 ease-standard hover:scale-200 motion-reduce:transition-none"
+              className="object-cover transition-transform duration-200 ease-standard hover:scale-200 motion-reduce:transition-none"
             />
           </button>
         ) : (
@@ -116,7 +116,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                   index === selected ? "border-2 border-primary" : "border border-border hover:border-border-strong"
                 )}
               >
-                <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="80px" className="object-contain p-1" />
+                <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="80px" className="object-cover" />
               </button>
             </li>
           ))}
