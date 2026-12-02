@@ -39,7 +39,7 @@ import { IconButton } from "@/components/ds/IconButton";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { ADMIN_HOME, CASHIER_HOME, areaFor, canOpen, firstAreaHref, isCashierOnly, isStaff, visibleNav, type AdminAreaKey } from "./admin-nav";
 import { AdminUserMenu } from "./AdminUserMenu";
@@ -201,6 +201,32 @@ export function AdminShell({ children }: { children: ReactNode }) {
           className="min-h-dvh"
           topEnd={
             <div className="flex items-center gap-1.5">
+              {permissions.includes("Sales.ViewOrders") && (badges.orders ?? 0) > 0 ? (
+                <Link
+                  href="/admin/orders"
+                  aria-label={`${tNav("areas.orders")} (${badges.orders})`}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <ShoppingBag className="size-4 text-link" aria-hidden="true" />
+                  <span className="hidden sm:inline">{tNav("areas.orders")}</span>
+                  <span className="rounded-xs bg-primary px-1.5 py-0.5 font-price text-[11px] font-bold leading-none text-on-primary tabular-nums">
+                    {badges.orders}
+                  </span>
+                </Link>
+              ) : null}
+              {permissions.includes("Requests.View") && (badges.requests ?? 0) > 0 ? (
+                <Link
+                  href="/admin/requests"
+                  aria-label={`${tNav("areas.requests")} (${badges.requests})`}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                >
+                  <Inbox className="size-4 text-link" aria-hidden="true" />
+                  <span className="hidden sm:inline">{tNav("areas.requests")}</span>
+                  <span className="rounded-xs bg-primary px-1.5 py-0.5 font-price text-[11px] font-bold leading-none text-on-primary tabular-nums">
+                    {badges.requests}
+                  </span>
+                </Link>
+              ) : null}
               <IconButton
                 icon={Search}
                 size="sm"

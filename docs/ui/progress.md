@@ -243,3 +243,9 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Needs backend (future API work):**
   - Optional broker/referrer commission (person + optional %) on purchase items, separate from the supplier/seller.
   - Customizable per-category label for price tiers (e.g., "With bundle" instead of hardcoded "With Mohamed Ali motherboard").
+
+## Batch 6 — Official Price Quote, Order Confirmation & Admin Top-Bar Alerts (`ui/batch-6-quote-orders-badges`)
+- **Official Invoice-Grade Price Quote (`QuoteSheet.tsx`, `quote-png.ts`):** Upgraded both the live/printable `/builder/quote` sheet and its 2x PNG export to an official quotation layout: navy letterhead header with brand mark & domain, structured metadata bar, numbered item table (`#`, Item, Qty, Price) with alternating row shading, end-aligned Total summary card, and validity/domain footer.
+- **Admin Order Confirmation (`OrderDetail.tsx`, `OrderStatusActions.tsx`):** Replaced legacy `border-carbon`/`bg-paper`/`text-ink-muted` tokens in `OrderDetail.tsx` with ds semantic tokens, and separated invoice/cancel controls from the primary next-step confirmation button so confirmation is prominent and clear.
+- **Admin Top-Bar Unseen Badges (`features/admin/AdminShell.tsx`):** Added compact clickable Orders and Requests counter pills in `topEnd` whenever `badges.orders > 0` or `badges.requests > 0`.
+- **Remaining:** Optional 2 custom hero promo banners (`HomeHero.tsx`), backend items above, and official launch prep (store email, optional OAuth/Sentry, backups, removing `noindex`).
