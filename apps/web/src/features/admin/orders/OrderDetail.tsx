@@ -29,7 +29,7 @@ function Trail({ order }: { order: Order }) {
   const t = useTranslations("admin.orders");
   const steps = orderTrail(order);
   const current = steps.findIndex((step) => step === order.status);
-  // The step the forward button leads to: its tile is drawn with an orange edge, so the strip and the button read as one thing.
+  // The step the forward button leads to: its tile is drawn with a primary edge, so the strip and the button read as one thing.
   const next = nextStatus(order);
   if (order.status === "Cancelled") return <p role="status" className="m-0 rounded-control bg-error px-3 py-2 text-sm font-bold text-surface">{t("detail.cancelled")}</p>;
   return (
@@ -37,7 +37,7 @@ function Trail({ order }: { order: Order }) {
       {steps.map((step, index) => (
         <li
           key={step} aria-current={index === current ? "step" : undefined}
-          className={`min-w-20 flex-1 rounded-control border-2 px-1 py-2 text-center text-xs font-bold ${index === current ? "border-carbon bg-primary text-on-primary" : step === next ? "border-primary bg-primary-soft text-link" : index < current ? "border-transparent bg-primary-soft text-link" : "border-transparent bg-paper text-ink-muted"}`}
+          className={`min-w-20 flex-1 rounded-control border-2 px-1 py-2 text-center text-xs font-bold ${index === current ? "border-primary bg-primary text-on-primary" : step === next ? "border-primary bg-primary-soft text-link" : index < current ? "border-transparent bg-primary-soft text-link" : "border-transparent bg-surface-2 text-text-2"}`}
         >
           {t(`statuses.${step}`)}
         </li>
@@ -125,7 +125,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
           </h2>
           <OrderStatusBadge status={order.status} />
           <PaymentStatusBadge status={order.paymentStatus} />
-          <span className="text-xs text-ink-muted">{joinValues([t(`channels.${order.channel === "Store" ? "Store" : "Online"}`), t("detail.created", { date: formatDateTime(order.createdAtUtc, locale) })], locale)}</span>
+          <span className="text-xs text-text-2">{joinValues([t(`channels.${order.channel === "Store" ? "Store" : "Online"}`), t("detail.created", { date: formatDateTime(order.createdAtUtc, locale) })], locale)}</span>
         </div>
         <IconButton icon={CloseIcon} label={t("close")} onClick={onClose} />
       </header>

@@ -64,16 +64,22 @@ export function OrderStatusActions(props: OrderActionProps) {
         </div>
       ) : null}
       <FormMessage message={submit.errors.general} />
-      {hasInvoice(order) ? <OrderInvoiceLinks order={order} /> : null}
-      {approve && canCancel(order) ? (
-        <>
-          <Button variant="danger" icon={BanIcon} disabled={submit.busy} onClick={() => setCancelling(true)}>{t("cancel.button")}</Button>
-          <ReasonDialog
-            open={cancelling} title={t("cancel.title")} body={t("cancel.body")} label={t("cancel.notes")} field="notes" maxLength={500}
-            confirmLabel={t("cancel.confirm")} danger success={t("cancel.done")} onClose={() => setCancelling(false)}
-            onConfirm={(text) => apply(() => setOrderStatus(order.id, "Cancelled", text || null, order.rowVersion))}
-          />
-        </>
+      {hasInvoice(order) || (approve && canCancel(order)) ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
+          <div>{hasInvoice(order) ? <OrderInvoiceLinks order={order} /> : null}</div>
+          {approve && canCancel(order) ? (
+            <>
+              <Button variant="danger" icon={BanIcon} className="self-start" disabled={submit.busy} onClick={() => setCancelling(true)}>
+                {t("cancel.button")}
+              </Button>
+              <ReasonDialog
+                open={cancelling} title={t("cancel.title")} body={t("cancel.body")} label={t("cancel.notes")} field="notes" maxLength={500}
+                confirmLabel={t("cancel.confirm")} danger success={t("cancel.done")} onClose={() => setCancelling(false)}
+                onConfirm={(text) => apply(() => setOrderStatus(order.id, "Cancelled", text || null, order.rowVersion))}
+              />
+            </>
+          ) : null}
+        </div>
       ) : null}
       {submit.dialog}
     </section>

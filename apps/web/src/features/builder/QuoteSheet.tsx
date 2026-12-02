@@ -112,14 +112,21 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
     if (pngBusy) return;
     setPngBusy(true);
     try {
+      const count = pieceCount(quote.lines);
       const blob = await renderQuotePng({
         locale,
         storeName: "Mohamed Ali Computer Store",
         documentLabel: t("document"),
         title: quote.title || t("label"),
         dateText: t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) }),
+        partsSummary: `${ts("parts")} ${count}`,
+        itemHeader: t("item"),
+        qtyHeader: t("quantity"),
+        priceHeader: t("price"),
         totalLabel: t("total"),
         totalText: formatEgp(quote.total, locale),
+        validityText: t("validity"),
+        ctaText: t("cta"),
         domain,
         rows: quote.lines.map((line) => {
           const part = line.code ? partOf.get(line.code) : undefined;
@@ -166,89 +173,118 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
           </Button>
         </div>
       </div>
-      <article data-theme="light" className="flex flex-col gap-6 rounded-md border border-border bg-surface p-4 text-text sm:p-8 print:border-0 print:p-0">
-        <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
-          <BrandLogo />
+      <article data-theme="light" className="flex flex-col overflow-hidden rounded-md border border-border bg-surface text-text shadow-xs print:border-0 print:shadow-none">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-primary bg-bar px-5 py-5 text-on-bar sm:px-8 sm:py-6">
+          <div className="flex flex-col gap-1.5">
+            <BrandLogo size="md" />
+            {domain ? (
+              <span dir="ltr" className="text-caption opacity-75">
+                {domain}
+              </span>
+            ) : null}
+          </div>
           <div className="flex flex-col gap-1 text-end">
-            <p className="font-display text-h3">{t("document")}</p>
-            <p className="text-small text-text-2">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</p>
+            <p className="font-display text-h2 uppercase tracking-wide">{t("document")}</p>
+            <p className="text-small opacity-80">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</p>
           </div>
         </header>
-        <div className="flex flex-col gap-3">
-          <h1 dir="auto" className="font-display text-h1">
-            <bdi>{quote.title || t("label")}</bdi>
-          </h1>
-          <div className="flex flex-wrap items-center gap-2">
-            {usage ? <Badge tone="brand">{tu(usage)}</Badge> : null}
-            <span className="text-small text-text-2">
-              {ts("parts")} <bdi className="font-price tabular-nums">{pieceCount(quote.lines)}</bdi>
-            </span>
-            {status !== "none" ? (
-              <Badge tone={status === "ok" ? "success" : status === "warning" ? "warning" : "danger"} icon={status === "ok" ? Check : TriangleAlert}>
-                {ts(`status.${status}`)}
-              </Badge>
-            ) : null}
+        <div className="flex flex-col gap-3 border-b border-border bg-surface-2/60 px-5 py-4 sm:px-8">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 dir="auto" className="font-display text-h2">
+              <bdi>{quote.title || t("label")}</bdi>
+            </h1>
+            <div className="flex flex-wrap items-center gap-2">
+              {usage ? <Badge tone="brand">{tu(usage)}</Badge> : null}
+              <span className="text-small text-text-2">
+                {ts("parts")} <bdi className="font-price tabular-nums">{pieceCount(quote.lines)}</bdi>
+              </span>
+              {status !== "none" ? (
+                <Badge tone={status === "ok" ? "success" : status === "warning" ? "warning" : "danger"} icon={status === "ok" ? Check : TriangleAlert}>
+                  {ts(`status.${status}`)}
+                </Badge>
+              ) : null}
+            </div>
           </div>
           <IssueList issues={withoutPowerIssues(outcome.evaluation.issues)} slotNames={slotNames} specNames={specNames} />
         </div>
-        <table className="w-full border-collapse text-start">
-          <thead className="bg-surface-2 text-small text-text-2">
-            <tr>
-              <th scope="col" className="px-3 py-2 text-start font-medium">
-                {t("item")}
-              </th>
-              <th scope="col" className="px-3 py-2 text-center font-medium">
-                {t("quantity")}
-              </th>
-              <th scope="col" className="px-3 py-2 text-end font-medium">
-                {t("price")}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {quote.lines.map((line) => {
-              const part = line.code ? partOf.get(line.code) : undefined;
-              const condition = parseCondition(line.condition);
-              return (
-                <tr key={`${line.code}-${line.name}`} className="border-b border-border align-middle">
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-3">
-                      <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="size-14 rounded-sm" />
-                      <div className="flex min-w-0 flex-col gap-1">
-                        {part ? <span className="text-caption text-text-3">{slotNames[part.slot] ?? part.slot}</span> : null}
-                        <span dir="auto" className="text-body font-medium">
-                          <bdi>{line.name}</bdi>
-                        </span>
-                        {condition ? (
-                          <span>
-                            <ConditionTag condition={condition} />
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 text-center font-price tabular-nums">{line.quantity}</td>
-                  <td className="px-3 py-3 text-end">
-                    <Price amount={line.lineTotal} size="md" className="items-end" />
-                  </td>
+        <div className="px-5 py-5 sm:px-8">
+          <div className="overflow-x-auto rounded-sm border border-border">
+            <table className="w-full border-collapse text-start">
+              <thead className="border-b border-border bg-surface-2 text-caption font-semibold uppercase tracking-wide text-text-2">
+                <tr>
+                  <th scope="col" className="w-10 px-2.5 py-2.5 text-center">
+                    #
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 text-start">
+                    {t("item")}
+                  </th>
+                  <th scope="col" className="w-16 px-3 py-2.5 text-center">
+                    {t("quantity")}
+                  </th>
+                  <th scope="col" className="px-3 py-2.5 text-end">
+                    {t("price")}
+                  </th>
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-        <div className="flex items-center justify-between gap-4 rounded-md bg-surface-2 p-4">
-          <span className="font-display text-h3">{t("total")}</span>
-          <Price amount={quote.total} size="xl" className="items-end" />
+              </thead>
+              <tbody>
+                {quote.lines.map((line, index) => {
+                  const part = line.code ? partOf.get(line.code) : undefined;
+                  const condition = parseCondition(line.condition);
+                  return (
+                    <tr key={`${line.code}-${line.name}`} className="border-b border-border align-middle last:border-b-0 even:bg-surface-2/40">
+                      <td className="px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums">
+                        {String(index + 1).padStart(2, "0")}
+                      </td>
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-3">
+                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="size-12 rounded-sm sm:size-14" />
+                          <div className="flex min-w-0 flex-col gap-1">
+                            {part ? <span className="text-caption text-text-3">{slotNames[part.slot] ?? part.slot}</span> : null}
+                            <span dir="auto" className="text-body font-medium">
+                              <bdi>{line.name}</bdi>
+                            </span>
+                            {condition ? (
+                              <span>
+                                <ConditionTag condition={condition} />
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-center font-price tabular-nums">{line.quantity}</td>
+                      <td className="px-3 py-3 text-end">
+                        <Price amount={line.lineTotal} size="md" className="items-end" />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
-        <footer className="flex flex-col gap-1 text-small text-text-2">
-          <span>{t("validity")}</span>
-          <span>{t("cta")}</span>
-          {domain ? (
-            <span dir="ltr" className="font-medium text-text">
-              {domain}
-            </span>
-          ) : null}
-        </footer>
+        <div className="flex flex-col gap-5 px-5 pb-6 sm:px-8">
+          <div className="ms-auto flex w-full flex-col gap-2 rounded-sm border border-border border-s-4 border-s-primary bg-primary-soft/35 p-4 sm:max-w-sm">
+            <div className="flex items-center justify-between gap-4 text-small text-text-2">
+              <span>{ts("parts")}</span>
+              <span className="font-price tabular-nums">{pieceCount(quote.lines)}</span>
+            </div>
+            <div className="flex items-baseline justify-between gap-4 border-t border-border pt-2">
+              <span className="font-display text-h3">{t("total")}</span>
+              <Price amount={quote.total} size="xl" className="items-end" />
+            </div>
+          </div>
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-4 text-caption text-text-2">
+            <div className="flex flex-col gap-0.5">
+              <span>{t("validity")}</span>
+              <span>{t("cta")}</span>
+            </div>
+            {domain ? (
+              <span dir="ltr" className="font-semibold text-text">
+                {domain}
+              </span>
+            ) : null}
+          </footer>
+        </div>
       </article>
     </div>
   );
