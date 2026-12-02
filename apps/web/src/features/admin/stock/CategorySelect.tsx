@@ -1,6 +1,7 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { localizedName } from "@/lib/localized-name";
 import { ComboBox } from "../kit/ComboBox";
 import { categoryPath } from "../inventory/inventory-rules";
 import type { Category } from "../categories/categories-api";
@@ -35,6 +36,7 @@ export function CategorySelect({ tree, value, onChange, name = "categoryId", err
 }) {
   const t = useTranslations("admin.inventory.fields");
   const tSub = useTranslations("admin.purchases.categories");
+  const locale = useLocale();
   const selected = value ? findCategory(tree, value) : null;
   const first = selected?.parentId ? findCategory(tree, selected.parentId) : selected;
   const children = first?.children ?? [];
@@ -42,11 +44,11 @@ export function CategorySelect({ tree, value, onChange, name = "categoryId", err
   const subValue = selected && first && selected.parentId === first.id ? selected.id : "";
   const options = [
     { value: "", label: t("pickCategory") },
-    ...flatten(tree).map((category) => ({ value: category.id, label: categoryPath(tree, category.id) || category.name }))
+    ...flatten(tree).map((category) => ({ value: category.id, label: categoryPath(tree, category.id, locale) || localizedName(category, locale) }))
   ];
   const subOptions = [
     { value: "", label: tSub("noSubcategory") },
-    ...children.map((category) => ({ value: category.id, label: category.name }))
+    ...children.map((category) => ({ value: category.id, label: localizedName(category, locale) }))
   ];
 
   return (

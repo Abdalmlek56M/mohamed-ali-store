@@ -72,7 +72,7 @@ export function AdminShell({ nav, title, brandHref, topEnd, children, className 
 
   return (
     <div className={cx("flex min-h-96 bg-bg text-text", className)}>
-      <aside className={cx("hidden shrink-0 flex-col border-e border-border bg-surface transition-[width] duration-200 ease-standard motion-reduce:transition-none md:flex", collapsed ? "w-16" : "w-60")}>
+      <aside className={cx("hidden shrink-0 flex-col border-e border-border bg-surface transition-[width] duration-200 ease-standard motion-reduce:transition-none md:sticky md:top-0 md:flex md:h-dvh", collapsed ? "w-16" : "w-60")}>
         <div className="flex h-14 items-center border-b border-border px-3">
           <Link href={brandHref} className="rounded-sm text-text">
             <BrandLogo size="sm" showName={!collapsed} />

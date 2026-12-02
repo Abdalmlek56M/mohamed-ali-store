@@ -30,7 +30,7 @@ import {
   type LucideIcon
 } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { AdminShell as DsAdminShell, type AdminNavItem } from "@/components/ds/AdminShell";
 import { Alert } from "@/components/ds/Alert";
 import { Button } from "@/components/ds/Button";
@@ -109,6 +109,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("admin.shell");
   const tNav = useTranslations("admin.nav");
   const tPalette = useTranslations("admin.palette");
+  const locale = useLocale();
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -213,6 +214,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </Button>
                 </span>
               ) : null}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
+              >
+                {locale === "ar" ? "EN" : "عربي"}
+              </Button>
               <IconButton
                 icon={ExternalLink}
                 size="sm"
