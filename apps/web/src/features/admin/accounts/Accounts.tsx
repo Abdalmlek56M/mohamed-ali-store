@@ -19,7 +19,7 @@ import { AccountStatementSheet } from "./AccountStatementSheet";
 import { TransferDialog } from "./TransferDialog";
 import { activeBalance } from "./account-rules";
 import { deleteAccount, fetchAccounts, type MoneyAccount } from "./accounts-api";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { Badge } from "@/components/ds/Badge";
 
 /** ADM-Accounts: the places money is kept (cash drawer, InstaPay, wallet, bank) with their balances; add, edit, delete or switch off. */
 export function Accounts() {
@@ -49,10 +49,10 @@ export function Accounts() {
   const columns: Column<MoneyAccount>[] = [
     { key: "name", header: t("name"), cell: (account) => <span className="font-bold">{account.name}</span> },
     { key: "kind", header: t("kind"), cell: (account) => t(`kinds.${account.kind as "Cash"}`) },
-    { key: "balance", header: t("balance"), align: "end", cell: (account) => <span className="whitespace-nowrap font-bold">{formatEgp(account.balance, locale)}</span> },
+    { key: "balance", header: t("balance"), align: "end", cell: (account) => <span className="whitespace-nowrap font-price font-bold tabular-nums text-text">{formatEgp(account.balance, locale)}</span> },
     {
       key: "status", header: t("status"),
-      cell: (account) => <StatusBadge tone={account.isActive ? "success" : "neutral"}>{t(account.isActive ? "on" : "off")}</StatusBadge>
+      cell: (account) => <Badge tone={account.isActive ? "success" : "neutral"}>{t(account.isActive ? "on" : "off")}</Badge>
     },
     actionsColumn((account) => (
       <span className="flex items-center gap-1">

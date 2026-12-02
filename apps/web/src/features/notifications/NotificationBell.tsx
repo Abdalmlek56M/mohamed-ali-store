@@ -1,10 +1,11 @@
 "use client";
 
-import { Bell } from "lucide-react";
+import { Bell, CheckCheck, MessageSquare, Package } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { Alert } from "@/components/ds/Alert";
+import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { IconButton } from "@/components/ds/IconButton";
@@ -93,9 +94,12 @@ function BellControl() {
           className="absolute end-0 top-full z-50 mt-2 flex max-h-[70vh] w-80 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-md border border-border bg-surface text-text shadow-lg animate-pop sm:w-96"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <h2 className="font-display text-h4 text-text">{t("title")}</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="font-display text-h4 text-text">{t("title")}</h2>
+              {unread > 0 ? <Badge tone="brand">{unread}</Badge> : null}
+            </div>
             {unread > 0 ? (
-              <Button variant="ghost" size="sm" onClick={() => void markAllRead()}>
+              <Button variant="ghost" size="sm" iconStart={CheckCheck} onClick={() => void markAllRead()}>
                 {t("markAll")}
               </Button>
             ) : null}
@@ -175,20 +179,32 @@ function NotificationList({
             {group.items.map((entry) => {
               const text = notificationText(entry);
               const href = notificationHref(entry);
-              const rowClass = `flex w-full flex-col gap-1 border-b border-border border-s-2 px-4 py-3 text-start transition-colors duration-120 ease-standard ${
+              const Icon = href?.startsWith("/account/orders") ? Package : href?.startsWith("/account/requests") ? MessageSquare : Bell;
+              const rowClass = `flex w-full items-start gap-3 border-b border-border px-4 py-3 text-start transition-colors duration-120 ease-standard ${
                 entry.read
-                  ? "border-s-transparent bg-surface text-text-2 hover:bg-surface-2"
-                  : "border-s-primary bg-primary-soft/50 text-text hover:bg-primary-soft"
+                  ? "bg-surface hover:bg-surface-2"
+                  : "bg-primary-soft/35 hover:bg-primary-soft/60"
               }`;
               const content = (
                 <>
-                  <span dir="auto" className={`text-body [unicode-bidi:plaintext] ${entry.read ? "font-normal" : "font-semibold"}`}>
-                    {entry.read ? null : <span className="sr-only">{t("unread")} </span>}
-                    {t(text.key, text.values)}
+                  <span
+                    aria-hidden="true"
+                    className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md ${
+                      entry.read ? "bg-surface-3 text-text-3" : "bg-primary-soft text-link"
+                    }`}
+                  >
+                    <Icon className="size-4" strokeWidth={1.75} />
                   </span>
-                  <span dir="ltr" className="font-price text-start text-caption text-text-3">
-                    {formatDateTime(entry.createdAtUtc, locale)}
+                  <span className="flex min-w-0 flex-1 flex-col gap-1">
+                    <span dir="auto" className={`text-small leading-snug [unicode-bidi:plaintext] ${entry.read ? "font-normal text-text-2" : "font-semibold text-text"}`}>
+                      {entry.read ? null : <span className="sr-only">{t("unread")} </span>}
+                      {t(text.key, text.values)}
+                    </span>
+                    <span dir="ltr" className="font-price text-start text-caption tabular-nums text-text-3">
+                      {formatDateTime(entry.createdAtUtc, locale)}
+                    </span>
                   </span>
+                  {entry.read ? null : <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-xs bg-primary" />}
                 </>
               );
 
