@@ -101,7 +101,14 @@ export function BuildEditor({ id }: { id: string }) {
       </div>
       <BuildParts {...action} canEdit={canEdit} lookups={lookups} />
       <BuildPlannedParts key={`planned-${build.rowVersion}`} {...action} canEdit={canEdit} lookups={lookups} />
-      <BuildAllocations key={build.rowVersion} {...action} canEdit={canEdit} />
+      <details open={build.units.some((part) => part.partnerId !== null)} className="rounded-md border border-border bg-surface">
+        <summary className="cursor-pointer select-none px-4 py-3 text-body font-semibold text-text-2 hover:text-text">
+          {t("split.title")}
+        </summary>
+        <div className="border-t border-border p-4">
+          <BuildAllocations key={build.rowVersion} {...action} canEdit={canEdit} />
+        </div>
+      </details>
     </>
   );
 }
