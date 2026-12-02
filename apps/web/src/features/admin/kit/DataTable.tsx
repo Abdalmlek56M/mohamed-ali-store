@@ -110,7 +110,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
           <td
             key={column.key}
             data-label={header(column)}
-            className={`px-3 py-[var(--row-py,0.625rem)] align-middle text-body text-text ${cellAlign(column)} ${PHONE_CELL}${column.phoneFull ? " max-md:col-span-2" : ""}${column.pinned ? PINNED_CELL : ""}`}
+            className={`px-4 py-[var(--row-py,0.625rem)] align-middle text-body text-text ${cellAlign(column)} ${PHONE_CELL}${column.phoneFull ? " max-md:col-span-2" : ""}${column.pinned ? PINNED_CELL : ""}`}
           >
             {column.cell(row)}
           </td>
@@ -120,7 +120,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   }
 
   return (
-    <div className="overflow-x-auto rounded-md border border-border bg-surface max-md:overflow-visible max-md:border-0 max-md:bg-transparent">
+    <div className="overflow-x-auto rounded-md border border-border bg-surface shadow-xs max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
       <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-small max-md:block ${fixed ? "table-fixed" : ""}`}>
         {fixed ? (
           <colgroup>
@@ -129,14 +129,14 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
             ))}
           </colgroup>
         ) : null}
-        <thead className="border-b border-border bg-surface-2 text-caption text-text-2 max-md:hidden">
+        <thead className="border-b border-border bg-surface-2 text-caption text-text-3 max-md:hidden">
           <tr>
             {columns.map((column) => (
               <th
                 key={column.key}
                 scope="col"
                 aria-sort={column.sortKey ? ariaSort(sort, column.sortKey) : undefined}
-                className={`whitespace-nowrap px-3 py-[var(--row-py,0.625rem)] font-semibold ${cellAlign(column)}${column.pinned ? PINNED_HEAD : ""}`}
+                className={`whitespace-nowrap px-4 py-[var(--row-py,0.625rem)] font-semibold ${cellAlign(column)}${column.pinned ? PINNED_HEAD : ""}`}
               >
                 {column.sortKey && onSort ? (
                   <button type="button" onClick={() => onSort(nextSort(sort, column.sortKey as string))} className="group inline-flex min-h-8 items-center gap-1 font-semibold text-text-2 hover:text-text">
