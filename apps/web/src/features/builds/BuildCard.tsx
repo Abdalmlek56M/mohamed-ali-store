@@ -63,7 +63,7 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
             alt=""
             fill
             sizes={sizes}
-            className={cx("object-contain p-3 transition-transform duration-200 ease-standard group-hover/card:scale-104 motion-reduce:transition-none", soldOut && "opacity-60")}
+            className={cx("object-cover transition-transform duration-200 ease-standard group-hover/card:scale-104 motion-reduce:transition-none", soldOut && "opacity-60")}
           />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center text-text-3">

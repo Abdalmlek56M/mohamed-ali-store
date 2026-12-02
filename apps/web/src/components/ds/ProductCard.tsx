@@ -70,7 +70,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           alt=""
           fill
           sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
-          className={cx("object-contain transition-transform duration-200 ease-standard group-hover/card:scale-104", compact ? "p-1" : "p-3", soldOut && "opacity-60")}
+          className={cx("object-cover transition-transform duration-200 ease-standard group-hover/card:scale-104", soldOut && "opacity-60")}
         />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-3">
