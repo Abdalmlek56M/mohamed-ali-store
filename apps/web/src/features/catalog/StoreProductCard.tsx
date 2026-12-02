@@ -35,7 +35,7 @@ export function StoreProductCard({ model, sizes, variant }: { model: ItemCardMod
         onNotify={action.kind === "notify" ? () => setNotifyOpen(true) : undefined}
         variant={variant}
         sizes={sizes}
-        className="h-full"
+        className="h-full w-full"
       />
       {action.kind === "notify" ? (
         <NotifyMeSheet open={notifyOpen} onClose={() => setNotifyOpen(false)} target={{ itemCode: action.itemCode, modelName: action.modelName }} />

@@ -79,7 +79,7 @@ export function AccountShell({
   return (
     <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:gap-6 md:py-8")}>
       <Breadcrumbs items={crumbs} />
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-md border border-border bg-surface p-4 shadow-xs">
         {user ? (
           <div className="flex min-w-0 items-center gap-3">
             <Avatar name={name} size="lg" imageSrc={user.avatarStorageKey ? mediaUrl(user.avatarStorageKey) : undefined} />

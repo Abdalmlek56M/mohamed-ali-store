@@ -45,22 +45,22 @@ export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, 
 
   return (
     <header className={cx("sticky top-0 z-40 border-b border-border bg-surface transition-shadow duration-200 ease-standard", small && "shadow-sm", className)}>
-      <div className={cx(BAR_CONTAINER, "flex items-center gap-6 transition-[height] duration-200 ease-standard", small ? "h-14" : "h-19")}>
+      <div className={cx(BAR_CONTAINER, "flex items-center justify-between gap-6 transition-[height] duration-200 ease-standard", small ? "h-14" : "h-19")}>
         <Link href={logoHref} className="shrink-0 rounded-sm text-text">
           <BrandLogo size={small ? "sm" : "md"} />
         </Link>
         {searchField ? (
-          <div className="min-w-0 max-w-3xl flex-1">{searchField}</div>
+          <div className="min-w-0 max-w-2xl flex-1">{searchField}</div>
         ) : (
           <SearchField
             placeholder={searchPlaceholder}
             categories={searchCategories}
             action={searchAction}
             onSubmit={onSearch}
-            className="max-w-3xl flex-1"
+            className="max-w-2xl flex-1"
           />
         )}
-        <div className="flex shrink-0 items-center gap-1">
+        <div className="ms-auto flex shrink-0 items-center gap-1.5">
           {actions}
           <IconButton icon={User} label={account.label} href={account.href} />
           <IconButton icon={Heart} label={wishlist.label} href={wishlist.href} count={wishlist.count} />

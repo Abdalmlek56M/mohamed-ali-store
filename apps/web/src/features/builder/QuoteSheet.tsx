@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Pencil, Printer, TriangleAlert } from "lucide-react";
+import { Check, Copy, Download, Pencil, Printer, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ApiError, unwrap, type Schemas } from "@mas/api-client";
@@ -14,7 +14,8 @@ import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { browserApi } from "@/lib/api/browser";
 import { required } from "@/lib/api/required";
 import { parseCondition } from "@/lib/condition";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatEgp } from "@/lib/format";
+import { copyQuotePng, downloadQuotePng, renderQuotePng } from "./quote-png";
 import { parseUsage } from "@/lib/usage";
 import { builderPath, partsOf, type PartInput } from "./builder-state";
 import type { Evaluation } from "./builder-summary";
@@ -61,9 +62,12 @@ interface QuoteSheetProps {
 export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: QuoteSheetProps) {
   const t = useTranslations("builder.quote");
   const ts = useTranslations("builder.summary");
+  const td = useTranslations("ds");
   const tu = useTranslations("usage");
   const locale = useLocale();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [pngCopied, setPngCopied] = useState(false);
+  const [pngBusy, setPngBusy] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -104,15 +108,63 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
   const status = compatibilityStatus(outcome.evaluation);
   const partOf = new Map(outcome.evaluation.parts.map((part) => [part.item.code, part]));
 
+  async function exportPng(mode: "copy" | "download") {
+    if (pngBusy) return;
+    setPngBusy(true);
+    try {
+      const blob = await renderQuotePng({
+        locale,
+        storeName: "Mohamed Ali Computer Store",
+        documentLabel: t("document"),
+        title: quote.title || t("label"),
+        dateText: t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) }),
+        totalLabel: t("total"),
+        totalText: formatEgp(quote.total, locale),
+        domain,
+        rows: quote.lines.map((line) => {
+          const part = line.code ? partOf.get(line.code) : undefined;
+          const condition = parseCondition(line.condition);
+          return {
+            slot: part ? (slotNames[part.slot] ?? part.slot) : "",
+            name: line.name,
+            condition: condition === "New" ? td("new") : condition === "Used" ? td("used") : null,
+            quantity: line.quantity,
+            priceText: formatEgp(line.lineTotal, locale)
+          };
+        })
+      });
+      const filename = "mohamed-ali-quote.png";
+      if (mode === "download") {
+        downloadQuotePng(blob, filename);
+      } else {
+        const result = await copyQuotePng(blob, filename);
+        if (result === "copied") {
+          setPngCopied(true);
+          window.setTimeout(() => setPngCopied(false), 2500);
+        }
+      }
+    } finally {
+      setPngBusy(false);
+    }
+  }
+
   return (
     <div data-print-document className={cx(BAR_CONTAINER, "flex max-w-4xl flex-col gap-4 py-6 md:py-8 print:max-w-none print:p-0")}>
       <div className="flex flex-wrap items-center justify-between gap-3 print:hidden">
         <Button href={builderPath(outcome.parts)} variant="ghost" iconStart={Pencil}>
           {t("backToBuilder")}
         </Button>
-        <Button iconStart={Printer} onClick={() => window.print()}>
-          {t("print")}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" iconStart={pngCopied ? Check : Copy} loading={pngBusy} onClick={() => void exportPng("copy")}>
+            {pngCopied ? t("copiedPng") : t("copyPng")}
+          </Button>
+          <Button variant="outline" iconStart={Download} loading={pngBusy} onClick={() => void exportPng("download")}>
+            {t("downloadPng")}
+          </Button>
+          <Button iconStart={Printer} onClick={() => window.print()}>
+            {t("print")}
+          </Button>
+        </div>
       </div>
       <article data-theme="light" className="flex flex-col gap-6 rounded-md border border-border bg-surface p-4 text-text sm:p-8 print:border-0 print:p-0">
         <header className="flex flex-wrap items-start justify-between gap-4 border-b border-border pb-5">
