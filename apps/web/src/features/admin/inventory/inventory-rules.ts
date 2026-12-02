@@ -110,9 +110,11 @@ export function groupByBuild(items: readonly StockItem[], collapsed: ReadonlySet
   return rows;
 }
 
+import { localizedName } from "../../../lib/localized-name.ts";
+
 /** "كروت › AMD › RX 6000"; empty when the category is unknown. */
-export function categoryPath(tree: readonly Category[], id: string | null): string {
-  return id ? findPath(tree, id).map((node) => node.name).join(" › ") : "";
+export function categoryPath(tree: readonly Category[], id: string | null, locale = "ar"): string {
+  return id ? findPath(tree, id).map((node) => localizedName(node, locale)).join(" › ") : "";
 }
 
 /** A "true"/"false"/empty URL value as the API's optional boolean. */

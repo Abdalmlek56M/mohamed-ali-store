@@ -3,7 +3,6 @@ import type { ReactNode } from "react";
 import { Footer, type FooterColumn, type FooterContact } from "@/components/ds/Footer";
 import type { SocialLink } from "@/components/ds/SocialIcon";
 import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
-import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
 import { CartProvider } from "@/features/cart/cart-context";
 import { MiniCart } from "@/features/cart/MiniCart";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
@@ -13,10 +12,7 @@ import { loadStorefront, type StorefrontData } from "@/lib/storefront";
 import { BackToTop } from "./BackToTop";
 import { AddedToCartToast } from "./AddedToCartToast";
 import { SiteHeader } from "./SiteHeader";
-import { SitePaymentMarks } from "./SitePaymentMarks";
 import { toSiteCategories } from "./site-nav-rules";
-
-const FOOTER_CATEGORIES = 5;
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
 
@@ -55,15 +51,6 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
 
   const columns: FooterColumn[] = [
     {
-      title: t("footer.shop"),
-      links: [
-        ...categories.slice(0, FOOTER_CATEGORIES).map((category) => ({ label: category.label, href: category.href })),
-        { label: t("footer.allProducts"), href: "/products" },
-        { label: t("nav.builds"), href: "/builds" },
-        { label: t("nav.builder"), href: "/builder" }
-      ]
-    },
-    {
       title: t("footer.service"),
       links: [
         ...(whatsapp ? [{ label: t("footer.contactWhatsApp"), href: whatsapp.href }] : []),
@@ -98,8 +85,6 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
     ...(storefront.whatsAppHours ? [{ kind: "hours" as const, label: storefront.whatsAppHours }] : [])
   ];
 
-  const payments = enabledPaymentMethods(storefront.payment);
-
   return (
     <CartProvider>
       <SiteHeader
@@ -126,7 +111,6 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
         contactTitle={t("footer.contact")}
         contacts={contacts}
         social={social}
-        payments={payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
         year={new Date().getFullYear()}
       />
       <MiniCart freeShippingMinimum={storefront.checkout.freeShippingMinimum} warrantyVisible={warrantyVisible} />

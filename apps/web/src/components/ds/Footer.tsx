@@ -44,7 +44,7 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
   return (
     <footer id={id} className={cx("bg-bar text-body text-on-bar", className)}>
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-10 py-12")}>
-        <div className="grid gap-8 lg:grid-cols-3">
+        <div className={cx("grid gap-8", payments ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
           <div className="flex flex-col items-start gap-4">
             <Link href={logoHref} className="rounded-sm">
               <BrandLogo size="lg" />
@@ -101,7 +101,7 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
           ) : null}
         </div>
 
-        <div className="grid grid-cols-2 gap-8 border-t border-on-bar-2/20 pt-10 md:grid-cols-4">
+        <div className={cx("grid grid-cols-2 gap-8 border-t border-on-bar-2/20 pt-10", columns.length <= 3 ? "md:grid-cols-3" : "md:grid-cols-4")}>
           {columns.map((column) => (
             <nav key={column.title} aria-label={column.title} className="flex flex-col gap-3">
               <h2 className="font-display text-h4 text-on-bar">{column.title}</h2>

@@ -8,7 +8,6 @@ import { categoryCatalogHref } from "@/components/site/site-nav-rules";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
 import { BrandsRail } from "@/features/home/BrandsRail";
-import { BudgetBands } from "@/features/home/BudgetBands";
 import { CategoryShelf } from "@/features/home/CategoryShelf";
 import { FeatureStrip } from "@/features/home/FeatureStrip";
 import { HomeFaq } from "@/features/home/HomeFaq";
@@ -108,7 +107,6 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
         ))}
         <NewArrivals all={cardsFor(latest, context)} fresh={cardsFor(latestNew, context)} used={cardsFor(latestUsed, context)} />
         <ReadyBuilds builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} />
-        <BudgetBands />
         <BrandsRail brands={storefront.brands} />
         <HomeFaq entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />
       </div>
