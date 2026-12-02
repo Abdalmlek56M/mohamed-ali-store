@@ -139,9 +139,9 @@ export default async function ProductPage({ params }: Props) {
         ]}
       />
 
-      <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[11fr_9fr] lg:gap-10">
+      <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,520px)_minmax(0,1fr)] lg:gap-10">
         <ProductGallery photos={item.photos} alt={item.modelName} />
-        <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
+        <div className="flex min-w-0 flex-col gap-6 rounded-lg border border-border bg-surface p-5 shadow-xs md:p-6 lg:sticky lg:top-24">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-2">
               {brand ? (
@@ -175,7 +175,9 @@ export default async function ProductPage({ params }: Props) {
             pageUrl={siteUrl(storefront.domain, productPath(item.slug))}
             locale={locale}
           />
-          <PurchaseFeatures facts={featureFacts(storefront, shipping?.governorates.length ?? 0, 0)} />
+          <div className="border-t border-border pt-5">
+            <PurchaseFeatures facts={featureFacts(storefront, shipping?.governorates.length ?? 0, 0)} />
+          </div>
         </div>
       </div>
 

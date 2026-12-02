@@ -13,7 +13,7 @@ export function PurchaseFeatures({ facts }: { facts: FeatureFacts }) {
   if (keys.length === 0) return null;
 
   return (
-    <ul className="grid grid-cols-1 gap-3 rounded-md border border-border bg-surface p-3 sm:grid-cols-3">
+    <ul className="grid grid-cols-1 gap-3 rounded-md bg-surface-2 p-3 sm:grid-cols-3">
       {keys.map((key) => (
         <li key={key}>
           <FeatureItem size="sm" icon={ICONS[key]} title={t(`${key}.title`)} text={t(`${key}.text`)} />
