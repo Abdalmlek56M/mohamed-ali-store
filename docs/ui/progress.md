@@ -226,3 +226,20 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - **Storefront legacy imports:** 0 outside the formal print invoice `/i/[token]` (`components/document/`).
   - **Admin legacy orange/carbon tokens:** 0 remaining in `features/admin/`.
 - **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (944/944 passed), `npm run build` (Next.js 16 production build succeeded in 2.4s).
+
+## Owner live review #2 (staging feedback & guiding principle)
+- **Guiding principle:** Keep the entire system simple, intuitive for all users (customers and staff), and professional.
+- **UI / Frontend quick wins:**
+  - Group `AdminShell` sidebar navigation under clear section headings (`Sales & Orders`, `Stock & Catalog`, `Finance`, `Storefront & Content`, `System & Settings`) instead of one flat list.
+  - Upgrade `AddedToCartToast` to show the added product model name with a cleaner, more polished visual style.
+  - Add visual feedback (pop animation + toast) when adding/removing an item in Favourites.
+  - In PC Builder (`option-groups.ts`), sort compatible items first and hide unavailable/sold-out items.
+  - Clean up the Purchase line "Repeat line" button/label.
+  - Polish Admin notification badges (refresh/visibility for new orders & requests).
+  - Investigate and clarify/fix "Customize in the builder" (`?from=CODE`) and WhatsApp build share behavior.
+  - Simplify Order confirmation actions, polish Audit log presentation, and review Print invoice (`/i/[token]`) layout for real-world printing.
+- **Staging data / media:** Upload real product & category photos on the staging host for realistic homepage and catalog visual review.
+- **Cashier isolation & UX:** Confirmed built-in Cashier role (`كاشير`/`cashier`) is fully isolated from `/admin` (redirects to `/cashier`, hides admin link). Future Cashier UX ideas: quick barcode focus, keyboard shortcuts, shift summary/closeout, receipt reprint, and customer quick-search.
+- **Needs backend (future API work):**
+  - Optional broker/referrer commission (person + optional %) on purchase items, separate from the supplier/seller.
+  - Customizable per-category label for price tiers (e.g., "With bundle" instead of hardcoded "With Mohamed Ali motherboard").

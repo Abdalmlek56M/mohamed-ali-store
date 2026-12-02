@@ -173,7 +173,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
       href: item.href,
       icon: AREA_ICONS[item.key],
       active: area?.key === item.key,
-      badge: (item.key === "orders" ? badges.orders : item.key === "requests" ? badges.requests : undefined) ?? undefined
+      badge: (item.key === "orders" ? badges.orders : item.key === "requests" ? badges.requests : undefined) ?? undefined,
+      group: group.key === "home" ? undefined : tNav(`groups.${group.key}`)
     }))
   );
 

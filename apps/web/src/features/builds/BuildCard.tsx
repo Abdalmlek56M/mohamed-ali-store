@@ -81,8 +81,14 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
           variant="outline"
           label={saved ? td("removeFromWishlist") : td("addToWishlist")}
           aria-pressed={saved}
-          onClick={() => void favouriteStore.toggle(build.code).catch(() => undefined)}
-          className={cx(saved && "text-sale")}
+          onClick={() => {
+            const nextSaved = !saved;
+            void favouriteStore.toggle(build.code).then(
+              () => window.dispatchEvent(new CustomEvent("mas:wishlist-toast", { detail: { added: nextSaved, name: title } })),
+              () => undefined
+            );
+          }}
+          className={cx("transition-transform duration-150 active:scale-90", saved && "border-sale/40 bg-sale-soft text-sale [&_svg]:fill-current")}
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">

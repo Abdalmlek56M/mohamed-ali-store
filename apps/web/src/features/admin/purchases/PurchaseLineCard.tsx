@@ -17,6 +17,8 @@ import { WarrantyField } from "../stock/WarrantyField";
 import { offeredPrices } from "../categories/category-rules";
 import { ModelInput } from "./ModelInput";
 import { dropPhotoCopy, lineDisplayName, lineMargin, lineTotal, pickModel, typeModel, type LineForm } from "./purchase-rules";
+import { Copy } from "lucide-react";
+import { IconButton } from "@/components/ds/IconButton";
 import { ChevronDownIcon, CloseIcon, CopyIcon, TrashIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 
@@ -79,7 +81,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
         <span className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-ink-muted">{t("lineTotal")}</span>
           <span className="font-bold">{formatEgp(lineTotal(line), locale)}</span>
-          <Button size="sm" icon={CopyIcon} onClick={onDuplicate}>{t("duplicate")}</Button>
+          <IconButton icon={Copy} size="sm" variant="outline" label={t("duplicate")} onClick={onDuplicate} />
           {onRemove ? <Button size="sm" variant="danger" icon={TrashIcon} onClick={onRemove}>{t("remove")}</Button> : null}
         </span>
       </div>

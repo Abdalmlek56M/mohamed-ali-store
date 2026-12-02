@@ -21,13 +21,26 @@ export function AddedToCartToast() {
 
   useEffect(() => {
     if (!addedModel) return;
-    show(t("added"), {
+    show(t("addedItem", { name: addedModel }), {
       label: t("viewCart"),
       onClick: () => (opensMiniCart(pathname, window.matchMedia(WIDE_QUERY).matches) ? open() : router.push("/cart"))
     });
     // The signal is consumed, so adding the same model again raises it again.
     dismissToast();
   }, [addedModel, show, dismissToast, t, pathname, router, open]);
+
+  useEffect(() => {
+    const onWishlist = (event: Event) => {
+      const detail = (event as CustomEvent<{ added: boolean; name: string }>).detail;
+      if (!detail) return;
+      show(
+        detail.added ? t("wishlistAdded", { name: detail.name }) : t("wishlistRemoved", { name: detail.name }),
+        detail.added ? { label: t("viewWishlist"), href: "/account/favourites" } : undefined
+      );
+    };
+    window.addEventListener("mas:wishlist-toast", onWishlist);
+    return () => window.removeEventListener("mas:wishlist-toast", onWishlist);
+  }, [show, t]);
 
   return <ToastRegion toasts={toasts} onClose={dismiss} />;
 }

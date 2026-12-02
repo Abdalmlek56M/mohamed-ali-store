@@ -48,10 +48,21 @@ function better(candidate: Choice, current: Choice): boolean {
   return rank(candidate) !== rank(current) ? rank(candidate) < rank(current) : candidate.price < current.price;
 }
 
-/** Groups the API's options (one per stock item) by model, in the order models first appear; `slotFull` locks every choice that is not already chosen. */
+/** Priority rank of a model group in the builder picker: selected first, then pickable/compatible, then incompatible/full. */
+function groupPriority(group: OptionGroup): number {
+  if (group.new?.selected || group.used?.selected) return 0;
+  if (group.new?.block === null || group.used?.block === null) return 1;
+  return 2;
+}
+
+/**
+ * Groups the API's options (one per stock item) by model, omitting unavailable items that are not currently selected,
+ * and sorting compatible/pickable groups ahead of incompatible ones. `slotFull` locks every choice that is not already chosen.
+ */
 export function groupOptions(options: readonly Option[], selectedCodes: ReadonlySet<string>, inBuildPrice: boolean, slotFull = false): OptionGroup[] {
   const groups = new Map<string, OptionGroup>();
   for (const option of options) {
+    if (!option.isAvailable && !selectedCodes.has(option.item.code)) continue;
     const choice = toChoice(option, selectedCodes, inBuildPrice, slotFull);
     if (!choice) continue;
     const key = option.item.modelName.trim().toLowerCase();
@@ -62,5 +73,5 @@ export function groupOptions(options: readonly Option[], selectedCodes: Readonly
     if (!current || better(choice, current)) group[slot] = choice;
     groups.set(key, group);
   }
-  return [...groups.values()];
+  return [...groups.values()].sort((a, b) => groupPriority(a) - groupPriority(b));
 }

@@ -24,7 +24,13 @@ export function StoreProductCard({ model, sizes, variant }: { model: ItemCardMod
       <ProductCard
         product={action.kind === "build" ? { ...card, cta: { href: action.href, label: t("buildIt") } } : card}
         wishlisted={saved}
-        onToggleWishlist={() => void favouriteStore.toggle(model.code).catch(() => undefined)}
+        onToggleWishlist={() => {
+          const nextSaved = !saved;
+          void favouriteStore.toggle(model.code).then(
+            () => window.dispatchEvent(new CustomEvent("mas:wishlist-toast", { detail: { added: nextSaved, name: card.name } })),
+            () => undefined
+          );
+        }}
         onAddToCart={action.kind === "cart" ? () => add(action.line) : undefined}
         onNotify={action.kind === "notify" ? () => setNotifyOpen(true) : undefined}
         variant={variant}
