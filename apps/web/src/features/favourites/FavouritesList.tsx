@@ -42,7 +42,7 @@ export function FavouritesList({ cardContext, warrantyVisible, sharedBuildsVisib
           return (
             <div className="flex flex-col gap-8">
               {items.length > 0 ? (
-                <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4 xl:grid-cols-4">
+                <ul className="grid grid-cols-2 gap-4 md:grid-cols-3">
                   {items.map((model) => (
                     <li key={model.code} className="flex">
                       <StoreProductCard model={model} sizes={CARD_SIZES} />
