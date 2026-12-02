@@ -43,7 +43,8 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
   const close = () => setPanel(null);
   const none = <span className="text-ink-muted">{t("none")}</span>;
   const hasPartner = Boolean(lookups.partners);
-  const widths = ["200px", "90px", "105px", "105px", "130px", ...(hasPartner ? ["110px"] : []), "110px", ...(canEdit ? ["132px"] : [])];
+  const showAllocation = build.units.some((part) => part.partnerId !== null);
+  const widths = ["200px", "90px", "105px", "105px", "130px", ...(hasPartner ? ["110px"] : []), ...(showAllocation ? ["110px"] : []), ...(canEdit ? ["132px"] : [])];
 
   const partnerOf = (part: BuildPart) => loadedPartners(lookups.partners).find((entry) => entry.id === part.partnerId) ?? null;
   const actions = (part: BuildPart) => (
@@ -102,7 +103,7 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
                   <th scope="col" className={`${HEAD} text-end`}>{t("columns.price")}</th>
                   <th scope="col" className={`${HEAD} text-start`}>{t("columns.warranty")}</th>
                   {hasPartner ? <th scope="col" className={`${HEAD} text-start`}>{t("columns.partner")}</th> : null}
-                  <th scope="col" className={`${HEAD} text-end`}>{t("columns.allocation")}</th>
+                  {showAllocation ? <th scope="col" className={`${HEAD} text-end`}>{t("columns.allocation")}</th> : null}
                   {canEdit ? <th scope="col" className={`${HEAD} text-end`}>{t("columns.actions")}</th> : null}
                 </tr>
               </thead>
@@ -120,10 +121,12 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
                     <td className={`${CELL} whitespace-nowrap text-end font-bold`}>{formatEgp(part.partPrice, locale)}</td>
                     <td className={CELL}>{warrantyValue(part)}</td>
                     {lookups.partners ? <td className={CELL}>{partnerValue(part)}</td> : null}
-                    <td className={`${CELL} whitespace-nowrap text-end`}>
-                      <span className="font-bold">{t("percent", { percent: part.allocationPercent })}</span>
-                      {part.allocatedAmount === null ? null : <span className="block text-xs text-ink-muted">{formatEgp(part.allocatedAmount, locale)}</span>}
-                    </td>
+                    {showAllocation ? (
+                      <td className={`${CELL} whitespace-nowrap text-end`}>
+                        <span className="font-bold">{t("percent", { percent: part.allocationPercent })}</span>
+                        {part.allocatedAmount === null ? null : <span className="block text-xs text-ink-muted">{formatEgp(part.allocatedAmount, locale)}</span>}
+                      </td>
+                    ) : null}
                     {canEdit ? <td className={`${CELL} text-end`}>{actions(part)}</td> : null}
                   </tr>
                 ))}
@@ -146,7 +149,7 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
                   <div><dt className="text-xs text-ink-muted">{t("columns.price")}</dt><dd className="m-0 font-bold">{formatEgp(part.partPrice, locale)}</dd></div>
                   <div><dt className="text-xs text-ink-muted">{t("columns.warranty")}</dt><dd className="m-0">{warrantyValue(part)}</dd></div>
                   {lookups.partners ? <div><dt className="text-xs text-ink-muted">{t("columns.partner")}</dt><dd className="m-0">{partnerValue(part)}</dd></div> : null}
-                  <div><dt className="text-xs text-ink-muted">{t("columns.allocation")}</dt><dd className="m-0 font-bold">{t("percent", { percent: part.allocationPercent })}{part.allocatedAmount === null ? null : <span className="block text-xs font-normal text-ink-muted">{formatEgp(part.allocatedAmount, locale)}</span>}</dd></div>
+                  {showAllocation ? <div><dt className="text-xs text-ink-muted">{t("columns.allocation")}</dt><dd className="m-0 font-bold">{t("percent", { percent: part.allocationPercent })}{part.allocatedAmount === null ? null : <span className="block text-xs font-normal text-ink-muted">{formatEgp(part.allocatedAmount, locale)}</span>}</dd></div> : null}
                 </dl>
                 {canEdit ? <div className="flex items-center justify-end gap-1 border-t border-line pt-2">{actions(part)}</div> : null}
               </li>

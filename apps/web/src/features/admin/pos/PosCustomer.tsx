@@ -124,24 +124,24 @@ export function PosCustomer({ form, set, errors, onPick }: PosCustomerProps) {
           <b>{t("registered")}</b>{listSeparator(locale)}{t("registeredHint", { orders: orders(known) })}
         </Notice>
       ) : known ? (
-        <Notice tone="offer" icon={<span className="text-orange"><UserIcon size={18} /></span>} action={<Button size="sm" icon={CheckIcon} onClick={() => pick(known)}>{t("use")}</Button>}>
+        <Notice tone="offer" icon={<span className="text-link"><UserIcon size={18} /></span>} action={<Button size="sm" icon={CheckIcon} onClick={() => pick(known)}>{t("use")}</Button>}>
           {t("phoneKnown", { name: known.name, orders: orders(known) })}
         </Notice>
       ) : known === null ? (
         <Notice tone="new" icon={<PlusIcon size={18} />}><b>{t("new")}</b>{listSeparator(locale)}{t("newHint")}</Notice>
       ) : check?.phone === phone && check.status === "failed" ? <p role="alert" className="m-0 text-sm text-error-text">{t("failed")}</p> : null}
 
-      <div className="grid gap-3.5 sm:grid-cols-2">
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
         <TextField label={t("name")} name="name" value={form.name} onChange={(value) => set("name", value)} autoComplete="off" required error={error("name")} />
-        <div className="flex flex-col gap-2" onBlur={checkPhone}>
+        <div onBlur={checkPhone}>
           <TextField label={t("phone")} name="phone" type="tel" ltr value={form.phone} autoComplete="off" required error={error("phone")} onChange={(value) => set("phone", value)} />
-          <label className="flex min-h-11 items-center gap-2.5 text-sm">
-            <input type="checkbox" checked={form.phoneHasWhatsApp} onChange={(event) => set("phoneHasWhatsApp", event.target.checked)} className="h-[18px] w-[18px] accent-carbon" />
-            {t("whatsapp")}
-          </label>
         </div>
         <TextField label={t("email")} name="email" type="email" ltr value={form.email} onChange={(value) => set("email", value)} autoComplete="off" error={error("email")} />
       </div>
+      <label className="flex min-h-10 items-center gap-2.5 self-start text-sm text-text-2">
+        <input type="checkbox" checked={form.phoneHasWhatsApp} onChange={(event) => set("phoneHasWhatsApp", event.target.checked)} className="h-[18px] w-[18px] accent-primary" />
+        {t("whatsapp")}
+      </label>
     </FormSection>
   );
 }

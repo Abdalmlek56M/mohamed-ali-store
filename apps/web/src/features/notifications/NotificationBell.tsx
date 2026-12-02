@@ -100,7 +100,7 @@ function BellControl() {
               </Button>
             ) : null}
           </div>
-          <div className="flex-1 overflow-y-auto p-3">
+          <div className="flex-1 overflow-y-auto">
             <NotificationList
               feed={feed}
               failed={failed}
@@ -131,22 +131,24 @@ function NotificationList({
 
   if (failed && !feed) {
     return (
-      <Alert
-        tone="danger"
-        action={
-          <Button variant="outline" size="sm" onClick={onRetry}>
-            {t("retry")}
-          </Button>
-        }
-      >
-        {t("failed")}
-      </Alert>
+      <div className="p-3">
+        <Alert
+          tone="danger"
+          action={
+            <Button variant="outline" size="sm" onClick={onRetry}>
+              {t("retry")}
+            </Button>
+          }
+        >
+          {t("failed")}
+        </Alert>
+      </div>
     );
   }
 
   if (!feed) {
     return (
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 p-3">
         <Skeleton variant="row" />
         <Skeleton variant="row" />
         <Skeleton variant="row" />
@@ -155,11 +157,15 @@ function NotificationList({
   }
 
   if (feed.items.length === 0) {
-    return <EmptyState icon={Bell} title={t("empty")} />;
+    return (
+      <div className="p-3">
+        <EmptyState icon={Bell} title={t("empty")} />
+      </div>
+    );
   }
 
   return (
-    <div className="-m-4 flex flex-col">
+    <div className="flex flex-col">
       {groups.map((group) => (
         <section key={group.bucket} className="flex flex-col">
           <div className="sticky top-0 z-10 border-b border-border bg-surface-2 px-4 py-2 text-caption font-semibold text-text-3">

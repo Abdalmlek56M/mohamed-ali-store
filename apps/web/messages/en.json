@@ -3850,7 +3850,7 @@
         "addFromStock": "Add a part from stock",
         "addNew": "Add a new part (not in stock)",
         "empty": "This build has no parts yet. Add a part from stock or create a new one.",
-        "hint": "A partner percent in orange was changed for this part only. Remove asks whether the part goes back to stock or to another build."
+        "hint": "A highlighted partner percent was changed for this part only. Remove asks whether the part goes back to stock or to another build."
       },
       "partDialog": {
         "title": "Edit {name}",

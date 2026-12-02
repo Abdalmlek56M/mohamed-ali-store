@@ -46,7 +46,7 @@ export function SearchField({
   return (
     <form role="search" action={action} onSubmit={onSubmit} className={cx("group/search relative", className)}>
       <div className="flex h-12 overflow-hidden rounded-sm border border-border-strong bg-surface transition-colors duration-120 ease-standard focus-within:border-primary hover:border-primary">
-        {categories ? (
+        {categories?.length ? (
           <select
             name={categoryName}
             aria-label={t("allCategories")}
