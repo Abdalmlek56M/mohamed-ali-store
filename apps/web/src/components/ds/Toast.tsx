@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { CheckCircle2, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
 import { ActionElement } from "./ActionElement";
@@ -35,8 +35,9 @@ export function Toast({ toast, onClose, duration = 4000 }: ToastProps) {
   }, [id, duration, onClose]);
 
   return (
-    <div className="pointer-events-auto flex items-center gap-3 rounded-md bg-secondary py-2.5 ps-4 pe-2 text-body text-on-secondary shadow-lg animate-toast-in">
-      <p className="min-w-0 flex-1">{toast.message}</p>
+    <div className="pointer-events-auto flex items-center gap-3 rounded-md border border-on-secondary/15 bg-secondary py-2.5 ps-4 pe-2 text-body text-on-secondary shadow-lg animate-toast-in">
+      <CheckCircle2 className="size-4 shrink-0 text-cyan" strokeWidth={ICON_STROKE} aria-hidden="true" />
+      <p className="min-w-0 flex-1 font-medium">{toast.message}</p>
       {toast.action ? (
         <ActionElement
           href={toast.action.href}

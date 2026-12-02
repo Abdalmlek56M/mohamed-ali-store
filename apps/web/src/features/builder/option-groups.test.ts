@@ -49,25 +49,30 @@ describe("groupOptions", () => {
     assert.equal(groupOptions(list, new Set(), true)[0]?.new?.price, 80);
     assert.equal(groupOptions(list, new Set(), false)[0]?.new?.price, 100);
   });
-  it("flags unavailable before incompatible, and never blocks the selected one", () => {
+  it("omits unselected unavailable options, keeps selected unavailable ones, and sorts compatible ahead of incompatible", () => {
     const list = options([
-      { code: "MA-1", available: false, compatible: false },
-      { code: "MA-2", model: "B", compatible: false },
-      { code: "MA-3", model: "C", available: false }
+      { code: "MA-1", model: "Unavailable", available: false, compatible: false },
+      { code: "MA-2", model: "Incompatible", compatible: false },
+      { code: "MA-3", model: "SelectedUnavailable", available: false },
+      { code: "MA-4", model: "Compatible", compatible: true }
     ]);
     const groups = groupOptions(list, new Set(["MA-3"]), false);
-    assert.equal(groups[0]?.new?.block, "unavailable");
-    assert.equal(groups[1]?.new?.block, "incompatible");
-    assert.deepEqual([groups[2]?.new?.selected, groups[2]?.new?.block], [true, null]);
+    assert.deepEqual(
+      groups.map((group) => group.modelName),
+      ["SelectedUnavailable", "Compatible", "Incompatible"]
+    );
+    assert.deepEqual([groups[0]?.new?.selected, groups[0]?.new?.block], [true, null]);
+    assert.equal(groups[1]?.new?.block, null);
+    assert.equal(groups[2]?.new?.block, "incompatible");
   });
   it("locks every choice that is not chosen once the slot is full (storage), and keeps the chosen ones open to be removed", () => {
     const list = options([{ code: "MA-1" }, { code: "MA-2", model: "B" }, { code: "MA-3", model: "C", available: false }]);
     const groups = groupOptions(list, new Set(["MA-1"]), false, true);
-    assert.deepEqual(groups.map((group) => group.new?.block), [null, "full", "full"]);
+    assert.deepEqual(groups.map((group) => group.new?.block), [null, "full"]);
     assert.equal(groups[0]?.new?.selected, true);
-    assert.deepEqual(groupOptions(list, new Set(["MA-1"]), false).map((group) => group.new?.block), [null, null, "unavailable"]);
+    assert.deepEqual(groupOptions(list, new Set(["MA-1"]), false).map((group) => group.new?.block), [null, null]);
   });
-  it("prefers the selected unit, then pickable, then incompatible, then unavailable, then cheaper", () => {
+  it("prefers the selected unit, then pickable, then incompatible, then cheaper", () => {
     const pick = (specs: Spec[], selected: string[] = []) => groupOptions(options(specs), new Set(selected), false)[0]?.new?.code;
     assert.equal(pick([{ code: "MA-1", available: false }, { code: "MA-2", compatible: false }]), "MA-2");
     assert.equal(pick([{ code: "MA-1", compatible: false }, { code: "MA-2", alone: 500 }]), "MA-2");

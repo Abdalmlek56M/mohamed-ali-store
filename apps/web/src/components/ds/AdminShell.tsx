@@ -17,6 +17,8 @@ export interface AdminNavItem {
   active?: boolean;
   /** Optional unread/pending count badge shown at the end of the row. */
   badge?: number;
+  /** Optional section heading shown before the first item in a group. */
+  group?: string;
 }
 
 interface AdminShellProps {
@@ -33,33 +35,50 @@ interface AdminShellProps {
 function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapsed: boolean; onNavigate?: () => void }) {
   return (
     <ul className="flex flex-col gap-1">
-      {nav.map(({ id, label, href, icon: Icon, active, badge }) => (
-        <li key={id}>
-          <Link
-            href={href}
-            onClick={onNavigate}
-            title={collapsed ? label : undefined}
-            aria-current={active ? "page" : undefined}
-            className={cx(
-              "relative flex h-10 items-center gap-3 rounded-sm px-3 text-body font-medium transition-colors duration-120 ease-standard",
-              active ? "bg-primary-soft text-link" : "text-text-2 hover:bg-surface-3 hover:text-text"
-            )}
-          >
-            <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            <span className={cx("min-w-0 flex-1 truncate", collapsed && "sr-only")}>{label}</span>
-            {badge && badge > 0 ? (
-              <span
+      {nav.map(({ id, label, href, icon: Icon, active, badge, group }, index) => {
+        const prevGroup = index > 0 ? nav[index - 1]?.group : undefined;
+        const showGroup = group !== undefined && group !== prevGroup;
+        return (
+          <li key={id} className="contents">
+            {showGroup ? (
+              <li aria-hidden="true">
+                {collapsed ? (
+                  <div className="my-2 border-t border-border" />
+                ) : (
+                  <div className={cx("px-3 pb-1 text-caption font-semibold uppercase tracking-wide text-text-3", index === 0 ? "pt-2" : "pt-4")}>
+                    {group}
+                  </div>
+                )}
+              </li>
+            ) : null}
+            <li>
+              <Link
+                href={href}
+                onClick={onNavigate}
+                title={collapsed ? label : undefined}
+                aria-current={active ? "page" : undefined}
                 className={cx(
-                  "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-price text-caption font-bold text-on-primary",
-                  collapsed && "absolute end-1 top-1 h-4 min-w-4 px-1 text-[10px]"
+                  "relative flex h-10 items-center gap-3 rounded-sm px-3 text-body font-medium transition-colors duration-120 ease-standard",
+                  active ? "bg-primary-soft text-link" : "text-text-2 hover:bg-surface-3 hover:text-text"
                 )}
               >
-                {badge > 99 ? "99+" : badge}
-              </span>
-            ) : null}
-          </Link>
-        </li>
-      ))}
+                <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span className={cx("min-w-0 flex-1 truncate", collapsed && "sr-only")}>{label}</span>
+                {badge && badge > 0 ? (
+                  <span
+                    className={cx(
+                      "inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 font-price text-caption font-bold text-on-primary",
+                      collapsed && "absolute end-1 top-1 h-4 min-w-4 px-1 text-[10px]"
+                    )}
+                  >
+                    {badge > 99 ? "99+" : badge}
+                  </span>
+                ) : null}
+              </Link>
+            </li>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -685,7 +685,7 @@
     "askWhatsApp": "Ask on WhatsApp",
     "orderWhatsApp": "Order on WhatsApp",
     "whatsApp": "Hello Mohamed Ali, I would like to ask about the build {item} ({code}).",
-    "customize": "Customize in the Builder",
+    "customize": "Open & customize in PC Builder",
     "parts": {
       "title": "Parts in this build",
       "splitNote": "To order a single part from the build, contact us on WhatsApp."
@@ -3663,7 +3663,7 @@
         "lineTitle": "Item {number}",
         "lineTotal": "Item total",
         "remove": "Remove",
-        "duplicate": "Repeat line",
+        "duplicate": "Duplicate item",
         "add": "Add part",
         "needMore": "A whole PC needs at least two parts.",
         "modelHint": "Type the model yourself: pick the category and write the name, even if it was never registered. If the name looks like an existing item we suggest it.",
@@ -5816,7 +5816,11 @@
     },
     "toast": {
       "added": "Added to cart",
-      "viewCart": "View Cart"
+      "addedItem": "Added {name} to cart",
+      "viewCart": "View Cart",
+      "wishlistAdded": "Saved {name} to favourites",
+      "wishlistRemoved": "Removed {name} from favourites",
+      "viewWishlist": "Favourites"
     }
   },
   "ds": {
