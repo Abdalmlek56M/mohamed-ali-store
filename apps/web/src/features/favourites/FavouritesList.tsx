@@ -53,7 +53,7 @@ export function FavouritesList({ cardContext, warrantyVisible, sharedBuildsVisib
               {builds.length > 0 ? (
                 <section aria-labelledby="favourite-builds" className="flex flex-col gap-3">
                   <h3 id="favourite-builds" className="font-display text-h3 text-text">{t("buildsTitle")}</h3>
-                  <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {builds.map((build) => (
                       <li key={build.code} className="flex">
                         <BuildCard build={build} warrantyVisible={warrantyVisible} sizes={BUILD_SIZES} className="w-full" />
@@ -65,7 +65,7 @@ export function FavouritesList({ cardContext, warrantyVisible, sharedBuildsVisib
               {shared.length > 0 ? (
                 <section aria-labelledby="favourite-shared" className="flex flex-col gap-3">
                   <h3 id="favourite-shared" className="font-display text-h3 text-text">{t("sharedTitle")}</h3>
-                  <ul className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+                  <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {shared.map((build) => (
                       <li key={build.token} className="flex">
                         <CommunityBuildCard build={build} />

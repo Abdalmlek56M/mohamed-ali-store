@@ -8,7 +8,6 @@ import type { BarContact, NavCategory, NavLinkItem } from "@/components/ds/bar-t
 import { MainHeader } from "@/components/ds/MainHeader";
 import { MobileHeader } from "@/components/ds/MobileHeader";
 import { NavBar } from "@/components/ds/NavBar";
-import type { SearchCategory } from "@/components/ds/SearchField";
 import type { SocialLink } from "@/components/ds/SocialIcon";
 import { TopBar } from "@/components/ds/TopBar";
 import { ICON_STROKE } from "@/components/ds/variants";
@@ -61,7 +60,6 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
   ].map((link) => ({ ...link, active: isNavLinkActive(link.href, pathname, params) }));
 
   const navCategories: NavCategory[] = categories.map(({ iconKey, ...category }) => ({ ...category, icon: CATEGORY_LUCIDE[iconKey] }));
-  const searchCategories: SearchCategory[] = categories.map((category) => ({ value: category.slug, label: category.label }));
   const account = { href: signedIn ? "/account" : "/login", label: signedIn ? t("header.myAccount") : t("header.signIn") };
   const cartEntry = { href: "/cart", label: t("header.cart"), count: cart.count };
 
@@ -81,7 +79,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
       <MainHeader
         logoHref="/"
         searchPlaceholder={t("search.placeholder")}
-        searchField={<SiteSearch categories={searchCategories} menuCategories={menuCategories} />}
+        searchField={<SiteSearch categories={[]} menuCategories={menuCategories} />}
         actions={<NotificationBell />}
         account={account}
         wishlist={{ href: "/account/favourites", label: t("header.wishlist"), count: hearts.length }}
@@ -93,7 +91,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
       <MobileHeader
         logoHref="/"
         searchPlaceholder={t("search.placeholder")}
-        searchField={<SiteSearch categories={searchCategories} menuCategories={menuCategories} />}
+        searchField={<SiteSearch categories={[]} menuCategories={menuCategories} />}
         actions={<NotificationBell />}
         cart={cartEntry}
         categories={navCategories}

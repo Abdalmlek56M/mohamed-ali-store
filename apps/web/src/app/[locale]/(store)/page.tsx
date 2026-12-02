@@ -99,7 +99,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       <JsonLd data={[organization(storefront, locale, t("description")), websiteJsonLd({ name: BRAND_NAME, alternateName: BRAND_NAME_AR, url: absoluteUrl(localizedPath(locale, "/")) })]} />
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 py-6 md:gap-12 md:py-8")}>
         <HomeHero slides={toOfferSlides(running, locale)} />
-        <FeatureStrip facts={facts} payments={payments} />
+        <FeatureStrip facts={facts} />
         <CategoryShelf categories={storefront.categories} />
         <OffersRail title={th("offers.title")} viewLabel={th("offers.view")} products={toOfferProducts(running)} />
         {rails.map(({ category, items }) => (
