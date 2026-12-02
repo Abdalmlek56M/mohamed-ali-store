@@ -88,7 +88,7 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
               () => undefined
             );
           }}
-          className={cx("transition-transform duration-150 active:scale-90", saved && "border-sale/40 bg-sale-soft text-sale [&_svg]:fill-current")}
+          className={cx("transition-transform duration-150 active:scale-90", saved && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">

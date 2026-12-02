@@ -5,7 +5,7 @@ import { useState, type KeyboardEvent } from "react";
 import { Link } from "@/i18n/navigation";
 import type { NavCategory } from "./bar-types";
 import { PromoBanner, type PromoBannerData } from "./PromoBanner";
-import { BAR_CONTAINER, cx, ICON_STROKE } from "./variants";
+import { cx, ICON_STROKE } from "./variants";
 
 interface MegaMenuProps {
   categories: NavCategory[];
@@ -30,8 +30,8 @@ export function MegaMenu({ categories, featured, onNavigate }: MegaMenuProps) {
   }
 
   return (
-    <div className={cx(BAR_CONTAINER, "flex")}>
-      <ul onKeyDown={onKeyDown} className="w-72 shrink-0 border-e border-border py-3 pe-3">
+    <div className="flex">
+      <ul onKeyDown={onKeyDown} className="w-56 shrink-0 border-e border-border py-2 pe-2">
         {categories.map((category) => {
           const Icon = category.icon;
           return (
@@ -43,11 +43,11 @@ export function MegaMenu({ categories, featured, onNavigate }: MegaMenuProps) {
                 onFocus={() => setActiveId(category.id)}
                 aria-current={category.id === active?.id ? "true" : undefined}
                 className={cx(
-                  "flex h-11 items-center gap-3 rounded-sm px-3 text-body transition-colors duration-120 ease-standard",
+                  "flex h-9 items-center gap-2.5 rounded-sm px-2.5 text-small transition-colors duration-120 ease-standard",
                   category.id === active?.id ? "bg-primary-soft font-semibold text-link" : "text-text hover:bg-surface-3"
                 )}
               >
-                {Icon ? <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
+                {Icon ? <Icon className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
                 <span className="min-w-0 flex-1 truncate">{category.label}</span>
                 <ChevronRight className="size-4 shrink-0 text-text-3 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
               </Link>
@@ -56,13 +56,13 @@ export function MegaMenu({ categories, featured, onNavigate }: MegaMenuProps) {
         })}
       </ul>
       {active ? (
-        <div className="flex min-w-0 flex-1 gap-8 p-6">
+        <div className="flex min-w-0 flex-1 gap-6 p-4">
           <div className="min-w-0 flex-1">
-            <Link href={active.href} onClick={onNavigate} className="font-display text-h3 text-text hover:text-link">
+            <Link href={active.href} onClick={onNavigate} className="font-display text-h4 text-text hover:text-link">
               {active.label}
             </Link>
             {active.children?.length ? (
-              <ul className="mt-4 grid grid-cols-2 gap-x-8 gap-y-2.5 lg:grid-cols-3">
+              <ul className="mt-3 grid grid-cols-2 gap-x-6 gap-y-2">
                 {active.children.map((child) => (
                   <li key={child.href + child.label}>
                     <Link href={child.href} onClick={onNavigate} className="text-body text-text-2 hover:text-link hover:underline">

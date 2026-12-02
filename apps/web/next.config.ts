@@ -8,6 +8,7 @@ const production = process.env.NODE_ENV === "production";
 
 const config: NextConfig = {
   transpilePackages: ["@mas/api-client"],
+  images: { unoptimized: true },
   // Production image (apps/web/Dockerfile): a self-contained server that also traces the workspace packages.
   output: "standalone",
   outputFileTracingRoot: path.join(import.meta.dirname, "../.."),

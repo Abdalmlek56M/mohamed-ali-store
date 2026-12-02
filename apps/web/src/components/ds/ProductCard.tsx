@@ -145,7 +145,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
             label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
             aria-pressed={wishlisted}
             onClick={() => onToggleWishlist(product.id)}
-            className={cx("transition-transform duration-150 active:scale-90", wishlisted && "border-sale/40 bg-sale-soft text-sale [&_svg]:fill-current")}
+            className={cx("transition-transform duration-150 active:scale-90", wishlisted && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
           />
         </div>
       ) : null}

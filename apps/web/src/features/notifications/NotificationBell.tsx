@@ -6,10 +6,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { Alert } from "@/components/ds/Alert";
 import { Button } from "@/components/ds/Button";
-import { Drawer } from "@/components/ds/Drawer";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { IconButton } from "@/components/ds/IconButton";
 import { Skeleton } from "@/components/ds/Skeleton";
+import { usePopover } from "@/components/ds/use-popover";
 import { useSession } from "@/features/auth/use-session";
 import { Link } from "@/i18n/navigation";
 import { browserApi } from "@/lib/api/browser";
@@ -33,7 +33,7 @@ function BellControl() {
   const t = useTranslations("notifications");
   const [feed, setFeed] = useState<Feed | null>(null);
   const [failed, setFailed] = useState(false);
-  const [open, setOpen] = useState(false);
+  const { open, setOpen, rootRef, panelId } = usePopover();
 
   const refresh = useCallback(
     () =>
@@ -51,9 +51,10 @@ function BellControl() {
     void refresh();
   }, [refresh]);
 
-  function openPanel() {
-    void refresh();
-    setOpen(true);
+  function togglePanel() {
+    const next = !open;
+    if (next) void refresh();
+    setOpen(next);
   }
 
   async function markAllRead() {
@@ -72,7 +73,7 @@ function BellControl() {
   const unread = feed?.unreadCount ?? 0;
 
   return (
-    <>
+    <div ref={rootRef} className="relative inline-flex">
       <IconButton
         icon={Bell}
         label={unread > 0 ? t("bellUnread", { count: unread }) : t("bell")}
@@ -80,30 +81,36 @@ function BellControl() {
         variant="ghost"
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={openPanel}
+        aria-controls={panelId}
+        onClick={togglePanel}
       />
 
-      <Drawer
-        open={open}
-        onClose={() => setOpen(false)}
-        title={t("title")}
-        side="end"
-        footer={
-          unread > 0 ? (
-            <Button variant="outline" size="sm" onClick={() => void markAllRead()} fullWidth>
-              {t("markAll")}
-            </Button>
-          ) : undefined
-        }
-      >
-        <NotificationList
-          feed={feed}
-          failed={failed}
-          onOpenEntry={opened}
-          onRetry={() => void refresh()}
-        />
-      </Drawer>
-    </>
+      {open ? (
+        <div
+          id={panelId}
+          role="dialog"
+          aria-label={t("title")}
+          className="absolute end-0 top-full z-50 mt-2 flex max-h-[70vh] w-80 max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-md border border-border bg-surface text-text shadow-lg animate-pop sm:w-96"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+            <h2 className="font-display text-h4 text-text">{t("title")}</h2>
+            {unread > 0 ? (
+              <Button variant="ghost" size="sm" onClick={() => void markAllRead()}>
+                {t("markAll")}
+              </Button>
+            ) : null}
+          </div>
+          <div className="flex-1 overflow-y-auto p-3">
+            <NotificationList
+              feed={feed}
+              failed={failed}
+              onOpenEntry={opened}
+              onRetry={() => void refresh()}
+            />
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

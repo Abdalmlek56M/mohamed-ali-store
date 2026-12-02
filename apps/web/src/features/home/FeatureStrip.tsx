@@ -1,16 +1,14 @@
-import { Banknote, Store, Truck, Wallet, type LucideIcon } from "lucide-react";
+import { Banknote, Store, Truck, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { FeatureItem } from "@/components/ds/FeatureItem";
-import type { PaymentMethodKey } from "@/lib/payment-marks-rules";
 import { activeFeatures, type FeatureFacts, type FeatureKey } from "./home-rules";
-import { PaymentMarkChips } from "./PaymentMarkChips";
 
-const ICONS: Record<FeatureKey, LucideIcon> = { delivery: Truck, pickup: Store, cash: Banknote, payment: Wallet };
+const ICONS: Record<Exclude<FeatureKey, "payment">, LucideIcon> = { delivery: Truck, pickup: Store, cash: Banknote };
 
-/** Up to four true facts about the store (delivery, pickup, cash on delivery, ways to pay); a fact that is off is not shown. */
-export function FeatureStrip({ facts, payments }: { facts: FeatureFacts; payments: readonly PaymentMethodKey[] }) {
+/** Up to three true facts about the store (delivery, pickup, cash on delivery); a fact that is off is not shown. */
+export function FeatureStrip({ facts }: { facts: FeatureFacts }) {
   const t = useTranslations("home.features");
-  const features = activeFeatures(facts);
+  const features = activeFeatures(facts).filter((key): key is Exclude<FeatureKey, "payment"> => key !== "payment");
   if (features.length === 0) return null;
 
   return (
@@ -20,10 +18,8 @@ export function FeatureStrip({ facts, payments }: { facts: FeatureFacts; payment
           <FeatureItem
             icon={ICONS[key]}
             title={t(`${key}.title`)}
-            text={key === "payment" ? undefined : t(`${key}.text`)}
-          >
-            {key === "payment" ? <PaymentMarkChips methods={payments} /> : null}
-          </FeatureItem>
+            text={t(`${key}.text`)}
+          />
         </li>
       ))}
     </ul>

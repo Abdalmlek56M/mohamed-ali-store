@@ -43,8 +43,14 @@ export function ProductIconActions({ code, name, url }: ProductIconActionsProps)
         variant="outline"
         label={saved ? td("removeFromWishlist") : td("addToWishlist")}
         aria-pressed={saved}
-        onClick={() => void favouriteStore.toggle(code).catch(() => undefined)}
-        className={cx(saved && "text-sale")}
+        onClick={() => {
+          const nextSaved = !saved;
+          void favouriteStore.toggle(code).then(
+            () => window.dispatchEvent(new CustomEvent("mas:wishlist-toast", { detail: { added: nextSaved, name } })),
+            () => undefined
+          );
+        }}
+        className={cx("transition-transform duration-150 active:scale-90", saved && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
       />
       <IconButton icon={copied ? Check : Share2} variant="outline" label={copied ? t("linkCopied") : t("share")} onClick={() => void share()} />
     </div>
