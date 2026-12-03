@@ -18,6 +18,8 @@ export interface IconButtonProps extends Omit<ActionElementProps, "children" | "
   flipInRtl?: boolean;
   /** Where the tooltip opens; "bottom" for buttons at the top edge of a panel (drawer and dialog close). */
   tooltipSide?: "top" | "bottom";
+  /** Horizontal alignment of the tooltip; use "end" for buttons near the trailing edge. */
+  tooltipAlign?: "center" | "end";
 }
 
 export function IconButton({
@@ -28,12 +30,13 @@ export function IconButton({
   count,
   flipInRtl = false,
   tooltipSide = "top",
+  tooltipAlign = "center",
   disabled = false,
   className,
   ...rest
 }: IconButtonProps) {
   return (
-    <Tooltip label={label} side={tooltipSide}>
+    <Tooltip label={label} side={tooltipSide} align={tooltipAlign}>
       <ActionElement {...rest} disabled={disabled} aria-label={label} className={buttonClass(variant, size, disabled, className, true)}>
         <Icon className={cx(ICON[size], flipInRtl && "rtl:rotate-180")} strokeWidth={ICON_STROKE} aria-hidden="true" />
         {count ? (
