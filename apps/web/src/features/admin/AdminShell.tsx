@@ -36,6 +36,7 @@ import { Alert } from "@/components/ds/Alert";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { IconButton } from "@/components/ds/IconButton";
+import { Spinner } from "@/components/ds/Spinner";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
@@ -78,7 +79,11 @@ const AREA_ICONS: Record<AdminAreaKey, LucideIcon> = {
 };
 
 function Blank() {
-  return <div aria-hidden="true" className="min-h-dvh bg-bg" />;
+  return (
+    <div role="status" className="flex min-h-dvh items-center justify-center bg-bg">
+      <Spinner size="lg" />
+    </div>
+  );
 }
 
 /** A full message in place of a page: no admin access at all, or not this area. */

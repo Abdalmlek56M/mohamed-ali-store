@@ -104,6 +104,7 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
                   <IconButton
                     icon={X}
                     size="sm"
+                    tooltipAlign="end"
                     label={several ? t("removeModel", { model: part.item.modelName }) : t("remove", { slot: name })}
                     onClick={() => (several ? onRemove(part.item.code) : onClear(slot))}
                   />

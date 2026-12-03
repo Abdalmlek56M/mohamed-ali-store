@@ -183,7 +183,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
               </span>
             ) : null}
           </div>
-          <div className="flex flex-col gap-1 text-end">
+          <div className="flex flex-col gap-1 text-start sm:text-end">
             <p className="font-display text-h2 uppercase tracking-wide">{t("document")}</p>
             <p className="text-small opacity-80">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</p>
           </div>
@@ -212,16 +212,16 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
             <table className="w-full border-collapse text-start">
               <thead className="border-b border-border bg-surface-2 text-caption font-semibold uppercase tracking-wide text-text-2">
                 <tr>
-                  <th scope="col" className="w-10 px-2.5 py-2.5 text-center">
+                  <th scope="col" className="hidden w-10 px-2.5 py-2.5 text-center sm:table-cell">
                     #
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-start">
+                  <th scope="col" className="px-2.5 py-2.5 text-start sm:px-3">
                     {t("item")}
                   </th>
-                  <th scope="col" className="w-16 px-3 py-2.5 text-center">
+                  <th scope="col" className="w-12 px-2 py-2.5 text-center sm:w-16 sm:px-3">
                     {t("quantity")}
                   </th>
-                  <th scope="col" className="px-3 py-2.5 text-end">
+                  <th scope="col" className="px-2.5 py-2.5 text-end sm:px-3">
                     {t("price")}
                   </th>
                 </tr>
@@ -232,12 +232,12 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
                   const condition = parseCondition(line.condition);
                   return (
                     <tr key={`${line.code}-${line.name}`} className="border-b border-border align-middle last:border-b-0 even:bg-surface-2/40">
-                      <td className="px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums">
+                      <td className="hidden px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums sm:table-cell">
                         {String(index + 1).padStart(2, "0")}
                       </td>
-                      <td className="px-3 py-3">
-                        <div className="flex items-center gap-3">
-                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="size-12 rounded-sm sm:size-14" />
+                      <td className="px-2 py-2.5 sm:px-3 sm:py-3">
+                        <div className="flex items-center gap-2.5 sm:gap-3">
+                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="hidden size-12 rounded-sm sm:block sm:size-14" />
                           <div className="flex min-w-0 flex-col gap-1">
                             {part ? <span className="text-caption text-text-3">{slotNames[part.slot] ?? part.slot}</span> : null}
                             <span dir="auto" className="text-body font-medium">
@@ -251,8 +251,8 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
                           </div>
                         </div>
                       </td>
-                      <td className="px-3 py-3 text-center font-price tabular-nums">{line.quantity}</td>
-                      <td className="px-3 py-3 text-end">
+                      <td className="whitespace-nowrap px-2 py-2.5 text-center font-price tabular-nums sm:px-3 sm:py-3">{line.quantity}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-end sm:px-3 sm:py-3">
                         <Price amount={line.lineTotal} size="md" className="items-end" />
                       </td>
                     </tr>

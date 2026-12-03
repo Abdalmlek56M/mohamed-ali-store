@@ -253,3 +253,8 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 ## Batch 7 — Hero Promo Banners & Branded Email Templates (`ui/batch-7-banners-and-emails`)
 - **Hero Promo Banners (`HomeHero.tsx`):** Wired `hero-builder.jpg` and `hero-builds.jpg` (from `kit-demo` high-res studio PC photography, as `gemini-3.1-flash-image` returned 503 capacity unavailable) into `PromoBanner` so the home hero displays real hardware photography fading into the Navy/Brand/Light cards.
 - **Branded Email Templates (`src/Modules/Identity/EmailLayout.cs`, `EmailLayoutTests.cs`):** Replaced the legacy graphite/paper/orange email palette (`#121317`, `#F4F4F1`, `#FF6A2B`, `#f97316`) with the official Navy + Brand Blue theme (`#0A1422` header with `MOHAMED ALI / COMPUTER STORE` wordmark, `#0A74E0` 4px accent strip & CTA buttons, `#EAF4FF` code/total highlights, styled `OrderSummary` table and `PaymentInstructions` info box).
+
+## Batch 8 — Live Browser Audit Fixes (`ui/batch-8-audit-fixes`)
+- **Mobile Price Quote (`QuoteSheet.tsx`):** Made header alignment `text-start sm:text-end`, hid `#` column & `PartPhoto` on `<sm` phones, and added `whitespace-nowrap` to Qty/Price cells so 360px mobile never clips prices.
+- **Builder Tooltip Alignment (`Tooltip.tsx`, `IconButton.tsx`, `SlotRow.tsx`):** Added `align="end"` on trailing-edge Remove `IconButton` tooltips so they don't overhang or cover prices.
+- **Select Arrow & Admin Loading (`Select.tsx`, `AdminShell.tsx`):** Added `bg-none` to `Select` and replaced `AdminShell` blank loading screen with a centered `Spinner`.
