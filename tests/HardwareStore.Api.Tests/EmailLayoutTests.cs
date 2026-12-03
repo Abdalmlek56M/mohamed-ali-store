@@ -65,13 +65,14 @@ public sealed class EmailLayoutTests
     }
 
     [Fact]
-    public void The_header_is_a_text_wordmark_with_an_orange_strip_and_no_images()
+    public void The_header_is_a_text_wordmark_with_a_brand_blue_strip_and_no_images()
     {
         var content = EmailLayout.Code(
             new EmailCodeMessage("to@example.com", "سارة", "123456", Now.AddMinutes(10), EmailCodePurpose.SignIn), Now);
 
-        Assert.Contains(">Mohamed Ali</td>", content.Html);
-        Assert.Contains("background:#f97316;height:4px", content.Html);
+        Assert.Contains("Mohamed Ali", content.Html);
+        Assert.Contains("Computer Store", content.Html);
+        Assert.Contains("background:#0A74E0;height:4px", content.Html);
         Assert.DoesNotContain("<img", content.Html);
     }
 

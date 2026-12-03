@@ -9,20 +9,20 @@ namespace HardwareStore.Modules.Identity;
 public sealed record EmailContent(string Subject, string Text, string Html);
 
 /// <summary>
-/// One branded HTML layout for every Identity email: a white 560 px card on the store's paper colour, a graphite header
-/// with the Mohamed Ali wordmark, an orange action colour and a formal Arabic footer. Every value is HTML-encoded.
+/// One branded HTML layout for every Identity email: a white 580 px card on the store's cool slate background, a navy header
+/// with the Mohamed Ali Computer Store wordmark, a brand-blue action colour and a formal Arabic footer. Every value is HTML-encoded.
 /// </summary>
 public static class EmailLayout
 {
     private const string SiteUrl = "https://mohamedalistore.com";
     private const string Ar = "dir=\"rtl\" lang=\"ar\"";
     private const string Rtl = "direction:rtl;text-align:right;";
-    private const string Paragraph = "direction:rtl;text-align:right;margin:0 0 14px;font-size:15px;line-height:1.8;color:#121317;";
-    private const string Small = "direction:rtl;text-align:right;margin:0 0 10px;font-size:13px;line-height:1.7;color:#4A4D53;";
-    private const string CodeBox = "display:block;direction:ltr;text-align:center;font-family:'Courier New',monospace;font-size:32px;letter-spacing:8px;font-weight:bold;color:#121317;background:#F4F4F1;border:1px solid #E3E2DD;border-radius:8px;padding:16px 8px;margin:0 0 14px;";
-    private const string Button = "display:inline-block;background:#FF6A2B;color:#FFFFFF;padding:12px 22px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:15px;";
-    private const string RawLink = "margin:0 0 14px;font-size:12px;line-height:1.7;color:#4A4D53;word-break:break-all;";
-    private const string InfoBox = "direction:rtl;text-align:right;margin:0 0 14px;padding:14px 16px;background:#F4F4F1;border:1px solid #E3E2DD;border-radius:8px;font-size:14px;line-height:1.8;color:#121317;";
+    private const string Paragraph = "direction:rtl;text-align:right;margin:0 0 14px;font-size:15px;line-height:1.8;color:#131C29;";
+    private const string Small = "direction:rtl;text-align:right;margin:0 0 10px;font-size:13px;line-height:1.7;color:#475569;";
+    private const string CodeBox = "display:block;direction:ltr;text-align:center;font-family:'Courier New',monospace;font-size:32px;letter-spacing:8px;font-weight:bold;color:#075BB3;background:#EAF4FF;border:1px solid #BFDBFE;border-radius:8px;padding:16px 8px;margin:0 0 14px;";
+    private const string Button = "display:inline-block;background:#0A74E0;color:#FFFFFF;padding:13px 26px;border-radius:6px;text-decoration:none;font-weight:bold;font-size:15px;";
+    private const string RawLink = "margin:0 0 14px;font-size:12px;line-height:1.7;color:#475569;word-break:break-all;";
+    private const string InfoBox = "direction:rtl;text-align:right;margin:0 0 14px;padding:14px 16px;background:#F4F7FA;border:1px solid #D8DFE8;border-right:4px solid #0A74E0;border-radius:6px;font-size:14px;line-height:1.8;color:#131C29;";
 
     public static EmailContent Code(EmailCodeMessage message, DateTimeOffset? now = null)
     {
@@ -177,8 +177,10 @@ public static class EmailLayout
     private static (string Text, string Html) OrderSummary(OrderEmailSummary? summary)
     {
         if (summary is null || summary.Lines.Count == 0) return ("", "");
-        const string Cell = "direction:rtl;text-align:right;padding:6px 0;border-bottom:1px solid #E3E2DD;font-size:14px;line-height:1.6;";
+        const string HeadCell = "direction:rtl;text-align:right;padding:8px 10px;background:#E8EEF5;border-bottom:1px solid #D8DFE8;font-size:12px;font-weight:bold;color:#475569;";
+        const string Cell = "direction:rtl;text-align:right;padding:8px 10px;border-bottom:1px solid #E2E8F0;font-size:14px;line-height:1.6;color:#131C29;";
         var rows = new StringBuilder();
+        rows.Append($"""<tr><th style="{HeadCell}">المنتج</th><th style="{HeadCell}text-align:left;white-space:nowrap;">السعر</th></tr>""");
         var text = new StringBuilder("\nتفاصيل الطلب:\n");
         foreach (var line in summary.Lines)
         {
@@ -188,7 +190,7 @@ public static class EmailLayout
         }
         void Total(string label, decimal amount, bool strong = false)
         {
-            var style = strong ? "font-weight:bold;" : "";
+            var style = strong ? "background:#EAF4FF;color:#075BB3;font-weight:bold;" : "";
             rows.Append($"""<tr><td style="{Cell}{style}">{E(label)}</td><td style="{Cell}{style}text-align:left;white-space:nowrap;" dir="ltr">{E(Money(amount))}</td></tr>""");
             text.Append($"{label}: {Money(amount)}\n");
         }
@@ -197,7 +199,7 @@ public static class EmailLayout
         if (summary.DeliveryFee > 0) Total("رسوم التوصيل", summary.DeliveryFee);
         Total("الإجمالي", summary.Total, strong: true);
         if (summary.Remaining > 0 && summary.Remaining != summary.Total) Total("المتبقي للدفع", summary.Remaining);
-        var html = $"""<table {Ar} role="presentation" width="100%" cellpadding="0" cellspacing="0" style="{Rtl}border-collapse:collapse;margin:0 0 16px;">{rows}</table>""";
+        var html = $"""<table {Ar} role="presentation" width="100%" cellpadding="0" cellspacing="0" style="{Rtl}border-collapse:collapse;border:1px solid #D8DFE8;border-radius:6px;overflow:hidden;margin:0 0 16px;">{rows}</table>""";
         return (text.ToString(), html);
     }
 
@@ -206,7 +208,7 @@ public static class EmailLayout
     {
         if (string.IsNullOrWhiteSpace(instructions)) return ("", "");
         var lines = instructions.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        var html = $"""<p {Ar} style="{Paragraph}"><strong>طريقة الدفع</strong><br>{string.Join("<br>", lines.Select(E))}</p>""";
+        var html = $"""<div {Ar} style="{InfoBox}"><strong>طريقة الدفع</strong><br>{string.Join("<br>", lines.Select(E))}</div>""";
         return ($"\nطريقة الدفع:\n{string.Join("\n", lines)}\n", html);
     }
 
@@ -294,17 +296,17 @@ public static class EmailLayout
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>{E(subject)}</title>
         </head>
-        <body {rtl}style="margin:0;padding:0;background:#F4F4F1;font-family:Tahoma,Arial,sans-serif;color:#121317;{direction}">
+        <body {rtl}style="margin:0;padding:0;background:#F4F7FA;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#131C29;{direction}">
         {Preheader(preheader)}
-        <table {rtl}role="presentation" width="100%" cellpadding="0" cellspacing="0" style="{direction}border-collapse:collapse;background:#F4F4F1;">
+        <table {rtl}role="presentation" width="100%" cellpadding="0" cellspacing="0" style="{direction}border-collapse:collapse;background:#F4F7FA;">
         <tr><td align="center" style="padding:24px 12px;">
-        <table {rtl}role="presentation" width="560" cellpadding="0" cellspacing="0" style="{direction}border-collapse:collapse;width:100%;max-width:560px;background:#FFFFFF;border-radius:8px;overflow:hidden;">
-        <tr><td dir="ltr" align="left" style="background:#121317;padding:18px 24px;color:#FFFFFF;font-family:'Courier New',monospace;font-size:22px;font-weight:bold;letter-spacing:3px;text-align:left;">Mohamed Ali</td></tr>
-        <tr><td style="background:#f97316;height:4px;line-height:4px;font-size:0;padding:0;">&nbsp;</td></tr>
+        <table {rtl}role="presentation" width="580" cellpadding="0" cellspacing="0" style="{direction}border-collapse:collapse;width:100%;max-width:580px;background:#FFFFFF;border:1px solid #D8DFE8;border-radius:10px;overflow:hidden;">
+        <tr><td dir="ltr" align="left" style="background:#0A1422;padding:20px 24px;text-align:left;"><div style="font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:20px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:#FFFFFF;line-height:1.1;">Mohamed Ali</div><div style="font-family:'Segoe UI',Tahoma,Arial,sans-serif;font-size:11px;font-weight:600;letter-spacing:2.5px;text-transform:uppercase;color:#86DCFF;margin-top:4px;line-height:1;">Computer Store</div></td></tr>
+        <tr><td style="background:#0A74E0;height:4px;line-height:4px;font-size:0;padding:0;">&nbsp;</td></tr>
         <tr><td {rtl}style="{direction}padding:24px;">{body}</td></tr>
-        <tr><td {rtl}style="{direction}background:#F4F4F1;padding:16px 24px;border-top:1px solid #E3E2DD;color:#4A4D53;font-size:12px;line-height:1.7;">
-        <p {rtl}style="{direction}margin:0 0 4px;">محمد علي — قطع كمبيوتر جديدة ومستعملة</p>
-        <p {rtl}style="{direction}margin:0 0 4px;"><a href="{SiteUrl}" style="color:#FF6A2B;text-decoration:none;">{SiteUrl}</a></p>
+        <tr><td {rtl}style="{direction}background:#F8FAFC;padding:16px 24px;border-top:1px solid #E2E8F0;color:#475569;font-size:12px;line-height:1.7;">
+        <p {rtl}style="{direction}margin:0 0 4px;">Mohamed Ali Computer Store — قطع كمبيوتر جديدة ومستعملة</p>
+        <p {rtl}style="{direction}margin:0 0 4px;"><a href="{SiteUrl}" style="color:#0A74E0;text-decoration:none;font-weight:600;">{SiteUrl}</a></p>
         <p {rtl}style="{direction}margin:0;">هذه رسالة آلية، يرجى عدم الرد عليها.</p>
         </td></tr>
         </table>
