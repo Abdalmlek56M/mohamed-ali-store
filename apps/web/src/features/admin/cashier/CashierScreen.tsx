@@ -11,6 +11,7 @@ import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Price } from "@/components/ds/Price";
 import { Skeleton } from "@/components/ds/Skeleton";
+import { Spinner } from "@/components/ds/Spinner";
 import { TextField } from "@/components/ds/TextField";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { loginHref } from "@/features/auth/auth-rules";
@@ -135,7 +136,13 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
     router.replace("/");
   }
 
-  if (!user) return <div aria-hidden="true" className="min-h-dvh bg-bg" />;
+  if (!user) {
+    return (
+      <div role="status" className="flex min-h-dvh items-center justify-center bg-bg">
+        <Spinner size="lg" />
+      </div>
+    );
+  }
 
   if (!canPos) {
     return (
@@ -280,7 +287,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
 
       <main className="flex-1 p-4 md:p-6">
         {tab === "pos" ? (
-          <Pos leadSources={leadSources} governorates={governorates} />
+          <Pos leadSources={leadSources} governorates={governorates} onSold={() => void loadOrders()} />
         ) : tab === "pickup" ? (
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">

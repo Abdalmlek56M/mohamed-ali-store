@@ -59,7 +59,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
     errors[`lines.${index}.${name}`] ?? (submitted && missingFields.includes(name) ? common("required") : undefined);
   const isUsed = line.condition === "Used";
   const title = lineDisplayName(line, tree, t("lineTitle", { number: index + 1 }));
-  const missing = missingFields.length > 0;
+  const missing = submitted && missingFields.length > 0;
   const prices = offeredPrices(tree, line.categoryId || null);
   const margin = lineMargin(line);
 

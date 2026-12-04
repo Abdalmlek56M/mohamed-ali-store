@@ -32,10 +32,11 @@ const describe = (errors: FormErrors, locale: string): string | null => errors.g
 interface PosProps {
   leadSources: readonly string[];
   governorates: readonly Governorate[];
+  onSold?: () => void;
 }
 
 /** ADM-POS: sell a piece or a build over the counter: cart, customer, payment, the server's live pricing, then confirm or save pending. */
-export function Pos({ leadSources, governorates }: PosProps) {
+export function Pos({ leadSources, governorates, onSold }: PosProps) {
   const t = useTranslations("admin.pos");
   const locale = useLocale();
   const kit = useTranslations("admin.kit");
@@ -85,6 +86,7 @@ export function Pos({ leadSources, governorates }: PosProps) {
     if (validateSale(cart, form, total).length > 0) return;
     void submit.run(async () => {
       setSold(await createSale(toSaleRequest(cart, form, confirm)));
+      onSold?.();
     }, t("sold.savedToast"));
   }
 
@@ -127,7 +129,7 @@ export function Pos({ leadSources, governorates }: PosProps) {
       />
       <PosShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
       {sold ? <PosSold order={sold} canDeliver={has("Sales.ApproveOrder")} onNewSale={reset} /> : (
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="flex min-w-0 flex-col gap-5">
             <PosPicker onAdd={(line) => setCart((current) => addToCart(current, line))} />
             <PosCart cart={cart} below={below} errors={errors} onChange={setCart} />
@@ -135,11 +137,13 @@ export function Pos({ leadSources, governorates }: PosProps) {
             <PosDelivery form={form} set={set} errors={errors} governorates={governorates} leadSources={leadSources} />
             <PosPayments form={form} set={set} errors={errors} total={total} />
           </div>
-          <PosSummary
-            lineCount={cart.length} preview={priced ? preview : null} previewError={priced ? previewError : null}
-            busy={submit.busy} saleError={describe(submit.errors, locale)} onSell={sell}
-            couponCode={form.couponCode} onCouponCode={(code) => set("couponCode", code)}
-          />
+          <div className="lg:sticky lg:top-20">
+            <PosSummary
+              lineCount={cart.length} preview={priced ? preview : null} previewError={priced ? previewError : null}
+              busy={submit.busy} saleError={describe(submit.errors, locale)} onSell={sell}
+              couponCode={form.couponCode} onCouponCode={(code) => set("couponCode", code)}
+            />
+          </div>
         </div>
       )}
       {submit.dialog}

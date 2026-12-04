@@ -63,7 +63,7 @@ function ItemRow({ line, below, onChange, onRemove }: LineProps<ItemLine>) {
       <td className={CELL}>
         <select
           aria-label={t("cart.columns.option")} value={line.priceOption} onChange={(event) => setOption(event.target.value as PriceOption)}
-          className="h-11 rounded-control border border-input-line bg-surface px-2 text-sm"
+          className="h-11 min-w-28 rounded-control border border-input-line bg-surface px-2 text-sm"
         >
           {pick.priceOptions.map((option) => <option key={option} value={option}>{t(`picker.prices.${option}`)}</option>)}
         </select>
