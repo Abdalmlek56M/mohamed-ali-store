@@ -86,7 +86,7 @@ function ToastCard({ toast, onClose }: { toast: ToastItem; onClose: () => void }
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPaused(false);
       }}
-      className={`pointer-events-auto flex w-[min(400px,calc(100vw-2rem))] items-start gap-3 rounded-md border border-border bg-surface p-3.5 text-text shadow-lg ${edge} transition-[opacity,transform] duration-200 ease-standard motion-reduce:transition-none ${entered && !leaving ? "translate-y-0 opacity-100" : "-translate-y-2 opacity-0"}`}
+      className={`pointer-events-auto flex w-[min(400px,calc(100vw-2rem))] items-start gap-3 rounded-md border border-border bg-surface p-3.5 text-text shadow-lg ${edge} transition-[opacity,transform] duration-200 ease-standard motion-reduce:transition-none ${entered && !leaving ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"}`}
     >
       <span aria-hidden="true" className={`flex size-8 shrink-0 items-center justify-center rounded-full ${iconBg}`}>
         <Icon className="size-4" strokeWidth={ICON_STROKE} />
@@ -134,7 +134,7 @@ function ToastRegion({ toasts, onClose }: { toasts: readonly ToastItem[]; onClos
       ref={region}
       popover="manual"
       aria-label={t("toasts.region")}
-      className="pointer-events-none fixed inset-x-0 top-4 z-80 mx-auto flex w-fit flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0"
+      className="pointer-events-none fixed inset-x-0 bottom-4 z-80 mx-auto flex w-fit flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0"
     >
       {toasts.map((toast) => (
         <ToastCard key={toast.id} toast={toast} onClose={() => onClose(toast.id)} />

@@ -2956,7 +2956,7 @@
         "noteHint": "For example an order's shipping or packing boxes.",
         "receipt": "Receipt photo (optional)",
         "receiptHint": "One image, up to 12 MB.",
-        "newType": "+ New type",
+        "newType": "New type",
         "save": "Add",
         "saved": "Expense added",
         "receiptFailed": "The expense was saved but the receipt didn't upload."
