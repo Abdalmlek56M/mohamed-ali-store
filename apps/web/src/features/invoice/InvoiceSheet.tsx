@@ -31,7 +31,7 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
   const terms = [t("warrantyNote"), branding.termsLine, t("electronic")].filter((term): term is string => Boolean(term));
 
   return (
-    <article data-print-invoice className="doc-paper relative isolate overflow-hidden rounded-card border border-line bg-surface text-ink print:overflow-visible print:rounded-none print:border-0">
+    <article data-print-invoice className="doc-paper relative isolate flex min-h-[1123px] flex-col overflow-hidden rounded-card border border-line bg-surface text-ink print:min-h-0 print:overflow-visible print:rounded-none print:border-0">
       {branding.showBackgroundLogo ? <InvoiceBackgroundMark storeName={branding.storeName} /> : null}
       {isVoid(invoice.status) ? (
         <span className="pointer-events-none absolute end-10 top-40 -rotate-12 select-none rounded-lg border-[5px] border-error px-6 py-1 text-5xl font-bold text-error-text opacity-80 [print-color-adjust:exact]">{t("void")}</span>
@@ -39,7 +39,7 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
 
       <InvoiceHeader storeName={branding.storeName} title={t("title")} kindLabel={kind ? t(`kind.${kind}`) : null} />
 
-      <div className="flex flex-col gap-5 p-8 print:px-0 print:pb-0 print:pt-4">
+      <div className="flex flex-1 flex-col gap-5 p-8 print:px-0 print:pb-0 print:pt-4">
         <div className="grid grid-cols-[1.15fr_0.9fr_1.1fr] gap-3">
           <InvoiceBlock title={t("store")} name={branding.storeName} facts={[
             { label: t("address"), value: branding.pickupAddress },
@@ -63,7 +63,7 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
         <InvoiceLines lines={invoice.lines} />
 
         {/* The totals, the warranty code and the terms close the invoice together: in print they move to the next page as one block. */}
-        <div className="flex break-inside-avoid flex-col gap-5">
+        <div className="mt-auto flex break-inside-avoid flex-col gap-5">
           <div className="flex items-start justify-between gap-6">
             <div className="flex flex-col gap-3">
               <span className="text-[13px] text-ink-muted">{t("pieces", { count: pieceCount(shapeLines(invoice.lines)) })}</span>

@@ -8,7 +8,7 @@ const CELL = "border border-line px-2 py-2";
 const CENTER = `${CELL} text-center tabular-nums`;
 const MONEY = `${CELL} whitespace-nowrap text-end tabular-nums`;
 /** Column widths in pixels; the item column takes what is left. */
-const WIDTHS = [36, null, 62, 112, 46, 92, 100];
+const WIDTHS = [36, null, 78, 112, 46, 92, 100];
 
 /** The name, then one quiet line: the part type, its code(s) and serial number(s). */
 async function ItemCell({ facts }: { facts: UnitFacts }) {
