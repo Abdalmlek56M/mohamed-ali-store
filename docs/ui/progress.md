@@ -266,3 +266,9 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 
 ## Batch 10 — Standardized A4 Invoice Sheet (`ui/batch-10-invoice-a4-layout`)
 - **Invoice A4 Proportions & Column Breathing Room (`InvoiceSheet.tsx`, `InvoiceLines.tsx`):** Standardized `InvoiceSheet` to full A4 proportions (`794 × 1123`) on screen with bottom-pinned totals/signature/terms (`mt-auto`) while preserving natural multi-page A4 print flow (`print:min-h-0`, `@page invoice { size: A4 }`), and widened the `Condition` column (`62px` → `78px`).
+
+## Batch 11 — Final Pre-Launch Fix Batch (`ui/batch-11-prelaunch-fixes`)
+- **Step-Up OTP Modal (`StepUpDialog.tsx`):** Removed the redundant outer `<Dialog>` wrapper around `StepUpCode` so 403 step-up prompts render cleanly without nested overlays.
+- **Toast & Mobile Tabs (`Toast.tsx`, `Tabs.tsx`):** Added `inset-auto` on `ToastRegion` `[popover]` so bottom toasts stay anchored at `bottom-4` instead of overlapping the header, and hid native scrollbars on `Tabs`.
+- **Partners, Seller Search & Inventory (`Partners.tsx`, `SellerPicker.tsx`, `InventoryShortcuts.tsx`, `StockItemActions.tsx`):** Auto-closed `NewPartnerDialog` after creation, raised `MIN_QUERY` to `4` in `SellerPicker` to prevent 400s on short queries, and pointed inventory `Sell` links to `/cashier`.
+- **Arabic Invoice & Order Money (`InvoiceBlock.tsx`, `OrderCustomer.tsx`):** Allowed long emails in `InvoiceBlock` to wrap (`[overflow-wrap:anywhere]`) without clipping in RTL, and normalized `OrderMoney` pre-discount `Subtotal` display.

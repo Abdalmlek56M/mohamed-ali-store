@@ -40,7 +40,7 @@ export function InventoryShortcuts({ item, onQuickEdit, onToggleHidden, busy }: 
         />
       ) : null}
       {has("Sales.CreatePOS") && sellable ? (
-        <Link href={`/admin/pos?add=${encodeURIComponent(item.code)}`} aria-label={t("sell")} data-tip={t("sell")} className={linkClass}>
+        <Link href={`/cashier?add=${encodeURIComponent(item.code)}`} aria-label={t("sell")} data-tip={t("sell")} className={linkClass}>
           <CartIcon size={size} />
         </Link>
       ) : null}

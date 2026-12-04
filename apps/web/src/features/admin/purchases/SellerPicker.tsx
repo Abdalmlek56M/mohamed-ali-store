@@ -13,7 +13,7 @@ import { looksLikePhone, sellerQuery, toSummary } from "./purchase-rules";
 import { PencilIcon, PlusIcon, SwapIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 
-const MIN_QUERY = 3;
+const MIN_QUERY = 4;
 
 type Editing = { seller: Seller | null; phone: string } | null;
 

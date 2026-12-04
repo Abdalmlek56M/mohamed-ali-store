@@ -101,8 +101,9 @@ export function OrderMoney({ order }: { order: Order }) {
     const key = methodKey(value);
     return key ? t(`methods.${key}`) : value;
   };
+  const itemsSubtotal = order.couponDiscount > 0 && order.subtotal + order.deliveryFee === order.total ? order.subtotal + order.couponDiscount : order.subtotal;
   const rows: { label: string; amount: number; strong: boolean; minus?: boolean; orange?: boolean; always?: boolean }[] = [
-    { label: t("detail.money.subtotal"), amount: order.subtotal, strong: false, always: true },
+    { label: t("detail.money.subtotal"), amount: itemsSubtotal, strong: false, always: true },
     { label: t("detail.money.couponDiscount", { code: order.couponCode ?? "" }), amount: order.couponDiscount, strong: false, minus: true },
     { label: t("detail.money.deliveryFee"), amount: order.deliveryFee, strong: false },
     { label: t("detail.money.total"), amount: order.total, strong: true, always: true },
