@@ -44,7 +44,7 @@ export function Tabs({ items, value, onValueChange, label, idPrefix, className }
   }
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cx("flex gap-6 overflow-x-auto border-b border-border", className)}>
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cx("flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}>
       {items.map((item) => {
         const selected = item.value === value;
         return (

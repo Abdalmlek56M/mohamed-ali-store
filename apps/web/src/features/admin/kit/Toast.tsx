@@ -134,7 +134,7 @@ function ToastRegion({ toasts, onClose }: { toasts: readonly ToastItem[]; onClos
       ref={region}
       popover="manual"
       aria-label={t("toasts.region")}
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-80 mx-auto flex w-fit flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0"
+      className="pointer-events-none fixed inset-auto inset-x-0 bottom-4 z-80 mx-auto flex w-fit flex-col items-center gap-2 overflow-visible border-0 bg-transparent p-0"
     >
       {toasts.map((toast) => (
         <ToastCard key={toast.id} toast={toast} onClose={() => onClose(toast.id)} />

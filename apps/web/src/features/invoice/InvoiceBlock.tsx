@@ -19,7 +19,7 @@ export function InvoiceBlock({ title, name, facts }: { title: string; name?: Rea
             <div key={fact.label} className="contents">
               <dt className="whitespace-nowrap text-ink-muted">{fact.label}</dt>
               <dd className="m-0 min-w-0 text-start font-bold [overflow-wrap:anywhere]">
-                <span dir={fact.ltr ? "ltr" : "auto"} className={fact.ltr ? "whitespace-nowrap [unicode-bidi:isolate]" : "[unicode-bidi:isolate]"}>{fact.value}</span>
+                <span dir={fact.ltr ? "ltr" : "auto"} className={fact.ltr && !fact.value?.includes("@") ? "whitespace-nowrap [unicode-bidi:isolate]" : "[unicode-bidi:isolate] [overflow-wrap:anywhere]"}>{fact.value}</span>
               </dd>
             </div>
           ))}

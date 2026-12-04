@@ -97,7 +97,7 @@ export function Partners() {
         {values.partner ? <PartnerDetail key={values.partner} id={values.partner} today={today} onClose={() => set({ partner: "" })} onChanged={reload} /> : null}
       </div>
       {state.status === "ready" && canManage ? <MonthClosePanel today={today} onClosed={reload} /> : null}
-      {creating ? <NewPartnerDialog today={today} onClose={() => setCreating(false)} onCreated={reload} /> : null}
+      {creating ? <NewPartnerDialog today={today} onClose={() => setCreating(false)} onCreated={() => { setCreating(false); reload(); }} /> : null}
     </>
   );
 }
