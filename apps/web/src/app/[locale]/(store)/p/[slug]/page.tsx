@@ -16,6 +16,7 @@ import { metaDescription, productDescription } from "@/features/product/descript
 import { ProductDescription } from "@/features/product/ProductDescription";
 import { ProductDetails, type DetailsSection } from "@/features/product/ProductDetails";
 import { ProductGallery } from "@/features/product/ProductGallery";
+import { KeySpecs } from "@/features/product/KeySpecs";
 import { ProductIconActions } from "@/features/product/ProductIconActions";
 import { ProductItemRail } from "@/features/product/ProductItemRail";
 import { PurchaseBox } from "@/features/product/PurchaseBox";
@@ -26,7 +27,7 @@ import { productStock } from "@/features/product/product-rules";
 import { SpecTable } from "@/features/product/SpecTable";
 import { loadItem } from "@/features/product/load-item";
 import { soldOutAlternatives } from "@/features/product/related-items";
-import { specRows } from "@/features/product/spec-rows";
+import { cardSpecs, specRows } from "@/features/product/spec-rows";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
@@ -90,6 +91,7 @@ export default async function ProductPage({ params }: Props) {
   const url = absoluteUrl(localizedPath(locale, productPath(item.slug)));
   const description = productDescription(item, locale);
   const rows = specRows(item.specs, defs, { yes: t("specValue.yes"), no: t("specValue.no") });
+  const keySpecs = cardSpecs(item.specs, defs, 4);
   const stock = productStock(item.available, condition);
   const context: CardContext = {
     tree: storefront.categoryTree,
@@ -160,6 +162,7 @@ export default async function ProductPage({ params }: Props) {
             <Badge tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
             <StockLine status={stock.status} count={stock.count} />
           </div>
+          <KeySpecs rows={keySpecs} />
           <PurchaseBox
             item={{
               code: item.code,
