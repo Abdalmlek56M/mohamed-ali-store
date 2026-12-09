@@ -41,11 +41,14 @@ function NextSteps({ order }: { order: PlacedOrder }) {
   return (
     <section aria-labelledby="next-steps-title" className="rounded-md border border-border bg-surface p-4 md:p-5">
       <h2 id="next-steps-title" className="mb-4 font-display text-h3 text-text">{t("title")}</h2>
-      <ol className="flex flex-col gap-4">
+      <ol className="flex flex-col">
         {steps.map((step, index) => (
-          <li key={step.title} className="flex items-start gap-3">
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-price text-small font-semibold tabular-nums text-link">
-              {index + 1}
+          <li
+            key={step.title}
+            className="relative flex items-start gap-3 pb-5 last:pb-0 after:absolute after:start-4 after:top-9 after:bottom-1 after:w-px after:-translate-x-1/2 after:bg-border-strong last:after:hidden rtl:after:translate-x-1/2"
+          >
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary font-price text-small font-semibold tabular-nums text-on-secondary">
+              {String(index + 1).padStart(2, "0")}
             </span>
             <span className="flex flex-col pt-0.5">
               <span className="text-body font-semibold text-text">{step.title}</span>
@@ -115,23 +118,23 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col items-center gap-4 rounded-md border border-border bg-surface px-4 py-8 text-center md:px-8">
-        <span className="inline-flex size-16 items-center justify-center rounded-full bg-success-soft text-success">
+      <section className="relative flex flex-col items-center gap-4 overflow-hidden rounded-lg bg-secondary px-4 py-8 text-center text-on-secondary shadow-lg md:px-8 md:py-10">
+        <span className="inline-flex size-16 items-center justify-center rounded-full bg-success text-on-success">
           <CircleCheck className="size-9" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </span>
         <div className="flex flex-col gap-1">
-          <h1 className="font-display text-h1 text-text">{t("title")}</h1>
-          <p className="mx-auto max-w-prose text-body-lg text-text-2">
-            {t.rich("lead", { phone: () => <bdi dir="ltr" className="font-price font-semibold tabular-nums text-text">{displayPhone(order.phoneNumber)}</bdi> })}
+          <h1 className="font-display text-h1">{t("title")}</h1>
+          <p className="mx-auto max-w-prose text-body-lg text-on-bar">
+            {t.rich("lead", { phone: () => <bdi dir="ltr" className="font-price font-semibold tabular-nums text-on-secondary">{displayPhone(order.phoneNumber)}</bdi> })}
           </p>
         </div>
-        <div className="flex flex-col items-center gap-0.5 rounded-sm bg-surface-2 px-6 py-3">
-          <span className="text-overline uppercase text-text-3">{t("orderNumber")}</span>
-          <bdi dir="ltr" className="font-price text-price-xl tabular-nums text-text">{order.reference}</bdi>
+        <div className="flex w-full max-w-sm flex-col items-center gap-0.5 border-y border-dashed border-on-bar-2/50 py-4">
+          <span className="text-overline uppercase text-on-bar">{t("orderNumber")}</span>
+          <bdi dir="ltr" className="font-price text-price-xl tabular-nums tracking-wider">{order.reference}</bdi>
         </div>
         <div className="flex flex-wrap justify-center gap-2">
           <Button href={`/t/${order.trackingToken}`} size="lg">{t("track")}</Button>
-          <OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("whatsApp")} variant="outline" size="lg" />
+          <OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("whatsApp")} size="lg" />
         </div>
       </section>
       <div className="flex flex-col items-start gap-6 lg:flex-row">

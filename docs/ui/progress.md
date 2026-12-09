@@ -330,3 +330,6 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 
 ## Redesign 12 — Checkout rail
 - Checkout sections sit on a numbered rail (01, 02, …) with a line running to the next one on wide screens; on a phone the number leads the section header. No logic changed.
+
+## Redesign 13 — Order receipt
+- Confirmation page: dark ticket with a dashed tear line around the order number; "What happens next" steps on a numbered rail (01–03) like the checkout. No logic changed.
