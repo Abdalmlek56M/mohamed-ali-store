@@ -3588,6 +3588,8 @@
       "cancelledNote": "This purchase was cancelled and cannot be changed.",
       "search": "Search by code, seller name or phone",
       "statusLabel": "Status",
+      "owedFilter": { "label": "Payment", "all": "All", "owed": "Still owed to the seller" },
+      "summary": { "owed": "Owed to sellers", "open": "Unpaid purchases" },
       "empty": "No purchases match.",
       "statuses": {
         "all": "All statuses",

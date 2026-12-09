@@ -1,9 +1,10 @@
 "use client";
 
-import { Plus } from "lucide-react";
+import { Plus, ReceiptText, Wallet } from "lucide-react";
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
+import { StatCard } from "@/components/ds/StatCard";
 import { Link, useRouter } from "@/i18n/navigation";
 import { formatDate, formatEgp } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
@@ -17,10 +18,10 @@ import { pageNumber } from "../kit/url-filters";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
 import { isDraft, kindKey, PURCHASE_STATUSES } from "./purchase-rules";
-import { fetchPurchases, type PurchaseListItem } from "./purchases-api";
+import { fetchPurchaseOwedSummary, fetchPurchases, type PurchaseListItem } from "./purchases-api";
 import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
 
-const FILTERS = { status: "", q: "", page: "1" };
+const FILTERS = { status: "", q: "", owed: "", page: "1" };
 
 /** ADM-Purchase list: every purchase with its seller, total and what is still owed; filtered by status and search. */
 export function Purchases() {
@@ -31,9 +32,10 @@ export function Purchases() {
   const { values, set } = useUrlFilters(FILTERS);
   const page = pageNumber(values.page);
   const { state, reload } = useLoad(useCallback(
-    () => fetchPurchases({ status: values.status || undefined, q: values.q || undefined, page }),
-    [values.status, values.q, page]
+    () => fetchPurchases({ status: values.status || undefined, q: values.q || undefined, owed: values.owed === "1" || undefined, page }),
+    [values.status, values.q, values.owed, page]
   ));
+  const owedSummary = useLoad(fetchPurchaseOwedSummary).state;
   const tableState: Load<readonly PurchaseListItem[]> = state.status === "ready" ? { status: "ready", data: state.data.items } : state;
 
   const columns: Column<PurchaseListItem>[] = [
@@ -83,13 +85,33 @@ export function Purchases() {
           ) : null
         }
       />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <StatCard
+          label={t("summary.owed")}
+          icon={Wallet}
+          value={owedSummary.status === "ready" ? formatEgp(owedSummary.data.owedTotal, locale) : "—"}
+          loading={owedSummary.status === "loading"}
+        />
+        <StatCard
+          label={t("summary.open")}
+          icon={ReceiptText}
+          value={owedSummary.status === "ready" ? String(owedSummary.data.openCount) : "—"}
+          loading={owedSummary.status === "loading"}
+        />
+      </div>
       <FilterBar>
-        <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
+        <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q, page: "1" })} />
         <FilterSelect
           label={t("statusLabel")}
           value={values.status}
-          onChange={(status) => set({ status })}
+          onChange={(status) => set({ status, page: "1" })}
           options={[{ value: "", label: t("statuses.all") }, ...PURCHASE_STATUSES.map((status) => ({ value: status, label: t(`statuses.${status}`) }))]}
+        />
+        <FilterSelect
+          label={t("owedFilter.label")}
+          value={values.owed}
+          onChange={(owed) => set({ owed, page: "1" })}
+          options={[{ value: "", label: t("owedFilter.all") }, { value: "1", label: t("owedFilter.owed") }]}
         />
       </FilterBar>
       <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(purchase) => purchase.id} empty={t("empty")} onRowClick={(purchase) => router.push(`/admin/purchases/${purchase.id}`)} />

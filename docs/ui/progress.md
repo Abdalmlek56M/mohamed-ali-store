@@ -303,3 +303,7 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Invoice from the lookup tab:** delivered/completed orders get an "Invoice" button that loads the invoice link and the WhatsApp send (`OrderInvoiceLinks`), so a receipt can be reprinted without leaving the cashier screen.
 - **Fix:** the lookup "Open" link used `?search=`, which the orders screen ignores; it now opens the order by id.
 - Shift summary (today count and total) and order search by number, name or phone were already in the cashier screen.
+
+## Redesign 7 — Purchases summary
+- **Owed to sellers:** `GET /api/v1/admin/purchasing/purchases/owed-summary` (`PurchaseOwedSummary`: open count and total still owed on received purchases) and an `owed` filter on the purchases list; two cards above the list and a "Still owed to the seller" filter. Real totals from the database, not the visible page.
+- Not run here: `dotnet test` (test host blocked on this PC). The API builds; the empty demo store shows zeros, so a non-zero total was not seen on screen.
