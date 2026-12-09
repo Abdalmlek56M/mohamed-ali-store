@@ -15,7 +15,6 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
-using SkiaSharp;
 
 public sealed class PreviewOptions
 {
@@ -45,7 +44,6 @@ public sealed partial class PreviewInitializationService(
     IHostEnvironment environment,
     TimeProvider timeProvider,
     TimeZoneInfo businessTimeZone,
-    ICatalogMediaStorage mediaStorage,
     IServiceScopeFactory scopeFactory,
     ILogger<PreviewInitializationService> logger)
 {
@@ -74,7 +72,7 @@ public sealed partial class PreviewInitializationService(
 
             var owner = await EnsureOwnerAsync(identity, audit, cancellationToken);
             var seeded = await SeedCatalogAsync(catalog, cancellationToken);
-            var demo = await new PreviewDemoSeeder(scopeFactory, mediaStorage, businessTimeZone, timeProvider, logger)
+            var demo = await new PreviewDemoSeeder(scopeFactory, businessTimeZone, timeProvider, logger)
                 .SeedAsync(owner.Id, owner.Person.FullName, cancellationToken);
             logger.LogInformation(
                 "Development preview initialized: {Categories} categories, {Brands} brands, {Products} products, " +
@@ -291,40 +289,9 @@ public sealed partial class PreviewInitializationService(
         CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
-        // The base categories and brands come from BaseCatalogSeeder (run with the migrations); the demo only gives them pictures.
+        // The base categories and brands come from BaseCatalogSeeder (run with the migrations); the demo adds products only, with no pictures.
         var categories = await db.Categories.ToDictionaryAsync(item => item.Slug, cancellationToken);
-        foreach (var category in BaseCatalog.Categories
-                     .Where(entry => categories.ContainsKey(entry.Slug))
-                     .Select(entry => categories[entry.Slug])
-                     .Where(category => category.IconStorageKey is null))
-        {
-            var assetId = StableGuid($"category-image:{category.Slug}");
-            var expectedKey = $"categories/{category.Id:N}/{assetId:N}.webp";
-            await mediaStorage.DeleteStorageKeyAsync(expectedKey, cancellationToken);
-            category.IconStorageKey = await mediaStorage.SaveAssetImageAsync(
-                "categories",
-                category.Id,
-                assetId,
-                CreatePlaceholderUpload(category.Slug.GetHashCode(StringComparison.Ordinal)),
-                cancellationToken);
-        }
-        await db.SaveChangesAsync(cancellationToken);
-
         var brands = await db.Brands.ToDictionaryAsync(item => item.Name, cancellationToken);
-        foreach (var brand in PreviewProductDefinitions().Select(seed => brands[seed.BrandName]).Distinct()
-                     .Where(brand => brand.LogoStorageKey is null))
-        {
-            var assetId = StableGuid($"brand-image:{brand.Name}");
-            var expectedKey = $"brands/{brand.Id:N}/{assetId:N}.webp";
-            await mediaStorage.DeleteStorageKeyAsync(expectedKey, cancellationToken);
-            brand.LogoStorageKey = await mediaStorage.SaveAssetImageAsync(
-                "brands",
-                brand.Id,
-                assetId,
-                CreatePlaceholderUpload(brand.Name.GetHashCode(StringComparison.Ordinal)),
-                cancellationToken);
-        }
-        await db.SaveChangesAsync(cancellationToken);
 
         var seeds = PreviewProductDefinitions();
         foreach (var seed in seeds)
@@ -362,75 +329,8 @@ public sealed partial class PreviewInitializationService(
                 await db.SaveChangesAsync(cancellationToken);
             }
 
-            if (!await db.ProductImages.AnyAsync(
-                    image => image.ProductId == productId,
-                    cancellationToken))
-            {
-                var imageId = StableGuid($"image:{seed.Slug}");
-                var source = CreatePlaceholderUpload(seed.Slug.GetHashCode(StringComparison.Ordinal));
-                await mediaStorage.DeleteAsync(
-                    $"products/{productId:N}/{imageId:N}.webp", cancellationToken);
-                var stored = await mediaStorage.SaveImageAsync(
-                    productId, imageId, source, cancellationToken: cancellationToken);
-                db.ProductImages.Add(new CatalogProductImage
-                {
-                    Id = imageId,
-                    ProductId = productId,
-                    StorageKey = stored.StorageKey,
-                    ThumbnailStorageKey = stored.ThumbnailStorageKey,
-                    AltText = seed.Name,
-                    FileSizeBytes = stored.FileSizeBytes,
-                    Width = stored.Width,
-                    Height = stored.Height,
-                    ThumbnailWidth = stored.ThumbnailWidth,
-                    ThumbnailHeight = stored.ThumbnailHeight,
-                    SortOrder = 0,
-                    IsPrimary = true,
-                    CreatedAtUtc = now
-                });
-                await db.SaveChangesAsync(cancellationToken);
-            }
         }
         return (categories.Count, brands.Count, seeds.Length);
-    }
-
-    internal static CatalogImageUpload CreatePlaceholderUpload(int seed)
-    {
-        const int width = 1400;
-        const int height = 900;
-        using var bitmap = new SKBitmap(new SKImageInfo(width, height, SKColorType.Rgba8888, SKAlphaType.Premul));
-        using var canvas = new SKCanvas(bitmap);
-        var hue = Math.Abs(seed % 360);
-        using var background = new SKPaint
-        {
-            Shader = SKShader.CreateLinearGradient(
-                new SKPoint(0, 0),
-                new SKPoint(width, height),
-                [SKColor.FromHsl(hue, 70, 22), SKColor.FromHsl((hue + 45) % 360, 75, 48)],
-                null,
-                SKShaderTileMode.Clamp)
-        };
-        canvas.DrawRect(0, 0, width, height, background);
-        using var shape = new SKPaint { Color = new SKColor(255, 255, 255, 34), IsAntialias = true };
-        canvas.DrawCircle(230, 180, 170, shape);
-        canvas.DrawCircle(1160, 720, 260, shape);
-        using var line = new SKPaint
-        {
-            Color = new SKColor(255, 255, 255, 190),
-            StrokeWidth = 18,
-            IsAntialias = true,
-            Style = SKPaintStyle.Stroke
-        };
-        canvas.DrawRoundRect(new SKRect(330, 285, 1070, 615), 48, 48, line);
-        canvas.Flush();
-        using var data = SKImage.FromBitmap(bitmap).Encode(SKEncodedImageFormat.Png, 100)
-            ?? throw new InvalidOperationException("Preview image generation failed.");
-        var bytes = data.ToArray();
-        return new CatalogImageUpload(
-            new MemoryStream(bytes, writable: false),
-            bytes.LongLength,
-            "preview.png",
-            "image/png");
     }
 
     private static PreviewProductSeed[] PreviewProductDefinitions() =>

@@ -311,3 +311,8 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 ## Redesign 8 — Storefront review
 - **Fix (SEO and links):** `lib/seo/urls.ts` treated Arabic as the unprefixed language, but the routing is English-first (`/` English, `/ar` Arabic). Canonical, hreflang, `x-default`, the sitemap and the old `/products/MA-xxxx` redirect were wrong: an Arabic page declared the English page as canonical, and an Arabic cart link to a product landed on the English page. Now English is the default and Arabic is under `/ar`; tests updated.
 - Checked at 375 px on the demo store: product list, product page and cart have no horizontal scroll. Dark mode and the checkout were not re-checked in this pass.
+
+## Redesign 9 — No placeholder pictures
+- The Development demo seed (`PreviewDemoSeeder`, `PreviewInitializationService`) no longer generates the coloured placeholder pictures for products, builds, categories and brands. Demo items therefore stay unpublished in the storefront (an item needs photos to be published) until real photos are added.
+- The preview initialization test now expects an empty storefront list; it was updated and compiles, but was not run (`dotnet test` is blocked on this PC).
+- The existing demo photos were cleared from the local and the staging database.

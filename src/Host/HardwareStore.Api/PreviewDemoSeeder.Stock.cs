@@ -27,15 +27,12 @@ internal sealed partial class PreviewDemoSeeder
                 var receipt = await Units.ReceiveAsync(new ReceiveRequest(Guid.CreateVersion7(), null,
                     new ReceiptSource("مورد ديمو", "Company", "Cash", today.AddDays(-32)), [line]), ownerId, cancellationToken);
                 var received = receipt.Items.Single();
-                item = new DemoStockItem(received.Id, 0, received.Units.Select(unit => unit.Id).ToList());
+                item = new DemoStockItem(received.Id, received.Units.Select(unit => unit.Id).ToList());
                 created++;
             }
 
             itemIdsByKey[definition.Key] = item.Id;
             unitsByKey[definition.Key] = item.UnitIds;
-            if (item.Photos < StockItemRules.MinPhotosToPublish)
-                await AddStockPhotosAsync(item.Id, definition.Key, StockItemRules.MinPhotosToPublish - item.Photos,
-                    cancellationToken);
         }
         return created;
     }
@@ -72,11 +69,6 @@ internal sealed partial class PreviewDemoSeeder
                 Copies: 1, SuitableForAr: definition.SuitableForAr, SuitableForEn: definition.SuitableForEn), true,
                 cancellationToken);
             card = await Assemblies.SetAssemblyPublishedAsync(card.Id, true, card.RowVersion, true, cancellationToken);
-            var upload = PreviewInitializationService.CreatePlaceholderUpload(
-                definition.Key.GetHashCode(StringComparison.Ordinal));
-            var stored = await mediaStorage.SaveImageAsync(card.Id, Guid.CreateVersion7(), upload, null, cancellationToken);
-            await Assemblies.AddPhotoAsync(card.Id, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey),
-                cancellationToken);
             created++;
         }
         return created;
@@ -96,21 +88,9 @@ internal sealed partial class PreviewDemoSeeder
             .Where(item => item.InternalNote != null && item.InternalNote.StartsWith(PreviewDemoDefinitions.StockNotePrefix))
             .ToListAsync(cancellationToken);
         return rows.ToDictionary(item => item.InternalNote!,
-            item => new DemoStockItem(item.Id, item.Photos.Count, item.Units.Select(unit => unit.Id).ToList()),
+            item => new DemoStockItem(item.Id, item.Units.Select(unit => unit.Id).ToList()),
             StringComparer.Ordinal);
     }
 
-    private sealed record DemoStockItem(Guid Id, int Photos, List<Guid> UnitIds);
-
-    private async Task AddStockPhotosAsync(Guid itemId, string seedKey, int count, CancellationToken cancellationToken)
-    {
-        for (var index = 0; index < count; index++)
-        {
-            var upload = PreviewInitializationService.CreatePlaceholderUpload(
-                seedKey.GetHashCode(StringComparison.Ordinal) + index);
-            var stored = await mediaStorage.SaveImageAsync(itemId, Guid.CreateVersion7(), upload, null, cancellationToken);
-            await StockItems.AddPhotoAsync(itemId, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey),
-                cancellationToken);
-        }
-    }
+    private sealed record DemoStockItem(Guid Id, List<Guid> UnitIds);
 }

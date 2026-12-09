@@ -152,7 +152,6 @@ public sealed class PreviewInitializationTests
             new TestHostEnvironment(environmentName),
             TimeProvider.System,
             TimeZoneInfo.Utc,
-            null!,
             scopeFactory!,
             NullLogger<PreviewInitializationService>.Instance);
 
@@ -244,15 +243,12 @@ public sealed class PreviewInitializationPostgreSqlTests : IAsyncLifetime
 
         var retail = provider.GetRequiredService<IDbContextFactory<RetailDbContext>>();
         var storefront = await new StoreItemService(retail).ListAsync(new StoreItemQuery(PageSize: 60));
-        Assert.Equal(32, storefront.Total);
-        var soldOutCards = storefront.Items.Where(item => item.Available == 0).ToList();
-        Assert.Equal(4, soldOutCards.Count);
-        Assert.True(storefront.Counts.New > 0);
-        Assert.True(storefront.Counts.Used > 0);
+        // The demo has no pictures, and an item needs photos to be published: the storefront list is empty until real photos are added.
+        Assert.Equal(0, storefront.Total);
         Assert.Equal(3, (await new AssemblyService(retail, TimeProvider.System).ListPublishedAssembliesAsync()).Count);
         await using (var retailDb = await retail.CreateDbContextAsync())
         {
-            var soldOut = await retailDb.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter)
+            var soldOut = await retailDb.StockItems.AsNoTracking().Where(item => !item.IsHidden)
                 .Where(item => !item.Units.Any(unit => unit.Status == UnitStatus.Available))
                 .Select(item => item.ModelName)
                 .ToListAsync();
@@ -367,7 +363,6 @@ public sealed class PreviewInitializationPostgreSqlTests : IAsyncLifetime
             new TestHostEnvironment("Development"),
             TimeProvider.System,
             TimeZoneInfo.Utc,
-            new FakeCatalogMediaStorage(),
             scopeFactory,
             NullLogger<PreviewInitializationService>.Instance);
 
@@ -400,69 +395,5 @@ public sealed class PreviewInitializationPostgreSqlTests : IAsyncLifetime
         public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
         public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } =
             new Microsoft.Extensions.FileProviders.NullFileProvider();
-    }
-
-    private sealed class FakeCatalogMediaStorage : ICatalogMediaStorage
-    {
-        public Task<CatalogStoredMedia> SaveImageAsync(
-            Guid productId,
-            Guid imageId,
-            CatalogImageUpload image,
-            ImageWatermark? watermark = null,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new CatalogStoredMedia(
-                $"products/{productId:N}/{imageId:N}.webp",
-                $"products/{productId:N}/{imageId:N}-thumb.webp",
-                $"products/{productId:N}/{imageId:N}.original",
-                1400,
-                900,
-                400,
-                257,
-                1024));
-
-        public Task<string> SaveAssetImageAsync(
-            string collection,
-            Guid ownerId,
-            Guid assetId,
-            CatalogImageUpload image,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult($"{collection}/{ownerId:N}/{assetId:N}.webp");
-
-        public Task<CatalogStoredMedia> SaveContentImageAsync(
-            Guid assetId,
-            CatalogImageUpload image,
-            bool replace,
-            ImageWatermark? watermark = null,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new CatalogStoredMedia(
-                $"content/{assetId:N}/{assetId:N}.webp",
-                $"content/{assetId:N}/{assetId:N}-thumb.webp",
-                $"content/{assetId:N}/{assetId:N}.original",
-                1200,
-                800,
-                400,
-                267,
-                2048));
-
-        public Task<string> SaveSettingsLogoAsync(
-            string kind, CatalogImageUpload image, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task<string> SavePrivateImageAsync(
-            string area, Guid ownerId, CatalogImageUpload image, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public bool Exists(string storageKey) => false;
-
-        public Stream OpenRead(string storageKey) => new MemoryStream();
-
-        public Task DeleteAsync(string storageKey, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
-
-        public Task<IReadOnlyList<StoredMediaFile>> ListFilesAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<StoredMediaFile>>([]);
-
-        public Task DeleteStorageKeyAsync(string storageKey, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
     }
 }
