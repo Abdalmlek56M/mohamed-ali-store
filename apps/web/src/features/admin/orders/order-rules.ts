@@ -241,3 +241,14 @@ export function customerWhatsAppNumber(phone: string): string {
   const local = digits(phone);
   return local.startsWith("01") && local.length === 11 ? `20${local.slice(1)}` : local;
 }
+
+/** The statuses shown as board columns, left to right along the order's life (cancelled orders stay in the list view). */
+export const BOARD_STATUSES = ["New", "Confirmed", "Preparing", "Shipped", "Delivered", "Completed"] as const satisfies readonly OrderStatus[];
+
+/** Groups orders into the board's columns (newest first) with each column's order value. */
+export function boardColumns<T extends Pick<Order, "status" | "total" | "createdAtUtc">>(orders: readonly T[]): { status: OrderStatus; orders: T[]; total: number }[] {
+  return BOARD_STATUSES.map((status) => {
+    const list = orders.filter((order) => orderStatusKey(order.status) === status).sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc));
+    return { status, orders: list, total: list.reduce((sum, order) => sum + order.total, 0) };
+  });
+}

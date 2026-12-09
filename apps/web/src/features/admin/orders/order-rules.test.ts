@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  boardColumns,
   canSetPaymentStatus,
   canTakePayment,
   canMarkUnreachable,
@@ -215,5 +216,22 @@ describe("waiving only the deposit", () => {
     assert.equal(canWaiveDeposit(with_({ status: "Cancelled" })), false);
     assert.equal(canWaiveDeposit(with_({ paymentStatus: "Paid" })), false);
     assert.equal(canWaiveDeposit(with_({ depositAmount: 0 })), false);
+  });
+});
+
+describe("boardColumns", () => {
+  it("groups orders by status, newest first, with each column's value, and leaves cancelled orders out", () => {
+    const orders = [
+      { status: "New", total: 100, createdAtUtc: "2026-12-01T10:00:00Z" },
+      { status: "New", total: 50, createdAtUtc: "2026-12-02T10:00:00Z" },
+      { status: "Shipped", total: 200, createdAtUtc: "2026-12-03T10:00:00Z" },
+      { status: "Cancelled", total: 999, createdAtUtc: "2026-12-04T10:00:00Z" }
+    ];
+    const columns = boardColumns(orders);
+    assert.deepEqual(columns.map((column) => column.status), ["New", "Confirmed", "Preparing", "Shipped", "Delivered", "Completed"]);
+    assert.equal(columns[0]!.total, 150);
+    assert.equal(columns[0]!.orders[0]!.total, 50);
+    assert.equal(columns[3]!.orders.length, 1);
+    assert.equal(columns.flatMap((column) => column.orders).length, 3);
   });
 });

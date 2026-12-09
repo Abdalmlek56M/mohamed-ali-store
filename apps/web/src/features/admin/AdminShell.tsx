@@ -33,6 +33,7 @@ import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { AdminShell as DsAdminShell, type AdminNavItem } from "@/components/ds/AdminShell";
 import { Alert } from "@/components/ds/Alert";
+import { QuickCreate } from "./QuickCreate";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { IconButton } from "@/components/ds/IconButton";
@@ -232,6 +233,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </span>
                 </Link>
               ) : null}
+              <QuickCreate permissions={permissions} />
               <IconButton
                 icon={Search}
                 size="sm"

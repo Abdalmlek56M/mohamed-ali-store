@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { Columns3, List, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
@@ -17,10 +17,11 @@ import { usePermissions } from "../use-permissions";
 import { BlacklistPanel } from "./BlacklistPanel";
 import { OrderStatusBadge, OrderTabs, PaymentStatusBadge } from "./OrderBadges";
 import { OrderDetail } from "./OrderDetail";
+import { OrdersBoard } from "./OrdersBoard";
 import { filterOrders, matchesOrderTodo, orderContent, orderTodoKey, ORDER_CHANNELS, reservationState } from "./order-rules";
 import { fetchOrders, type Order } from "./orders-api";
 
-const FILTERS = { status: "", channel: "", q: "", id: "", todo: "" };
+const FILTERS = { status: "", channel: "", q: "", id: "", todo: "", view: "" };
 
 /** The API returns the newest orders only, up to this many. */
 const LIST_LIMIT = 300;
@@ -39,7 +40,8 @@ export function Orders() {
   const locale = useLocale();
   const { has } = usePermissions();
   const { values, set } = useUrlFilters(FILTERS);
-  const { state, reload } = useLoad(useCallback(() => fetchOrders(values.status), [values.status]));
+  const board = values.view === "board";
+  const { state, reload } = useLoad(useCallback(() => fetchOrders(board ? "" : values.status), [board, values.status]));
   // Bumped when the blacklist changes: the open order and the panel read it again.
   const [blacklistVersion, setBlacklistVersion] = useState(0);
 
@@ -122,8 +124,16 @@ export function Orders() {
 
   return (
     <>
-      <PageHeader title={t("title")} />
-      <OrderTabs active={values.status} onChange={(status) => set({ status, id: "", todo: "" })} />
+      <PageHeader
+        title={t("title")}
+        actions={(
+          <div role="group" aria-label={t("view.label")} className="flex rounded-md border border-border bg-surface p-1">
+            <Button size="sm" variant={board ? "ghost" : "primary"} iconStart={List} aria-pressed={!board} onClick={() => set({ view: "" })}>{t("view.table")}</Button>
+            <Button size="sm" variant={board ? "primary" : "ghost"} iconStart={Columns3} aria-pressed={board} onClick={() => set({ view: "board", status: "", todo: "" })}>{t("view.board")}</Button>
+          </div>
+        )}
+      />
+      {board ? null : <OrderTabs active={values.status} onChange={(status) => set({ status, id: "", todo: "" })} />}
       {todo ? (
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone="warning">{t(`todo.${todo}`)}</Badge>
@@ -141,7 +151,11 @@ export function Orders() {
           options={[{ value: "", label: t("channels.All") }, ...ORDER_CHANNELS.map((channel) => ({ value: channel, label: t(`channels.${channel}`) }))]}
         />
       </FilterBar>
-      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(order) => order.id} empty={t("empty")} />
+      {board && tableState.status === "ready" ? (
+        <OrdersBoard orders={tableState.data} openId={values.id} onOpen={(id) => set({ id })} />
+      ) : (
+      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(order) => order.id} empty={t("empty")} onRowClick={(order) => set({ id: order.id })} />
+      )}
       {state.status === "ready" && state.data.length >= LIST_LIMIT ? (
         <p className="text-small text-text-3">{t("newestOnly", { count: LIST_LIMIT })}</p>
       ) : null}
