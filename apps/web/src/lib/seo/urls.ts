@@ -1,5 +1,5 @@
-/** Arabic is the default locale and has no URL prefix (`localePrefix: "as-needed"`). */
-const DEFAULT_LOCALE = "ar";
+/** English is the default locale and has no URL prefix (`localePrefix: "as-needed"`, same as `i18n/routing.ts`); Arabic lives under `/ar`. */
+const DEFAULT_LOCALE = "en";
 const DEV_ORIGIN = "http://localhost:3100";
 
 /** The public origin from `NEXT_PUBLIC_SITE_URL` (production: https://mohamedalistore.com), without a trailing slash. */
@@ -7,7 +7,7 @@ export function siteOrigin(raw: string | undefined = process.env.NEXT_PUBLIC_SIT
   return (raw?.trim() || DEV_ORIGIN).replace(/\/+$/, "");
 }
 
-/** A storefront path in a locale: Arabic as is, English under `/en` (`/` becomes `/en`). */
+/** A storefront path in a locale: English as is, Arabic under `/ar` (`/` becomes `/ar`). */
 export function localizedPath(locale: string, path: string): string {
   if (locale === DEFAULT_LOCALE) return path;
   return path === "/" ? `/${locale}` : `/${locale}${path}`;
@@ -17,7 +17,7 @@ export function absoluteUrl(path: string, origin: string = siteOrigin()): string
   return `${origin}${path}`;
 }
 
-/** hreflang map for a path: every listed locale plus `x-default` (the Arabic page). */
+/** hreflang map for a path: every listed locale plus `x-default` (the English page). */
 export function languageAlternates(path: string, locales: readonly string[], origin: string = siteOrigin()): Record<string, string> {
   const languages: Record<string, string> = {};
   for (const locale of locales) languages[locale] = absoluteUrl(localizedPath(locale, path), origin);
