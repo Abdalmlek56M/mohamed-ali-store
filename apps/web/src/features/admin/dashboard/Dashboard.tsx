@@ -60,7 +60,9 @@ function Content({ from, to }: DateRange) {
       <KpiCards data={data} />
       <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
         <SalesChart days={data.days} />
-        <TodoPanel todo={data.todo} newRequests={newRequests} />
+        <div className="max-lg:-order-1">
+          <TodoPanel todo={data.todo} newRequests={newRequests} />
+        </div>
       </div>
       <div className="grid gap-4 lg:grid-cols-3">
         <LeadSourcesPanel rows={data.leadSources} />

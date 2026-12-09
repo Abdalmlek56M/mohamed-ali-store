@@ -40,6 +40,8 @@ interface DataTableProps<T> {
   empty: string;
   sort?: SortState | null;
   onSort?: (sort: SortState | null) => void;
+  /** Clicking anywhere on a row (not on its own buttons or links) opens it. */
+  onRowClick?: (row: T) => void;
 }
 
 const SKELETON_ROWS = 5;
@@ -62,7 +64,7 @@ const PHONE_ROW = "max-md:mb-2 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max
 const PHONE_CELL = "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:text-start max-md:empty:hidden max-md:before:text-caption max-md:before:text-text-3 max-md:before:content-[attr(data-label)]";
 
 /** The admin list table: sortable headers, loading rows, retry on failure and empty message; collapses to cards on phones. */
-export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, sort = null, onSort }: DataTableProps<T>) {
+export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, sort = null, onSort, onRowClick }: DataTableProps<T>) {
   const t = useTranslations("admin.kit");
   const cellAlign = (column: Column<T>) => (column.align === "end" ? "text-end" : "text-start");
   const fixed = columns.some((column) => column.width);
@@ -105,7 +107,10 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
     );
   } else {
     body = state.data.map((row) => (
-      <tr key={rowKey(row)} className={`border-t border-border transition-colors duration-120 ease-standard hover:bg-surface-2 max-md:border-t max-md:hover:bg-surface ${PHONE_ROW}`}>
+      <tr
+        key={rowKey(row)}
+        onClick={onRowClick ? (event) => { if (!(event.target as HTMLElement).closest("a,button,input,select,textarea,label,summary,[role=button]")) onRowClick(row); } : undefined}
+        className={`${onRowClick ? "cursor-pointer " : ""}border-t border-border transition-colors duration-120 ease-standard hover:bg-surface-2 max-md:border-t max-md:hover:bg-surface ${PHONE_ROW}`}>
         {columns.map((column) => (
           <td
             key={column.key}

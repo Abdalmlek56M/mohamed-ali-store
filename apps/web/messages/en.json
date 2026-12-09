@@ -1790,6 +1790,12 @@
         "title": "Sign out",
         "body": "Your session on this device will end.",
         "action": "Sign out"
+      },
+      "quickCreate": {
+        "label": "Create",
+        "sale": "New sale",
+        "receive": "Receive goods",
+        "expense": "Quick expense"
       }
     },
     "nav": {
@@ -2329,6 +2335,15 @@
         "awaitingPayment": "Orders waiting for payment",
         "expiredReservations": "Expired reservations",
         "clear": "Clear filter"
+      },
+      "view": {
+        "label": "View",
+        "table": "List",
+        "board": "Board"
+      },
+      "board": {
+        "empty": "No orders",
+        "more": "+{count} more (use search or the list view)"
       }
     },
     "requests": {

@@ -279,3 +279,11 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Picker, customer, delivery, sold, shortcuts dialog:** moved to the ds tokens (no more `ink/line/paper` classes).
 - **Cashier shell (`CashierScreen.tsx`):** `Alt+1/2/3` switch POS / pickup / lookup, key hints on the tabs, content width up to 1600px.
 - Still on the admin `kit` Button/icons: `PosCustomer`, `PosSold` (unified in the admin batch).
+
+## Redesign 2 — Admin ERP layer (`ui/redesign-2-admin`)
+- **Orders board (`OrdersBoard.tsx`, `boardColumns` in `order-rules.ts`):** a pipeline view next to the list (`?view=board`): one column per status with count and value, cards open the order drawer.
+- **Quick create (`QuickCreate.tsx`):** a "+" menu in the top bar (new sale, receive goods, quick expense), permission-aware.
+- **Dashboard:** KPI cards are links to the screen behind each number (`StatCard href`); "needs attention" comes first on phones.
+- **Tables:** `DataTable onRowClick` makes the whole row open its detail (orders use it).
+- **Fix:** nested `<li>` in the admin nav (hydration warning).
+- Tested locally against the seeded demo store (API on 8181, Development preview) with the owner account.

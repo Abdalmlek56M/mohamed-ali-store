@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Minus, type LucideIcon } from "lucide-react";
+import { Link } from "@/i18n/navigation";
 import { Skeleton } from "./Skeleton";
 import { cx, ICON_STROKE } from "./variants";
 
@@ -19,13 +20,20 @@ interface StatCardProps {
   delta?: { text: string; trend: Trend };
   hint?: string;
   loading?: boolean;
+  /** Makes the whole card a link to the screen behind the number. */
+  href?: string;
   className?: string;
 }
 
-export function StatCard({ label, value, icon: Icon, delta, hint, loading = false, className }: StatCardProps) {
+export function StatCard({ label, value, icon: Icon, delta, hint, loading = false, href, className }: StatCardProps) {
   const trend = delta ? TREND[delta.trend] : null;
-  return (
-    <div className={cx("flex flex-col gap-3 rounded-md border border-border bg-surface p-4", className)}>
+  const box = cx(
+    "flex flex-col gap-3 rounded-md border border-border bg-surface p-4",
+    href && "transition-colors duration-120 ease-standard hover:border-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+    className
+  );
+  const content = (
+    <>
       <div className="flex items-center justify-between gap-3">
         <p className="text-small font-medium text-text-2">{label}</p>
         {Icon ? (
@@ -55,6 +63,7 @@ export function StatCard({ label, value, icon: Icon, delta, hint, loading = fals
           ) : null}
         </>
       )}
-    </div>
+    </>
   );
+  return href ? <Link href={href} className={box}>{content}</Link> : <div className={box}>{content}</div>;
 }

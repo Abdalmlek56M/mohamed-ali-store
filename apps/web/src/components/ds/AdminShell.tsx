@@ -2,7 +2,7 @@
 
 import { Menu, PanelLeftClose, PanelLeftOpen, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { Fragment, useState, type ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { BrandLogo } from "./BrandLogo";
 import { Drawer } from "./Drawer";
@@ -39,7 +39,7 @@ function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapse
         const prevGroup = index > 0 ? nav[index - 1]?.group : undefined;
         const showGroup = group !== undefined && group !== prevGroup;
         return (
-          <li key={id} className="contents">
+          <Fragment key={id}>
             {showGroup ? (
               <li aria-hidden="true">
                 {collapsed ? (
@@ -76,7 +76,7 @@ function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapse
                 ) : null}
               </Link>
             </li>
-          </li>
+          </Fragment>
         );
       })}
     </ul>
