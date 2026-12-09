@@ -287,3 +287,9 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Tables:** `DataTable onRowClick` makes the whole row open its detail (orders use it).
 - **Fix:** nested `<li>` in the admin nav (hydration warning).
 - Tested locally against the seeded demo store (API on 8181, Development preview) with the owner account.
+
+## Redesign 3 — After-sales (`ui/redesign-3-inventory`)
+- **Warranties (`/admin/warranties`, `aftersales/Warranties.tsx`):** every warranty with item, serial, customer, order, period and status; search by phone, serial, item code or invoice; extend 1–36 months and void from the row (`Sales.ProcessReturn`); "days left" flag at 30 days.
+- **Returns (`/admin/returns`, `aftersales/Returns.tsx`):** the returns queue (waiting for inspection first); inspect (New / Used / Open box / Scrap, refund account) or reject.
+- Both are in the sales group of the sidebar and the command palette. Pure rules and tests in `aftersales-rules.ts`.
+- Not done: opening a return from an order (the unit view has no order item id).
