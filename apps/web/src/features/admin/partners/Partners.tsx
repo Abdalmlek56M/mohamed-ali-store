@@ -92,7 +92,7 @@ export function Partners() {
           <StatCard label={t("kpi.units")} value={String(totals.unsoldUnits)} icon={Boxes} />
         </div>
       ) : null}
-      <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(partner) => partner.id} empty={t("empty")} />
+      <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(partner) => partner.id} empty={t("empty")} onRowClick={(partner) => set({ partner: partner.id })} />
       <div ref={detailRef} className="scroll-mt-20 empty:hidden">
         {values.partner ? <PartnerDetail key={values.partner} id={values.partner} today={today} onClose={() => set({ partner: "" })} onChanged={reload} /> : null}
       </div>

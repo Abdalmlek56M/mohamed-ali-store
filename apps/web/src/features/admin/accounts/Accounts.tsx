@@ -79,7 +79,7 @@ export function Accounts() {
         ) : null}
       >
         <p className="m-0 text-sm text-ink-muted">{t("hint")}</p>
-        <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(account) => account.id} empty={t("empty")} />
+        <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(account) => account.id} empty={t("empty")} onRowClick={setStatementOf} />
         {accounts.length > 0 ? (
           <div className="flex flex-col gap-0.5 border-t border-line pt-3">
             <span className="text-xs text-ink-muted">{t("total")}</span>

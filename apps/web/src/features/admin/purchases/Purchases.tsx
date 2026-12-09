@@ -4,7 +4,7 @@ import { Plus } from "lucide-react";
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { formatDate, formatEgp } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
@@ -26,6 +26,7 @@ const FILTERS = { status: "", q: "", page: "1" };
 export function Purchases() {
   const t = useTranslations("admin.purchases");
   const locale = useLocale();
+  const router = useRouter();
   const { has } = usePermissions();
   const { values, set } = useUrlFilters(FILTERS);
   const page = pageNumber(values.page);
@@ -91,7 +92,7 @@ export function Purchases() {
           options={[{ value: "", label: t("statuses.all") }, ...PURCHASE_STATUSES.map((status) => ({ value: status, label: t(`statuses.${status}`) }))]}
         />
       </FilterBar>
-      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(purchase) => purchase.id} empty={t("empty")} />
+      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(purchase) => purchase.id} empty={t("empty")} onRowClick={(purchase) => router.push(`/admin/purchases/${purchase.id}`)} />
       {state.status === "ready" ? (
         <Pager info={{ page: state.data.page, pageSize: state.data.pageSize, total: state.data.total }} onPage={(next) => set({ page: String(next) })} />
       ) : null}
