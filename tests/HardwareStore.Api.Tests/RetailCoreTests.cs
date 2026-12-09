@@ -220,9 +220,16 @@ public sealed class RetailCorePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fi
         var completed = await CompleteAsync(retail, await DeliverAsync(retail, confirmed));
         var unitId = completed.Items.Single().Components.Single().UnitId;
 
+        // The admin order view carries what opening a return needs: the line, the most that can be refunded, and whether one exists.
+        var before = Assert.Single((await retail.Orders.GetAdminOrderDetailAsync(completed.Id, false)).Units);
+        Assert.Equal(completed.Items.Single().Id, before.OrderItemId);
+        Assert.Equal(200m, before.MaxRefund);
+        Assert.False(before.HasReturn);
+
         var entity = await retail.Returns.CreateReturnAsync(new ReturnCreateRequest(
             completed.Id, completed.Items.Single().Id, unitId, 200m, "Customer changed mind"), Actor);
         Assert.Equal(ReturnStatus.PendingInspection, entity.Status);
+        Assert.True(Assert.Single((await retail.Orders.GetAdminOrderDetailAsync(completed.Id, false)).Units).HasReturn);
         Assert.Contains(await retail.Units.ListUnitsAsync(UnitStatus.PendingInspection, productId),
             unit => unit.Id == unitId);
 

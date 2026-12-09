@@ -91,7 +91,8 @@ public sealed record CustomerOrderItemView(string Name, string? Code, string? Th
     decimal LineTotal, decimal DiscountAmount);
 /// <summary>A new website order: the full view (order emails) and the customer's view (the API response).</summary>
 public sealed record PlacedOrder(OrderView Order, CustomerOrderView Customer);
-public sealed record AdminOrderUnitView(Guid UnitId, Guid? ProductId, string Name, string StockItemCode, string Condition, string? InspectionCondition, string? SerialNumber, string Status);
+/// <summary>A unit of an order for the admin: <c>OrderItemId</c> and <c>MaxRefund</c> (paid amount of this unit) are what opening a return needs; <c>HasReturn</c> is true once one exists.</summary>
+public sealed record AdminOrderUnitView(Guid UnitId, Guid? ProductId, string Name, string StockItemCode, string Condition, string? InspectionCondition, string? SerialNumber, string Status, Guid OrderItemId, decimal MaxRefund, bool HasReturn);
 public sealed record AdminOrderDetailView(OrderView Order, IReadOnlyList<AdminOrderUnitView> Units);
 public sealed record ReturnView(Guid Id, Guid OrderId, Guid OrderItemId, Guid UnitId, decimal RefundAmount, string Reason, string Status, string? InspectionCondition, string? InspectionNotes, Guid? InspectedByUserAccountId, DateTimeOffset? InspectedAtUtc, DateTimeOffset CreatedAtUtc, long RowVersion);
 public sealed record BlacklistView(Guid Id, string? Name, string? PhoneNumber, string? Email, string? AddressText, string Reason, DateTimeOffset CreatedAtUtc);

@@ -16336,7 +16336,10 @@
           "condition",
           "inspectionCondition",
           "serialNumber",
-          "status"
+          "status",
+          "orderItemId",
+          "maxRefund",
+          "hasReturn"
         ],
         "type": "object",
         "properties": {
@@ -16374,6 +16377,17 @@
           },
           "status": {
             "type": "string"
+          },
+          "orderItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "maxRefund": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasReturn": {
+            "type": "boolean"
           }
         }
       },

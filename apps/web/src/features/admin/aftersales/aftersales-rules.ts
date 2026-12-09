@@ -47,4 +47,12 @@ export function extendMonths(text: string): number | null {
   return Number.isInteger(value) && value >= 1 && value <= 36 ? value : null;
 }
 
+/** The refund as typed: a number from 0 up to what was paid for the unit (two decimals at most); `null` when it is not that. */
+export function refundAmount(text: string, max: number): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  const value = Number(trimmed);
+  return value <= max ? value : null;
+}
+
 export const canInspect = (orderReturn: { status: string }): boolean => returnStatusKey(orderReturn.status) === "PendingInspection";

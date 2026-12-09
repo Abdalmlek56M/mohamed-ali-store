@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canExtend, canInspect, canVoid, endingSoon, extendMonths, returnStatusKey, warrantyStatusKey, warrantyTone } from "./aftersales-rules.ts";
+import { canExtend, canInspect, canVoid, endingSoon, extendMonths, refundAmount, returnStatusKey, warrantyStatusKey, warrantyTone } from "./aftersales-rules.ts";
 
 describe("warranty rules", () => {
   it("reads an unknown status as expired", () => {
@@ -40,6 +40,16 @@ describe("warranty rules", () => {
 });
 
 describe("return rules", () => {
+  it("accepts a refund from 0 up to what was paid, with two decimals at most", () => {
+    assert.equal(refundAmount("300", 300), 300);
+    assert.equal(refundAmount("0", 300), 0);
+    assert.equal(refundAmount("12.5", 300), 12.5);
+    assert.equal(refundAmount("300.01", 300), null);
+    assert.equal(refundAmount("1.234", 300), null);
+    assert.equal(refundAmount("-5", 300), null);
+    assert.equal(refundAmount("", 300), null);
+  });
+
   it("only a return waiting for inspection can be inspected", () => {
     assert.equal(canInspect({ status: "PendingInspection" }), true);
     assert.equal(canInspect({ status: "Inspected" }), false);

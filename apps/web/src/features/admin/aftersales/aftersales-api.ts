@@ -23,6 +23,9 @@ export const extendWarranty = (id: string, months: number, reason: string | null
 export const voidWarranty = (id: string, reason: string | null, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/retail/warranties/{id}/void", { ...path(id), body: { reason, rowVersion } })));
 
+export const createReturn = (orderId: string, orderItemId: string, unitId: string, refundAmount: number, reason: string) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/returns", { body: { orderId, orderItemId, unitId, refundAmount, reason } })));
+
 export const fetchReturns = (status: string) =>
   required(unwrap(api().GET("/api/v1/admin/retail/returns", { params: { query: status ? { status } : {} } })));
 
