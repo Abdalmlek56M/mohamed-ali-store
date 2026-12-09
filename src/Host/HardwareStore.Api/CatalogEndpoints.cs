@@ -34,6 +34,9 @@ public static partial class CatalogEndpoints
         LimitRequestSize(context, options);
         if (context.Request.ContentLength > options.MaxUploadBytes + 64 * 1024)
             throw new ApiProblemException(StatusCodes.Status413PayloadTooLarge, "The uploaded image is too large.");
+        // One image is at most MaxUploadBytes: read it in memory instead of through a temp file.
+        var formFeature = new FormFeature(context.Request, new FormOptions { MemoryBufferThreshold = options.MaxUploadBytes + 64 * 1024 });
+        context.Features.Set<IFormFeature>(formFeature);
         var form = await context.Request.ReadFormAsync(cancellationToken);
         var file = form.Files.GetFile("image") ?? throw FormProblem("image", "An image file is required.");
         return (form, new CatalogImageUpload(file.OpenReadStream(), file.Length, file.FileName, file.ContentType));

@@ -20,6 +20,7 @@ public static partial class RetailEndpoints
         admin.MapGet("/stock-items", ListStockItemsAsync).RequirePermission("Inventory.View");
         admin.MapGet("/stock-items/{id:guid}", GetStockItemAsync).RequirePermission("Inventory.View");
         admin.MapPut("/stock-items/{id:guid}", UpdateStockItemAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapPost("/stock-items/{id:guid}/restock", RestockStockItemAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/stock-items/visibility", SetStockVisibilityAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/stock-items/{id:guid}/photos", AddStockItemPhotoAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapDelete("/stock-items/{id:guid}/photos", RemoveStockItemPhotoAsync).RequirePermission("Inventory.StockAdjust");

@@ -229,3 +229,14 @@ export function stockAge(daysInStock: number, availableCount: number): StockAge 
   if (daysInStock > STOCK_AGE_DAYS.slow) return "slow";
   return "fresh";
 }
+
+export const MAX_RESTOCK_QUANTITY = 1000;
+
+/** What a restock form holds, as numbers; `null` while the quantity is not a whole number from 1 to 1000 or the cost is not a non-negative amount (two decimals at most). */
+export function restockInput(quantityText: string, costText: string): { quantity: number; unitCost: number } | null {
+  const quantity = quantityText.trim();
+  const cost = costText.trim();
+  if (!/^\d+$/.test(quantity) || !/^\d+(\.\d{1,2})?$/.test(cost)) return null;
+  const count = Number(quantity);
+  return count >= 1 && count <= MAX_RESTOCK_QUANTITY ? { quantity: count, unitCost: Number(cost) } : null;
+}

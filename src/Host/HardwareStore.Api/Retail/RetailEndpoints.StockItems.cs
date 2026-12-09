@@ -45,6 +45,10 @@ public static partial class RetailEndpoints
     private static async Task<Ok<StockVisibilityResult>> SetStockVisibilityAsync(StockVisibilityRequest request, StockItemAdminService items, CancellationToken ct) =>
         TypedResults.Ok(new StockVisibilityResult(await items.SetVisibilityAsync(request, ct)));
 
+    private static async Task<Ok<StockItemAdminView>> RestockStockItemAsync(Guid id, RestockRequest request, HttpContext context, StockItemAdminService items,
+        CancellationToken ct) =>
+        TypedResults.Ok(await items.RestockAsync(id, request, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
+
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> AddStockItemPhotoAsync(Guid id, HttpContext context, StockItemAdminService items,
         ICatalogMediaStorage storage, CatalogMediaOptions options, MediaWatermarkSource watermarks, CancellationToken ct)
     {

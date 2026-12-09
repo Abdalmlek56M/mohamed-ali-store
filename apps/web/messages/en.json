@@ -3377,7 +3377,9 @@
           "daysValue": "{count, plural, one {# day} other {# days}}",
           "added": "Added on"
         },
+        "restock": {"title":"Restock item","quantity":"Quantity","quantityInvalid":"Enter a whole number from 1 to 1000.","unitCost":"Cost per piece","unitCostHint":"What you paid for one piece. Sale profit is worked out from it.","source":"Supplier (optional)","confirm":"Add to stock","cancel":"Cancel","done":"{count} pieces added to stock."},
         "actions": {
+          "restock": "Restock",
           "sell": "Sell",
           "repeat": "Repeat purchase",
           "hide": "Hide from store",

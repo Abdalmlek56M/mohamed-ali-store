@@ -1,5 +1,6 @@
 "use client";
 
+import { PackagePlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -8,6 +9,7 @@ import { useToast } from "../kit/Toast";
 import { usePermissions } from "../use-permissions";
 import { setItemsHidden, type StockItem } from "./inventory-api";
 import { photosTooFew } from "./inventory-rules";
+import { RestockDialog } from "./RestockDialog";
 import { BanIcon, CartIcon, CopyIcon, ExternalIcon, EyeIcon } from "@/components/ui/icons";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
@@ -17,6 +19,8 @@ export function StockItemActions({ item, onChanged }: { item: StockItem; onChang
   const toast = useToast();
   const { has } = usePermissions();
   const [busy, setBusy] = useState(false);
+  const [restocking, setRestocking] = useState(false);
+  const lastCost = item.units.at(-1)?.acquisitionCost ?? null;
 
   async function toggleHidden() {
     setBusy(true);
@@ -43,6 +47,9 @@ export function StockItemActions({ item, onChanged }: { item: StockItem; onChang
           <CopyIcon size={buttonIconSize()} />{t("repeat")}
         </Link>
       ) : null}
+      {has("Inventory.StockAdjust") && item.condition === "New" ? (
+        <Button variant="primary" icon={PackagePlus} onClick={() => setRestocking(true)}>{t("restock")}</Button>
+      ) : null}
       {has("Inventory.StockAdjust") ? (
         <Button icon={item.isHidden ? EyeIcon : BanIcon} loading={busy} onClick={() => void toggleHidden()}>{t(item.isHidden ? "show" : "hide")}</Button>
       ) : null}
@@ -51,6 +58,7 @@ export function StockItemActions({ item, onChanged }: { item: StockItem; onChang
           <ExternalIcon size={buttonIconSize()} />{t("viewOnStore")}
         </Link>
       ) : null}
+      {restocking ? <RestockDialog item={item} lastCost={lastCost} onClose={() => setRestocking(false)} onDone={() => void onChanged()} /> : null}
     </div>
   );
 }
