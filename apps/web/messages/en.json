@@ -131,7 +131,8 @@
       "total": "Total",
       "date": "Date",
       "action": "Action",
-      "open": "Open"
+      "open": "Open",
+      "invoice": "Invoice"
     }
   },
   "common": {

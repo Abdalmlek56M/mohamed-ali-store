@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Sun } from "lucide-react";
+import { CheckCircle2, FileText, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Sun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -25,7 +25,8 @@ import { ADMIN_HOME, isCashierOnly, isStaff } from "../admin-nav";
 import { cairoToday } from "../dashboard/dashboard-rules";
 import { ToastProvider, useToast } from "../kit/Toast";
 import { fetchOrders, setOrderStatus, type Order } from "../orders/orders-api";
-import { orderStatusKey, paymentStatusKey } from "../orders/order-rules";
+import { OrderInvoiceLinks } from "../orders/OrderInvoiceLinks";
+import { hasInvoice, orderStatusKey, paymentStatusKey } from "../orders/order-rules";
 import { Pos } from "../pos/Pos";
 import { isPickupWaiting, matchesOrderQuery, todayPosSummary } from "./cashier-rules";
 
@@ -71,6 +72,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const [ordersError, setOrdersError] = useState(false);
   const [query, setQuery] = useState("");
   const [handingOver, setHandingOver] = useState<Order | null>(null);
+  const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [today] = useState(() => cairoToday(new Date()));
 
@@ -417,15 +419,26 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                           {formatDateTime(order.createdAtUtc, locale)}
                         </td>
                         <td className="px-4 py-3 text-end">
+                          <div className="flex flex-wrap justify-end gap-1.5">
+                          {hasInvoice(order) ? (
+                            invoiceFor === order.id ? (
+                              <OrderInvoiceLinks order={order} />
+                            ) : (
+                              <Button variant="outline" size="sm" iconStart={FileText} onClick={() => setInvoiceFor(order.id)}>
+                                {t("lookup.invoice")}
+                              </Button>
+                            )
+                          ) : null}
                           {isPickupWaiting(order) ? (
                             <Button variant="primary" size="sm" onClick={() => setHandingOver(order)}>
                               {t("pickup.handOver")}
                             </Button>
                           ) : showAdminLink ? (
-                            <Button href={`/admin/orders?search=${encodeURIComponent(order.reference)}`} variant="outline" size="sm">
+                            <Button href={`/admin/orders?id=${order.id}`} variant="outline" size="sm">
                               {t("lookup.open")}
                             </Button>
                           ) : null}
+                          </div>
                         </td>
                       </tr>
                     ))}
