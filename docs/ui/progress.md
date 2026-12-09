@@ -251,7 +251,7 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Remaining:** Optional 2 custom hero promo banners (`HomeHero.tsx`), backend items above, and official launch prep (store email, optional OAuth/Sentry, backups, removing `noindex`).
 
 ## Batch 7 — Hero Promo Banners & Branded Email Templates (`ui/batch-7-banners-and-emails`)
-- **Hero Promo Banners (`HomeHero.tsx`):** Wired `hero-builder.jpg` and `hero-builds.jpg` (from `kit-demo` high-res studio PC photography, as `gemini-3.1-flash-image` returned 503 capacity unavailable) into `PromoBanner` so the home hero displays real hardware photography fading into the Navy/Brand/Light cards.
+- **Hero Promo Banners (`HomeHero.tsx`):** the two purple RGB photos (`hero-builder.jpg`, `hero-builds.jpg`) were removed; the banners use the brand Navy / Blue / Light cards with a large icon (`PromoBanner` without `imageSrc`). Real photos can be added later from the shop's own pictures.
 - **Branded Email Templates (`src/Modules/Identity/EmailLayout.cs`, `EmailLayoutTests.cs`):** Replaced the legacy graphite/paper/orange email palette (`#121317`, `#F4F4F1`, `#FF6A2B`, `#f97316`) with the official Navy + Brand Blue theme (`#0A1422` header with `MOHAMED ALI / COMPUTER STORE` wordmark, `#0A74E0` 4px accent strip & CTA buttons, `#EAF4FF` code/total highlights, styled `OrderSummary` table and `PaymentInstructions` info box).
 
 ## Batch 8 — Live Browser Audit Fixes (`ui/batch-8-audit-fixes`)
@@ -297,3 +297,4 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 
 ## Redesign 4 — Admin lists
 - **Whole-row open** (`DataTable onRowClick`) on customers, purchases, partners (opens the side panel) and accounts (opens the statement), like orders. Links and buttons inside a row keep their own action.
+- **Storefront (redesign 5):** purple hero photos removed (see above); home and PC builder checked on the demo store.

@@ -1,8 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { BannerSlider, type BannerSlide } from "@/components/ds/BannerSlider";
 import { PromoBanner } from "@/components/ds/PromoBanner";
-import heroBuilderImg from "./hero-builder.jpg";
-import heroBuildsImg from "./hero-builds.jpg";
 import type { OfferSlideData } from "./home-rules";
 
 /**
@@ -33,7 +31,6 @@ export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
             size="lg"
             tone="navy"
             icon="builder"
-            imageSrc={heroBuilderImg.src}
             title={t("builder.title")}
             text={t("builder.text")}
             ctaLabel={t("builder.cta")}
@@ -49,7 +46,6 @@ export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
             size="sm"
             tone="brand"
             icon="builder"
-            imageSrc={heroBuilderImg.src}
             title={t("builder.title")}
             ctaLabel={t("builder.cta")}
             href="/builder"
@@ -60,7 +56,6 @@ export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
           size="sm"
           tone="light"
           icon="builds"
-          imageSrc={heroBuildsImg.src}
           title={t("builds.title")}
           ctaLabel={t("builds.cta")}
           href="/builds"
