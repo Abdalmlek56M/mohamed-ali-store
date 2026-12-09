@@ -294,3 +294,6 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - Both are in the sales group of the sidebar and the command palette. Pure rules and tests in `aftersales-rules.ts`.
 - **Open a return from the order:** a "Return" button on each sold unit of a delivered or completed order (`OpenReturnDialog.tsx`); the admin order detail API now sends `orderItemId`, `maxRefund` and `hasReturn` per unit (`AdminOrderUnitView`, contract updated). Checked end to end on the demo store: open → inspect → refunded.
 - Note: `dotnet test` cannot start its test host on this PC (access denied opening the parent process), so the C# test added in `RetailCoreTests` was not run here; the contract was checked against the live `/openapi/v1.json` instead.
+
+## Redesign 4 — Admin lists
+- **Whole-row open** (`DataTable onRowClick`) on customers, purchases, partners (opens the side panel) and accounts (opens the statement), like orders. Links and buttons inside a row keep their own action.

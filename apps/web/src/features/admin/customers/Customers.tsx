@@ -3,7 +3,7 @@
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
@@ -21,6 +21,7 @@ const FILTERS = { search: "", page: "1" };
 export function Customers() {
   const t = useTranslations("admin.customers");
   const locale = useLocale();
+  const router = useRouter();
   const { values, set } = useUrlFilters(FILTERS);
   const page = pageNumber(values.page);
   const load = useCallback(() => fetchCustomers({ search: values.search || undefined, page }), [values.search, page]);
@@ -84,7 +85,7 @@ export function Customers() {
       <FilterBar>
         <SearchBox label={t("search")} value={values.search} onChange={(search) => set({ search })} />
       </FilterBar>
-      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(row) => row.customer.id} empty={t("empty")} />
+      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(row) => row.customer.id} empty={t("empty")} onRowClick={(row) => router.push(`/admin/customers/${row.customer.id}`)} />
       {state.status === "ready" ? (
         <Pager info={{ page: state.data.page, pageSize: state.data.pageSize, total: state.data.total }} onPage={(next) => set({ page: String(next) })} />
       ) : null}
