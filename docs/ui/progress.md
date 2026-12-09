@@ -327,3 +327,6 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - New `KeySpecs` strip under the product title: up to four headline specs (socket, VRAM, power…) as large readings in the price face, reusing `cardSpecs`.
 - Spec table: names as small caps, values in the tabular price face.
 - Next in this redesign: cart and checkout.
+
+## Redesign 12 — Checkout rail
+- Checkout sections sit on a numbered rail (01, 02, …) with a line running to the next one on wide screens; on a phone the number leads the section header. No logic changed.
