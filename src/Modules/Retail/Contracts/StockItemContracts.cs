@@ -24,6 +24,8 @@ public sealed record StockItemUpdate(string? ModelName, Guid? CategoryId, Guid? 
     IReadOnlyDictionary<string, string>? Specs, long RowVersion, ItemPriceOptions? PriceOptions = null, bool ExcludedFromStockValue = false,
     string? Description = null, string? DescriptionEn = null);
 public sealed record StockVisibilityRequest(IReadOnlyList<Guid> Ids, bool Hidden);
+/// <summary>More pieces of an item already in stock: how many, what each cost, and where they came from (optional).</summary>
+public sealed record RestockRequest(int Quantity, decimal UnitCost, string? Source = null);
 
 // Storefront (public). Never cost, serial, partner, internal note, or hidden items.
 public sealed record StoreItemCard(string Code, string Slug, string ModelName, string Condition, Guid? CategoryId, string? WarrantyLabel,

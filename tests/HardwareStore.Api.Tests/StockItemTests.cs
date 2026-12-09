@@ -352,4 +352,22 @@ public sealed class StockItemPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
         Assert.Equal("rtx-4070-super", (await retail.Store.GetAsync(item.Code)).Slug);
         Assert.Equal(item.Code, (await retail.Store.GetAsync("rtx-4070-super-gaming-oc")).Code);
     }
+
+    [Fact]
+    public async Task Restock_adds_pieces_to_a_new_item_and_refuses_a_used_one()
+    {
+        var retail = (await fixture.CreateDatabaseAsync()).CreateRetailServices();
+        var items = (await retail.Units.ReceiveAsync(Receive(NewLine("Case Fan", 2), UsedLine("RTX 3060")), Actor)).Items;
+        var lot = items.Single(item => item.Condition == "New");
+        var used = items.Single(item => item.Condition == "Used");
+
+        var restocked = await retail.StockItems.RestockAsync(lot.Id, new RestockRequest(3, 320m, "Supplier"), true, false);
+
+        Assert.Equal(lot.Code, restocked.Code);
+        Assert.Equal(5, restocked.Units.Count);
+        Assert.Equal(5, restocked.AvailableCount);
+        Assert.Equal(3, restocked.Units.Count(unit => unit.AcquisitionCost == 320m));
+        await Assert.ThrowsAsync<RetailException>(() => retail.StockItems.RestockAsync(used.Id, new RestockRequest(1, 500m)));
+        await Assert.ThrowsAsync<RetailException>(() => retail.StockItems.RestockAsync(lot.Id, new RestockRequest(0, 320m)));
+    }
 }

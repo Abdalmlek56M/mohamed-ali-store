@@ -37,6 +37,9 @@ export const updateStockItem = (id: string, body: StockItemUpdateRequest) =>
 export const setItemsHidden = (ids: string[], hidden: boolean) =>
   thenRefreshStore(required(unwrap(api().POST("/api/v1/admin/retail/stock-items/visibility", { body: { ids, hidden } }))));
 
+export const restockStockItem = (id: string, body: { quantity: number; unitCost: number; source: string | null }) =>
+  thenRefreshStore(required(unwrap(api().POST("/api/v1/admin/retail/stock-items/{id}/restock", { ...path(id), body }))));
+
 export const uploadStockPhoto = (id: string, file: File) => {
   const form = new FormData();
   form.set("image", file);

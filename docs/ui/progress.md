@@ -316,3 +316,9 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - The Development demo seed (`PreviewDemoSeeder`, `PreviewInitializationService`) no longer generates the coloured placeholder pictures for products, builds, categories and brands. Demo items therefore stay unpublished in the storefront (an item needs photos to be published) until real photos are added.
 - The preview initialization test now expects an empty storefront list; it was updated and compiles, but was not run (`dotnet test` is blocked on this PC).
 - The existing demo photos were cleared from the local and the staging database.
+
+## Redesign 10 — Restock
+- New `POST /admin/retail/stock-items/{id}/restock` (permission `Inventory.StockAdjust`): adds 1–1000 pieces with a unit cost to an existing **New** item; Used items answer 409. It records stock and cost only — no money movement (use a purchase for that).
+- Stock item page: "Restock" button + `RestockDialog`; `restockInput` rule with tests.
+- Photo upload now buffers the form in memory (up to the upload limit) so it no longer depends on temp files.
+- Not run: the C# test `Restock_adds_pieces_to_a_new_item_and_refuses_a_used_one` (`dotnet test` testhost is blocked on the dev PC); the endpoint was exercised by hand (8 → 13 pieces; used item → 409).

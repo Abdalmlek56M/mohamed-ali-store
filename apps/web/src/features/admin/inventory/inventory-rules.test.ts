@@ -4,7 +4,7 @@ import type { Category } from "../categories/categories-api.ts";
 import type { Partner } from "../expenses/expenses-api.ts";
 import type { StockItem, StockUnit } from "./inventory-api.ts";
 import {
-  categoryPath, countTooFewPhotos, expectedProfit, groupByBuild, itemCost, itemFormValid, itemModes, itemPartner, leftOutOfStockValue, modesOk, pickedIds, STOCK_AGE_DAYS, stockAge, stockState, toItemForm, toUpdateRequest, MIN_PHOTOS_TO_PUBLISH, photosTooFew, triState, unitPercent, unitStatusKey
+  categoryPath, countTooFewPhotos, expectedProfit, groupByBuild, itemCost, itemFormValid, itemModes, itemPartner, restockInput, leftOutOfStockValue, modesOk, pickedIds, STOCK_AGE_DAYS, stockAge, stockState, toItemForm, toUpdateRequest, MIN_PHOTOS_TO_PUBLISH, photosTooFew, triState, unitPercent, unitStatusKey
 } from "./inventory-rules.ts";
 
 const unit = (patch: Partial<StockUnit>): StockUnit => ({
@@ -194,5 +194,18 @@ describe("items that are shown but not listed", () => {
   it("counts the items with too few photos", () => {
     assert.equal(countTooFewPhotos([withPhotos(1), withPhotos(3), withPhotos(2), withPhotos(5)]), 2);
     assert.equal(countTooFewPhotos([]), 0);
+  });
+});
+
+describe("restockInput", () => {
+  it("reads a whole quantity from 1 to 1000 and a cost with two decimals at most", () => {
+    assert.deepEqual(restockInput("5", "320.50"), { quantity: 5, unitCost: 320.5 });
+    assert.deepEqual(restockInput(" 1000 ", "0"), { quantity: 1000, unitCost: 0 });
+  });
+
+  it("rejects zero, too many, fractions, negatives and empty values", () => {
+    for (const [quantity, cost] of [["0", "10"], ["1001", "10"], ["2.5", "10"], ["", "10"], ["3", ""], ["3", "-1"], ["3", "1.234"], ["x", "10"]]) {
+      assert.equal(restockInput(quantity!, cost!), null, `${quantity} / ${cost}`);
+    }
   });
 });

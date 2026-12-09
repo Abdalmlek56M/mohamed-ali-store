@@ -43,6 +43,39 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         return StockItemMapping.ToAdminView(item, timeProvider.GetUtcNow(), includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
     }
 
+    /// <summary>Adds more new pieces to an item already in stock (same code, same page). A used item is one piece, so it cannot be restocked.</summary>
+    public async Task<StockItemAdminView> RestockAsync(Guid id, RestockRequest request, bool includeCosts = false, bool includeSerials = false,
+        CancellationToken cancellationToken = default)
+    {
+        if (request.Quantity is < 1 or > StockItemRules.MaxQuantity)
+            throw new RetailException(400, $"Quantity must be between 1 and {StockItemRules.MaxQuantity}.");
+        if (request.UnitCost < 0) throw new RetailException(400, "Acquisition cost cannot be negative.");
+        var source = StockItemRules.CleanNote(request.Source);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var item = await db.StockItems.Include(row => row.Units)
+            .SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw ItemNotFound();
+        if (item.Condition == StockCondition.Used)
+            throw new RetailException(409, "A used item is a single piece. Receive another used piece as a new item.");
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        for (var index = 0; index < request.Quantity; index++)
+            item.Units.Add(new InventoryUnit
+            {
+                Id = Guid.CreateVersion7(),
+                StockItemId = item.Id,
+                ProductId = item.ProductId,
+                Name = item.ModelName,
+                Condition = item.Condition,
+                SourceName = source,
+                AcquisitionCost = request.UnitCost,
+                Status = UnitStatus.Available,
+                ReceivedAtUtc = now,
+                CreatedAtUtc = now
+            });
+        Touch(item);
+        await SaveAsync(db, cancellationToken);
+        return StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
+    }
+
     public async Task<StockItemAdminView> UpdateAsync(Guid id, StockItemUpdate request, bool includeCosts = false,
         bool includeSerials = false, CancellationToken cancellationToken = default)
     {
