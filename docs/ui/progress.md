@@ -298,3 +298,8 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 ## Redesign 4 — Admin lists
 - **Whole-row open** (`DataTable onRowClick`) on customers, purchases, partners (opens the side panel) and accounts (opens the statement), like orders. Links and buttons inside a row keep their own action.
 - **Storefront (redesign 5):** purple hero photos removed (see above); home and PC builder checked on the demo store.
+
+## Redesign 6 — Cashier lookup
+- **Invoice from the lookup tab:** delivered/completed orders get an "Invoice" button that loads the invoice link and the WhatsApp send (`OrderInvoiceLinks`), so a receipt can be reprinted without leaving the cashier screen.
+- **Fix:** the lookup "Open" link used `?search=`, which the orders screen ignores; it now opens the order by id.
+- Shift summary (today count and total) and order search by number, name or phone were already in the cashier screen.
