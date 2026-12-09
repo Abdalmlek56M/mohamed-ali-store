@@ -4,7 +4,7 @@ The backend (catalog, inventory, purchases, builds, PC builder, orders, POS, war
 
 ## Phase 1 — New identity and UI
 1. [x] **Base**: own repository, all names, domain, codes (`MA-` items), packages, deploy names and ports set for this store; logo files in `brand/`; UI rules for the UI agent (`GEMINI.md`, `docs/ui/brief.md`).
-2. [ ] **UI phases 0–6** from `docs/ui/brief.md` (one branch each, reviewed before merge). Progress: `docs/ui/progress.md`.
+2. [x] **UI phases 0–6** from `docs/ui/brief.md`, then the redesign passes 1–7 (cashier, admin, after-sales, storefront hero, purchases summary). Progress and what each pass changed: `docs/ui/progress.md`. Still open: review of the remaining storefront pages at 360 / 1440 px, a customers summary (needs a cross-module aggregate in the API).
 
 ## Phase 2 — Launch
 - [ ] Server: compose stack beside the existing one on the shared VPS (own names and ports), host nginx block, TLS, domain `mohamedalistore.com`.

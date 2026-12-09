@@ -5,7 +5,7 @@ Status: **current state** (what exists today) + **target** (what we are moving t
 ## 1. Shape of the system
 
 ```
-apps/web            Next.js 16 (App Router, TypeScript strict)   ← storefront, checkout and account done (4.1–4.3); admin in 4.4
+apps/web            Next.js 16 (App Router, TypeScript strict)   ← storefront, checkout, account, admin and cashier built
 packages/api-client Typed API client: openapi.v1.json (the contract) + generated types + one fetch wrapper
 src/Host            ASP.NET Core minimal API host (composition root only)
 src/Modules/*       Feature modules — each owns its domain, use cases, persistence, endpoints
