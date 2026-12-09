@@ -9,6 +9,7 @@ import { BrandLogo } from "@/components/ds/BrandLogo";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { Kbd } from "@/components/ds/Kbd";
 import { Price } from "@/components/ds/Price";
 import { Skeleton } from "@/components/ds/Skeleton";
 import { Spinner } from "@/components/ds/Spinner";
@@ -96,6 +97,21 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       setLoadingOrders(false);
     }
   }, [canViewOrders]);
+
+  // Alt+1 / Alt+2 / Alt+3 switch the tab without the mouse.
+  useEffect(() => {
+    const order: CashierTab[] = canViewOrders ? ["pos", "pickup", "lookup"] : ["pos"];
+    const onKey = (event: KeyboardEvent) => {
+      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      const next = order[Number(event.code.replace("Digit", "")) - 1];
+      if (!next) return;
+      event.preventDefault();
+      setTab(next);
+      if (next !== "pos") void loadOrders();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [canViewOrders, loadOrders]);
 
   useEffect(() => {
     if (!user || !canPos || !canViewOrders) return;
@@ -262,6 +278,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
             ] as const
           ).map(({ id, label, Icon, count }) => {
             const active = tab === id;
+            const hotkey = id === "pos" ? 1 : id === "pickup" ? 2 : 3;
             return (
               <button
                 key={id}
@@ -279,13 +296,14 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                 <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
                 <span>{label}</span>
                 {count !== null && count > 0 ? <Badge tone="warning">{count}</Badge> : null}
+                <span className="hidden lg:inline-flex" dir="ltr"><Kbd>Alt+{hotkey}</Kbd></span>
               </button>
             );
           })}
         </div>
       </nav>
 
-      <main className="flex-1 p-4 md:p-6">
+      <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6">
         {tab === "pos" ? (
           <Pos leadSources={leadSources} governorates={governorates} onSold={() => void loadOrders()} />
         ) : tab === "pickup" ? (

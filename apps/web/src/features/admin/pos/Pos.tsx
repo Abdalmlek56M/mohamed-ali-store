@@ -3,9 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { listSeparator } from "@/lib/format";
-import { Link } from "@/i18n/navigation";
 import { toFormErrors, type FormErrors } from "../kit/form-errors";
-import { PageHeader } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import type { Order } from "../orders/orders-api";
 import { usePermissions } from "../use-permissions";
@@ -21,8 +19,10 @@ import { PosSummary } from "./PosSummary";
 import { isTypingTarget, posShortcut } from "./pos-shortcuts";
 import type { SetForm } from "./pos-parts";
 import { addToCart, EMPTY_POS_FORM, sendableLines, toSaleRequest, validateSale, withCustomer, type CartLine, type PosForm } from "./pos-rules";
-import { ClockIcon, KeyboardIcon } from "@/components/ui/icons";
-import { buttonClass, buttonIconSize, IconButton } from "../kit/Button";
+import { Check, Clock, Keyboard } from "lucide-react";
+import { Button } from "@/components/ds/Button";
+import { IconButton } from "@/components/ds/IconButton";
+import { formatEgp } from "@/lib/format";
 
 const PREVIEW_DELAY_MS = 400;
 
@@ -118,32 +118,42 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
 
   return (
     <>
-      <PageHeader
-        title={t("title")}
-        actions={(
-          <>
-            <IconButton icon={KeyboardIcon} label={t("shortcuts.title")} variant="secondary" aria-haspopup="dialog" onClick={() => setHelpOpen(true)} />
-            <Link href="/admin/orders?channel=Store" className={buttonClass()}><ClockIcon size={buttonIconSize()} />{t("recent")}</Link>
-          </>
-        )}
-      />
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-h2 text-text">{t("title")}</h1>
+        <div className="flex items-center gap-2">
+          <IconButton icon={Keyboard} label={t("shortcuts.title")} variant="outline" aria-haspopup="dialog" onClick={() => setHelpOpen(true)} />
+          <Button href="/admin/orders?channel=Store" variant="outline" iconStart={Clock}>{t("recent")}</Button>
+        </div>
+      </div>
       <PosShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
       {sold ? <PosSold order={sold} canDeliver={has("Sales.ApproveOrder")} onNewSale={reset} /> : (
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_320px] xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="grid items-start gap-5 pb-24 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0 xl:grid-cols-[minmax(0,1fr)_400px]">
           <div className="flex min-w-0 flex-col gap-5">
             <PosPicker onAdd={(line) => setCart((current) => addToCart(current, line))} />
             <PosCart cart={cart} below={below} errors={errors} onChange={setCart} />
             <PosCustomer form={form} set={set} errors={errors} onPick={(customer) => setForm((current) => withCustomer(current, customer))} />
             <PosDelivery form={form} set={set} errors={errors} governorates={governorates} leadSources={leadSources} />
-            <PosPayments form={form} set={set} errors={errors} total={total} />
           </div>
           <div className="lg:sticky lg:top-20">
             <PosSummary
               lineCount={cart.length} preview={priced ? preview : null} previewError={priced ? previewError : null}
               busy={submit.busy} saleError={describe(submit.errors, locale)} onSell={sell}
               couponCode={form.couponCode} onCouponCode={(code) => set("couponCode", code)}
-            />
+            >
+              <PosPayments form={form} set={set} errors={errors} total={total} />
+            </PosSummary>
           </div>
+        </div>
+      )}
+      {sold ? null : (
+        <div className="fixed inset-x-0 bottom-0 z-20 flex items-center justify-between gap-3 border-t border-border bg-surface px-4 py-3 shadow-md lg:hidden">
+          <div className="flex flex-col">
+            <span className="text-caption text-text-2">{t("summary.total")}</span>
+            <span dir="ltr" className="font-price text-h3 font-bold text-text">{total === null ? "—" : formatEgp(total, locale)}</span>
+          </div>
+          <Button variant="primary" size="lg" iconStart={Check} loading={submit.busy} disabled={cart.length === 0} onClick={() => sell(true)}>
+            {t("summary.confirm")}
+          </Button>
         </div>
       )}
       {submit.dialog}

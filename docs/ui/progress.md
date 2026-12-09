@@ -272,3 +272,10 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Toast & Mobile Tabs (`Toast.tsx`, `Tabs.tsx`):** Added `inset-auto` on `ToastRegion` `[popover]` so bottom toasts stay anchored at `bottom-4` instead of overlapping the header, and hid native scrollbars on `Tabs`.
 - **Partners, Seller Search & Inventory (`Partners.tsx`, `SellerPicker.tsx`, `InventoryShortcuts.tsx`, `StockItemActions.tsx`):** Auto-closed `NewPartnerDialog` after creation, raised `MIN_QUERY` to `4` in `SellerPicker` to prevent 400s on short queries, and pointed inventory `Sell` links to `/cashier`.
 - **Arabic Invoice & Order Money (`InvoiceBlock.tsx`, `OrderCustomer.tsx`):** Allowed long emails in `InvoiceBlock` to wrap (`[overflow-wrap:anywhere]`) without clipping in RTL, and normalized `OrderMoney` pre-discount `Subtotal` display.
+
+## Redesign 1 — Cashier & POS (`ui/redesign-1-cashier`)
+- **POS layout (`Pos.tsx`, `PosSummary.tsx`, `PosPayments.tsx`):** one sticky checkout panel (big navy total, server-priced rows, coupon, payment rows with lucide method icons, paid/remaining, Confirm with `Ctrl+Enter` hint) beside the sale; a fixed bottom bar with the total and Confirm below `lg`.
+- **Cart (`PosCart.tsx`):** the 820px table became responsive line cards (price type, quantity stepper, shown and sale price, below-cost highlight, build part-by-part box) that work at 360px.
+- **Picker, customer, delivery, sold, shortcuts dialog:** moved to the ds tokens (no more `ink/line/paper` classes).
+- **Cashier shell (`CashierScreen.tsx`):** `Alt+1/2/3` switch POS / pickup / lookup, key hints on the tabs, content width up to 1600px.
+- Still on the admin `kit` Button/icons: `PosCustomer`, `PosSold` (unified in the admin batch).

@@ -11,8 +11,8 @@ import { SearchBox } from "../kit/FilterBar";
 import { listBuilds, searchItems } from "./pos-api";
 import { ChipRadio, FormSection } from "./pos-parts";
 import { buildLine, itemLine, shownPrice, soleMatch, type BuildPick, type CartLine, type ItemPick } from "./pos-rules";
-import { PlusIcon, RefreshIcon } from "@/components/ui/icons";
-import { Button } from "../kit/Button";
+import { Plus, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ds/Button";
 
 type Kind = "item" | "build";
 
@@ -20,7 +20,7 @@ const condition = (value: string) => (value === "New" ? "New" : "Used");
 
 function Result({ children, action }: { children: ReactNode; action: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-control border border-line p-3">
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-border bg-surface p-3 transition-colors duration-120 ease-standard hover:border-primary hover:bg-primary-soft">
       <div className="flex min-w-0 flex-col gap-1">{children}</div>
       {action}
     </li>
@@ -38,17 +38,17 @@ function ItemResults({ query, onAdd }: { query: string; onAdd: (line: CartLine) 
       {(items: ItemPick[]) => items.map((pick) => (
         <Result
           key={pick.code}
-          action={<Button icon={PlusIcon} onClick={() => onAdd(itemLine(pick))}>{t("add")}</Button>}
+          action={<Button iconStart={Plus} onClick={() => onAdd(itemLine(pick))}>{t("add")}</Button>}
         >
           <span className="flex flex-wrap items-center gap-2">
-            <span dir="ltr" className="font-mono text-[13px] font-bold">{pick.code}</span>
-            <span dir="auto" className="text-sm [unicode-bidi:isolate]">{pick.name}</span>
+            <span dir="ltr" className="font-price text-small font-bold text-text">{pick.code}</span>
+            <span dir="auto" className="text-body font-medium text-text [unicode-bidi:isolate]">{pick.name}</span>
             <ConditionBadge condition={condition(pick.condition)} />
-            <span className="text-xs text-ink-muted">{t("available", { count: pick.available })}</span>
+            <span className="text-caption text-text-2">{t("available", { count: pick.available })}</span>
           </span>
-          <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-xs text-ink-muted">
+          <span className="flex flex-wrap gap-x-4 gap-y-0.5 text-caption text-text-2">
             {pick.priceOptions.map((option) => (
-              <span key={option}>{t(`prices.${option}`)} <b dir="ltr" className="text-ink">{formatEgp(shownPrice(pick, option), locale)}</b></span>
+              <span key={option}>{t(`prices.${option}`)} <b dir="ltr" className="font-price text-text">{formatEgp(shownPrice(pick, option), locale)}</b></span>
             ))}
           </span>
         </Result>
@@ -72,14 +72,14 @@ function BuildResults({ query, onAdd }: { query: string; onAdd: (line: CartLine)
       {(builds: BuildPick[]) => builds.map((pick) => (
         <Result
           key={pick.code}
-          action={<Button icon={PlusIcon} onClick={() => onAdd(buildLine(pick))}>{t("add")}</Button>}
+          action={<Button iconStart={Plus} onClick={() => onAdd(buildLine(pick))}>{t("add")}</Button>}
         >
           <span className="flex flex-wrap items-center gap-2">
-            <span dir="ltr" className="font-mono text-[13px] font-bold">{pick.code}</span>
-            <span dir="auto" className="text-sm [unicode-bidi:isolate]">{pick.name}</span>
-            {pick.parts ? <span className="text-xs text-ink-muted">{t("parts", { count: pick.parts.length })}</span> : null}
+            <span dir="ltr" className="font-price text-small font-bold text-text">{pick.code}</span>
+            <span dir="auto" className="text-body font-medium text-text [unicode-bidi:isolate]">{pick.name}</span>
+            {pick.parts ? <span className="text-caption text-text-2">{t("parts", { count: pick.parts.length })}</span> : null}
           </span>
-          <span className="text-xs text-ink-muted">{t("buildPrice")} <b dir="ltr" className="text-ink">{formatEgp(pick.salePrice, locale)}</b></span>
+          <span className="text-caption text-text-2">{t("buildPrice")} <b dir="ltr" className="font-price text-text">{formatEgp(pick.salePrice, locale)}</b></span>
         </Result>
       ))}
     </Status>
@@ -95,17 +95,17 @@ interface StatusProps<T> {
 
 function Status<T>({ state, reload, isEmpty, children }: StatusProps<T>) {
   const t = useTranslations("admin.pos.picker");
-  if (state.status === "loading") return <p role="status" className="m-0 text-sm text-ink-muted">{t("loading")}</p>;
+  if (state.status === "loading") return <p role="status" className="text-body text-text-2">{t("loading")}</p>;
   if (state.status === "error") {
     return (
-      <p role="alert" className="m-0 flex flex-wrap items-center gap-3 text-sm font-bold text-error-text">
+      <p role="alert" className="flex flex-wrap items-center gap-3 text-body font-semibold text-danger">
         {t("failed")}
-        <Button icon={RefreshIcon} onClick={reload}>{t("retry")}</Button>
+        <Button iconStart={RefreshCw} onClick={reload}>{t("retry")}</Button>
       </p>
     );
   }
-  if (isEmpty(state.data)) return <p className="m-0 text-sm text-ink-muted">{t("empty")}</p>;
-  return <ul className="m-0 flex max-h-96 list-none flex-col gap-2 overflow-y-auto p-0">{children(state.data)}</ul>;
+  if (isEmpty(state.data)) return <p className="text-body text-text-2">{t("empty")}</p>;
+  return <ul className="m-0 flex max-h-[26rem] list-none flex-col gap-2 overflow-y-auto p-0">{children(state.data)}</ul>;
 }
 
 /** "ماذا تبيع؟": search the stock items or pick a build, and add it to the cart. Enter on a typed or scanned code adds that item at once. */

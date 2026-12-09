@@ -40,7 +40,7 @@ export function PosDelivery({ form, set, errors, governorates, leadSources }: Po
         </div>
         {form.fulfillment === "Delivery" ? (
           <>
-            {governorates.length === 0 ? <p role="status" className="m-0 text-sm font-bold text-error-text">{t("noRates")}</p> : null}
+            {governorates.length === 0 ? <p role="status" className="m-0 text-body font-bold text-danger">{t("noRates")}</p> : null}
             <div className="grid gap-3.5 sm:grid-cols-2">
               <SelectField
                 label={address("governorate")} name="governorate" value={form.governorate} onChange={(value) => set("governorate", value)} error={error("governorate")}
@@ -52,7 +52,7 @@ export function PosDelivery({ form, set, errors, governorates, leadSources }: Po
               <TextField label={address("landmark")} name="landmark" value={form.landmark} onChange={(value) => set("landmark", value)} />
               <div className="flex flex-col gap-1">
                 <TextField label={t("deliveryFee")} name="deliveryFee" ltr value={form.deliveryFee} onChange={(value) => set("deliveryFee", value)} error={error("deliveryFee")} />
-                <span className="text-xs text-ink-muted">{t("deliveryFeeHint")}</span>
+                <span className="text-caption text-text-2">{t("deliveryFeeHint")}</span>
               </div>
             </div>
           </>
