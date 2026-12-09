@@ -307,3 +307,7 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 ## Redesign 7 — Purchases summary
 - **Owed to sellers:** `GET /api/v1/admin/purchasing/purchases/owed-summary` (`PurchaseOwedSummary`: open count and total still owed on received purchases) and an `owed` filter on the purchases list; two cards above the list and a "Still owed to the seller" filter. Real totals from the database, not the visible page.
 - Not run here: `dotnet test` (test host blocked on this PC). The API builds; the empty demo store shows zeros, so a non-zero total was not seen on screen.
+
+## Redesign 8 — Storefront review
+- **Fix (SEO and links):** `lib/seo/urls.ts` treated Arabic as the unprefixed language, but the routing is English-first (`/` English, `/ar` Arabic). Canonical, hreflang, `x-default`, the sitemap and the old `/products/MA-xxxx` redirect were wrong: an Arabic page declared the English page as canonical, and an Arabic cart link to a product landed on the English page. Now English is the default and Arabic is under `/ar`; tests updated.
+- Checked at 375 px on the demo store: product list, product page and cart have no horizontal scroll. Dark mode and the checkout were not re-checked in this pass.

@@ -11,23 +11,23 @@ describe("site urls", () => {
     assert.equal(siteOrigin(undefined), "http://localhost:3100");
   });
 
-  it("puts English under /en and keeps Arabic unprefixed", () => {
-    assert.equal(localizedPath("ar", "/faq"), "/faq");
-    assert.equal(localizedPath("en", "/faq"), "/en/faq");
-    assert.equal(localizedPath("en", "/"), "/en");
-    assert.equal(absoluteUrl(localizedPath("en", productPath("rtx-3060-12gb-pny")), ORIGIN), `${ORIGIN}/en/p/rtx-3060-12gb-pny`);
+  it("puts Arabic under /ar and keeps English unprefixed", () => {
+    assert.equal(localizedPath("en", "/faq"), "/faq");
+    assert.equal(localizedPath("ar", "/faq"), "/ar/faq");
+    assert.equal(localizedPath("ar", "/"), "/ar");
+    assert.equal(absoluteUrl(localizedPath("ar", productPath("rtx-3060-12gb-pny")), ORIGIN), `${ORIGIN}/ar/p/rtx-3060-12gb-pny`);
   });
 
-  it("lists every locale and x-default (Arabic) as absolute alternates", () => {
+  it("lists every locale and x-default (English) as absolute alternates", () => {
     assert.deepEqual(languageAlternates("/products?category=gpu", ["ar", "en"], ORIGIN), {
-      ar: `${ORIGIN}/products?category=gpu`,
-      en: `${ORIGIN}/en/products?category=gpu`,
+      ar: `${ORIGIN}/ar/products?category=gpu`,
+      en: `${ORIGIN}/products?category=gpu`,
       "x-default": `${ORIGIN}/products?category=gpu`
     });
   });
 
   it("recognises old MA product links in any locale and nothing else", () => {
-    assert.deepEqual(parseLegacyProductPath("/products/MA-0142"), { locale: "ar", code: "MA-0142" });
+    assert.deepEqual(parseLegacyProductPath("/products/MA-0142"), { locale: "en", code: "MA-0142" });
     assert.deepEqual(parseLegacyProductPath("/en/products/ma0142/"), { locale: "en", code: "ma0142" });
     assert.deepEqual(parseLegacyProductPath("/ar/products/MA-7"), { locale: "ar", code: "MA-7" });
     assert.equal(parseLegacyProductPath("/products"), null);
