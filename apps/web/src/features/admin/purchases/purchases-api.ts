@@ -4,6 +4,7 @@ import { required } from "@/lib/api/required";
 
 export type Purchase = Schemas["PurchaseView"];
 export type PurchaseListItem = Schemas["PurchaseListItem"];
+export type PurchaseOwedSummary = Schemas["PurchaseOwedSummary"];
 export type PurchaseLineView = Schemas["PurchaseLineView"];
 export type PurchaseRequest = Schemas["PurchaseRequest"];
 export type PurchaseLineRequest = Schemas["PurchaseLineRequest"];
@@ -19,11 +20,15 @@ const path = (id: string) => ({ params: { path: { id } } });
 export interface PurchaseQuery {
   status?: string;
   q?: string;
+  /** Only received purchases that are not fully paid. */
+  owed?: boolean;
   page: number;
 }
 
 export const fetchPurchases = (query: PurchaseQuery) =>
   required(unwrap(api().GET("/api/v1/admin/purchasing/purchases", { params: { query } })));
+
+export const fetchPurchaseOwedSummary = () => required(unwrap(api().GET("/api/v1/admin/purchasing/purchases/owed-summary")));
 
 export const fetchPurchase = (id: string) => required(unwrap(api().GET("/api/v1/admin/purchasing/purchases/{id}", path(id))));
 

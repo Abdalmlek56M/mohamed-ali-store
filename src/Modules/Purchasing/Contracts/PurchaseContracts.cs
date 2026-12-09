@@ -25,5 +25,8 @@ public sealed record PurchaseView(Guid Id, string Code, SellerSummary Seller, st
 public sealed record PurchaseListItem(Guid Id, string Code, SellerSummary Seller, string Kind, string Status, DateOnly PurchaseDate,
     decimal Total, decimal Remaining, int LineCount, DateTimeOffset CreatedAtUtc);
 
-public sealed record PurchaseQuery(string? Status = null, string? Search = null, int Page = 1, int PageSize = 25);
+public sealed record PurchaseQuery(string? Status = null, string? Search = null, int Page = 1, int PageSize = 25, bool OwedOnly = false);
+
+/// <summary>What the shop still owes sellers: the received purchases that are not fully paid, and the amount left on them.</summary>
+public sealed record PurchaseOwedSummary(int OpenCount, decimal OwedTotal);
 

@@ -17,6 +17,7 @@ public sealed class PurchaseService(IDbContextFactory<PurchasingDbContext> conte
         var purchases = db.Purchases.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(query.Status)) purchases = purchases.Where(purchase => purchase.Status == query.Status.Trim());
         if (!string.IsNullOrWhiteSpace(query.Search)) purchases = Matching(purchases, query.Search);
+        if (query.OwedOnly) purchases = purchases.Where(purchase => purchase.Status == PurchaseStatus.Received && purchase.Remaining > 0);
         var (page, pageSize) = PageRequest.Of(query.Page, query.PageSize);
         var total = await purchases.CountAsync(cancellationToken);
         var rows = await purchases.OrderByDescending(purchase => purchase.CreatedAtUtc).ThenByDescending(purchase => purchase.Id)
@@ -27,6 +28,13 @@ public sealed class PurchaseService(IDbContextFactory<PurchasingDbContext> conte
                 purchase.CreatedAtUtc))
             .ToListAsync(cancellationToken);
         return new PagedResult<PurchaseListItem>(rows, page, pageSize, total);
+    }
+
+    public async Task<PurchaseOwedSummary> OwedSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var owed = db.Purchases.AsNoTracking().Where(purchase => purchase.Status == PurchaseStatus.Received && purchase.Remaining > 0);
+        return new PurchaseOwedSummary(await owed.CountAsync(cancellationToken), await owed.SumAsync(purchase => (decimal?)purchase.Remaining, cancellationToken) ?? 0m);
     }
 
     /// <summary>

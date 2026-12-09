@@ -14780,6 +14780,14 @@
               "format": "int32",
               "default": 25
             }
+          },
+          {
+            "name": "owed",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -14832,6 +14840,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PurchaseView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/purchasing/purchases/owed-summary": {
+      "get": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.View\u0060.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseOwedSummary"
                 }
               }
             }
@@ -32242,6 +32285,23 @@
           },
           "backInStock": {
             "type": "string"
+          }
+        }
+      },
+      "PurchaseOwedSummary": {
+        "required": [
+          "openCount",
+          "owedTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "openCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "owedTotal": {
+            "type": "number",
+            "format": "double"
           }
         }
       }

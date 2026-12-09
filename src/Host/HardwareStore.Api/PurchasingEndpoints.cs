@@ -21,6 +21,7 @@ public static class PurchasingEndpoints
         admin.MapPost("/sellers", CreateSellerAsync).RequirePermission(ManageSuppliers);
         admin.MapPut("/sellers/{id:guid}", UpdateSellerAsync).RequirePermission(ManageSuppliers);
         admin.MapGet("/purchases", ListPurchasesAsync).RequirePermission("Purchasing.View");
+        admin.MapGet("/purchases/owed-summary", GetOwedSummaryAsync).RequirePermission("Purchasing.View");
         admin.MapGet("/purchases/{id:guid}", GetPurchaseAsync).RequirePermission("Purchasing.View");
         admin.MapPost("/purchases", CreatePurchaseAsync).RequirePermission("Purchasing.CreateOrder");
         admin.MapPut("/purchases/{id:guid}", UpdatePurchaseAsync).RequirePermission("Purchasing.CreateOrder");
@@ -50,10 +51,16 @@ public static class PurchasingEndpoints
         TypedResults.Ok(await sellers.UpdateAsync(id, request, ct));
 
     private static async Task<Ok<PagedResult<PurchaseListItem>>> ListPurchasesAsync(HttpContext context, PurchaseService purchases, CancellationToken ct,
-        string? status = null, string? q = null, int page = 1, int pageSize = 25)
+        string? status = null, string? q = null, int page = 1, int pageSize = 25, bool owed = false)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await purchases.ListAsync(new PurchaseQuery(status, q, page, pageSize), ct));
+        return TypedResults.Ok(await purchases.ListAsync(new PurchaseQuery(status, q, page, pageSize, owed), ct));
+    }
+
+    private static async Task<Ok<PurchaseOwedSummary>> GetOwedSummaryAsync(HttpContext context, PurchaseService purchases, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await purchases.OwedSummaryAsync(ct));
     }
 
     private static async Task<Ok<PurchaseView>> GetPurchaseAsync(Guid id, HttpContext context, PurchaseService purchases, CancellationToken ct)
