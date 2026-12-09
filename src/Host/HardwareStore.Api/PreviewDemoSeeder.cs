@@ -19,7 +19,6 @@ public sealed record PreviewDemoCounts(int StockItems, int Builds, int Customers
 internal sealed partial class PreviewDemoSeeder
 {
     private readonly IServiceScopeFactory scopeFactory;
-    private readonly ICatalogMediaStorage mediaStorage;
     private readonly TimeZoneInfo businessZone;
     private readonly TimeProvider baseTime;
     private readonly ILogger logger;
@@ -40,13 +39,11 @@ internal sealed partial class PreviewDemoSeeder
 
     public PreviewDemoSeeder(
         IServiceScopeFactory scopeFactory,
-        ICatalogMediaStorage mediaStorage,
         TimeZoneInfo businessZone,
         TimeProvider baseTime,
         ILogger logger)
     {
         this.scopeFactory = scopeFactory;
-        this.mediaStorage = mediaStorage;
         this.businessZone = businessZone;
         this.baseTime = baseTime;
         this.logger = logger;
@@ -89,7 +86,6 @@ internal sealed partial class PreviewDemoSeeder
     private IdentityProfileService Profiles => new(identityFactory, auditWriter);
     private CustomerAddressService Addresses => new(identityFactory, auditWriter, clock);
     private InventoryUnitService Units => new(retailFactory, clock);
-    private StockItemAdminService StockItems => new(retailFactory, clock);
     private AssemblyService Assemblies => new(retailFactory, clock);
     private OrderService Orders => new(retailFactory, clock);
     private OrderStatusService Statuses => new(retailFactory, clock);
