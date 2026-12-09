@@ -322,3 +322,8 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - Stock item page: "Restock" button + `RestockDialog`; `restockInput` rule with tests.
 - Photo upload now buffers the form in memory (up to the upload limit) so it no longer depends on temp files.
 - Not run: the C# test `Restock_adds_pieces_to_a_new_item_and_refuses_a_used_one` (`dotnet test` testhost is blocked on the dev PC); the endpoint was exercised by hand (8 → 13 pieces; used item → 409).
+
+## Redesign 11 — Product page: key specs
+- New `KeySpecs` strip under the product title: up to four headline specs (socket, VRAM, power…) as large readings in the price face, reusing `cardSpecs`.
+- Spec table: names as small caps, values in the tabular price face.
+- Next in this redesign: cart and checkout.

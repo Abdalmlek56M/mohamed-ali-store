@@ -8,10 +8,10 @@ export function SpecTable({ rows }: { rows: SpecRow[] }) {
         <tbody>
         {rows.map((row) => (
           <tr key={row.key} className="border-b border-border last:border-b-0 odd:bg-surface-2">
-            <th scope="row" className="w-2/5 px-4 py-2.5 text-start align-top font-medium text-text-2">
+            <th scope="row" className="w-2/5 px-4 py-2.5 text-start align-top text-overline font-medium uppercase text-text-3">
               {row.name}
             </th>
-            <td dir="auto" className="px-4 py-2.5 text-start align-top font-medium text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">
+            <td dir="auto" className="px-4 py-2.5 text-start align-top font-price tabular-nums font-medium text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">
               {row.value}
             </td>
           </tr>
