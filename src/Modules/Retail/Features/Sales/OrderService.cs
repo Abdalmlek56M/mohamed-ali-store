@@ -102,11 +102,19 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
         var order = await db.Orders.AsNoTracking().WithDetails()
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new RetailException(404, "Order was not found.");
-        var unitIds = order.Items.SelectMany(item => item.Components).Select(component => component.UnitId).Distinct().ToList();
-        var units = await db.Units.AsNoTracking().Where(unit => unitIds.Contains(unit.Id))
-            .Select(unit => new AdminOrderUnitView(unit.Id, unit.ProductId, unit.Name, unit.StockItem.Code, unit.Condition,
-                unit.InspectionCondition, includeSerials ? unit.SerialNumber : null, unit.Status))
+        var components = order.Items.SelectMany(item => item.Components).GroupBy(component => component.UnitId).ToDictionary(group => group.Key, group => group.First());
+        var unitIds = components.Keys.ToList();
+        var returned = (await db.OrderReturns.AsNoTracking().Where(entry => entry.OrderId == id).Select(entry => entry.UnitId).ToListAsync(cancellationToken)).ToHashSet();
+        var rows = await db.Units.AsNoTracking().Where(unit => unitIds.Contains(unit.Id))
+            .Select(unit => new { unit.Id, unit.ProductId, unit.Name, Code = unit.StockItem.Code, unit.Condition, unit.InspectionCondition, unit.SerialNumber, unit.Status })
             .ToListAsync(cancellationToken);
+        var units = rows.Select(unit =>
+        {
+            var component = components[unit.Id];
+            return new AdminOrderUnitView(unit.Id, unit.ProductId, unit.Name, unit.Code, unit.Condition, unit.InspectionCondition,
+                includeSerials ? unit.SerialNumber : null, unit.Status, component.OrderItemId,
+                Math.Max(0, component.RevenueAmount - component.DiscountAmount), returned.Contains(unit.Id));
+        }).ToList();
         return new AdminOrderDetailView(OrderMapping.ToView(order, true), units);
     }
 }

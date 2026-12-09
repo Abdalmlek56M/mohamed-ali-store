@@ -8,6 +8,7 @@ import { methodKey } from "./order-labels";
 import { eventPaymentAmount, orderEventKey, orderTimeline } from "./order-rules";
 import type { Order, OrderUnit } from "./orders-api";
 import { BoxIcon, CartIcon, ClockIcon } from "@/components/ui/icons";
+import { Button } from "../kit/Button";
 import { SectionCard } from "../kit/SectionCard";
 
 const TABLE = "data-table w-full min-w-[600px] border-collapse text-sm";
@@ -51,7 +52,7 @@ export function OrderItems({ order }: { order: Order }) {
 }
 
 /** The physical pieces reserved or sold for the order. */
-export function OrderUnits({ units }: { units: readonly OrderUnit[] }) {
+export function OrderUnits({ units, onReturn }: { units: readonly OrderUnit[]; /** Present when the staff may open a return for this order: the button of each unit that can still be returned. */ onReturn?: (unit: OrderUnit) => void }) {
   const t = useTranslations("admin.orders.detail.units");
   const statuses = useTranslations("admin.inventory.units.status");
   if (units.length === 0) return null;
@@ -66,6 +67,7 @@ export function OrderUnits({ units }: { units: readonly OrderUnit[] }) {
               <th scope="col" className={TH}>{t("condition")}</th>
               <th scope="col" className={TH}>{t("serial")}</th>
               <th scope="col" className={TH}>{t("status")}</th>
+              {onReturn ? <th scope="col" className={TH}><span className="sr-only">{t("return")}</span></th> : null}
             </tr>
           </thead>
           <tbody>
@@ -76,6 +78,11 @@ export function OrderUnits({ units }: { units: readonly OrderUnit[] }) {
                 <td className={TD}>{unit.condition === "New" || unit.condition === "Used" ? <ConditionBadge condition={unit.condition} /> : unit.condition}</td>
                 <td className={TD}><span dir="ltr" className="font-mono text-xs">{unit.serialNumber ?? "—"}</span></td>
                 <td className={TD}><span className="whitespace-nowrap">{statuses(unitStatusKey(unit.status))}</span></td>
+                {onReturn ? (
+                  <td className={TD}>
+                    {unit.hasReturn ? <span className="whitespace-nowrap text-xs text-text-2">{t("returned")}</span> : unit.status === "Sold" ? <Button size="sm" onClick={() => onReturn(unit)}>{t("return")}</Button> : null}
+                  </td>
+                ) : null}
               </tr>
             ))}
           </tbody>

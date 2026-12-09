@@ -2130,7 +2130,9 @@
           "name": "Piece",
           "condition": "Condition",
           "serial": "Serial",
-          "status": "State"
+          "status": "State",
+          "return": "Return",
+          "returned": "Return opened"
         },
         "customer": {
           "title": "Customer",
@@ -5761,6 +5763,16 @@
         "cancel": "Cancel",
         "confirm": "Reject return",
         "done": "Return rejected"
+      },
+      "open": {
+        "title": "Open a return",
+        "amount": "Refund amount",
+        "hint": "Up to {max}, what was paid for this unit.",
+        "amountInvalid": "Enter an amount from 0 up to what was paid.",
+        "reason": "Reason",
+        "cancel": "Cancel",
+        "confirm": "Open return",
+        "done": "Return opened, waiting for inspection"
       }
     }
   },

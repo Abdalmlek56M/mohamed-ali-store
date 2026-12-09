@@ -18,7 +18,8 @@ import { fetchMoneyAccounts } from "../expenses/expenses-api";
 import { LoadingCard } from "../kit/LoadState";
 import { SectionCard } from "../kit/SectionCard";
 import { usePermissions } from "../use-permissions";
-import { fetchOrder, type Order } from "./orders-api";
+import { OpenReturnDialog } from "../aftersales/OpenReturnDialog";
+import { fetchOrder, type Order, type OrderUnit } from "./orders-api";
 import { OrderUnreachableAction } from "./OrderUnreachableAction";
 import { canSetPaymentStatus, canTakePayment, canWaivePayment, hasShipping, holdsReservation, nextStatus, orderTrail, orderWhatsAppNumber } from "./order-rules";
 import { CheckIcon, CloseIcon, CopyIcon, ExternalIcon, GearIcon, RefreshIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/ui/icons";
@@ -81,6 +82,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
   const { state, reload } = useLoad(load);
   // The order as the last action returned it; a 409 drops it and reads the order again.
   const [updated, setUpdated] = useState<Order | null>(null);
+  const [returning, setReturning] = useState<OrderUnit | null>(null);
 
   if (state.status === "loading") {
     return <LoadingCard className="h-64" label={t("loading")} />;
@@ -114,6 +116,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
   const formKey = order.rowVersion;
   const payment = has("Finance.VerifyPayment") && (canTakePayment(order) || canSetPaymentStatus(order) || canWaivePayment(order));
   const whatsApp = orderWhatsAppNumber(order);
+  const canReturn = has("Sales.ProcessReturn") && (order.status === "Delivered" || order.status === "Completed");
   const fulfillment = has("Sales.ApproveOrder") && (holdsReservation(order) || hasShipping(order));
 
   return (
@@ -144,7 +147,8 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
         </SectionCard>
       ) : null}
       <OrderItems order={order} />
-      <OrderUnits units={state.data.units} />
+      <OrderUnits units={state.data.units} onReturn={canReturn ? setReturning : undefined} />
+      {returning ? <OpenReturnDialog orderId={order.id} unit={returning} onClose={() => setReturning(null)} onDone={reload} /> : null}
       <OrderCustomer order={order} governorates={state.data.governorates} />
       <OrderDelivery order={order} />
       <OrderMoney order={order} />
