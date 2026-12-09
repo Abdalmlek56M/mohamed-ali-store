@@ -1833,7 +1833,9 @@
         "settings": "Store settings",
         "stockImport": "Stock import",
         "brands": "Brands",
-        "customerBuilds": "Customer builds"
+        "customerBuilds": "Customer builds",
+        "warranties": "Warranties",
+        "returns": "Returns"
       }
     },
     "kit": {
@@ -5671,6 +5673,94 @@
         "newRequests": "New customer requests",
         "toggleTheme": "Switch between light and dark",
         "toggleDensity": "Switch table density"
+      }
+    },
+    "warranties": {
+      "title": "Warranties",
+      "search": "Phone, serial, item code or invoice",
+      "empty": "No warranties match.",
+      "none": "—",
+      "extendedBy": "Extended by {months} months",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "columns": {
+        "item": "Item",
+        "customer": "Customer",
+        "order": "Order",
+        "period": "Period",
+        "status": "Status"
+      },
+      "statuses": {
+        "All": "All",
+        "Active": "Active",
+        "Expired": "Expired",
+        "Void": "Void"
+      },
+      "extend": {
+        "action": "Extend",
+        "title": "Extend warranty {code}",
+        "months": "Months to add",
+        "hint": "From 1 to 36 months.",
+        "reason": "Reason (optional)",
+        "cancel": "Cancel",
+        "confirm": "Extend",
+        "done": "Warranty extended"
+      },
+      "void": {
+        "action": "Void",
+        "title": "Void warranty {code}",
+        "body": "The warranty of {name} will stop covering it. This cannot be undone.",
+        "reason": "Reason",
+        "cancel": "Cancel",
+        "confirm": "Void warranty",
+        "done": "Warranty voided"
+      }
+    },
+    "returns": {
+      "title": "Returns",
+      "tabsLabel": "Return status",
+      "empty": "No returns here.",
+      "openOrder": "Open order",
+      "columns": {
+        "date": "Date",
+        "order": "Order",
+        "reason": "Reason",
+        "refund": "Refund",
+        "status": "Status"
+      },
+      "statuses": {
+        "All": "All",
+        "PendingInspection": "Waiting for inspection",
+        "Inspected": "Inspected",
+        "Rejected": "Rejected"
+      },
+      "inspect": {
+        "action": "Inspect",
+        "title": "Inspect the returned unit",
+        "refund": "Refund: {amount}",
+        "condition": "Condition after inspection",
+        "conditions": {
+          "New": "New",
+          "Used": "Used",
+          "OpenBox": "Open box",
+          "Scrap": "Scrap"
+        },
+        "stockHint": "The unit goes back to stock in this condition.",
+        "scrapHint": "The unit is scrapped and does not return to stock.",
+        "account": "Pay the refund from",
+        "defaultAccount": "Default (cash drawer)",
+        "notes": "Notes (optional)",
+        "cancel": "Cancel",
+        "confirm": "Confirm and refund",
+        "done": "Return inspected"
+      },
+      "reject": {
+        "action": "Reject",
+        "title": "Reject the return",
+        "body": "No refund is paid and the unit stays with the customer.",
+        "notes": "Reason (optional)",
+        "cancel": "Cancel",
+        "confirm": "Reject return",
+        "done": "Return rejected"
       }
     }
   },

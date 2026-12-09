@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { canExtend, canInspect, canVoid, endingSoon, extendMonths, returnStatusKey, warrantyStatusKey, warrantyTone } from "./aftersales-rules.ts";
+
+describe("warranty rules", () => {
+  it("reads an unknown status as expired", () => {
+    assert.equal(warrantyStatusKey("Active"), "Active");
+    assert.equal(warrantyStatusKey("Weird"), "Expired");
+  });
+
+  it("flags only active warranties with 30 days or fewer left", () => {
+    assert.equal(endingSoon({ status: "Active", daysLeft: 30 }), true);
+    assert.equal(endingSoon({ status: "Active", daysLeft: 31 }), false);
+    assert.equal(endingSoon({ status: "Active", daysLeft: null }), false);
+    assert.equal(endingSoon({ status: "Expired", daysLeft: 0 }), false);
+  });
+
+  it("picks the badge tone", () => {
+    assert.equal(warrantyTone({ status: "Void", daysLeft: null }), "danger");
+    assert.equal(warrantyTone({ status: "Expired", daysLeft: 0 }), "neutral");
+    assert.equal(warrantyTone({ status: "Active", daysLeft: 10 }), "warning");
+    assert.equal(warrantyTone({ status: "Active", daysLeft: 200 }), "success");
+  });
+
+  it("extends anything but a void warranty and voids only an active one", () => {
+    assert.equal(canExtend({ status: "Expired" }), true);
+    assert.equal(canExtend({ status: "Void" }), false);
+    assert.equal(canVoid({ status: "Active" }), true);
+    assert.equal(canVoid({ status: "Expired" }), false);
+  });
+
+  it("accepts 1 to 36 whole months", () => {
+    assert.equal(extendMonths("12"), 12);
+    assert.equal(extendMonths(" 36 "), 36);
+    assert.equal(extendMonths("0"), null);
+    assert.equal(extendMonths("37"), null);
+    assert.equal(extendMonths("1.5"), null);
+    assert.equal(extendMonths(""), null);
+  });
+});
+
+describe("return rules", () => {
+  it("only a return waiting for inspection can be inspected", () => {
+    assert.equal(canInspect({ status: "PendingInspection" }), true);
+    assert.equal(canInspect({ status: "Inspected" }), false);
+    assert.equal(returnStatusKey("x"), "PendingInspection");
+  });
+});

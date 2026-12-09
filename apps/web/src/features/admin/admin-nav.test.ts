@@ -6,7 +6,7 @@ describe("visibleNav", () => {
   it("shows only the areas the permissions open and drops empty groups", () => {
     const nav = visibleNav(["Sales.ViewOrders", "Requests.View"]);
     assert.deepEqual(nav.map((group) => group.key), ["sales", "customers"]);
-    assert.deepEqual(nav.flatMap((group) => group.areas.map((area) => area.key)), ["orders", "requests"]);
+    assert.deepEqual(nav.flatMap((group) => group.areas.map((area) => area.key)), ["orders", "warranties", "returns", "requests"]);
   });
   it("opens an area with any one of its permissions", () => {
     const keys = visibleNav(["System.ManageBackups"]).flatMap((group) => group.areas.map((area) => area.key));
