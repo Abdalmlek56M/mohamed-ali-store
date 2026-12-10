@@ -93,3 +93,18 @@ export function formatBytes(bytes: number): string {
   }
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
 }
+
+export type GoogleState = "connected" | "needsRebuild" | "needsServer" | "off";
+export type BackupState = "connected" | "oneCopy" | "off";
+
+/** Google sign-in works only when both halves have the client id: the API (checks the token) and the web build (shows the button). */
+export function googleState(api: boolean, web: boolean): GoogleState {
+  if (api && web) return "connected";
+  if (api) return "needsRebuild";
+  return web ? "needsServer" : "off";
+}
+
+/** One backup folder is one disk: a second one (a synced off-server folder) is what makes the backup survive losing the server. */
+export function backupState(destinations: number): BackupState {
+  return destinations <= 0 ? "off" : destinations === 1 ? "oneCopy" : "connected";
+}

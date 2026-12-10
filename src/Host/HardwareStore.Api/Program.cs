@@ -219,6 +219,7 @@ app.MapAuditEndpoints();
 app.MapTrashEndpoints();
 app.MapExportEndpoints();
 app.MapBackupEndpoints();
+app.MapConnectionsEndpoints();
 app.MapDataResetEndpoints();
 app.MapContentEndpoints();
 app.MapOfferEndpoints();
