@@ -164,13 +164,13 @@ describe("spec rows", () => {
       ["w", "", "W", false]
     ]);
     assert.deepEqual(toSpecDefinitions(rows), [
-      { key: "socket", name: "Socket", type: "Choice", options: ["AM4", "AM5"], unit: null, isFilter: true, isCompatibility: true },
-      { key: "w", name: "W", type: "Number", options: null, unit: "W", isFilter: false, isCompatibility: false }
+      { key: "socket", name: "Socket", nameEn: null, type: "Choice", options: ["AM4", "AM5"], unit: null, isFilter: true, isCompatibility: true },
+      { key: "w", name: "W", nameEn: null, type: "Number", options: null, unit: "W", isFilter: false, isCompatibility: false }
     ]);
   });
 
   it("accepts a valid key and name, and needs options for a choice", () => {
-    const base = { id: "row", key: "socket", name: "Socket", type: "Text", options: "", unit: "", isFilter: false, isCompatibility: false };
+    const base = { id: "row", key: "socket", name: "Socket", nameEn: "", type: "Text", options: "", unit: "", isFilter: false, isCompatibility: false };
     assert.equal(specRowValid(base), true);
     assert.equal(specRowValid({ ...base, key: "Socket" }), true);
     assert.equal(specRowValid({ ...base, key: "1socket" }), false);
@@ -181,7 +181,7 @@ describe("spec rows", () => {
 });
 
 describe("spec rows for the owner", () => {
-  const row = (id: string, key: string, name: string) => ({ id, key, name, type: "Text", options: "", unit: "", isFilter: false, isCompatibility: false });
+  const row = (id: string, key: string, name: string) => ({ id, key, name, nameEn: "", type: "Text", options: "", unit: "", isFilter: false, isCompatibility: false });
 
   it("generates a key for a row that has none and never reuses one", () => {
     const rows = withKeys([row("a", "field_1", "الأولى"), row("b", "", "الثانية"), row("c", "", "الثالثة")]);
@@ -237,5 +237,14 @@ describe("ordering categories by hand", () => {
     assert.equal(nextSortOrder(ordered, "a"), 0);
     assert.equal(nextSortOrder([], null), 0);
     assert.equal(emptyCategoryForm("b", 5).sortOrder, "5");
+  });
+});
+
+describe("spec English names", () => {
+  it("carries the English name to the row and back, empty meaning none", () => {
+    const [row] = specRows([{ key: "size", name: "المقاس", nameEn: "Size", type: "Text", options: null, unit: null, isFilter: false, isCompatibility: false }]);
+    assert.equal(row?.nameEn, "Size");
+    assert.equal(toSpecDefinitions([row!])[0]?.nameEn, "Size");
+    assert.equal(toSpecDefinitions([{ ...row!, nameEn: "  " }])[0]?.nameEn, null);
   });
 });

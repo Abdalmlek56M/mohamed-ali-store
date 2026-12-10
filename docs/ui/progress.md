@@ -334,3 +334,9 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 ## Redesign 13 — Order receipt
 - Confirmation page: dark ticket with a dashed tear line around the order number; "What happens next" steps on a numbered rail (01–03) like the checkout. No logic changed.
 - Dark-mode fix: the rail numbers use the primary colour (they vanished on the dark surface). Known gap: spec names on product pages come from the category in Arabic only, so the English page shows Arabic labels in the key-specs strip and spec table.
+
+## Redesign 14 — English spec names
+- `SpecDefinition` has an optional `NameEn` (stored inside the existing JSON, no migration). Stores seeded earlier get the starter English names filled in by `BaseCategorySpecs.WithEnglishName` when the category tree is read, so the English product page and filters stop showing Arabic labels.
+- Admin → category specs: a new "English name (optional)" field per spec.
+- Storefront: `effectiveSpecs(tree, id, locale)` returns the localized name; used by the product page, the filters and the filter chips.
+- Not run: no C# test added for `NameEn` (`dotnet test` is blocked on the dev PC); checked by hand against the local API and the rendered pages.

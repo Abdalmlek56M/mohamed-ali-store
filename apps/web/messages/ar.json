@@ -2690,6 +2690,8 @@
           "Text": "نص"
         },
         "namePlaceholder": "مثل: المقاس",
+        "nameEn": "اسم بالإنجليزي (اختياري)",
+        "nameEnPlaceholder": "مثل: Size",
         "unitHint": "مثل: W",
         "moveUp": "انقل لأعلى",
         "moveDown": "انقل لأسفل",

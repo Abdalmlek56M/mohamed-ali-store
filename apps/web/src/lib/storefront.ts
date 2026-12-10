@@ -124,7 +124,7 @@ function toTree(categories: Schemas["CategoryView"][]): CategoryNode[] {
       nameEn: c.nameEn ?? null,
       slug: c.slug,
       icon: c.iconKey ?? null,
-      specs: c.specs.map((s) => ({ key: s.key, name: s.name, options: s.options ?? [], unit: s.unit ?? null, isFilter: s.isFilter, type: s.type })),
+      specs: c.specs.map((s) => ({ key: s.key, name: s.name, nameEn: s.nameEn ?? null, options: s.options ?? [], unit: s.unit ?? null, isFilter: s.isFilter, type: s.type })),
       children: toTree(c.children)
     }));
 }

@@ -53,6 +53,10 @@ function SpecCard({ row, first, last, onChange, onMove, onRemove }: {
           <span className="text-xs text-ink-muted">{t("name")}</span>
           <input value={row.name} onChange={(event) => onChange({ name: event.target.value })} placeholder={t("namePlaceholder")} className={`${inputClass} h-10`} />
         </label>
+        <label className="flex min-w-40 flex-1 flex-col gap-1">
+          <span className="text-xs text-ink-muted">{t("nameEn")}</span>
+          <input dir="ltr" value={row.nameEn} onChange={(event) => onChange({ nameEn: event.target.value })} placeholder={t("nameEnPlaceholder")} className={`${inputClass} h-10`} />
+        </label>
         <label className="flex w-36 flex-col gap-1">
           <span className="text-xs text-ink-muted">{t("type")}</span>
           <select value={row.type} onChange={(event) => onChange({ type: event.target.value })} className={`${inputClass} h-10`}>

@@ -200,6 +200,7 @@ export interface SpecRow {
   id: string;
   key: string;
   name: string;
+  nameEn: string;
   type: string;
   options: string;
   unit: string;
@@ -212,6 +213,7 @@ export function specRows(specs: readonly SpecDefinition[]): SpecRow[] {
     id: spec.key,
     key: spec.key,
     name: spec.name,
+    nameEn: spec.nameEn ?? "",
     type: spec.type,
     options: (spec.options ?? []).join(", "),
     unit: spec.unit ?? "",
@@ -221,7 +223,7 @@ export function specRows(specs: readonly SpecDefinition[]): SpecRow[] {
 }
 
 export function emptySpecRow(): SpecRow {
-  return { id: crypto.randomUUID(), key: "", name: "", type: "Text", options: "", unit: "", isFilter: false, isCompatibility: false };
+  return { id: crypto.randomUUID(), key: "", name: "", nameEn: "", type: "Text", options: "", unit: "", isFilter: false, isCompatibility: false };
 }
 
 const SPEC_KEY = /^[a-z][a-z0-9_]{0,39}$/;
@@ -247,6 +249,7 @@ export function toSpecDefinitions(rows: readonly SpecRow[]): SpecDefinition[] {
   return withKeys(rows).map((row) => ({
     key: row.key.trim().toLowerCase(),
     name: row.name.trim(),
+    nameEn: row.nameEn.trim() === "" ? null : row.nameEn.trim(),
     type: row.type,
     options: row.type === "Choice" ? row.options.split(",").map((option) => option.trim()).filter(Boolean) : null,
     unit: row.unit.trim() === "" ? null : row.unit.trim(),
