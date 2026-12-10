@@ -21,7 +21,7 @@ public static class SpecType
 /// filter; <see cref="IsCompatibility"/> marks it for builder compatibility (2.13). Children inherit their parents' specs.
 /// </summary>
 public sealed record SpecDefinition(string Key, string Name, string Type, IReadOnlyList<string>? Options = null, string? Unit = null,
-    bool IsFilter = false, bool IsCompatibility = false);
+    bool IsFilter = false, bool IsCompatibility = false, string? NameEn = null);
 
 /// <summary>Category spec schema rules: definition checks, inheritance down the tree, and checking item values.</summary>
 public static partial class CategorySpecSchema
@@ -63,10 +63,12 @@ public static partial class CategorySpecSchema
             if (name.Length is 0 or > 64) throw new CatalogValidationException("specs", "A spec name needs 1-64 characters.");
             var type = SpecType.All.FirstOrDefault(value => string.Equals(value, definition.Type?.Trim(), StringComparison.OrdinalIgnoreCase))
                 ?? throw new CatalogValidationException("specs", $"Spec '{key}' has an unknown type.");
+            var nameEn = string.IsNullOrWhiteSpace(definition.NameEn) ? null : definition.NameEn.Trim();
+            if (nameEn?.Length > 64) throw new CatalogValidationException("specs", "An English spec name is too long.");
             var unit = string.IsNullOrWhiteSpace(definition.Unit) ? null : definition.Unit.Trim();
             if (unit?.Length > 16) throw new CatalogValidationException("specs", "A spec unit is too long.");
             return new SpecDefinition(key, name, type, NormalizeOptions(key, type, definition.Options), unit,
-                definition.IsFilter, definition.IsCompatibility);
+                definition.IsFilter, definition.IsCompatibility, nameEn);
         }).ToList();
     }
 

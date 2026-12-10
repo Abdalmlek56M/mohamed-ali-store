@@ -29,7 +29,7 @@ public sealed class TaxonomyService(
                 category.Id, category.ParentId, category.IsActive)));
         var categories = allCategories
             .Where(category => effectiveIds.Contains(category.Id))
-            .Select(category => category with { IsEffectivelyActive = true })
+            .Select(category => category with { IsEffectivelyActive = true, Specs = [.. category.Specs.Select(BaseCategorySpecs.WithEnglishName)] })
             .ToList();
         return CategoryHierarchy.BuildTree(categories);
     }
@@ -90,7 +90,7 @@ public sealed class TaxonomyService(
             categories.Select(category => new CatalogCategoryNode(
                 category.Id, category.ParentId, category.IsActive)));
         return categories.Select(category =>
-            category with { IsEffectivelyActive = effectiveIds.Contains(category.Id) }).ToList();
+            category with { IsEffectivelyActive = effectiveIds.Contains(category.Id), Specs = [.. category.Specs.Select(BaseCategorySpecs.WithEnglishName)] }).ToList();
     }
 
     public async Task<IReadOnlyList<BrandView>> GetBrandsAsync(CancellationToken cancellationToken = default)

@@ -85,7 +85,7 @@ export default async function ProductPage({ params }: Props) {
     loadRelatedItems({ code: item.code, categoryId: item.categoryId }, trail, storefront.showSoldOut)
   ]);
   const moreHref = trail.at(-1) ? categoryHref(trail.at(-1)!.slug) : "/products";
-  const defs = item.categoryId ? effectiveSpecs(storefront.categoryTree, item.categoryId) : [];
+  const defs = item.categoryId ? effectiveSpecs(storefront.categoryTree, item.categoryId, locale) : [];
   const brand = item.brandId ? storefront.brands.find((entry) => entry.id === item.brandId) : undefined;
   const soldOut = item.available <= 0;
   const url = absoluteUrl(localizedPath(locale, productPath(item.slug)));

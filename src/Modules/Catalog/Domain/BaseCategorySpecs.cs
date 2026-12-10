@@ -19,6 +19,27 @@ public static class BaseCategorySpecs
     private static SpecDefinition MemoryType => new("memory_type", "نوع الرامات", SpecType.Choice, MemoryTypes, IsFilter: true, IsCompatibility: true);
     private static SpecDefinition Power(string name) => new("power_w", name, SpecType.Number, Unit: "W");
 
+    private static readonly IReadOnlyDictionary<string, string> EnglishNames = new Dictionary<string, string>
+    {
+        ["socket"] = "Socket", ["cores"] = "Cores", ["threads"] = "Threads", ["integrated_gpu"] = "Integrated graphics",
+        ["power_w"] = "Power", ["base_clock"] = "Base clock", ["cache"] = "Cache", ["cooler_included"] = "Cooler included",
+        ["vram"] = "Memory", ["vram_type"] = "Memory type", ["gpu_maker"] = "GPU maker", ["length"] = "Length", ["fans"] = "Fans",
+        ["power_connectors"] = "Power connectors", ["memory_type"] = "Memory type", ["form_factor"] = "Form factor",
+        ["chipset"] = "Chipset", ["memory_slots"] = "Memory slots", ["m2_slots"] = "M.2 slots", ["wifi"] = "Wi-Fi",
+        ["capacity"] = "Capacity", ["speed"] = "Speed", ["modules"] = "Modules in kit", ["latency"] = "Latency (CL)",
+        ["rgb"] = "RGB lighting", ["storage_type"] = "Type", ["interface"] = "Interface", ["read_speed"] = "Read speed",
+        ["efficiency"] = "Certification", ["modular"] = "Cable type", ["fan_size"] = "Fan size",
+        ["pcie_connectors"] = "Graphics card connectors", ["size"] = "Size", ["refresh_rate"] = "Refresh rate",
+        ["resolution"] = "Resolution", ["panel"] = "Panel type", ["response_time"] = "Response time", ["curved"] = "Curved",
+        ["ports"] = "Ports", ["case_size"] = "Case size", ["side_panel"] = "Side panel", ["fans_included"] = "Fans included",
+        ["max_length"] = "Max graphics card length", ["tdp"] = "Cooling capacity", ["radiator"] = "Radiator size",
+        ["supported_sockets"] = "Supported sockets"
+    };
+
+    /// <summary>The spec with its English name filled from the starter names when the owner has not written one (a store seeded before English names existed).</summary>
+    public static SpecDefinition WithEnglishName(SpecDefinition spec) =>
+        spec.NameEn is null && EnglishNames.TryGetValue(spec.Key, out var english) ? spec with { NameEn = english } : spec;
+
     /// <summary>The starter list a store gets today.</summary>
     public static readonly IReadOnlyDictionary<string, IReadOnlyList<SpecDefinition>> BySlug = new Dictionary<string, IReadOnlyList<SpecDefinition>>
     {

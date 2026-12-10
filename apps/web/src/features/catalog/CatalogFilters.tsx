@@ -113,7 +113,7 @@ export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut }:
   const locale = useLocale();
   const go = useCatalogNavigate();
   const openIds = new Set(categoryId ? categoryPath(tree, categoryId).map((node) => node.id) : []);
-  const specs = categoryId ? effectiveSpecs(tree, categoryId).filter((spec) => spec.isFilter && spec.options.length > 0) : [];
+  const specs = categoryId ? effectiveSpecs(tree, categoryId, locale).filter((spec) => spec.isFilter && spec.options.length > 0) : [];
 
   const items: AccordionItem[] = [
     ...(tree.length > 0

@@ -2690,6 +2690,8 @@
           "Text": "Text"
         },
         "namePlaceholder": "For example: Size",
+        "nameEn": "English name (optional)",
+        "nameEnPlaceholder": "For example: Size",
         "unitHint": "For example: W",
         "moveUp": "Move up",
         "moveDown": "Move down",

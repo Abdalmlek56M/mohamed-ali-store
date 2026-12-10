@@ -33,7 +33,7 @@ export async function CatalogChips({ state, tree, brands }: { state: CatalogStat
             : t("chips.priceTo", { max: state.max ?? 0 });
       case "spec": {
         const category = state.category ? categoryBySlug(tree, state.category) : undefined;
-        const specs = category ? effectiveSpecs(tree, category.id) : [];
+        const specs = category ? effectiveSpecs(tree, category.id, locale) : [];
         return `${specs.find((spec) => spec.key === filter.specKey)?.name ?? filter.specKey ?? ""}: ${filter.value}`;
       }
     }

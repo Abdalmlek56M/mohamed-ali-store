@@ -1,6 +1,10 @@
+import { localizedName } from "./localized-name.ts";
+
 export interface SpecDef {
   key: string;
   name: string;
+  /** The English name; empty falls back to `name`. */
+  nameEn?: string | null;
   options: string[];
   unit: string | null;
   isFilter: boolean;
@@ -45,8 +49,9 @@ export function categoryPath(tree: CategoryNode[], id: string): CategoryNode[] {
 }
 
 /** Specs are inherited down the tree: ancestors first, then the category's own (an own spec replaces an inherited one with the same key). */
-export function effectiveSpecs(tree: CategoryNode[], id: string): SpecDef[] {
+/** The specs a category really has (own after inherited, same key replaced), named in the visitor's language. */
+export function effectiveSpecs(tree: CategoryNode[], id: string, locale = "ar"): SpecDef[] {
   const merged = new Map<string, SpecDef>();
   for (const node of categoryPath(tree, id)) for (const spec of node.specs) merged.set(spec.key, spec);
-  return [...merged.values()];
+  return [...merged.values()].map((spec) => ({ ...spec, name: localizedName(spec, locale) }));
 }

@@ -29699,6 +29699,12 @@
           "isCompatibility": {
             "type": "boolean",
             "default": false
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
