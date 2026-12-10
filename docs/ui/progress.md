@@ -333,3 +333,4 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 
 ## Redesign 13 — Order receipt
 - Confirmation page: dark ticket with a dashed tear line around the order number; "What happens next" steps on a numbered rail (01–03) like the checkout. No logic changed.
+- Dark-mode fix: the rail numbers use the primary colour (they vanished on the dark surface). Known gap: spec names on product pages come from the category in Arabic only, so the English page shows Arabic labels in the key-specs strip and spec table.
