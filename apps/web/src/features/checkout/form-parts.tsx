@@ -34,13 +34,13 @@ export function CheckoutSection({ number, title, children }: { number: number; t
     >
       <span
         aria-hidden="true"
-        className="absolute start-0 top-3 hidden size-10 items-center justify-center rounded-md bg-secondary font-price text-small font-semibold tabular-nums text-on-secondary shadow-sm md:inline-flex"
+        className="absolute start-0 top-3 hidden size-10 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary shadow-sm md:inline-flex"
       >
         {label}
       </span>
       <div className="rounded-lg border border-border bg-surface shadow-xs">
         <header className="flex items-center gap-3 border-b border-border px-4 py-3 md:px-5 md:py-4">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary font-price text-small font-semibold tabular-nums text-on-secondary md:hidden">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary md:hidden">
             {label}
           </span>
           <h2 id={titleId} className="min-w-0 flex-1 font-display text-h3 text-text">

@@ -47,7 +47,7 @@ function NextSteps({ order }: { order: PlacedOrder }) {
             key={step.title}
             className="relative flex items-start gap-3 pb-5 last:pb-0 after:absolute after:start-4 after:top-9 after:bottom-1 after:w-px after:-translate-x-1/2 after:bg-border-strong last:after:hidden rtl:after:translate-x-1/2"
           >
-            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary font-price text-small font-semibold tabular-nums text-on-secondary">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary">
               {String(index + 1).padStart(2, "0")}
             </span>
             <span className="flex flex-col pt-0.5">
