@@ -62,3 +62,5 @@ export const fetchExportCsv = (query: ExportQuery, headers: Headers) =>
 
 export const resetData = (sections: readonly ResetSection[], confirm: string, headers: Headers) =>
   required(unwrap(api().POST("/api/v1/admin/system/reset", { body: { sections: [...sections], confirm }, headers })));
+
+export const fetchConnections = () => required(unwrap(api().GET("/api/v1/admin/system/connections")));

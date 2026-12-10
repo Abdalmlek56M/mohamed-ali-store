@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  backupFileName, backupStatusKey, backupSucceeded, backupTriggerKey, canReset, exportableDatasets, exportFileName, formatBytes, toggleResetSection, trashKindKey
+  backupFileName, backupState, backupStatusKey, backupSucceeded, backupTriggerKey, canReset, exportableDatasets, exportFileName, formatBytes, googleState, toggleResetSection, trashKindKey
 } from "./system-rules.ts";
 
 describe("trash kinds", () => {
@@ -59,5 +59,20 @@ describe("backup runs", () => {
     assert.equal(backupStatusKey("Running"), null);
     assert.equal(backupSucceeded({ status: "Succeeded" }), true);
     assert.equal(backupSucceeded({ status: "Failed" }), false);
+  });
+});
+
+describe("connections", () => {
+  it("needs the client id on the API and in the web build for Google sign-in", () => {
+    assert.equal(googleState(true, true), "connected");
+    assert.equal(googleState(true, false), "needsRebuild");
+    assert.equal(googleState(false, true), "needsServer");
+    assert.equal(googleState(false, false), "off");
+  });
+
+  it("asks for a second backup folder before calling backups safe", () => {
+    assert.equal(backupState(0), "off");
+    assert.equal(backupState(1), "oneCopy");
+    assert.equal(backupState(2), "connected");
   });
 });

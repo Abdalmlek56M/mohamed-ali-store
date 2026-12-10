@@ -5128,6 +5128,41 @@
         ]
       }
     },
+    "/api/v1/admin/system/connections": {
+      "get": {
+        "tags": [
+          "admin/system"
+        ],
+        "description": "Permission: \u0060System.ManageBackups\u0060.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SystemConnections"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/system/backups": {
       "get": {
         "tags": [
@@ -29707,6 +29742,27 @@
             ]
           }
         }
+      },
+      "SystemConnections": {
+        "required": [
+          "googleSignIn",
+          "email",
+          "backupDestinations"
+        ],
+        "type": "object",
+        "properties": {
+          "googleSignIn": {
+            "type": "boolean"
+          },
+          "email": {
+            "type": "boolean"
+          },
+          "backupDestinations": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "description": "What is connected to this store: Google sign-in, the real email sender and the backup folders."
       },
       "SpecificationFilterView": {
         "required": [

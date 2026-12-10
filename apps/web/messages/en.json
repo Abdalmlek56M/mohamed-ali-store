@@ -4989,6 +4989,35 @@
         "purgeTitle": "Delete forever",
         "purgeBody": "\"{label}\" will be deleted for good and cannot be restored. We will ask for a code sent to your email."
       },
+      "connections": {
+        "title": "Connections",
+        "hint": "What is connected to this store, and what is left to connect.",
+        "states": {
+          "connected": "Connected",
+          "needsRebuild": "One step left",
+          "needsServer": "One step left",
+          "off": "Not connected",
+          "oneCopy": "One copy only"
+        },
+        "google": {
+          "name": "Google sign-in",
+          "connected": "Customers and staff can continue with Google.",
+          "needsRebuild": "The server has the Google client id but the web build does not, so the button is hidden. Rebuild the web with GOOGLE_CLIENT_ID set.",
+          "needsServer": "The web build has the client id but the server does not, so Google would be refused. Set GOOGLE_CLIENT_ID for the API and restart it.",
+          "off": "Add the Google client id (GOOGLE_CLIENT_ID in deploy/.env) and rebuild: step 6 of the launch runbook. Email codes keep working meanwhile."
+        },
+        "email": {
+          "name": "Email codes",
+          "connected": "Sign-in codes and order emails go out through the mail server.",
+          "off": "No real mail server is set, so codes are not sent to people. Set the mail server (Identity:Email:Smtp)."
+        },
+        "backups": {
+          "name": "Backups",
+          "off": "No backup folder is set, so nothing is being saved.",
+          "oneCopy": "Backups are saved on this server only. Add a second folder synced off the server (Google Drive) so they survive losing it: step 10 of the launch runbook.",
+          "connected": "Each backup is copied to more than one place."
+        }
+      },
       "backups": {
         "title": "Backups",
         "hint": "A full copy with the data, images and settings. Run one now and check it is sound.",
