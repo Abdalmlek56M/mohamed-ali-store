@@ -340,3 +340,4 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - Admin → category specs: a new "English name (optional)" field per spec.
 - Storefront: `effectiveSpecs(tree, id, locale)` returns the localized name; used by the product page, the filters and the filter chips.
 - Not run: no C# test added for `NameEn` (`dotnet test` is blocked on the dev PC); checked by hand against the local API and the rendered pages.
+- Fix: the English name for `cooler_type` was missing from the starter names. Product photos: 8 items now carry photos of the exact model or its family (Commons, CC licences; attribution list kept outside the repo). Note: the storefront caches an item for up to 5 minutes (`REVALIDATE_SECONDS`), so photos changed through the API alone show up after that.

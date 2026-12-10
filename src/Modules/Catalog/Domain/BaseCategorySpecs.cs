@@ -33,7 +33,7 @@ public static class BaseCategorySpecs
         ["resolution"] = "Resolution", ["panel"] = "Panel type", ["response_time"] = "Response time", ["curved"] = "Curved",
         ["ports"] = "Ports", ["case_size"] = "Case size", ["side_panel"] = "Side panel", ["fans_included"] = "Fans included",
         ["max_length"] = "Max graphics card length", ["tdp"] = "Cooling capacity", ["radiator"] = "Radiator size",
-        ["supported_sockets"] = "Supported sockets"
+        ["supported_sockets"] = "Supported sockets", ["cooler_type"] = "Type"
     };
 
     /// <summary>The spec with its English name filled from the starter names when the owner has not written one (a store seeded before English names existed).</summary>
