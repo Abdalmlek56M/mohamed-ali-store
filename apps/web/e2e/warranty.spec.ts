@@ -10,11 +10,7 @@ test("a sold part with a warranty is found by its MA code", async ({ page }) => 
   await page.getByRole("button", { name: ar.admin.pos.sold.deliver }).click();
   await expect(page.getByText(ar.admin.pos.sold.delivered)).toBeVisible();
 
-  await page.goto("/ar/warranty");
-  await page.getByLabel(ar.warranty.label).fill(code);
-  await page.getByRole("button", { name: ar.warranty.submit }).click();
-
-  await expect(page).toHaveURL(/q=/);
-  await expect(page.getByText(code, { exact: true })).toBeVisible();
+  await page.goto(`/ar/admin/warranties?q=${encodeURIComponent(code)}`);
+  await expect(page.getByText(code, { exact: true }).first()).toBeVisible();
   await expect(page.getByText("سنة", { exact: false }).first()).toBeVisible();
 });

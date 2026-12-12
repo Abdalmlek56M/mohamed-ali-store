@@ -16,14 +16,14 @@ test("a sold part stays in the catalog, after the available ones, and the old so
 
   await page.goto(`/ar/products?search=${encodeURIComponent(part.code)}`);
   const card = page.getByRole("article").filter({ hasText: part.modelName });
-  await expect(card.getByText(ar.item.soldOutBadge, { exact: true })).toBeVisible();
+  await expect(card.getByText("نفد", { exact: true })).toBeVisible();
 
   await page.goto("/ar/products");
   const cards = page.getByRole("article");
   await expect(cards.first().getByRole("button", { name: ar.cart.add })).toBeVisible();
-  await page.getByRole("link", { name: ar.catalog.filters.inStock }).first().click();
+  await page.getByRole("checkbox", { name: ar.catalog.filters.inStock }).click();
   await expect(page).toHaveURL(/stock=in/);
-  await expect(cards.filter({ hasText: ar.item.soldOutBadge })).toHaveCount(0);
+  await expect(cards.filter({ hasText: "نفد" })).toHaveCount(0);
 
   const sold = await page.goto("/ar/sold");
   expect(sold?.status()).toBe(404);

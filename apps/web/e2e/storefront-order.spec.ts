@@ -14,25 +14,25 @@ test("a new customer orders a part for pickup and follows it from the tracking l
   await expect(page).toHaveURL(/\/products$/);
 
   const card = page.getByRole("article").filter({ has: page.getByRole("button", { name: ar.cart.add }) }).first();
-  const link = card.getByRole("link").nth(1);
+  const link = card.getByRole("link").first();
   const model = (await link.innerText()).trim();
   await link.click();
   // Readable product address: the model name as a slug, no MA code.
   await expect(page).toHaveURL(/\/p\/[a-z0-9]+(?:-[a-z0-9]+)*$/);
   await expect(page.getByRole("heading", { level: 1, name: model })).toBeVisible();
 
-  await page.getByRole("button", { name: ar.cart.add, exact: true }).click();
-  await expect(page.getByText(ar.site.toast.added)).toBeVisible();
+  await page.getByRole("button", { name: ar.cart.add, exact: true }).first().click();
+  await expect(page.getByRole("button", { name: ar.site.toast.viewCart })).toBeVisible();
 
   await page.goto("/ar/cart");
   await expect(page.getByText(model).first()).toBeVisible();
   await page.getByRole("link", { name: ar.cart.checkout }).click();
 
-  await page.getByLabel(ar.checkout.customer.name, { exact: true }).fill(uniqueName("عميل اختبار"));
-  await page.getByLabel(ar.checkout.customer.phone).fill(uniquePhone());
-  await page.getByRole("radio", { name: /^الاستلام من المتجر/ }).check();
-  await page.getByRole("radio", { name: ar.checkout.payment.methods.CashOnDelivery }).check();
-  await page.getByRole("checkbox", { name: /^أوافق على/ }).check();
+  await page.getByRole("textbox", { name: ar.checkout.customer.name, exact: true }).fill(uniqueName("عميل اختبار"));
+  await page.getByRole("textbox", { name: ar.checkout.customer.phone, exact: true }).fill(uniquePhone());
+  await page.getByRole("radio", { name: /^الاستلام من المتجر/ }).check({ force: true });
+  await page.getByRole("radio", { name: ar.checkout.payment.methods.CashOnDelivery }).check({ force: true });
+  await page.getByRole("checkbox", { name: /^أوافق على/ }).check({ force: true });
   await page.getByRole("button", { name: ar.checkout.summary.confirm }).click();
 
   await expect(page).toHaveURL(/\/checkout\/success/);

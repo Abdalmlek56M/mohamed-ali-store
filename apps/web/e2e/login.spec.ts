@@ -12,7 +12,7 @@ test("a wrong code is refused, then the owner signs in and sees the dashboard", 
   const code = await requestCode(page, api, OWNER_EMAIL);
 
   await enterCode(page, code === "000000" ? "111111" : "000000");
-  await expect(page.getByRole("alert").filter({ hasText: /^الكود مش صح/ })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: /^الكود غير صحيح/ })).toBeVisible();
   await expect(page).toHaveURL(/\/login/);
 
   await enterCode(page, code);

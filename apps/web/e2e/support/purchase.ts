@@ -15,12 +15,18 @@ export async function receiveNewPart(page: Page, options: { warranty?: string } 
   await page.getByRole("button", { name: purchases.seller.save }).click();
   await expect(page.getByRole("button", { name: purchases.seller.change })).toBeVisible();
 
-  await page.getByRole("combobox", { name: ar.admin.inventory.fields.category, exact: true }).selectOption({ index: 1 });
+  const categoryInput = page.getByRole("combobox", { name: ar.admin.inventory.fields.category, exact: true });
+  await categoryInput.click();
+  await page.getByRole("option").nth(1).click();
   await page.getByLabel(purchases.lines.model, { exact: true }).fill(model);
-  await page.getByRole("combobox", { name: purchases.lines.condition, exact: true }).selectOption("New");
+  await page.getByRole("button", { name: purchases.lines.condition, exact: true }).click();
+  await page.getByRole("option", { name: "جديد", exact: true }).click();
   await page.getByLabel(purchases.lines.unitCost).fill("1000");
   await page.getByLabel(purchases.lines.price).fill("1500");
-  if (options.warranty) await page.getByRole("combobox", { name: ar.admin.inventory.fields.warranty, exact: true }).selectOption(options.warranty);
+  if (options.warranty) {
+    await page.getByRole("button", { name: ar.admin.inventory.fields.warranty, exact: true }).click();
+    await page.getByRole("option", { name: options.warranty, exact: true }).click();
+  }
   await page.getByLabel(purchases.payment.paid, { exact: true }).fill("1000");
 
   await page.getByRole("button", { name: purchases.actions.saveDraft }).click();

@@ -38,11 +38,11 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
   const labelEvery = Math.max(1, Math.ceil(points.length / 6));
 
   const toggle = (
-    <div role="group" aria-label={t("granularity")} className="inline-flex gap-1 rounded-card border border-line bg-surface p-1">
+    <div role="group" aria-label={t("granularity")} className="inline-flex gap-1 rounded-sm border border-border bg-surface p-1">
       {[false, true].map((value) => (
         <button
           key={String(value)} type="button" aria-pressed={weekly === value} onClick={() => setWeekly(value)}
-          className={`h-[30px] rounded-control px-3.5 text-[13px] ${weekly === value ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-line"}`}
+          className={`h-[30px] rounded-xs px-3.5 text-[13px] transition-colors duration-120 ease-standard ${weekly === value ? "bg-primary font-bold text-on-primary" : "font-medium text-text-2 hover:bg-surface-2 hover:text-text"}`}
         >
           {value ? t("weekly") : t("daily")}
         </button>

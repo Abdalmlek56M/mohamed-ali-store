@@ -117,7 +117,7 @@ export function AdminShell({ nav, title, brandHref, topEnd, children, className 
               onClick={() => setCollapsed(!collapsed)}
             />
           </span>
-          <h1 className="min-w-0 flex-1 truncate font-display text-h4 text-text">{title}</h1>
+          <p className="min-w-0 flex-1 truncate font-display text-h4 text-text">{title}</p>
           {topEnd}
         </div>
         <main className="flex-1 p-4 md:p-6">{children}</main>
