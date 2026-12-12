@@ -40,7 +40,7 @@ export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
           />
         )}
       </div>
-      <div className="hidden auto-rows-fr gap-4 lg:grid">
+      <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1">
         {hasOffers ? (
           <PromoBanner
             size="sm"
@@ -51,7 +51,17 @@ export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
             href="/builder"
             className="h-full"
           />
-        ) : null}
+        ) : (
+          <PromoBanner
+            size="sm"
+            tone="brand"
+            icon="shop"
+            title={t("used.title")}
+            ctaLabel={t("used.cta")}
+            href="/products?condition=Used"
+            className="h-full"
+          />
+        )}
         <PromoBanner
           size="sm"
           tone="light"

@@ -5,11 +5,13 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { FilterChip } from "@/components/ds/FilterChip";
+import { Select } from "@/components/ds/Select";
 import { Skeleton } from "@/components/ds/Skeleton";
 import { TextField } from "@/components/ds/TextField";
 import { CONDITIONS, type Condition } from "@/lib/condition";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { showsInBuildPrice } from "./builder-summary";
+import { sortOptionGroups, type OptionSort } from "./builder-view-rules";
 import { groupOptions } from "./option-groups";
 import { OptionCard } from "./OptionCard";
 import { slotLimit, takesSeveralParts } from "./slot-limits";
@@ -37,10 +39,14 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
   const t = useTranslations("builder.options");
   const td = useTranslations("ds");
   const [condition, setCondition] = useState<Condition | null>(null);
+  const [sort, setSort] = useState<OptionSort>("default");
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
   const { options, loading, failed, hasMore, more } = useOptions(slot, partsKey, condition, query);
-  const groups = groupOptions(options, selectedCodes, showsInBuildPrice(filledSlots.filter((entry) => entry !== slot), slot), slotFull);
+  const groups = sortOptionGroups(
+    groupOptions(options, selectedCodes, showsInBuildPrice(filledSlots.filter((entry) => entry !== slot), slot), slotFull),
+    sort
+  );
   const chips: { value: Condition | null; label: string }[] = [
     { value: null, label: t("all") },
     ...CONDITIONS.map((value) => ({ value, label: value === "New" ? td("new") : td("used") }))
@@ -62,11 +68,22 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
           onClear={() => setSearch("")}
           wrapperClassName="@2xl:flex-1"
         />
-        <div role="group" aria-label={t("conditionTabs")} className="flex flex-wrap gap-2">
+        <div role="group" aria-label={t("conditionTabs")} className="flex flex-wrap items-center gap-2">
           {chips.map((chip) => (
             <FilterChip key={chip.label} label={chip.label} selected={condition === chip.value} onToggle={() => setCondition(chip.value)} />
           ))}
         </div>
+        <Select
+          label={t("sort.label")}
+          hideLabel
+          value={sort}
+          onChange={(event) => setSort(event.target.value as OptionSort)}
+          wrapperClassName="@2xl:w-48"
+        >
+          <option value="default">{t("sort.default")}</option>
+          <option value="priceAsc">{t("sort.priceAsc")}</option>
+          <option value="priceDesc">{t("sort.priceDesc")}</option>
+        </Select>
       </div>
       {failed ? (
         <p role="alert" className="text-body text-danger">

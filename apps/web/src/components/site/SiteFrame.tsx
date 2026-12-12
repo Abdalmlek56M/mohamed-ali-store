@@ -8,10 +8,12 @@ import { MiniCart } from "@/features/cart/MiniCart";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
 import { Platform, contactHref, displayPhone, findLink, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { localizedName } from "@/lib/localized-name";
+import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
 import { loadStorefront, type StorefrontData } from "@/lib/storefront";
 import { BackToTop } from "./BackToTop";
 import { AddedToCartToast } from "./AddedToCartToast";
 import { SiteHeader } from "./SiteHeader";
+import { SitePaymentMarks } from "./SitePaymentMarks";
 import { toSiteCategories } from "./site-nav-rules";
 
 type Translate = Awaited<ReturnType<typeof getTranslations>>;
@@ -42,6 +44,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
   const whatsapp = whatsAppDigits ? { label: t("topBar.whatsapp"), href: whatsAppUrl(whatsAppDigits) } : undefined;
   const social = socialLinks(storefront, t);
   const warrantyVisible = isCustomerWarrantyVisible(storefront.warrantyEnabled);
+  const payments = enabledPaymentMethods(storefront.payment);
 
   const categories = toSiteCategories(storefront.categories, storefront.categoryTree, {
     name: (item) => localizedName(item, locale),
@@ -87,32 +90,35 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
 
   return (
     <CartProvider>
-      <SiteHeader
-        servicesEnabled={storefront.servicesEnabled}
-        phone={phone}
-        whatsapp={whatsapp}
-        address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
-        addressTitle={storefront.pickupAddress ?? undefined}
-        addressHref="#site-footer"
-        hours={storefront.whatsAppHours ?? undefined}
-        social={social}
-        englishEnabled={storefront.englishEnabled}
-        categories={categories}
-        menuCategories={storefront.categories}
-      />
-      <main className="min-w-0">
-        {children}
-      </main>
-      <Footer
-        id="site-footer"
-        logoHref="/"
-        tagline={t("footer.tagline")}
-        columns={columns}
-        contactTitle={t("footer.contact")}
-        contacts={contacts}
-        social={social}
-        year={new Date().getFullYear()}
-      />
+      <div className="flex min-h-dvh flex-col">
+        <SiteHeader
+          servicesEnabled={storefront.servicesEnabled}
+          phone={phone}
+          whatsapp={whatsapp}
+          address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
+          addressTitle={storefront.pickupAddress ?? undefined}
+          addressHref="#site-footer"
+          hours={storefront.whatsAppHours ?? undefined}
+          social={social}
+          englishEnabled={storefront.englishEnabled}
+          categories={categories}
+          menuCategories={storefront.categories}
+        />
+        <main className="min-w-0 flex-1">
+          {children}
+        </main>
+        <Footer
+          id="site-footer"
+          logoHref="/"
+          tagline={t("footer.tagline")}
+          columns={columns}
+          contactTitle={t("footer.contact")}
+          contacts={contacts}
+          social={social}
+          payments={payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
+          year={new Date().getFullYear()}
+        />
+      </div>
       <MiniCart freeShippingMinimum={storefront.checkout.freeShippingMinimum} warrantyVisible={warrantyVisible} />
       <AddedToCartToast />
       <BackToTop />

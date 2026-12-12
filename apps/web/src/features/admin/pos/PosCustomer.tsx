@@ -1,16 +1,17 @@
 "use client";
 
+import { Ban, Check, Plus, User } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
+import { Button } from "@/components/ds/Button";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { listSeparator } from "@/lib/format";
-import { StatusBadge } from "@/components/ui/StatusBadge";
 import { TextField } from "@/components/ui/TextField";
 import { SearchBox } from "../kit/FilterBar";
 import { FormSection, usePosError, type SetForm } from "./pos-parts";
 import { searchCustomers, type PosCustomer as FoundCustomer } from "./pos-api";
 import { customerSearchReady, posPhone, posPhoneValid, type PosField, type PosForm } from "./pos-rules";
-import { BanIcon, CheckIcon, PlusIcon, UserIcon } from "@/components/ui/icons";
-import { Button } from "../kit/Button";
 
 interface PosCustomerProps {
   form: PosForm;
@@ -97,16 +98,16 @@ export function PosCustomer({ form, set, errors, onPick }: PosCustomerProps) {
             {search.customers.map((customer) => (
               <li key={customer.phone} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm border border-border px-3 py-2">
                 <span className="flex min-w-0 items-center gap-2.5">
-                  <span className="text-text-2"><UserIcon size={18} /></span>
+                  <span className="text-text-2"><User className="size-[18px]" strokeWidth={ICON_STROKE} aria-hidden="true" /></span>
                   <span className="flex min-w-0 flex-col">
                     <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                       <b className="truncate">{customer.name}</b>
-                      {customer.isBlacklisted ? <StatusBadge tone="danger" icon={BanIcon}>{t("blacklisted")}</StatusBadge> : null}
+                      {customer.isBlacklisted ? <Badge tone="danger">{t("blacklisted")}</Badge> : null}
                     </span>
                     <span className="text-caption text-text-2"><span dir="ltr">{customer.phone}</span>{listSeparator(locale)}{orders(customer)}</span>
                   </span>
                 </span>
-                <Button size="sm" icon={CheckIcon} onClick={() => pick(customer)}>{t("pick")}</Button>
+                <Button size="sm" variant="outline" iconStart={Check} onClick={() => pick(customer)}>{t("pick")}</Button>
               </li>
             ))}
           </ul>
@@ -115,20 +116,20 @@ export function PosCustomer({ form, set, errors, onPick }: PosCustomerProps) {
 
       {known?.isBlacklisted ? (
         // The warning comes first, whatever else is known about the customer: the sale is confirmed only once it is paid in full.
-        <Notice tone="blocked" icon={<span className="text-danger"><BanIcon size={18} /></span>}>
+        <Notice tone="blocked" icon={<Ban className="size-[18px] text-danger" strokeWidth={ICON_STROKE} aria-hidden="true" />}>
           <b className="block">{t("blacklisted")}</b>
           <span className="text-text-2">{t("blacklistedHint")}</span>
         </Notice>
       ) : known && used === phone ? (
-        <Notice tone="known" icon={<span className="text-success"><CheckIcon size={18} /></span>}>
+        <Notice tone="known" icon={<Check className="size-[18px] text-success" strokeWidth={ICON_STROKE} aria-hidden="true" />}>
           <b>{t("registered")}</b>{listSeparator(locale)}{t("registeredHint", { orders: orders(known) })}
         </Notice>
       ) : known ? (
-        <Notice tone="offer" icon={<span className="text-link"><UserIcon size={18} /></span>} action={<Button size="sm" icon={CheckIcon} onClick={() => pick(known)}>{t("use")}</Button>}>
+        <Notice tone="offer" icon={<User className="size-[18px] text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />} action={<Button size="sm" variant="outline" iconStart={Check} onClick={() => pick(known)}>{t("use")}</Button>}>
           {t("phoneKnown", { name: known.name, orders: orders(known) })}
         </Notice>
       ) : known === null ? (
-        <Notice tone="new" icon={<PlusIcon size={18} />}><b>{t("new")}</b>{listSeparator(locale)}{t("newHint")}</Notice>
+        <Notice tone="new" icon={<Plus className="size-[18px]" strokeWidth={ICON_STROKE} aria-hidden="true" />}><b>{t("new")}</b>{listSeparator(locale)}{t("newHint")}</Notice>
       ) : check?.phone === phone && check.status === "failed" ? <p role="alert" className="m-0 text-body text-danger">{t("failed")}</p> : null}
 
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">

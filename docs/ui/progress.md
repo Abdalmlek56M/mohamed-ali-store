@@ -346,3 +346,22 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - Google sign-in itself was already built end to end (button, API token check, linking by verified email, "login methods" on the account page); it only needs `GOOGLE_CLIENT_ID` (runbook step 6). New read-only card at the top of Admin → System (`GET /api/v1/admin/system/connections`, `System.ManageBackups`): shows Google sign-in, email codes and backup copies, each connected / not, with what to do. For Google it tells apart "server has the id but the web build does not" (button hidden, rebuild web) from the reverse.
 - Backups: one folder is flagged "one copy only" until a second, off-server folder exists (runbook step 10; `deploy/offsite-backup.sh`).
 - Not run: no C# test for the endpoint (`dotnet test` blocked on the dev PC); checked by hand on the local admin.
+
+## Redesign 16 — Storefront hero, footer, PC Builder & Cashier POS polish (`ui/upgrade-storefront-builder-cashier`)
+- **Branch:** `ui/upgrade-storefront-builder-cashier`
+- **Done:**
+  - **Home & Footer (`HomeHero.tsx`, `app/[locale]/(store)/page.tsx`, `SiteFrame.tsx`, `messages/en.json`, `messages/ar.json`):** Added a second side promo tile for Used Hardware (`/products?condition=Used`) when no offers are running and made both side shortcuts visible on mobile (`grid-cols-2 lg:grid-cols-1`), wired `<BudgetBands />` into the home page after New Arrivals, passed active `<SitePaymentMarks />` to `<Footer />`, and updated the footer credit line to `Powered by Regix Development | Developed by Abdelmalek`.
+  - **PC Builder (`PowerMeter.tsx`, `OptionPicker.tsx`, `builder-view-rules.ts` + test):** Upgraded `PowerMeter` into a state-tinted status card displaying the live load percentage badge beside wattage (`W`), and added a pure `sortOptionGroups` helper (with unit tests) plus a ds `Select` price sort (`Recommended` / `Price: low to high` / `Price: high to low`) in `OptionPicker`.
+  - **Cashier POS (`Pos.tsx`, `PosCustomer.tsx`, `PosSold.tsx`):** Migrated `PosCustomer` and `PosSold` off legacy `kit/Button` and `components/ui/icons` onto `components/ds` (`Button`, `Badge`, `lucide-react`), and added automatic focus on `[data-focus="pos-items"]` on load and after starting a new sale for continuous barcode scanning.
+- **Checked:** `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (958/958 passed), `npm run build` (Next.js 16 production build succeeded).
+- **Visual audit fixes applied & verified:**
+  - Updated footer credit line to `Powered by Rigx Development | Developed by Abdelmalek` (`en.json`, `ar.json`).
+  - Removed `<BudgetBands />` from `app/[locale]/(store)/page.tsx` per owner feedback, and hid the redundant `ReadyBuilds` builder promo banner when `HomeHero` already displays the builder hero (`showPromo={running.length > 0}`).
+  - Fixed 375px mobile hero side-card CTA clipping in `HomeHero.tsx` (`grid-cols-1 sm:grid-cols-2 lg:grid-cols-1`).
+  - Fixed double dropdown arrow in `components/ds/Select.tsx` via explicit inline `appearance: none` + `backgroundImage: none`.
+  - Fixed mobile `BackToTop.tsx` overlap with the footer credit bar (`bottom-16 sm:bottom-5`).
+  - Fixed Arabic RTL copyright symbol flip (`dir="ltr"`) and dynamic empty-column removal in `components/ds/Footer.tsx`.
+  - Pinned footer to viewport bottom on short pages in `SiteFrame.tsx` (`flex min-h-dvh flex-col` + `main flex-1`).
+  - Verified zero legacy `@/components/ui/` imports remain in `catalog/`, `product/`, `checkout/`, `cart/`.
+  - Re-ran `npm run typecheck`, `npm run lint`, `npm test` (958/958), and `npm run build` — all green.
+- **Next:** Configure Google Sign-In (`Identity__Google__ClientId` + `NEXT_PUBLIC_GOOGLE_CLIENT_ID`), seed/upload demo products with real photos, and audit key Admin screens (Dashboard, Orders, Inventory, Purchases, Partners/Accounts) if desired.

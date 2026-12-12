@@ -1,17 +1,15 @@
 "use client";
 
+import { Eye, Plus, Truck } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { Button } from "@/components/ds/Button";
 import { formatEgp } from "@/lib/format";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { OrderInvoiceLinks } from "../orders/OrderInvoiceLinks";
 import { OrderStatusBadge } from "../orders/OrderBadges";
 import { setOrderStatus, type Order } from "../orders/orders-api";
-import { EyeIcon, PlusIcon, TruckIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
-import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 interface PosSoldProps {
   order: Order;
@@ -45,8 +43,8 @@ export function PosSold({ order: sold, canDeliver, onNewSale }: PosSoldProps) {
   }, t("delivered"));
 
   return (
-    <section className={cardClass({ className: "gap-4" })}>
-      <h2 className="m-0 text-xl font-bold">{sold.status === "New" ? t("pending") : t("confirmed")}</h2>
+    <section className="flex flex-col gap-5 rounded-lg border border-border bg-surface p-6 shadow-sm">
+      <h2 className="m-0 font-display text-h3 text-text">{sold.status === "New" ? t("pending") : t("confirmed")}</h2>
       <dl className="m-0 grid grid-cols-2 gap-4 sm:grid-cols-5">
         <Figure label={t("reference")} value={order.reference} mono />
         <div className="flex flex-col gap-1">
@@ -59,10 +57,10 @@ export function PosSold({ order: sold, canDeliver, onNewSale }: PosSoldProps) {
       </dl>
       <FormMessage message={submit.errors.general} />
       <div className="flex flex-wrap gap-2">
-        {canHandOver ? <Button variant="primary" icon={TruckIcon} loading={submit.busy} onClick={() => void handOver()}>{t("deliver")}</Button> : null}
+        {canHandOver ? <Button variant="primary" iconStart={Truck} loading={submit.busy} onClick={() => void handOver()}>{t("deliver")}</Button> : null}
         {order.status === "Delivered" ? <OrderInvoiceLinks order={order} /> : null}
-        <Link href={`/admin/orders?id=${order.id}`} className={buttonClass()}><EyeIcon size={buttonIconSize()} />{t("openOrder")}</Link>
-        <Button icon={PlusIcon} onClick={onNewSale}>{t("newSale")}</Button>
+        <Button href={`/admin/orders?id=${order.id}`} variant="outline" iconStart={Eye}>{t("openOrder")}</Button>
+        <Button variant="secondary" iconStart={Plus} onClick={onNewSale}>{t("newSale")}</Button>
       </div>
       {submit.dialog}
     </section>

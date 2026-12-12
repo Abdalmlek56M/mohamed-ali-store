@@ -48,3 +48,40 @@ export function powerTone(state: PowerState): "brand" | "success" | "warning" | 
 export function pieceCount(parts: readonly { quantity: number }[]): number {
   return parts.reduce((sum, part) => sum + part.quantity, 0);
 }
+
+export type OptionSort = "default" | "priceAsc" | "priceDesc";
+
+interface SortableChoice {
+  price: number;
+  selected: boolean;
+  block: string | null;
+}
+
+interface SortableGroup {
+  new: SortableChoice | null;
+  used: SortableChoice | null;
+}
+
+function groupPrice(group: SortableGroup, dir: "asc" | "desc"): number {
+  const prices = [group.new?.price, group.used?.price].filter((value): value is number => value !== undefined);
+  if (prices.length === 0) return dir === "asc" ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
+  return dir === "asc" ? Math.min(...prices) : Math.max(...prices);
+}
+
+function groupCompatibleRank(group: SortableGroup): number {
+  if (group.new?.selected || group.used?.selected) return 0;
+  if (group.new?.block === null || group.used?.block === null) return 1;
+  return 2;
+}
+
+/** Sorts grouped builder options by price while keeping selected and compatible parts ahead of incompatible ones. */
+export function sortOptionGroups<T extends SortableGroup>(groups: readonly T[], sort: OptionSort): T[] {
+  if (sort === "default") return [...groups];
+  const dir = sort === "priceAsc" ? "asc" : "desc";
+  return [...groups].sort((a, b) => {
+    const rankDiff = groupCompatibleRank(a) - groupCompatibleRank(b);
+    if (rankDiff !== 0) return rankDiff;
+    const priceDiff = groupPrice(a, dir) - groupPrice(b, dir);
+    return dir === "asc" ? priceDiff : -priceDiff;
+  });
+}

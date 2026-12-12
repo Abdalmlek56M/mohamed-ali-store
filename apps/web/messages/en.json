@@ -17,6 +17,10 @@
       "builds": {
         "title": "Ready Builds",
         "cta": "View Builds"
+      },
+      "used": {
+        "title": "Used Hardware",
+        "cta": "Browse Used"
       }
     },
     "features": {
@@ -735,6 +739,12 @@
       "title": "Choose {slot}",
       "conditionTabs": "Condition",
       "all": "All",
+      "sort": {
+        "label": "Sort parts",
+        "default": "Recommended",
+        "priceAsc": "Price: low to high",
+        "priceDesc": "Price: high to low"
+      },
       "hint": "Shows the parts that fit what you've chosen and are in stock now.",
       "hintSeveral": "You can add up to {max} parts here. Select a chosen part again to remove it.",
       "search": "Search by model",
@@ -6037,7 +6047,7 @@
     "categories": "Categories",
     "paymentMethods": "Payment Methods",
     "copyright": "© {year} Mohamed Ali Computer Store",
-    "developedBy": "Developed by 3bdalmlek",
+    "developedBy": "Powered by Rigx Development | Developed by Abdelmalek",
     "adminNavigation": "Admin navigation",
     "expandSidebar": "Expand sidebar",
     "collapseSidebar": "Collapse sidebar",

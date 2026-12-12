@@ -107,6 +107,13 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // Keep the barcode / item search field ready on load and immediately after starting a new sale.
+  useEffect(() => {
+    if (sold) return;
+    const field = document.querySelector<HTMLInputElement>('[data-focus="pos-items"]');
+    field?.focus();
+  }, [sold]);
+
   function reset() {
     setCart([]);
     setForm(EMPTY_POS_FORM);

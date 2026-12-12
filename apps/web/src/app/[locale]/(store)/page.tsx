@@ -106,7 +106,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
           <ItemRail key={category.id} title={localizedName(category, locale)} href={categoryCatalogHref(category.slug)} models={cardsFor(items, context)} />
         ))}
         <NewArrivals all={cardsFor(latest, context)} fresh={cardsFor(latestNew, context)} used={cardsFor(latestUsed, context)} />
-        <ReadyBuilds builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} />
+        <ReadyBuilds builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} showPromo={running.length > 0} />
         <BrandsRail brands={storefront.brands} />
         <HomeFaq entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />
       </div>

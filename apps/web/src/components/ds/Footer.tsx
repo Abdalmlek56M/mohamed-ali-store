@@ -41,10 +41,13 @@ const LINK = "rounded-xs transition-colors duration-120 ease-standard hover:text
 
 export function Footer({ logoHref, tagline, columns, contactTitle, contacts, social, payments, year, id, className }: FooterProps) {
   const t = useTranslations("ds");
+  const topCols = 1 + (contacts.length > 0 ? 1 : 0) + (payments ? 1 : 0);
+  const topGrid = topCols >= 3 ? "lg:grid-cols-3" : topCols === 2 ? "lg:grid-cols-2" : "lg:grid-cols-1";
+  const navGrid = columns.length <= 2 ? "md:grid-cols-2" : columns.length === 3 ? "md:grid-cols-3" : "md:grid-cols-4";
   return (
     <footer id={id} className={cx("bg-bar text-body text-on-bar", className)}>
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-10 py-12")}>
-        <div className={cx("grid gap-8", payments ? "lg:grid-cols-3" : "lg:grid-cols-2")}>
+        <div className={cx("grid gap-8", topGrid)}>
           <div className="flex flex-col items-start gap-4">
             <Link href={logoHref} className="rounded-sm">
               <BrandLogo size="lg" />
@@ -101,7 +104,7 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
           ) : null}
         </div>
 
-        <div className={cx("grid grid-cols-2 gap-8 border-t border-on-bar-2/20 pt-10", columns.length <= 3 ? "md:grid-cols-3" : "md:grid-cols-4")}>
+        <div className={cx("grid grid-cols-2 gap-8 border-t border-on-bar-2/20 pt-10", navGrid)}>
           {columns.map((column) => (
             <nav key={column.title} aria-label={column.title} className="flex flex-col gap-3">
               <h2 className="font-display text-h4 text-on-bar">{column.title}</h2>
@@ -121,7 +124,7 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
 
       <div className="bg-bar-2 text-caption text-on-bar-2">
         <div className={cx(BAR_CONTAINER, "flex flex-wrap items-center justify-between gap-2 py-3")}>
-          <p>{t("copyright", { year })}</p>
+          <p dir="ltr" className="text-start">{t("copyright", { year })}</p>
           <a href={CREDIT_HREF} target="_blank" rel="noopener" lang="en" dir="ltr" className={LINK}>
             {t("developedBy")}
           </a>

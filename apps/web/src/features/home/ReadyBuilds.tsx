@@ -5,7 +5,8 @@ import { PromoBanner } from "@/components/ds/PromoBanner";
 import type { ReadyBuildCard } from "./home-rules";
 
 /** "Ready Builds": a rail of complete PCs (photo, main parts, price) and, under it, the "Build Your PC" banner. */
-export async function ReadyBuilds({ builds }: { builds: readonly ReadyBuildCard[] }) {
+export async function ReadyBuilds({ builds, showPromo = true }: { builds: readonly ReadyBuildCard[]; showPromo?: boolean }) {
+  if (builds.length === 0 && !showPromo) return null;
   const t = await getTranslations("home.builds");
 
   return (
@@ -34,7 +35,9 @@ export async function ReadyBuilds({ builds }: { builds: readonly ReadyBuildCard[
           ))}
         />
       ) : null}
-      <PromoBanner size="md" tone="brand" icon="builder" title={t("promo.title")} text={t("promo.text")} ctaLabel={t("promo.cta")} href="/builder" />
+      {showPromo ? (
+        <PromoBanner size="md" tone="brand" icon="builder" title={t("promo.title")} text={t("promo.text")} ctaLabel={t("promo.cta")} href="/builder" />
+      ) : null}
     </section>
   );
 }

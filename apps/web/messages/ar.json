@@ -17,6 +17,10 @@
       "builds": {
         "title": "تجميعات جاهزة",
         "cta": "عرض التجميعات"
+      },
+      "used": {
+        "title": "قطع مستعملة",
+        "cta": "تصفّح المستعمل"
       }
     },
     "features": {
@@ -735,6 +739,12 @@
       "title": "اختر {slot}",
       "conditionTabs": "الحالة",
       "all": "الكل",
+      "sort": {
+        "label": "ترتيب القطع",
+        "default": "الأكثر توافقًا",
+        "priceAsc": "الأرخص أولًا",
+        "priceDesc": "الأعلى سعرًا"
+      },
       "hint": "تُعرض القطع المتوافقة مع ما اخترته، والمتوفرة لدينا الآن.",
       "hintSeveral": "يمكنك إضافة حتى {max} قطع في هذا القسم. اختر القطعة المختارة مرة أخرى لإزالتها.",
       "search": "ابحث بالموديل",
@@ -6037,7 +6047,7 @@
     "categories": "الأقسام",
     "paymentMethods": "طرق الدفع",
     "copyright": "© {year} Mohamed Ali Computer Store",
-    "developedBy": "Developed by 3bdalmlek",
+    "developedBy": "Powered by Rigx Development | Developed by Abdelmalek",
     "adminNavigation": "تنقل لوحة الإدارة",
     "expandSidebar": "توسيع الشريط الجانبي",
     "collapseSidebar": "طي الشريط الجانبي",

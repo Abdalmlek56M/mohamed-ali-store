@@ -6,38 +6,53 @@ import { powerAdvice, powerFillPercent, type PowerState } from "./builder-summar
 import { powerTone } from "./builder-view-rules";
 
 const TEXT: Record<PowerState, string> = { ok: "text-success", near: "text-warning", over: "text-danger", noSupply: "text-warning", unknown: "text-text-3" };
+const BOX: Record<PowerState, string> = {
+  ok: "border-success/30 bg-success-soft/40",
+  near: "border-warning/40 bg-warning-soft/50",
+  over: "border-danger/40 bg-danger-soft/60",
+  noSupply: "border-warning/35 bg-warning-soft/40",
+  unknown: "border-border bg-surface-2"
+};
 
-/** The build's estimated draw against the power supply: the numbers, a bar, and what to do when the supply is missing or too small. */
+/** The build's estimated draw against the power supply: the numbers, a bar, load percentage, and what to do when the supply is missing or too small. */
 export function PowerMeter({ evaluation }: { evaluation: Parameters<typeof powerAdvice>[0] }) {
   const t = useTranslations("builder.power");
   const advice = powerAdvice(evaluation);
+  const loadPercent = advice.estimate !== null && advice.capacity !== null && advice.capacity > 0 ? Math.round((advice.estimate / advice.capacity) * 100) : null;
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className={cx("flex flex-col gap-2.5 rounded-md border p-3.5", BOX[advice.state])}>
       <div className="flex items-center justify-between gap-3">
-        <span className="flex items-center gap-2 text-small font-medium text-text-2">
-          <Zap className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+        <span className="flex items-center gap-2 text-small font-semibold text-text">
+          <Zap className={cx("size-4 shrink-0", TEXT[advice.state])} strokeWidth={ICON_STROKE} aria-hidden="true" />
           {t("label")}
         </span>
-        <span className={cx("whitespace-nowrap text-small", TEXT[advice.state])}>
+        <span className={cx("flex items-center gap-2 whitespace-nowrap text-small font-semibold", TEXT[advice.state])}>
           {advice.estimate === null ? (
             "—"
           ) : (
             <>
-              <bdi className="font-price tabular-nums">{advice.estimate}</bdi>
-              {advice.capacity === null ? null : (
-                <>
-                  {" / "}
-                  <bdi className="font-price tabular-nums">{advice.capacity}</bdi>
-                </>
-              )}{" "}
-              {t("unit")}
+              <span>
+                <bdi className="font-price tabular-nums">{advice.estimate}</bdi>
+                {advice.capacity === null ? null : (
+                  <>
+                    {" / "}
+                    <bdi className="font-price tabular-nums">{advice.capacity}</bdi>
+                  </>
+                )}{" "}
+                {t("unit")}
+              </span>
+              {loadPercent !== null ? (
+                <span dir="ltr" className="rounded-xs bg-surface px-1.5 py-0.5 font-price text-caption tabular-nums">
+                  {loadPercent}%
+                </span>
+              ) : null}
             </>
           )}
         </span>
       </div>
       <Progress value={powerFillPercent(advice)} label={t("meter")} tone={powerTone(advice.state)} />
-      <p role="status" className={cx("text-small", TEXT[advice.state])}>
+      <p role="status" className={cx("text-caption font-medium", TEXT[advice.state])}>
         {t(advice.state, { watts: advice.recommended ?? 0 })}
       </p>
     </div>

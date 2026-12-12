@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compatibilityStatus, nextEmptySlot, partCeiling, pieceCount, powerTone, slotSeverities } from "./builder-view-rules.ts";
+import { compatibilityStatus, nextEmptySlot, partCeiling, pieceCount, powerTone, slotSeverities, sortOptionGroups } from "./builder-view-rules.ts";
 
 const issue = (level: string, slot: string, otherSlot: string | null = null, code = "SpecMismatch") => ({ level, code, slot, otherSlot, specKey: null });
 const slots = [{ slot: "CPU" }, { slot: "BOARD" }, { slot: "RAM" }];
@@ -44,5 +44,15 @@ describe("builder view rules", () => {
 
   it("counts pieces, not models", () => {
     assert.equal(pieceCount([{ quantity: 2 }, { quantity: 1 }]), 3);
+  });
+
+  it("sorts option groups by price while keeping selected and compatible groups first", () => {
+    const selected = { id: "sel", new: { price: 9000, selected: true, block: null }, used: null };
+    const cheap = { id: "cheap", new: null, used: { price: 3000, selected: false, block: null } };
+    const pricey = { id: "pricey", new: { price: 7000, selected: false, block: null }, used: null };
+    const blocked = { id: "blocked", new: null, used: { price: 1000, selected: false, block: "incompatible" } };
+    const input = [pricey, blocked, cheap, selected];
+    assert.deepEqual(sortOptionGroups(input, "priceAsc").map((g) => g.id), ["sel", "cheap", "pricey", "blocked"]);
+    assert.deepEqual(sortOptionGroups(input, "priceDesc").map((g) => g.id), ["sel", "pricey", "cheap", "blocked"]);
   });
 });
