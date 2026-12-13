@@ -20,16 +20,16 @@ export function NavBar({ categories, links, className }: NavBarProps) {
   const { open, setOpen, rootRef, panelId } = usePopover();
 
   return (
-    <div ref={rootRef} className={cx("relative bg-bar text-on-bar", className)}>
+    <div ref={rootRef} className={cx("relative border-b border-border bg-bar text-on-bar dark:bg-surface-2 dark:text-text", className)}>
       <nav aria-label={t("mainNavigation")} className={cx(BAR_CONTAINER, "flex h-12 items-stretch gap-2")}>
-        <div className="relative flex items-stretch">
+        <div className="relative flex items-center">
           <button
             type="button"
             aria-expanded={open}
             aria-haspopup="true"
             aria-controls={panelId}
             onClick={() => setOpen(!open)}
-            className="inline-flex shrink-0 items-center gap-2 rounded-sm bg-primary px-4 text-body font-semibold text-on-primary transition-colors duration-120 ease-standard hover:bg-primary-hover"
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-sm bg-primary px-4 text-small font-semibold text-on-primary transition-colors duration-120 ease-standard hover:bg-primary-hover"
           >
             <Menu className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
             {t("allCategories")}

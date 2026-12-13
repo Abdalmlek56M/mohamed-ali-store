@@ -30,11 +30,11 @@ export function CheckoutSection({ number, title, children }: { number: number; t
   return (
     <section
       aria-labelledby={titleId}
-      className="relative md:ps-14 md:after:absolute md:after:start-[1.1875rem] md:after:top-11 md:after:-bottom-4 md:after:w-px md:after:bg-border-strong md:last:after:hidden"
+      className="relative md:ps-14 md:after:absolute md:after:start-[1.1875rem] md:after:top-14 md:after:-bottom-3 md:after:z-0 md:after:w-px md:after:bg-border-strong md:last:after:hidden"
     >
       <span
         aria-hidden="true"
-        className="absolute start-0 top-3 hidden size-10 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary shadow-sm md:inline-flex"
+        className="absolute start-0 top-3 z-10 hidden size-10 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary shadow-sm ring-4 ring-bg md:inline-flex"
       >
         {label}
       </span>
