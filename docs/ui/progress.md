@@ -397,3 +397,15 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Backend (`SellerContracts.cs`, `SellerService.cs`, `PurchasingEndpoints.cs`, `openapi.v1.json`):** Added `GET /api/v1/admin/purchasing/sellers/summary` (paginated supplier directory with per-seller received-purchase count, total purchased, total paid, remaining owed, last purchase date, and global owed KPIs) and `GET /api/v1/admin/purchasing/sellers/{id}/profile` (full supplier profile with financial totals and complete purchase history). Regenerated `@mas/api-client` TypeScript types.
 - **Frontend (`app/[locale]/admin/suppliers/`, `features/admin/suppliers/`, `admin-nav.ts`, `AdminShell.tsx`, `en.json`, `ar.json`):** Built `/admin/suppliers` (global KPI `StatCard`s, search/kind/owed-only filters, financial summary `DataTable`, create supplier modal) and `/admin/suppliers/[id]` (supplier profile KPIs, contact/location/notes details, edit supplier modal, and clickable purchase history table). Added `Suppliers` to the Admin sidebar under Stock & Catalog (`Purchasing.View`).
 - **Checked:** `dotnet build` (0 warnings, 0 errors), `npm run typecheck` (0 errors), `npm run lint` (0 errors / 0 warnings), `npm test` (966/966 passed), `npm run build` (111/111 routes).
+
+
+## Batch 2.2 — Comprehensive Returns System (`feat/batch-2-returns`)
+- **Backend (`Retail`, `Purchasing`, `Host`):**
+  - Added return classifications (`Warranty`, `Damaged`, `NotReceived`) to `OrderReturn` and `SupplierReturn` (`M68_ComprehensiveReturns` migration).
+  - Made `OrderReturn` support manual returns (nullable `OrderId`/`OrderItemId`/`UnitId`, plus `IsManual`, `ItemCode`, `ItemName`, `CustomerName`, `CustomerPhone`), with `GET /api/v1/admin/retail/returns/lookup` and `POST /api/v1/admin/retail/returns/manual` accessible to both `Sales.ProcessReturn` and `Sales.CreatePOS` (Cashier).
+  - Added `SupplierReturn` entity, `SupplierReturnService`, `Purchase.ApplyReturnDeduction`, and Host `SupplierReturnCoordinator` (`GET/POST /api/v1/admin/retail/supplier-returns`, `GET /api/v1/admin/retail/supplier-returns/units`) supporting `RefundToAccount` (posts `MoneySource.SupplierRefund` IN), `DeductFromOwed` (reduces received purchase remaining balance), and `CreditNote`.
+- **Frontend (`apps/web`):**
+  - Upgraded `/admin/returns` with Sales Returns & Supplier Returns tabs, classification filter chips & badges, `ManualReturnDialog`, and `SupplierReturnDialog`.
+  - Added `ManualReturnDialog` trigger directly to `/cashier` header and `SupplierReturnDialog` trigger to `/admin/suppliers/[id]`.
+  - Updated `OpenReturnDialog` with classification selection, added unit tests in `aftersales-rules.test.ts`, and added EN/AR copy.
+- **Verification:** `dotnet build` (0 warnings/errors), `typecheck` (0), `lint` (0/0), `npm test` (968/968), `next build` (111/111).

@@ -143,6 +143,17 @@ public sealed class PurchaseService(IDbContextFactory<PurchasingDbContext> conte
         return ToView(purchase);
     }
 
+    /// <summary>Deducts a supplier return amount from what is still owed on a received purchase.</summary>
+    public async Task<PurchaseView> ApplyReturnDeductionAsync(Guid id, decimal amount, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var purchase = await LoadAsync(db, id, track: true, cancellationToken);
+        purchase.ApplyReturnDeduction(amount, timeProvider.GetUtcNow().ToUniversalTime());
+        purchase.RowVersion++;
+        await db.SaveChangesAsync(cancellationToken);
+        return ToView(purchase);
+    }
+
     /// <summary>Closes a draft as received. The status check is part of the update, so two receipts cannot both win.</summary>
     public async Task<PurchaseView> MarkReceivedAsync(Guid id, Guid? assemblyId, CancellationToken cancellationToken = default)
     {

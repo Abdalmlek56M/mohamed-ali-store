@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, ClipboardCheck } from "lucide-react";
+import { Ban, Building2, ClipboardCheck, Plus, Undo2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
@@ -12,41 +12,98 @@ import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { PageHeader } from "../kit/PageHeader";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
-import { fetchReturns, type OrderReturn } from "./aftersales-api";
-import { canInspect, returnStatusKey, returnTone, RETURN_STATUSES, type ReturnStatus } from "./aftersales-rules";
+import { fetchReturns, fetchSupplierReturns, type OrderReturn, type SupplierReturn } from "./aftersales-api";
+import {
+  canInspect,
+  RETURN_CATEGORIES,
+  RETURN_STATUSES,
+  returnCategoryKey,
+  returnCategoryTone,
+  returnStatusKey,
+  returnTone,
+  supplierSettlementKey,
+  type ReturnCategory,
+  type ReturnStatus
+} from "./aftersales-rules";
+import { ManualReturnDialog } from "./ManualReturnDialog";
 import { InspectReturnDialog, RejectReturnDialog } from "./ReturnDialogs";
+import { SupplierReturnDialog } from "./SupplierReturnDialog";
 
-const FILTERS = { status: "PendingInspection" };
+const FILTERS = { tab: "sales", status: "PendingInspection", category: "" };
 
-/** ADM-Returns: units customers brought back, waiting for inspection first; the inspector classifies the unit and pays the refund, or rejects the return. */
+/** ADM-Returns: sales returns (from orders or manual) + supplier purchase returns, with classification filters (Warranty / Damaged / NotReceived). */
 export function Returns() {
   const t = useTranslations("admin.returns");
   const locale = useLocale();
   const { has } = usePermissions();
   const canProcess = has("Sales.ProcessReturn");
-  const { values, set } = useUrlFilters(FILTERS);
-  const { state, reload } = useLoad(useCallback(() => fetchReturns(values.status), [values.status]));
-  const [inspecting, setInspecting] = useState<OrderReturn | null>(null);
-  const [rejecting, setRejecting] = useState<OrderReturn | null>(null);
+  const canViewSuppliers = has("Purchasing.View");
+  const canCreateSupplierReturn = has("Purchasing.ReceiveGoods");
 
-  const tableState: Load<readonly OrderReturn[]> = useMemo(
-    () => (state.status === "ready" ? { status: "ready", data: [...state.data].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc)) } : state),
-    [state]
+  const { values, set } = useUrlFilters(FILTERS);
+  const activeTab = values.tab === "suppliers" && canViewSuppliers ? "suppliers" : "sales";
+
+  const { state: salesState, reload: reloadSales } = useLoad(
+    useCallback(
+      () => (activeTab === "sales" ? fetchReturns(values.status, values.category || undefined) : Promise.resolve([])),
+      [activeTab, values.status, values.category]
+    )
+  );
+  const { state: supplierState, reload: reloadSuppliers } = useLoad(
+    useCallback(
+      () => (activeTab === "suppliers" && canViewSuppliers ? fetchSupplierReturns(undefined, values.category || undefined) : Promise.resolve([])),
+      [activeTab, canViewSuppliers, values.category]
+    )
   );
 
-  const tabs: ("" | ReturnStatus)[] = ["", ...RETURN_STATUSES];
-  const columns: Column<OrderReturn>[] = [
+  const [inspecting, setInspecting] = useState<OrderReturn | null>(null);
+  const [rejecting, setRejecting] = useState<OrderReturn | null>(null);
+  const [openingManual, setOpeningManual] = useState(false);
+  const [openingSupplier, setOpeningSupplier] = useState(false);
+
+  const salesTableState: Load<readonly OrderReturn[]> = useMemo(
+    () => (salesState.status === "ready" ? { status: "ready", data: [...salesState.data].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc)) } : salesState),
+    [salesState]
+  );
+
+  const statusTabs: ("" | ReturnStatus)[] = ["", ...RETURN_STATUSES];
+  const categoryTabs: ("" | ReturnCategory)[] = ["", ...RETURN_CATEGORIES];
+
+  const salesColumns: Column<OrderReturn>[] = [
     {
       key: "date",
       header: t("columns.date"),
       cell: (orderReturn) => <span dir="ltr" className="whitespace-nowrap font-price text-small text-text">{formatDateTime(orderReturn.createdAtUtc, locale)}</span>
     },
     {
-      key: "order",
+      key: "source",
       header: t("columns.order"),
       cell: (orderReturn) => (
-        <Link href={`/admin/orders?id=${orderReturn.orderId}`} className="text-small font-semibold text-link hover:underline">{t("openOrder")}</Link>
+        <span className="flex flex-col items-start gap-0.5">
+          {orderReturn.orderId ? (
+            <Link href={`/admin/orders?id=${orderReturn.orderId}`} className="text-small font-semibold text-link hover:underline">
+              {t("openOrder")}
+            </Link>
+          ) : (
+            <Badge tone="neutral">{t("manualBadge")}</Badge>
+          )}
+          {orderReturn.itemName ? <span className="text-caption font-medium text-text">{orderReturn.itemName}</span> : null}
+          {orderReturn.itemCode || orderReturn.customerName ? (
+            <span className="flex flex-wrap gap-1.5 text-caption text-text-3">
+              {orderReturn.itemCode ? <span dir="ltr" className="font-price">{orderReturn.itemCode}</span> : null}
+              {orderReturn.customerName ? <span>{orderReturn.customerName}</span> : null}
+            </span>
+          ) : null}
+        </span>
       )
+    },
+    {
+      key: "category",
+      header: t("columns.category"),
+      cell: (orderReturn) => {
+        const cat = returnCategoryKey(orderReturn.category);
+        return cat ? <Badge tone={returnCategoryTone(cat)}>{t(`categories.${cat}`)}</Badge> : <span className="text-caption text-text-3">—</span>;
+      }
     },
     {
       key: "reason",
@@ -73,7 +130,7 @@ export function Returns() {
     }
   ];
   if (canProcess) {
-    columns.push(
+    salesColumns.push(
       actionsColumn((orderReturn) =>
         canInspect(orderReturn) ? (
           <span className="flex flex-wrap gap-1.5">
@@ -85,27 +142,160 @@ export function Returns() {
     );
   }
 
+  const supplierColumns: Column<SupplierReturn>[] = [
+    {
+      key: "date",
+      header: t("columns.date"),
+      cell: (row) => <span dir="ltr" className="whitespace-nowrap font-price text-small text-text">{formatDateTime(row.createdAtUtc, locale)}</span>
+    },
+    {
+      key: "supplier",
+      header: t("columns.supplier"),
+      cell: (row) => (
+        <span className="flex flex-col items-start gap-0.5">
+          <Link href={`/admin/suppliers/${row.sellerId}`} className="text-small font-semibold text-link hover:underline">{row.sellerName}</Link>
+          {row.purchaseCode ? <span dir="ltr" className="font-price text-caption text-text-3">{row.purchaseCode}</span> : null}
+        </span>
+      )
+    },
+    {
+      key: "item",
+      header: t("columns.item"),
+      cell: (row) => (
+        <span className="flex flex-col items-start gap-0.5">
+          <span className="text-small font-medium text-text">{row.itemName}</span>
+          {row.itemCode || row.serialNumber ? (
+            <span dir="ltr" className="flex flex-wrap gap-2 font-price text-caption text-text-3">
+              {row.itemCode ? <span>{row.itemCode}</span> : null}
+              {row.serialNumber ? <span>SN: {row.serialNumber}</span> : null}
+            </span>
+          ) : null}
+        </span>
+      )
+    },
+    {
+      key: "category",
+      header: t("columns.category"),
+      cell: (row) => {
+        const cat = returnCategoryKey(row.category);
+        return cat ? <Badge tone={returnCategoryTone(cat)}>{t(`categories.${cat}`)}</Badge> : <span className="text-caption text-text-3">—</span>;
+      }
+    },
+    {
+      key: "settlement",
+      header: t("columns.settlement"),
+      cell: (row) => <Badge tone="neutral">{t(`settlements.${supplierSettlementKey(row.settlement)}`)}</Badge>
+    },
+    {
+      key: "reason",
+      header: t("columns.reason"),
+      phoneFull: true,
+      cell: (row) => <span className="max-w-64 text-text">{row.reason}</span>
+    },
+    {
+      key: "refund",
+      header: t("columns.refund"),
+      align: "end",
+      cell: (row) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(row.refundAmount, locale)}</span>
+    }
+  ];
+
+  const headerActions = (
+    <span className="flex flex-wrap gap-2">
+      {activeTab === "sales" && canProcess ? (
+        <Button variant="primary" iconStart={Plus} onClick={() => setOpeningManual(true)}>
+          {t("manual.openAction")}
+        </Button>
+      ) : null}
+      {activeTab === "suppliers" && canCreateSupplierReturn ? (
+        <Button variant="primary" iconStart={Plus} onClick={() => setOpeningSupplier(true)}>
+          {t("supplierDialog.openAction")}
+        </Button>
+      ) : null}
+    </span>
+  );
+
   return (
     <>
-      <PageHeader title={t("title")} />
-      <div role="group" aria-label={t("tabsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
-        {tabs.map((status) => (
+      <PageHeader title={t("title")} actions={headerActions} />
+
+      {/* Top-level switch: Sales Returns vs Supplier Returns */}
+      {canViewSuppliers ? (
+        <div role="tablist" aria-label={t("sectionsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
           <button
-            key={status || "all"}
             type="button"
-            aria-pressed={values.status === status}
-            onClick={() => set({ status })}
-            className={`flex h-9 items-center whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
-              values.status === status ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+            role="tab"
+            aria-selected={activeTab === "sales"}
+            onClick={() => set({ tab: "sales" })}
+            className={`flex h-9 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
+              activeTab === "sales" ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
             }`}
           >
-            {t(`statuses.${status || "All"}`)}
+            <Undo2 className="size-4" aria-hidden="true" />
+            {t("sections.sales")}
           </button>
-        ))}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "suppliers"}
+            onClick={() => set({ tab: "suppliers" })}
+            className={`flex h-9 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
+              activeTab === "suppliers" ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+            }`}
+          >
+            <Building2 className="size-4" aria-hidden="true" />
+            {t("sections.suppliers")}
+          </button>
+        </div>
+      ) : null}
+
+      {/* Filter bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {activeTab === "sales" ? (
+          <div role="group" aria-label={t("tabsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+            {statusTabs.map((status) => (
+              <button
+                key={status || "all"}
+                type="button"
+                aria-pressed={values.status === status}
+                onClick={() => set({ status })}
+                className={`flex h-9 items-center whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
+                  values.status === status ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+                }`}
+              >
+                {t(`statuses.${status || "All"}`)}
+              </button>
+            ))}
+          </div>
+        ) : <span />}
+
+        <div role="group" aria-label={t("categoryFilterLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+          {categoryTabs.map((cat) => (
+            <button
+              key={cat || "all-cat"}
+              type="button"
+              aria-pressed={values.category === cat}
+              onClick={() => set({ category: cat })}
+              className={`flex h-8 items-center whitespace-nowrap rounded-sm px-2.5 text-caption transition-colors duration-120 ease-standard ${
+                values.category === cat ? "bg-surface-3 font-semibold text-text" : "font-medium text-text-3 hover:bg-surface-2 hover:text-text"
+              }`}
+            >
+              {t(`categories.${cat || "All"}`)}
+            </button>
+          ))}
+        </div>
       </div>
-      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(orderReturn) => orderReturn.id} empty={t("empty")} />
-      {inspecting ? <InspectReturnDialog orderReturn={inspecting} onClose={() => setInspecting(null)} onDone={reload} /> : null}
-      {rejecting ? <RejectReturnDialog orderReturn={rejecting} onClose={() => setRejecting(null)} onDone={reload} /> : null}
+
+      {activeTab === "sales" ? (
+        <DataTable label={t("sections.sales")} columns={salesColumns} state={salesTableState} onRetry={reloadSales} rowKey={(orderReturn) => orderReturn.id} empty={t("empty")} />
+      ) : (
+        <DataTable label={t("sections.suppliers")} columns={supplierColumns} state={supplierState} onRetry={reloadSuppliers} rowKey={(row) => row.id} empty={t("supplierEmpty")} />
+      )}
+
+      {inspecting ? <InspectReturnDialog orderReturn={inspecting} onClose={() => setInspecting(null)} onDone={reloadSales} /> : null}
+      {rejecting ? <RejectReturnDialog orderReturn={rejecting} onClose={() => setRejecting(null)} onDone={reloadSales} /> : null}
+      {openingManual ? <ManualReturnDialog onClose={() => setOpeningManual(false)} onDone={reloadSales} /> : null}
+      {openingSupplier ? <SupplierReturnDialog onClose={() => setOpeningSupplier(false)} onDone={reloadSuppliers} /> : null}
     </>
   );
 }

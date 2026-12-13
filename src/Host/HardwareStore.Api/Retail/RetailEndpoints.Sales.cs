@@ -159,16 +159,32 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await payments.WaivePaymentAsync(id, request, actorId, ct));
     }
 
-    private static async Task<Ok<IReadOnlyList<ReturnView>>> ListReturnsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? status = null)
+    private static async Task<Ok<IReadOnlyList<ReturnView>>> ListReturnsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? status = null, string? category = null)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await returns.ListReturnsAsync(status, ct));
+        return TypedResults.Ok(await returns.ListReturnsAsync(status, category, ct));
+    }
+
+    private static async Task<IResult> LookupReturnUnitsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? q = null)
+    {
+        if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
+            return TypedResults.Forbid();
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await returns.LookupSoldUnitsAsync(q, ct));
     }
 
     private static async Task<Ok<ReturnView>> CreateReturnAsync(ReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
         return TypedResults.Ok(await returns.CreateReturnAsync(request, actorId, ct));
+    }
+
+    private static async Task<IResult> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    {
+        if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
+            return TypedResults.Forbid();
+        var actorId = context.RequireUserId();
+        return TypedResults.Ok(await returns.CreateManualReturnAsync(request, actorId, ct));
     }
 
     private static async Task<Ok<ReturnView>> InspectReturnAsync(Guid id, ReturnInspectRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
@@ -181,6 +197,24 @@ public static partial class RetailEndpoints
     {
         var actorId = context.RequireUserId();
         return TypedResults.Ok(await returns.RejectReturnAsync(id, request, actorId, ct));
+    }
+
+    private static async Task<Ok<IReadOnlyList<SupplierReturnView>>> ListSupplierReturnsAsync(HttpContext context, SupplierReturnService returns, CancellationToken ct, Guid? sellerId = null, string? category = null)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await returns.ListAsync(sellerId, category, ct));
+    }
+
+    private static async Task<Ok<IReadOnlyList<SupplierReturnUnitCandidate>>> ListSupplierReturnUnitsAsync(HttpContext context, SupplierReturnService returns, CancellationToken ct, Guid? purchaseId = null, string? q = null)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await returns.ListReturnableUnitsAsync(purchaseId, q, ct));
+    }
+
+    private static async Task<Ok<SupplierReturnView>> CreateSupplierReturnAsync(SupplierReturnCreateRequest request, HttpContext context, SupplierReturnCoordinator coordinator, CancellationToken ct)
+    {
+        var actorId = context.RequireUserId();
+        return TypedResults.Ok(await coordinator.CreateAsync(request, actorId, ct));
     }
 
     /// <summary>

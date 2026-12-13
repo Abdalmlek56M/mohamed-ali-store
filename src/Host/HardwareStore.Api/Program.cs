@@ -119,6 +119,7 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContext<HardwareStoreDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<PurchaseReceiptService>();
 builder.Services.AddScoped<PurchasePaymentService>();
+builder.Services.AddScoped<SupplierReturnCoordinator>();
 builder.Services.AddScoped<BuildPartPurchaseService>();
 builder.Services.AddScoped<IPriceOptionSource, CatalogPriceOptionSource>();
 builder.Services.AddScoped<DashboardComposer>();

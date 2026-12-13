@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Eye, FileText, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Sun } from "lucide-react";
+import { CheckCircle2, Eye, FileText, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Sun, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -27,6 +27,7 @@ import { ToastProvider, useToast } from "../kit/Toast";
 import { fetchOrders, setOrderStatus, type Order } from "../orders/orders-api";
 import { OrderInvoiceLinks } from "../orders/OrderInvoiceLinks";
 import { hasInvoice, orderStatusKey, paymentStatusKey } from "../orders/order-rules";
+import { ManualReturnDialog } from "../aftersales/ManualReturnDialog";
 import { Pos } from "../pos/Pos";
 import { CashierOrderPreview } from "./CashierOrderPreview";
 import { isPickupWaiting, LOOKUP_FILTERS, matchesLookupFilter, matchesOrderQuery, sortCashierOrders, todayPosSummary, type LookupFilter } from "./cashier-rules";
@@ -75,6 +76,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const [ordersError, setOrdersError] = useState(false);
   const [query, setQuery] = useState("");
   const [previewOrder, setPreviewOrder] = useState<Order | null>(null);
+  const [openingManualReturn, setOpeningManualReturn] = useState(false);
   const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
   const [today] = useState(() => cairoToday(new Date()));
@@ -220,6 +222,13 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         onHandOver={confirmHandOver}
       />
 
+      {openingManualReturn ? (
+        <ManualReturnDialog
+          onClose={() => setOpeningManualReturn(false)}
+          onDone={() => void loadOrders(true)}
+        />
+      ) : null}
+
       <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-bar px-4 py-2.5 text-on-bar">
         <div className="flex items-center gap-3">
           <BrandLogo size="sm" />
@@ -253,6 +262,9 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         </div>
 
         <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" iconStart={Undo2} onClick={() => setOpeningManualReturn(true)}>
+            {t("manualReturn")}
+          </Button>
           {showAdminLink ? (
             <Button href={ADMIN_HOME} variant="secondary" size="sm" iconStart={LayoutDashboard}>
               {t("backToAdmin")}

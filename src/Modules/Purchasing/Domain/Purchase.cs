@@ -66,6 +66,18 @@ public sealed class Purchase
         UpdatedAtUtc = now;
     }
 
+    /// <summary>Reduces what is still owed to the seller when a received item is returned to them.</summary>
+    public void ApplyReturnDeduction(decimal amount, DateTimeOffset now)
+    {
+        if (Status != PurchaseStatus.Received)
+            throw new PurchasingException(409, $"Purchase {Code} is {Status}; only a received purchase can be deducted.");
+        amount = decimal.Round(amount, 2);
+        if (amount <= 0) throw new PurchasingException(400, "The deduction must be more than zero.");
+        var deduction = Math.Min(amount, Remaining);
+        Remaining = decimal.Round(Remaining - deduction, 2);
+        UpdatedAtUtc = now;
+    }
+
     /// <summary>Only a draft can be edited, cancelled or received; everything else is history.</summary>
     public void EnsureDraft()
     {

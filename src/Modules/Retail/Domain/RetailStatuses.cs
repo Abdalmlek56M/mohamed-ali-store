@@ -15,6 +15,20 @@ public static class OrderStatus { public const string New = "New"; public const 
 public static class PaymentStatus { public const string Unpaid = "Unpaid"; public const string PendingVerification = "PendingVerification"; public const string Paid = "Paid"; public const string Refunded = "Refunded"; public const string Waived = "Waived"; }
 public static class EarningStatus { public const string Outstanding = "Outstanding"; public const string Paid = "Paid"; public const string Reversed = "Reversed"; }
 public static class ReturnStatus { public const string PendingInspection = "PendingInspection"; public const string Inspected = "Inspected"; public const string Rejected = "Rejected"; }
+/// <summary>Classification of a customer or supplier return.</summary>
+public static class ReturnCategory
+{
+    public const string Warranty = "Warranty";
+    public const string Damaged = "Damaged";
+    public const string NotReceived = "NotReceived";
+}
+/// <summary>How a supplier purchase return is settled financially.</summary>
+public static class SupplierReturnSettlement
+{
+    public const string DeductFromOwed = "DeductFromOwed";
+    public const string RefundToAccount = "RefundToAccount";
+    public const string CreditNote = "CreditNote";
+}
 public static class AdjustmentStatus { public const string Open = "Open"; public const string Applied = "Applied"; }
 /// <summary>Where the order was taken: the website checkout or the store (POS).</summary>
 public static class OrderChannel { public const string Online = "Online"; public const string Store = "Store"; }
@@ -48,6 +62,7 @@ public static class MoneySource
 {
     public const string Sale = "Sale";
     public const string Refund = "Refund";
+    public const string SupplierRefund = "SupplierRefund";
     public const string Purchase = "Purchase";
     public const string Expense = "Expense";
     public const string PartnerPayout = "PartnerPayout";

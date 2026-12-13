@@ -58,10 +58,23 @@ public sealed record OrderShippingRequest(string? CourierName, string? WaybillNu
 public sealed record OrderReservationRequest(int? Hours, bool AutoRelease, long RowVersion);
 public sealed record OrderRatingRequest(int Score, string? Comment);
 public sealed record BlacklistRequest(Guid? OrderId, string? Name, string? Phone, string? Email, OrderAddress? Address, string? Reason);
-public sealed record ReturnCreateRequest(Guid OrderId, Guid OrderItemId, Guid UnitId, decimal RefundAmount, string? Reason);
+public sealed record ReturnCreateRequest(Guid OrderId, Guid OrderItemId, Guid UnitId, decimal RefundAmount, string? Reason, string? Category = null);
+/// <summary>Manual return opened by code/serial & customer (from Admin or Cashier); links to the sold order/unit automatically when found.</summary>
+public sealed record ManualReturnCreateRequest(string? ItemCodeOrSerial, Guid? UnitId, string? ItemName, string? CustomerName,
+    string? CustomerPhone, decimal RefundAmount, string? Reason, string? Category = null);
+public sealed record ReturnLookupCandidate(Guid UnitId, Guid OrderId, Guid OrderItemId, string OrderReference, string CustomerName,
+    string PhoneNumber, string ItemName, string StockItemCode, string? SerialNumber, decimal MaxRefund, bool HasReturn);
 /// <summary>RefundAccountId is the account the refund is paid from; without it the first active cash account pays.</summary>
 public sealed record ReturnInspectRequest(string? Condition, string? Notes, long RowVersion, Guid? RefundAccountId = null);
 public sealed record ReturnRejectRequest(string? Notes, long RowVersion);
+
+public sealed record SupplierReturnCreateRequest(Guid SellerId, Guid? PurchaseId, Guid? UnitId, string? ItemCode, string? ItemName,
+    string? SerialNumber, string? Category, string? Settlement, decimal RefundAmount, Guid? RefundAccountId, string? Reason, string? Notes);
+public sealed record SupplierReturnView(Guid Id, Guid SellerId, string SellerName, Guid? PurchaseId, string? PurchaseCode, Guid? UnitId,
+    string? ItemCode, string ItemName, string? SerialNumber, string Category, string Settlement, decimal RefundAmount,
+    Guid? RefundAccountId, string Reason, string? Notes, Guid CreatedByUserAccountId, DateTimeOffset CreatedAtUtc);
+public sealed record SupplierReturnUnitCandidate(Guid UnitId, string StockItemCode, string Name, string Condition,
+    string? SerialNumber, decimal AcquisitionCost, string Status, Guid? PurchaseId);
 
 public sealed record OrderComponentView(Guid Id, Guid UnitId, decimal AllocationPercent, decimal RevenueAmount, decimal DiscountAmount, decimal DirectExpenseAmount, decimal CostAmount, decimal NetProfit);
 public sealed record OrderItemView(Guid Id, Guid? AssemblyId, Guid? StockItemId, Guid? UnitId, string Name, string? Code, string? ThumbnailStorageKeySnapshot, int Quantity, decimal UnitPrice, decimal LineTotal, decimal DiscountAmount, decimal DirectExpenseAmount, string? DirectExpenseNote, decimal NetProfit, IReadOnlyList<OrderComponentView> Components);
@@ -94,7 +107,10 @@ public sealed record PlacedOrder(OrderView Order, CustomerOrderView Customer);
 /// <summary>A unit of an order for the admin: <c>OrderItemId</c> and <c>MaxRefund</c> (paid amount of this unit) are what opening a return needs; <c>HasReturn</c> is true once one exists.</summary>
 public sealed record AdminOrderUnitView(Guid UnitId, Guid? ProductId, string Name, string StockItemCode, string Condition, string? InspectionCondition, string? SerialNumber, string Status, Guid OrderItemId, decimal MaxRefund, bool HasReturn);
 public sealed record AdminOrderDetailView(OrderView Order, IReadOnlyList<AdminOrderUnitView> Units);
-public sealed record ReturnView(Guid Id, Guid OrderId, Guid OrderItemId, Guid UnitId, decimal RefundAmount, string Reason, string Status, string? InspectionCondition, string? InspectionNotes, Guid? InspectedByUserAccountId, DateTimeOffset? InspectedAtUtc, DateTimeOffset CreatedAtUtc, long RowVersion);
+public sealed record ReturnView(Guid Id, Guid? OrderId, Guid? OrderItemId, Guid? UnitId, decimal RefundAmount, string Reason, string Status,
+    string? InspectionCondition, string? InspectionNotes, Guid? InspectedByUserAccountId, DateTimeOffset? InspectedAtUtc,
+    DateTimeOffset CreatedAtUtc, long RowVersion, string? Category = null, bool IsManual = false, string? ItemCode = null,
+    string? ItemName = null, string? CustomerName = null, string? CustomerPhone = null);
 public sealed record BlacklistView(Guid Id, string? Name, string? PhoneNumber, string? Email, string? AddressText, string Reason, DateTimeOffset CreatedAtUtc);
 
 /// <summary>

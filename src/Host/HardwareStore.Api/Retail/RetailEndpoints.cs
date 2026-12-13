@@ -69,9 +69,14 @@ public static partial class RetailEndpoints
         admin.MapPost("/blacklist", AddBlacklistAsync).RequirePermission("Sales.ApproveOrder");
         admin.MapDelete("/blacklist/{id:guid}", RemoveBlacklistAsync).RequirePermission("Sales.ApproveOrder");
         admin.MapGet("/returns", ListReturnsAsync).RequirePermission("Sales.ViewOrders");
+        admin.MapGet("/returns/lookup", LookupReturnUnitsAsync).RequireAuthorization();
         admin.MapPost("/returns", CreateReturnAsync).RequirePermission("Sales.ProcessReturn");
+        admin.MapPost("/returns/manual", CreateManualReturnAsync).RequireAuthorization();
         admin.MapPost("/returns/{id:guid}/inspect", InspectReturnAsync).RequirePermission("Sales.ProcessReturn");
         admin.MapPost("/returns/{id:guid}/reject", RejectReturnAsync).RequirePermission("Sales.ProcessReturn");
+        admin.MapGet("/supplier-returns", ListSupplierReturnsAsync).RequirePermission("Purchasing.View");
+        admin.MapGet("/supplier-returns/units", ListSupplierReturnUnitsAsync).RequirePermission("Purchasing.View");
+        admin.MapPost("/supplier-returns", CreateSupplierReturnAsync).RequirePermission(ReceiveGoods);
         admin.MapGet("/warranties", ListWarrantiesAsync).RequirePermission("Sales.ViewOrders");
         admin.MapGet("/orders/{id:guid}/invoice", GetOrderInvoiceAsync).RequirePermission("Sales.ViewOrders");
         admin.MapGet("/invoices", ListInvoicesAsync).RequirePermission("Sales.ViewOrders");

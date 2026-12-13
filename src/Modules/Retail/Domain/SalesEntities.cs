@@ -156,11 +156,17 @@ public sealed class OrderEvent
 public sealed class OrderReturn
 {
     public Guid Id { get; set; }
-    public Guid OrderId { get; set; }
-    public Guid OrderItemId { get; set; }
-    public Guid UnitId { get; set; }
+    public Guid? OrderId { get; set; }
+    public Guid? OrderItemId { get; set; }
+    public Guid? UnitId { get; set; }
     public decimal RefundAmount { get; set; }
     public required string Reason { get; set; }
+    public string? Category { get; set; }
+    public bool IsManual { get; set; }
+    public string? ItemCode { get; set; }
+    public string? ItemName { get; set; }
+    public string? CustomerName { get; set; }
+    public string? CustomerPhone { get; set; }
     public required string Status { get; set; } = ReturnStatus.PendingInspection;
     public string? InspectionCondition { get; set; }
     public string? InspectionNotes { get; set; }

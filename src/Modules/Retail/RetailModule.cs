@@ -34,6 +34,7 @@ public static class RetailRegistration
         services.AddScoped<PosService>();
         services.AddScoped<CouponService>();
         services.AddScoped<ReturnService>();
+        services.AddScoped<SupplierReturnService>();
         services.AddScoped<WarrantyService>();
         services.AddScoped<CustomerSalesService>();
         services.AddScoped<InvoiceService>();

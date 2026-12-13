@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { canExtend, canInspect, canVoid, endingSoon, extendMonths, refundAmount, returnStatusKey, warrantyStatusKey, warrantyTone } from "./aftersales-rules.ts";
+import {
+  canExtend,
+  canInspect,
+  canVoid,
+  endingSoon,
+  extendMonths,
+  nonNegativeAmount,
+  refundAmount,
+  returnCategoryKey,
+  returnCategoryTone,
+  returnStatusKey,
+  supplierSettlementKey,
+  warrantyStatusKey,
+  warrantyTone
+} from "./aftersales-rules.ts";
 
 describe("warranty rules", () => {
   it("reads an unknown status as expired", () => {
@@ -54,5 +68,28 @@ describe("return rules", () => {
     assert.equal(canInspect({ status: "PendingInspection" }), true);
     assert.equal(canInspect({ status: "Inspected" }), false);
     assert.equal(returnStatusKey("x"), "PendingInspection");
+  });
+
+  it("maps return categories, tones, and settlements safely", () => {
+    assert.equal(returnCategoryKey("Warranty"), "Warranty");
+    assert.equal(returnCategoryKey("Damaged"), "Damaged");
+    assert.equal(returnCategoryKey("NotReceived"), "NotReceived");
+    assert.equal(returnCategoryKey("Unknown"), null);
+    assert.equal(returnCategoryKey(null), null);
+    assert.equal(returnCategoryTone("Warranty"), "brand");
+    assert.equal(returnCategoryTone("Damaged"), "danger");
+    assert.equal(returnCategoryTone("NotReceived"), "warning");
+    assert.equal(returnCategoryTone(null), "neutral");
+    assert.equal(supplierSettlementKey("DeductFromOwed"), "DeductFromOwed");
+    assert.equal(supplierSettlementKey("CreditNote"), "CreditNote");
+    assert.equal(supplierSettlementKey("Unknown"), "RefundToAccount");
+  });
+
+  it("parses non-negative manual refund amounts", () => {
+    assert.equal(nonNegativeAmount("0"), 0);
+    assert.equal(nonNegativeAmount("1500.5"), 1500.5);
+    assert.equal(nonNegativeAmount("-10"), null);
+    assert.equal(nonNegativeAmount("12.345"), null);
+    assert.equal(nonNegativeAmount(""), null);
   });
 });
