@@ -38,3 +38,25 @@ public sealed class PurchaseReceipt
     public DateTimeOffset ReceivedAtUtc { get; set; }
     public string? Notes { get; set; }
 }
+
+/// <summary>An item returned back to a supplier (purchase return): updates the unit status and either deducts from what is owed, refunds an account, or records a credit note.</summary>
+public sealed class SupplierReturn
+{
+    public Guid Id { get; set; }
+    public Guid SellerId { get; set; }
+    public required string SellerName { get; set; }
+    public Guid? PurchaseId { get; set; }
+    public string? PurchaseCode { get; set; }
+    public Guid? UnitId { get; set; }
+    public string? ItemCode { get; set; }
+    public required string ItemName { get; set; }
+    public string? SerialNumber { get; set; }
+    public required string Category { get; set; } = ReturnCategory.Damaged;
+    public required string Settlement { get; set; } = SupplierReturnSettlement.RefundToAccount;
+    public decimal RefundAmount { get; set; }
+    public Guid? RefundAccountId { get; set; }
+    public required string Reason { get; set; }
+    public string? Notes { get; set; }
+    public Guid CreatedByUserAccountId { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+}

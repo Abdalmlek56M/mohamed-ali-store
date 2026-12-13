@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, Building2, CreditCard, MapPin, Pencil, Phone, Plus, Receipt, Wallet } from "lucide-react";
+import { ArrowLeft, Building2, CreditCard, MapPin, Pencil, Phone, Plus, Receipt, Undo2, Wallet } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
@@ -11,6 +11,7 @@ import { ICON_STROKE } from "@/components/ds/variants";
 import { Link, useRouter } from "@/i18n/navigation";
 import { formatDate, formatEgp, joinValues } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
+import { SupplierReturnDialog } from "../aftersales/SupplierReturnDialog";
 import { fetchShippingRates } from "../customers/customers-api";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
@@ -34,8 +35,10 @@ export function SupplierProfileScreen({ id }: { id: string }) {
   const { has } = usePermissions();
   const canManage = has("Purchasing.ManageSuppliers");
   const canCreatePurchase = has("Purchasing.CreateOrder");
+  const canCreateReturn = has("Purchasing.ReceiveGoods");
 
   const [editing, setEditing] = useState(false);
+  const [returning, setReturning] = useState(false);
 
   const { state, reload } = useLoad(useCallback(() => fetchSupplierProfile(id), [id]));
   const rates = useLoad(useCallback(() => fetchShippingRates().catch(() => ({ governorates: [] })), []));
@@ -120,6 +123,11 @@ export function SupplierProfileScreen({ id }: { id: string }) {
         title={seller.name}
         actions={
           <div className="flex flex-wrap gap-2">
+            {canCreateReturn ? (
+              <Button variant="outline" size="md" iconStart={Undo2} onClick={() => setReturning(true)}>
+                {t("returnToSupplier")}
+              </Button>
+            ) : null}
             {canManage ? (
               <Button variant="outline" size="md" iconStart={Pencil} onClick={() => setEditing(true)}>
                 {t("edit")}
@@ -205,6 +213,14 @@ export function SupplierProfileScreen({ id }: { id: string }) {
           onCancel={() => setEditing(false)}
         />
       </Dialog>
+
+      {returning ? (
+        <SupplierReturnDialog
+          defaultSellerId={seller.id}
+          onClose={() => setReturning(false)}
+          onDone={reload}
+        />
+      ) : null}
     </>
   );
 }

@@ -27,6 +27,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
     public DbSet<PartnerAdjustment> PartnerAdjustments => Set<PartnerAdjustment>();
     public DbSet<RetailExpense> Expenses => Set<RetailExpense>();
     public DbSet<OrderReturn> OrderReturns => Set<OrderReturn>();
+    public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
     public DbSet<Warranty> Warranties => Set<Warranty>();
     public DbSet<WarrantyExtension> WarrantyExtensions => Set<WarrantyExtension>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
@@ -442,6 +443,13 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.HasIndex(x => new { x.OrderItemId, x.UnitId }).IsUnique().HasDatabaseName("ux_order_returns_item_unit");
             e.Property(x => x.RefundAmount).HasColumnName("refund_amount").HasPrecision(18, 2);
             e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500).IsRequired();
+            e.Property(x => x.Category).HasColumnName("category").HasMaxLength(24);
+            e.HasIndex(x => x.Category).HasDatabaseName("ix_order_returns_category");
+            e.Property(x => x.IsManual).HasColumnName("is_manual").HasDefaultValue(false);
+            e.Property(x => x.ItemCode).HasColumnName("item_code").HasMaxLength(64);
+            e.Property(x => x.ItemName).HasColumnName("item_name").HasMaxLength(255);
+            e.Property(x => x.CustomerName).HasColumnName("customer_name").HasMaxLength(200);
+            e.Property(x => x.CustomerPhone).HasColumnName("customer_phone").HasMaxLength(32);
             e.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             e.Property(x => x.InspectionCondition).HasColumnName("inspection_condition").HasMaxLength(16);
             e.Property(x => x.InspectionNotes).HasColumnName("inspection_notes").HasMaxLength(500);
@@ -450,6 +458,31 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.CreatedByUserAccountId).HasColumnName("created_by_user_account_id");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
+        });
+        model.Entity<SupplierReturn>(e =>
+        {
+            e.ToTable("supplier_returns", t => t.HasCheckConstraint("ck_supplier_returns_refund", "refund_amount >= 0"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.SellerId).HasColumnName("seller_id");
+            e.HasIndex(x => x.SellerId).HasDatabaseName("ix_supplier_returns_seller");
+            e.Property(x => x.SellerName).HasColumnName("seller_name").HasMaxLength(200).IsRequired();
+            e.Property(x => x.PurchaseId).HasColumnName("purchase_id");
+            e.HasIndex(x => x.PurchaseId).HasDatabaseName("ix_supplier_returns_purchase");
+            e.Property(x => x.PurchaseCode).HasColumnName("purchase_code").HasMaxLength(32);
+            e.Property(x => x.UnitId).HasColumnName("unit_id");
+            e.Property(x => x.ItemCode).HasColumnName("item_code").HasMaxLength(64);
+            e.Property(x => x.ItemName).HasColumnName("item_name").HasMaxLength(255).IsRequired();
+            e.Property(x => x.SerialNumber).HasColumnName("serial_number").HasMaxLength(128);
+            e.Property(x => x.Category).HasColumnName("category").HasMaxLength(24).IsRequired();
+            e.HasIndex(x => x.Category).HasDatabaseName("ix_supplier_returns_category");
+            e.Property(x => x.Settlement).HasColumnName("settlement").HasMaxLength(24).IsRequired();
+            e.Property(x => x.RefundAmount).HasColumnName("refund_amount").HasPrecision(18, 2);
+            e.Property(x => x.RefundAccountId).HasColumnName("refund_account_id");
+            e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500).IsRequired();
+            e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500);
+            e.Property(x => x.CreatedByUserAccountId).HasColumnName("created_by_user_account_id");
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
         });
         model.Entity<Warranty>(e =>
         {

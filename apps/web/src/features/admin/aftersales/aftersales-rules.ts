@@ -6,6 +6,12 @@ export type WarrantyStatus = (typeof WARRANTY_STATUSES)[number];
 export const RETURN_STATUSES = ["PendingInspection", "Inspected", "Rejected"] as const;
 export type ReturnStatus = (typeof RETURN_STATUSES)[number];
 
+export const RETURN_CATEGORIES = ["Warranty", "Damaged", "NotReceived"] as const;
+export type ReturnCategory = (typeof RETURN_CATEGORIES)[number];
+
+export const SUPPLIER_RETURN_SETTLEMENTS = ["RefundToAccount", "DeductFromOwed", "CreditNote"] as const;
+export type SupplierReturnSettlement = (typeof SUPPLIER_RETURN_SETTLEMENTS)[number];
+
 /** What the inspector decides for a returned unit: back to stock as one of these conditions, or scrapped. */
 export const INSPECTION_CONDITIONS = ["New", "Used", "Open Box", "Scrap"] as const;
 export type InspectionCondition = (typeof INSPECTION_CONDITIONS)[number];
@@ -20,6 +26,30 @@ export function warrantyStatusKey(status: string): WarrantyStatus {
 
 export function returnStatusKey(status: string): ReturnStatus {
   return (RETURN_STATUSES as readonly string[]).includes(status) ? (status as ReturnStatus) : "PendingInspection";
+}
+
+export function returnCategoryKey(category: string | null | undefined): ReturnCategory | null {
+  if (!category) return null;
+  return (RETURN_CATEGORIES as readonly string[]).includes(category) ? (category as ReturnCategory) : null;
+}
+
+export function returnCategoryTone(category: string | null | undefined): BadgeTone {
+  switch (returnCategoryKey(category)) {
+    case "Warranty":
+      return "brand";
+    case "Damaged":
+      return "danger";
+    case "NotReceived":
+      return "warning";
+    default:
+      return "neutral";
+  }
+}
+
+export function supplierSettlementKey(settlement: string): SupplierReturnSettlement {
+  return (SUPPLIER_RETURN_SETTLEMENTS as readonly string[]).includes(settlement)
+    ? (settlement as SupplierReturnSettlement)
+    : "RefundToAccount";
 }
 
 export const endingSoon = (warranty: { status: string; daysLeft: number | null }): boolean =>
@@ -53,6 +83,13 @@ export function refundAmount(text: string, max: number): number | null {
   if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
   const value = Number(trimmed);
   return value <= max ? value : null;
+}
+
+/** A non-negative refund amount (two decimals at most) when there is no fixed order-line cap. */
+export function nonNegativeAmount(text: string): number | null {
+  const trimmed = text.trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(trimmed)) return null;
+  return Number(trimmed);
 }
 
 export const canInspect = (orderReturn: { status: string }): boolean => returnStatusKey(orderReturn.status) === "PendingInspection";

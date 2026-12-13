@@ -4,6 +4,7 @@ import { Undo2 } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
+import { Select } from "@/components/ds/Select";
 import { TextField } from "@/components/ds/TextField";
 import { formatEgp } from "@/lib/format";
 import { latinNumber } from "@/lib/digits";
@@ -12,7 +13,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import type { OrderUnit } from "../orders/orders-api";
 import { createReturn } from "./aftersales-api";
-import { refundAmount } from "./aftersales-rules";
+import { refundAmount, RETURN_CATEGORIES } from "./aftersales-rules";
 
 interface OpenReturnDialogProps {
   orderId: string;
@@ -21,12 +22,14 @@ interface OpenReturnDialogProps {
   onDone: () => void;
 }
 
-/** Opens a return for one sold unit: the refund (up to what was paid for it) and the reason; the unit then waits for inspection. */
+/** Opens a return for one sold unit: the refund (up to what was paid for it), classification, and reason; the unit then waits for inspection. */
 export function OpenReturnDialog({ orderId, unit, onClose, onDone }: OpenReturnDialogProps) {
   const t = useTranslations("admin.returns.open");
+  const tCat = useTranslations("admin.returns.categories");
   const locale = useLocale();
   const submit = useSubmit();
   const [amount, setAmount] = useState(String(unit.maxRefund));
+  const [category, setCategory] = useState<string>("Warranty");
   const [reason, setReason] = useState("");
   const value = refundAmount(amount, unit.maxRefund);
   const valid = value !== null && reason.trim() !== "";
@@ -39,7 +42,7 @@ export function OpenReturnDialog({ orderId, unit, onClose, onDone }: OpenReturnD
           event.preventDefault();
           if (value === null || !valid) return;
           void submit.run(async () => {
-            await createReturn(orderId, unit.orderItemId, unit.unitId, value, reason.trim());
+            await createReturn(orderId, unit.orderItemId, unit.unitId, value, reason.trim(), category || null);
             onDone();
             onClose();
           }, t("done"));
@@ -49,6 +52,11 @@ export function OpenReturnDialog({ orderId, unit, onClose, onDone }: OpenReturnD
           <span dir="auto" className="font-semibold [unicode-bidi:isolate]">{unit.name}</span>
           <span dir="ltr" className="font-price text-caption text-text-3">{unit.stockItemCode}</span>
         </p>
+        <Select label={t("category")} value={category} onChange={(event) => setCategory(event.target.value)}>
+          {RETURN_CATEGORIES.map((cat) => (
+            <option key={cat} value={cat}>{tCat(cat)}</option>
+          ))}
+        </Select>
         <TextField
           label={t("amount")}
           inputMode="decimal"
