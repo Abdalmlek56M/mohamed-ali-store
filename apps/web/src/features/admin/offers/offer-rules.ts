@@ -1,9 +1,16 @@
-/** Offers: status labels, Cairo date ⇄ UTC, form ⇄ API and discount math. Pure, so it is tested. */
+/** Offers: status labels, Cairo date+time ⇄ UTC, Ready Builds & Stock Items targeting, %/EGP/FixedPrice discount math. Pure, so it is tested. */
 import { addDays } from "../dashboard/dashboard-rules.ts";
-import type { Offer, OfferInput, OfferItemView, ProductSummary } from "./offers-api";
+import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/banner-rules.ts";
+import type { Offer, OfferAssembly, OfferInput, OfferItemView, OfferStockItem, ProductSummary } from "./offers-api";
 
 export const OFFER_STATUSES = ["Draft", "Published", "Cancelled"] as const;
 export type OfferStatusKey = (typeof OFFER_STATUSES)[number] | "Other";
+
+export const OFFER_ITEM_KINDS = ["StockItem", "Assembly", "Product"] as const;
+export type OfferItemKind = (typeof OFFER_ITEM_KINDS)[number];
+
+export const OFFER_DISCOUNT_TYPES = ["FixedPrice", "FixedAmount", "Percent"] as const;
+export type OfferDiscountType = (typeof OFFER_DISCOUNT_TYPES)[number];
 
 export function offerStatusKey(status: string): OfferStatusKey {
   return OFFER_STATUSES.find((known) => known === status) ?? "Other";
@@ -13,6 +20,12 @@ export function offerStatusKey(status: string): OfferStatusKey {
 export function cairoDate(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" })
     .format(new Date(iso));
+}
+
+/** The Cairo `HH:mm` clock time of an instant. */
+export function cairoTime(iso: string): string {
+  const local = isoToCairoDateTimeLocal(iso);
+  return local.length >= 16 ? local.slice(11, 16) : "00:00";
 }
 
 /** The Cairo UTC offset at a date's local midnight (Egypt has DST again since 2023). */
@@ -36,11 +49,24 @@ export function cairoDayEndUtc(date: string): string {
   return new Date(Date.parse(cairoDayStartUtc(addDays(date, 1))) - 1).toISOString();
 }
 
+/** Computes an offer's end date+time `hours` after the given Cairo start date+time. */
+export function addHoursToCairo(startDate: string, startTime: string, hours: number): { endDate: string; endTime: string } | null {
+  const iso = cairoDateTimeLocalToIso(`${startDate}T${startTime || "00:00"}`);
+  if (!iso) return null;
+  const endIso = new Date(Date.parse(iso) + hours * 3_600_000).toISOString();
+  const local = isoToCairoDateTimeLocal(endIso);
+  if (local.length < 16) return null;
+  return { endDate: local.slice(0, 10), endTime: local.slice(11, 16) };
+}
+
 export interface OfferItemForm {
   productId: string;
+  itemKind?: OfferItemKind;
   name: string;
   sku: string;
   basePrice: number;
+  discountType?: OfferDiscountType;
+  discountValue?: string;
   offerPrice: string;
 }
 
@@ -50,48 +76,138 @@ export interface OfferForm {
   descriptionAr: string;
   descriptionEn: string;
   startDate: string;
+  startTime?: string;
   endDate: string;
+  endTime?: string;
   priority: string;
   items: OfferItemForm[];
 }
 
+/** Computes the final offer price given base price, discount type, and raw typed value. */
+export function computeOfferPrice(basePrice: number, discountType: OfferDiscountType, rawValue: string): number | null {
+  const num = Number(rawValue);
+  if (!Number.isFinite(num) || num <= 0 || basePrice <= 0) return null;
+  if (discountType === "Percent") {
+    if (num >= 100) return null;
+    return Math.round(basePrice * (1 - num / 100) * 100) / 100;
+  }
+  if (discountType === "FixedAmount") {
+    if (num >= basePrice) return null;
+    return Math.round((basePrice - num) * 100) / 100;
+  }
+  if (num >= basePrice) return null;
+  return Math.round(num * 100) / 100;
+}
+
+/** Updates one offer item when either its discount type or its input value changes. */
+export function updateOfferItemDiscount(
+  item: OfferItemForm,
+  discountType: OfferDiscountType,
+  rawValue: string
+): OfferItemForm {
+  const computed = computeOfferPrice(item.basePrice, discountType, rawValue);
+  return {
+    ...item,
+    discountType,
+    discountValue: discountType === "FixedPrice" ? "" : rawValue,
+    offerPrice: discountType === "FixedPrice" ? rawValue : (computed !== null ? String(computed) : "")
+  };
+}
+
+/** Applies a uniform % or fixed-EGP discount across every item currently in the offer. */
+export function applyBulkDiscount(
+  items: readonly OfferItemForm[],
+  discountType: "Percent" | "FixedAmount",
+  rawValue: string
+): OfferItemForm[] {
+  return items.map((item) => updateOfferItemDiscount(item, discountType, rawValue));
+}
+
 export function emptyOfferForm(today: string): OfferForm {
-  return { titleAr: "", titleEn: "", descriptionAr: "", descriptionEn: "", startDate: today, endDate: "", priority: "0", items: [] };
+  return {
+    titleAr: "", titleEn: "", descriptionAr: "", descriptionEn: "",
+    startDate: today, startTime: "00:00", endDate: "", endTime: "23:59",
+    priority: "0", items: []
+  };
 }
 
 export function offerForm(offer: Offer): OfferForm {
+  const startLocalTime = cairoTime(offer.startsAtUtc);
+  const endLocalTime = offer.endsAtUtc ? cairoTime(offer.endsAtUtc) : "23:59";
   return {
     titleAr: offer.titleAr,
     titleEn: offer.titleEn,
     descriptionAr: offer.descriptionAr ?? "",
     descriptionEn: offer.descriptionEn ?? "",
     startDate: cairoDate(offer.startsAtUtc),
+    startTime: startLocalTime,
     endDate: offer.endsAtUtc ? cairoDate(offer.endsAtUtc) : "",
+    endTime: endLocalTime,
     priority: String(offer.priority),
-    items: offer.items.map((item) => ({
-      productId: item.productId, name: item.productName, sku: item.productSku, basePrice: item.basePrice,
-      offerPrice: String(item.offerPrice)
-    }))
+    items: offer.items.map((item) => {
+      const kind: OfferItemKind = OFFER_ITEM_KINDS.find((k) => k === item.itemKind) ?? "Product";
+      const dType: OfferDiscountType = OFFER_DISCOUNT_TYPES.find((k) => k === item.discountType) ?? "FixedPrice";
+      return {
+        productId: item.productId,
+        itemKind: kind,
+        name: item.productName,
+        sku: item.productSku,
+        basePrice: item.basePrice,
+        discountType: dType,
+        discountValue: dType === "FixedPrice" ? "" : String(item.discountValue ?? ""),
+        offerPrice: String(item.offerPrice)
+      };
+    })
   };
 }
 
 export function toOfferInput(form: OfferForm): OfferInput {
   const priority = Number.parseInt(form.priority, 10);
+  const startTime = form.startTime?.trim() || "";
+  const endTime = form.endTime?.trim() || "";
+  const startsAtUtc = form.startDate === ""
+    ? null
+    : (startTime && startTime !== "00:00"
+        ? cairoDateTimeLocalToIso(`${form.startDate}T${startTime}`)
+        : cairoDayStartUtc(form.startDate));
+  const endsAtUtc = form.endDate === ""
+    ? null
+    : (endTime && endTime !== "23:59"
+        ? cairoDateTimeLocalToIso(`${form.endDate}T${endTime}`)
+        : cairoDayEndUtc(form.endDate));
+
   return {
     titleAr: form.titleAr.trim(),
     titleEn: form.titleEn.trim(),
     descriptionAr: form.descriptionAr.trim() === "" ? null : form.descriptionAr.trim(),
     descriptionEn: form.descriptionEn.trim() === "" ? null : form.descriptionEn.trim(),
-    startsAtUtc: form.startDate === "" ? null : cairoDayStartUtc(form.startDate),
-    endsAtUtc: form.endDate === "" ? null : cairoDayEndUtc(form.endDate),
+    startsAtUtc,
+    endsAtUtc,
     priority: Number.isFinite(priority) ? priority : 0,
-    items: form.items.map((item) => ({ productId: item.productId, offerPrice: Number(item.offerPrice) }))
+    items: form.items.map((item) => {
+      const dType = item.discountType ?? "FixedPrice";
+      const payload: NonNullable<OfferInput["items"]>[number] = {
+        productId: item.productId,
+        offerPrice: Number(item.offerPrice)
+      };
+      if (item.itemKind && item.itemKind !== "Product") payload.itemKind = item.itemKind;
+      if (dType !== "FixedPrice") {
+        payload.discountType = dType;
+        payload.discountValue = Number(item.discountValue);
+      }
+      return payload;
+    })
   };
 }
 
-/** An end date set before the start date (shown on the end-date field; the save stays off). */
-export function endsBeforeStart(form: Pick<OfferForm, "startDate" | "endDate">): boolean {
-  return form.endDate !== "" && form.endDate < form.startDate;
+/** An end date/time set before or equal to the start date/time (shown on the end field; save stays off). */
+export function endsBeforeStart(form: Pick<OfferForm, "startDate" | "startTime" | "endDate" | "endTime">): boolean {
+  if (form.endDate === "") return false;
+  if (form.endDate < form.startDate) return true;
+  if (form.endDate === form.startDate && form.startTime && form.endTime) {
+    return form.endTime <= form.startTime;
+  }
+  return false;
 }
 
 export function offerValid(form: OfferForm): boolean {
@@ -128,9 +244,76 @@ export function filterProducts(products: readonly ProductSummary[], search: stri
     .slice(0, 8);
 }
 
+/** Visible stock items matching the search and not yet in the offer (at most eight). */
+export function filterStockItems(items: readonly OfferStockItem[], search: string, chosen: readonly string[]): OfferStockItem[] {
+  const query = search.trim().toLowerCase();
+  return items
+    .filter((item) => !item.isHidden && item.price > 0)
+    .filter((item) => !chosen.includes(item.id))
+    .filter((item) => query === "" || `${item.modelName} ${item.code}`.toLowerCase().includes(query))
+    .slice(0, 8);
+}
+
+/** Published ready builds matching the search and not yet in the offer (at most eight). */
+export function filterAssemblies(builds: readonly OfferAssembly[], search: string, chosen: readonly string[]): OfferAssembly[] {
+  const query = search.trim().toLowerCase();
+  return builds
+    .filter((b) => b.status === "Published" && b.salePrice > 0)
+    .filter((b) => !chosen.includes(b.id))
+    .filter((b) => query === "" || `${b.code} ${b.name} ${b.publicTitleAr ?? ""} ${b.publicTitleEn ?? ""}`.toLowerCase().includes(query))
+    .slice(0, 8);
+}
+
 export function addOfferItem(items: readonly OfferItemForm[], product: ProductSummary): OfferItemForm[] {
   if (items.some((item) => item.productId === product.id)) return [...items];
-  return [...items, { productId: product.id, name: product.name, sku: product.sku, basePrice: product.basePrice, offerPrice: (product.basePrice * 0.9).toFixed(2) }];
+  return [
+    ...items,
+    {
+      productId: product.id,
+      itemKind: "Product",
+      name: product.name,
+      sku: product.sku,
+      basePrice: product.basePrice,
+      discountType: "FixedPrice",
+      discountValue: "",
+      offerPrice: (product.basePrice * 0.9).toFixed(2)
+    }
+  ];
+}
+
+export function addOfferStockItem(items: readonly OfferItemForm[], stock: OfferStockItem): OfferItemForm[] {
+  if (items.some((item) => item.productId === stock.id)) return [...items];
+  return [
+    ...items,
+    {
+      productId: stock.id,
+      itemKind: "StockItem",
+      name: stock.modelName,
+      sku: stock.code,
+      basePrice: stock.price,
+      discountType: "Percent",
+      discountValue: "10",
+      offerPrice: (stock.price * 0.9).toFixed(2)
+    }
+  ];
+}
+
+export function addOfferAssembly(items: readonly OfferItemForm[], build: OfferAssembly): OfferItemForm[] {
+  if (items.some((item) => item.productId === build.id)) return [...items];
+  const label = build.publicTitleAr || build.publicTitleEn || build.name;
+  return [
+    ...items,
+    {
+      productId: build.id,
+      itemKind: "Assembly",
+      name: label,
+      sku: build.code,
+      basePrice: build.salePrice,
+      discountType: "FixedAmount",
+      discountValue: String(Math.min(500, Math.round(build.salePrice * 0.05))),
+      offerPrice: String(Math.max(1, build.salePrice - Math.min(500, Math.round(build.salePrice * 0.05))))
+    }
+  ];
 }
 
 export function removeOfferItem(items: readonly OfferItemForm[], productId: string): OfferItemForm[] {

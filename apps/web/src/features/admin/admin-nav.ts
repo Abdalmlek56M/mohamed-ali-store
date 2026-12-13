@@ -4,7 +4,7 @@ export type AdminAreaKey =
   | "inventory" | "stocktake" | "builds" | "purchases" | "suppliers" | "stockImport" | "categories" | "brands"
   | "partners" | "expenses" | "accounts"
   | "requests"
-  | "articles" | "faq" | "policies" | "customerBuilds"
+  | "banners" | "articles" | "faq" | "policies" | "customerBuilds"
   | "users" | "audit" | "system" | "settings";
 
 export type AdminGroupKey = "home" | "sales" | "stock" | "money" | "customers" | "content" | "system";
@@ -81,6 +81,7 @@ export const ADMIN_NAV: readonly AdminGroup[] = [
   {
     key: "content",
     areas: [
+      { key: "banners", href: "/admin/banners", anyOf: ["System.StoreSettings"] },
       { key: "articles", href: "/admin/articles", anyOf: ["System.StoreSettings"] },
       { key: "faq", href: "/admin/faq", anyOf: ["System.StoreSettings"] },
       { key: "policies", href: "/admin/policies", anyOf: ["System.StoreSettings"] },

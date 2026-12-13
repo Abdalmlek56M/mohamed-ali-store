@@ -74,6 +74,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("character varying(200)")
                         .HasColumnName("public_title_en");
 
+                    b.Property<DateTimeOffset?>("PublishAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("publish_at_utc");
+
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
@@ -109,6 +113,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
                         .HasColumnName("suitable_for_en");
+
+                    b.Property<DateTimeOffset?>("UnpublishAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unpublish_at_utc");
 
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2011,6 +2019,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
 
+                    b.Property<DateTimeOffset?>("PublishAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("publish_at_utc");
+
                     b.Property<long>("RowVersion")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAdd()
@@ -2030,6 +2042,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("jsonb")
                         .HasColumnName("specs")
                         .HasDefaultValueSql("'{}'::jsonb");
+
+                    b.Property<DateTimeOffset?>("UnpublishAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("unpublish_at_utc");
 
                     b.Property<DateTimeOffset>("UpdatedAtUtc")
                         .HasColumnType("timestamp with time zone")

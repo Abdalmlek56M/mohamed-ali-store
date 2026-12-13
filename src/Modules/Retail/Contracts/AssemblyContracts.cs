@@ -4,7 +4,7 @@ namespace HardwareStore.Modules.Retail;
 public sealed record AssemblyCreateRequest(string? Name, IReadOnlyList<Guid>? UnitIds);
 public sealed record AssemblyUpdateRequest(string? Name, string? PublicTitleAr, string? PublicTitleEn, decimal SalePrice, long RowVersion,
     string? Usage = null, string? SellMode = null, string? WarrantyLabel = null, int? WarrantyMonths = null, int Copies = 1,
-    string? SuitableForAr = null, string? SuitableForEn = null);
+    string? SuitableForAr = null, string? SuitableForEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
 /// <summary>Adds <paramref name="Count"/> identical builds (each with its own new parts) made from an existing build.</summary>
 public sealed record AssemblyCopyRequest(int Count);
 public sealed record AssemblyAllocationRequest(long RowVersion, IReadOnlyList<AssemblyAllocationInput>? Allocations);
@@ -48,4 +48,5 @@ public sealed record AssemblyUnitView(Guid UnitId, Guid? CategoryId, string Name
 public sealed record AssemblyView(Guid Id, string Code, string Name, string? PublicTitleAr, string? PublicTitleEn, decimal SalePrice,
     string Status, string? Usage, string SellMode, string? WarrantyLabel, int? WarrantyMonths, int Copies, string? SuitableForAr,
     string? SuitableForEn, IReadOnlyList<StockItemPhoto> Photos, IReadOnlyList<AssemblyUnitView> Units, decimal? ComponentCost,
-    decimal PartsTotal, decimal? AllocatedTotal, long RowVersion, IReadOnlyList<PlannedPart> PlannedParts);
+    decimal PartsTotal, decimal? AllocatedTotal, long RowVersion, IReadOnlyList<PlannedPart> PlannedParts,
+    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);

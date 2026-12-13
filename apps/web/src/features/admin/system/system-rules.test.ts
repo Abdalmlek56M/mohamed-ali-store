@@ -31,7 +31,7 @@ describe("reset sections", () => {
 
 describe("export", () => {
   it("lists only the datasets the person may export", () => {
-    assert.deepEqual(exportableDatasets((permission) => ["Sales.ViewOrders", "Customers.View"].includes(permission)), ["orders", "customers"]);
+    assert.deepEqual(exportableDatasets((permission) => ["Sales.ViewOrders", "Customers.View"].includes(permission)), ["orders", "returns", "customers"]);
     assert.deepEqual(exportableDatasets(() => false), []);
   });
 

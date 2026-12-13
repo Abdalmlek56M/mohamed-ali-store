@@ -1,17 +1,21 @@
+import { headers } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { unwrap } from "@mas/api-client";
 import { Footer, type FooterColumn, type FooterContact } from "@/components/ds/Footer";
 import type { SocialLink } from "@/components/ds/SocialIcon";
 import { isCustomerWarrantyVisible } from "@/lib/warranty-visibility-rules";
 import { CartProvider } from "@/features/cart/cart-context";
 import { MiniCart } from "@/features/cart/MiniCart";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
+import { createServerApi } from "@/lib/api/server";
 import { Platform, contactHref, displayPhone, findLink, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { localizedName } from "@/lib/localized-name";
 import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
 import { loadStorefront, type StorefrontData } from "@/lib/storefront";
 import { BackToTop } from "./BackToTop";
 import { AddedToCartToast } from "./AddedToCartToast";
+import { MaintenanceGate } from "./MaintenanceScreen";
 import { SiteHeader } from "./SiteHeader";
 import { SitePaymentMarks } from "./SitePaymentMarks";
 import { toSiteCategories } from "./site-nav-rules";
@@ -92,40 +96,71 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
     ...(storefront.whatsAppHours ? [{ kind: "hours" as const, label: storefront.whatsAppHours }] : [])
   ];
 
+  // When maintenance mode is active, check whether the signed-in user holds preview permission (Owner / Admin / Tester).
+  let canBypassMaintenance = false;
+  let canManageSettings = false;
+  if (storefront.maintenance.enabled) {
+    try {
+      const cookie = (await headers()).get("cookie") ?? undefined;
+      if (cookie) {
+        const me = await unwrap(createServerApi({ fresh: true, cookie }).GET("/api/v1/identity/me"));
+        const perms = me?.permissions ?? [];
+        canManageSettings = perms.includes("System.StoreSettings");
+        canBypassMaintenance = perms.includes("Storefront.PreviewMaintenance") || canManageSettings;
+      }
+    } catch {
+      canBypassMaintenance = false;
+    }
+  }
+
   return (
-    <CartProvider>
-      <div className="flex min-h-dvh flex-col">
-        <SiteHeader
-          servicesEnabled={storefront.servicesEnabled}
-          phone={phone}
-          whatsapp={whatsapp}
-          address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
-          addressTitle={storefront.pickupAddress ?? undefined}
-          addressHref={mapHref ?? "#site-footer"}
-          hours={storefront.whatsAppHours ?? undefined}
-          social={social}
-          englishEnabled={storefront.englishEnabled}
-          categories={categories}
-          menuCategories={storefront.categories}
-        />
-        <main className="min-w-0 flex-1">
-          {children}
-        </main>
-        <Footer
-          id="site-footer"
-          logoHref="/"
-          tagline={t("footer.tagline")}
-          columns={columns}
-          contactTitle={t("footer.contact")}
-          contacts={contacts}
-          social={social}
-          payments={payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
-          year={new Date().getFullYear()}
-        />
-      </div>
-      <MiniCart freeShippingMinimum={storefront.checkout.freeShippingMinimum} warrantyVisible={warrantyVisible} />
-      <AddedToCartToast />
-      <BackToTop />
-    </CartProvider>
+    <MaintenanceGate
+      maintenance={storefront.maintenance}
+      canBypass={canBypassMaintenance}
+      canManageSettings={canManageSettings}
+      englishEnabled={storefront.englishEnabled}
+      contact={{
+        phone,
+        whatsapp,
+        address: storefront.pickupAddress ?? undefined,
+        mapHref,
+        hours: storefront.whatsAppHours ?? undefined
+      }}
+    >
+      <CartProvider>
+        <div className="flex min-h-dvh flex-col">
+          <SiteHeader
+            servicesEnabled={storefront.servicesEnabled}
+            phone={phone}
+            whatsapp={whatsapp}
+            address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
+            addressTitle={storefront.pickupAddress ?? undefined}
+            addressHref={mapHref ?? "#site-footer"}
+            hours={storefront.whatsAppHours ?? undefined}
+            social={social}
+            englishEnabled={storefront.englishEnabled}
+            categories={categories}
+            menuCategories={storefront.categories}
+          />
+          <main className="min-w-0 flex-1">
+            {children}
+          </main>
+          <Footer
+            id="site-footer"
+            logoHref="/"
+            tagline={t("footer.tagline")}
+            columns={columns}
+            contactTitle={t("footer.contact")}
+            contacts={contacts}
+            social={social}
+            payments={payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
+            year={new Date().getFullYear()}
+          />
+        </div>
+        <MiniCart freeShippingMinimum={storefront.checkout.freeShippingMinimum} warrantyVisible={warrantyVisible} />
+        <AddedToCartToast />
+        <BackToTop />
+      </CartProvider>
+    </MaintenanceGate>
   );
 }

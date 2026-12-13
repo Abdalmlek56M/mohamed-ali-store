@@ -3,6 +3,7 @@ import type { Category } from "../categories/categories-api";
 import { findPath, type OfferedPrices } from "../categories/category-rules.ts";
 import type { Partner } from "../expenses/expenses-api";
 import { amountOk, amountText, optionalAmountOk, parseAmount, partnerShare } from "../stock/stock-fields.ts";
+import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/banner-rules.ts";
 import type { StockItem, StockItemUpdateRequest, StockUnit } from "./inventory-api";
 
 /** The store lists an item only with at least this many photos (the API's `StockItemRules.MinPhotosToPublish`). */
@@ -143,6 +144,8 @@ export interface StockItemForm {
   /** The item's cost is left out of the stock value (it stays in stock and sellable). */
   excludedFromStockValue: boolean;
   isHidden: boolean;
+  publishAt?: string;
+  unpublishAt?: string;
   internalNote: string;
   /** The text of the item's store page, in Arabic and in English. */
   description: string;
@@ -164,6 +167,8 @@ export function toItemForm(item: StockItem): StockItemForm {
     hasBox: item.hasBox,
     excludedFromStockValue: item.excludedFromStockValue === true,
     isHidden: item.isHidden,
+    publishAt: isoToCairoDateTimeLocal(item.publishAtUtc),
+    unpublishAt: isoToCairoDateTimeLocal(item.unpublishAtUtc),
     internalNote: item.internalNote ?? "",
     description: item.description ?? "",
     descriptionEn: item.descriptionEn ?? "",
@@ -200,6 +205,8 @@ export function toUpdateRequest(form: StockItemForm, item: StockItem): StockItem
     hasBox: form.hasBox,
     excludedFromStockValue: form.excludedFromStockValue,
     isHidden: form.isHidden,
+    ...(form.publishAt !== undefined ? { publishAtUtc: form.publishAt ? cairoDateTimeLocalToIso(form.publishAt) : null } : {}),
+    ...(form.unpublishAt !== undefined ? { unpublishAtUtc: form.unpublishAt ? cairoDateTimeLocalToIso(form.unpublishAt) : null } : {}),
     internalNote: form.internalNote.trim() || null,
     description: form.description.trim() || null,
     descriptionEn: form.descriptionEn.trim() || null,

@@ -20,7 +20,7 @@ public static class ExportFiles
     public static ExportFile Write(ExportTable table, ExportFormat format, string dataset, DateTimeOffset generatedAtUtc) => format switch
     {
         ExportFormat.Csv => new ExportFile(CsvExportWriter.Write(table), "text/csv; charset=utf-8", "csv"),
-        ExportFormat.Xlsx => new ExportFile(XlsxExportWriter.Write(table),
+        ExportFormat.Xlsx => new ExportFile(XlsxExportWriter.Write(table, dataset, generatedAtUtc),
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
         _ => new ExportFile(XmlExportWriter.Write(table, dataset, generatedAtUtc), "application/xml; charset=utf-8", "xml")
     };

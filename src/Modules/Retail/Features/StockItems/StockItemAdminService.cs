@@ -108,6 +108,12 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         item.HasBox = request.HasBox;
         item.ExcludedFromStockValue = request.ExcludedFromStockValue;
         item.IsHidden = request.IsHidden;
+        var publishAt = request.PublishAtUtc?.ToUniversalTime();
+        var unpublishAt = request.UnpublishAtUtc?.ToUniversalTime();
+        if (publishAt is not null && unpublishAt is not null && unpublishAt <= publishAt)
+            throw new RetailException(400, "Unpublish time must be after publish time.");
+        item.PublishAtUtc = publishAt;
+        item.UnpublishAtUtc = unpublishAt;
         item.InternalNote = note;
         item.Specs = specs;
         item.Description = description;

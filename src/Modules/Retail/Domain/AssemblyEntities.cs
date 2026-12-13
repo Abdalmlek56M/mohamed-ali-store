@@ -24,6 +24,8 @@ public sealed class Assembly
     /// <summary>"مناسبة لـ" text shown on the build card.</summary>
     public string? SuitableForAr { get; set; }
     public string? SuitableForEn { get; set; }
+    public DateTimeOffset? PublishAtUtc { get; set; }
+    public DateTimeOffset? UnpublishAtUtc { get; set; }
     public List<StockItemPhoto> Photos { get; set; } = [];
     /// <summary>Parts typed into the build that are not stock units (made to order, round 3): nothing is created or reserved for them.</summary>
     public List<PlannedPart> PlannedParts { get; set; } = [];

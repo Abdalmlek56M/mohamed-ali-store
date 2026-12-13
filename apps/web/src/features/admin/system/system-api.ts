@@ -41,6 +41,8 @@ const EXPORT_PATHS = {
   expenses: "/api/v1/admin/system/export/expenses",
   purchases: "/api/v1/admin/system/export/purchases",
   "money-movements": "/api/v1/admin/system/export/money-movements",
+  returns: "/api/v1/admin/system/export/returns",
+  "supplier-returns": "/api/v1/admin/system/export/supplier-returns",
   audit: "/api/v1/admin/system/export/audit",
   customers: "/api/v1/admin/system/export/customers"
 } as const satisfies Record<ExportDataset, string>;

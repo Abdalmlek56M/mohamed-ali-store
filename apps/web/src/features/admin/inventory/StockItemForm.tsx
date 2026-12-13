@@ -142,6 +142,14 @@ export function StockItemForm({ item, tree, brands, warrantyLabels, canEdit, sho
           <input type="checkbox" checked={form.isHidden} onChange={(event) => set({ isHidden: event.target.checked })} className="h-5 w-5" />
           {t("isHidden")}
         </label>
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3">
+          <legend className="px-1 text-[13px] font-bold">{t("schedule.title")}</legend>
+          <p className="m-0 text-xs text-ink-muted">{t("schedule.hint")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField label={t("schedule.publishAt")} name="publishAt" type="datetime-local" ltr value={form.publishAt ?? ""} onChange={(publishAt) => set({ publishAt })} />
+            <TextField label={t("schedule.unpublishAt")} name="unpublishAt" type="datetime-local" ltr value={form.unpublishAt ?? ""} onChange={(unpublishAt) => set({ unpublishAt })} />
+          </div>
+        </fieldset>
         <TextAreaField label={t("internalNote")} name="internalNote" value={form.internalNote} onChange={(internalNote) => set({ internalNote })} rows={2} hint={t("internalNoteHint")} error={error("internalNote")} />
         <FormMessage message={submit.errors.general} />
         {canEdit ? (

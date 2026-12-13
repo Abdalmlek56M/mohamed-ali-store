@@ -1,17 +1,37 @@
 import { getTranslations } from "next-intl/server";
 import { BannerSlider, type BannerSlide } from "@/components/ds/BannerSlider";
-import { PromoBanner } from "@/components/ds/PromoBanner";
+import { PromoBanner, type PromoBannerTone } from "@/components/ds/PromoBanner";
 import type { OfferSlideData } from "./home-rules";
 
-/**
- * The top row: a slider with one slide per running offer (a large "Build Your PC" banner when there are none) and, on a wide
- * screen, banners beside it.
- */
-export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
-  const t = await getTranslations("home.hero");
-  const hasOffers = slides.length > 0;
+export interface HeroBannerSlide {
+  id: string;
+  title: string;
+  text?: string;
+  ctaLabel?: string;
+  href?: string;
+  imageSrc?: string;
+  tone?: PromoBannerTone;
+}
 
-  const sliderSlides: BannerSlide[] = slides.map((slide) => ({
+/**
+ * The top row: a slider combining admin-managed Hero banners + running offer slides (or a large "Build Your PC" banner
+ * when there are none) and, on a wide screen, quick-entry banners beside it.
+ */
+export async function HomeHero({ slides, banners = [] }: { slides: OfferSlideData[]; banners?: HeroBannerSlide[] }) {
+  const t = await getTranslations("home.hero");
+
+  const bannerSlides: BannerSlide[] = banners.map((b) => ({
+    id: `banner-${b.id}`,
+    title: b.title,
+    ...(b.text ? { text: b.text } : {}),
+    ctaLabel: b.ctaLabel ?? t("viewOffer"),
+    href: b.href ?? "/products",
+    ...(b.imageSrc ? { imageSrc: b.imageSrc } : {}),
+    ...(b.tone ? { tone: b.tone } : {}),
+    icon: "offers"
+  }));
+
+  const offerSlides: BannerSlide[] = slides.map((slide) => ({
     id: slide.id,
     title: slide.title,
     ...(slide.text ? { text: slide.text } : {}),
@@ -20,6 +40,9 @@ export async function HomeHero({ slides }: { slides: OfferSlideData[] }) {
     ...(slide.imageSrc ? { imageSrc: slide.imageSrc } : {}),
     icon: "offers"
   }));
+
+  const sliderSlides = [...bannerSlides, ...offerSlides];
+  const hasOffers = sliderSlides.length > 0;
 
   return (
     <section aria-label={t("label")} className="grid gap-4 lg:grid-cols-3">

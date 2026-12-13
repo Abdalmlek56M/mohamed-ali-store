@@ -3,24 +3,36 @@
 import { ArrowRight, ChevronRight, Clock, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
-import { formatTime } from "@/lib/format";
+import { formatEgp, formatTime } from "@/lib/format";
 import { AuditActionBadge } from "./AuditActionBadge";
 import type { AuditEntry } from "./audit-api";
-import { diffRows, entryTitle, type AuditValue } from "./audit-rules";
+import { diffRows, diffStructuredData, entryTitle, isMoneyField, type AuditValue } from "./audit-rules";
 import { useAuditLabels } from "./use-audit-labels";
 
-function compactValue(value: AuditValue, formatLabel: (text: string) => string, emptyText: string, linkedText: string): string {
+function compactValue(
+  value: AuditValue,
+  formatLabel: (text: string) => string,
+  emptyText: string,
+  linkedText: string,
+  locale: string,
+  money: boolean
+): string {
   switch (value.kind) {
     case "text": {
+      if (money && /^-?\d+(\.\d+)?$/.test(value.text)) return formatEgp(Number(value.text), locale);
       const formatted = formatLabel(value.text);
       return formatted.length > 36 ? `${formatted.slice(0, 35)}…` : formatted;
     }
+    case "yes":
+      return locale === "ar" ? "نعم" : "Yes";
+    case "no":
+      return locale === "ar" ? "لا" : "No";
     case "time":
       return value.iso.slice(0, 16).replace("T", " ");
     case "linked":
       return linkedText;
     case "data":
-      return "…";
+      return locale === "ar" ? "محتوى مُنظّم" : "Structured content";
     default:
       return emptyText;
   }
@@ -65,29 +77,39 @@ export function AuditEntryRow({ entry, picked, onPick }: { entry: AuditEntry; pi
                 const name = (text: string) => labels.value(entry.entity, row.field, text);
                 const emptyText = t("diff.empty");
                 const linkedText = t("diff.linked");
+                const money = isMoneyField(row.field);
+                const structured = (row.before.kind === "data" || row.after.kind === "data")
+                  ? diffStructuredData(row.rawBefore, row.rawAfter)
+                  : null;
                 return (
                   <span
                     key={row.field}
                     className="inline-flex max-w-full flex-wrap items-center gap-1 rounded-xs border border-border bg-surface-2/80 px-2 py-0.5 text-text-2"
                   >
                     <span className="font-semibold text-text">{labels.field(row.field)}:</span>
-                    {row.status === "changed" ? (
+                    {structured && structured.length > 0 ? (
+                      <span className="font-medium text-link">
+                        {locale === "ar"
+                          ? `${structured.length} تغييرات داخلية (${structured[0]!.key})`
+                          : `${structured.length} nested changes (${structured[0]!.key})`}
+                      </span>
+                    ) : row.status === "changed" ? (
                       <>
                         <span dir="auto" className="text-danger-text line-through">
-                          {compactValue(row.before, name, emptyText, linkedText)}
+                          {compactValue(row.before, name, emptyText, linkedText, locale, money)}
                         </span>
                         <ArrowRight className="size-3 shrink-0 text-text-3 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
                         <span dir="auto" className="font-semibold text-success-text">
-                          {compactValue(row.after, name, emptyText, linkedText)}
+                          {compactValue(row.after, name, emptyText, linkedText, locale, money)}
                         </span>
                       </>
                     ) : row.status === "added" ? (
                       <span dir="auto" className="font-semibold text-success-text">
-                        {compactValue(row.after, name, emptyText, linkedText)}
+                        + {compactValue(row.after, name, emptyText, linkedText, locale, money)}
                       </span>
                     ) : (
                       <span dir="auto" className="text-danger-text line-through">
-                        {compactValue(row.before, name, emptyText, linkedText)}
+                        − {compactValue(row.before, name, emptyText, linkedText, locale, money)}
                       </span>
                     )}
                   </span>

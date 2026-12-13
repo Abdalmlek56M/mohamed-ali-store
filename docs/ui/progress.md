@@ -419,3 +419,27 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Added `/admin/stocktake` and `/admin/stocktake/[id]` with USB barcode scanner input, live KPIs & progress bar, Missing / Scanned / Discrepancies tabs, 1-click "Mark found", Excel/CSV download, and executive print/PDF letterhead layout.
   - Added reusable `ReportPrintBar` (`Print / PDF`, `Excel`, `CSV`) to `/admin/orders`, `/admin/inventory`, and `/admin/stocktake/[id]`.
 - **Verification:** `dotnet build` (0 warnings/errors), `typecheck` (0), `lint` (0/0), `npm test` (971/971), `next build` (113/113).
+
+
+## Mega Sprint — Executive PDF/Excel/XML Rebuild + Batches 2.4, 2.5, 2.6, 2.7 (`feat/mega-sprint-2.4-2.7-reports`)
+- **Executive PDF, Excel (`.xlsx`) & XML Export Rebuild:**
+  - Rebuilt `XlsxExportWriter.cs` with OpenXML `xl/styles.xml`, branded Navy `#0A1422` title & Cairo metadata banner, Brand Blue `#0A74E0` frozen header with AutoFilter, auto-fitted column widths, zebra row fills, number formatting `#,##0.##`, RTL Arabic layout, and automatic numeric totals footer.
+  - Rebuilt `XmlExportWriter.cs` with structured `<export schemaVersion="2.0">`, `<metadata>` (store identity, Cairo/UTC timestamps, column schema & types), automatic `<summary>` numeric metrics (count/sum/min/max), and indexed typed `<row>`/`<col>` records.
+  - Rebuilt `ExportPrintSheet.tsx` & `ReportPrintBar.tsx` into a live A4 Executive PDF Preview & Print Engine (Landscape/Portrait toggle, branded Navy letterhead with Logo, auto-computed Executive KPI strip, repeating table headers, status badges, numeric totals footer, signature lines, zero admin chrome leakage) wired into `/admin/system`, `/admin/orders`, `/admin/inventory`, and `/admin/stocktake/[id]`.
+- **Batch 2.4 — Admin Banners & Ads Management:**
+  - Backend: `StoreBanner` (`store_banners`, `M70_BannersAndOfferUpgrades`), `BannerService`, `BannerEndpoints` (public `/api/v1/content/banners`, admin CRUD, reorder, WebP image upload/delete via `CatalogMediaStorage`).
+  - Frontend: `/admin/banners` (`BannersScreen.tsx`, `banner-rules.ts` + tests) with live preview card, reorder, image upload, link targeting (product/category/build/URL), hero/strip placement, tone, and Cairo datetime scheduling; wired into `HomeHero` & homepage promo strip.
+- **Batch 2.5 — Upgraded Offers & General Scheduling:**
+  - Backend: Extended `OfferItem` (`ItemKind`: Product/StockItem/Assembly, `DiscountType`: FixedPrice/FixedAmount/Percent, `DiscountValue`), cross-module StockItem & Assembly resolution in `StorefrontDbContext`/`OfferService`, plus `PublishAtUtc`/`UnpublishAtUtc` on `StockItem` & `Assembly` (`M70_PublishScheduling`) with `Storefront.PreviewMaintenance` bypass.
+  - Frontend: Upgraded `OfferItems.tsx` (3-tab Stock Items / Ready Builds / Catalog picker, per-item % / EGP / Fixed Price mode, Bulk Discount bar), `OfferForm.tsx` (Cairo hour/minute inputs + flash duration presets `6h/12h/24h/48h/72h/7d`), and publish scheduling inputs on `StockItemForm` & `BuildCardForm`.
+- **Batch 2.6 — Maintenance Mode & `Tester` Role:**
+  - Backend: Added `Storefront.PreviewMaintenance` to `PermissionCatalog`, seeded built-in `Tester` role (`M70_TesterRole`) with read-only preview permissions, and extended `StoreControlSettings` JSONB with AR/EN maintenance title/message & `MaintenanceEndsAtUtc`.
+  - Frontend: Built architectural `MaintenanceScreen` + `MaintenanceGate` in `SiteFrame.tsx` (live countdown timer, WhatsApp/Phone/Maps contact buttons, `/login` passthrough, Staff/Tester bypass with top preview banner), updated `ControlsForm.tsx` and `user-rules.ts`.
+- **Batch 2.7 — Pro Audit Log Content Diffs:**
+  - Upgraded `audit-rules.ts` (+ unit tests), `AuditEntryDetail.tsx`, and `AuditEntryRow.tsx` with plain-language AR/EN narrative summaries, in-place word-level prose diff highlights, structured JSON/object/array sub-key diffs (Added/Removed/Changed), and currency delta badges (`+/- EGP`).
+- **Verification:** `dotnet build` (0 warnings/errors), `typecheck` (0), `lint` (0/0), `npm test` (980/980), `next build` (115/115).
+
+## Remaining Roadmap
+- **Batch 2.8 — Custom Pricing Tier Labels + Flexible Ready Builds:** Customizable per-category price tier labels (replacing hardcoded "With motherboard") + toggle ready build mode ("display only from available stock" vs "reserved/deducted separately").
+- **Batch 2.9 — Backups Management & Selective Data Reset:** Delete old backup (Owner + OTP step-up) while preventing Audit Log deletion + broader selective data reset options.
+- **Batch 2.10 — Staff HR & Salaries + Grouped Quick Actions (Optional):** Employee salaries linked to monthly expenses + grouped Quick Actions menu.

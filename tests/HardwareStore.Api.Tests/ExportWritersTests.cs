@@ -46,7 +46,7 @@ public sealed class ExportWritersTests
     {
         using var package = new ZipArchive(new MemoryStream(XlsxExportWriter.Write(Sample())));
 
-        Assert.Equal(["[Content_Types].xml", "_rels/.rels", "xl/_rels/workbook.xml.rels", "xl/workbook.xml", "xl/worksheets/sheet1.xml"],
+        Assert.Equal(["[Content_Types].xml", "_rels/.rels", "xl/_rels/workbook.xml.rels", "xl/styles.xml", "xl/workbook.xml", "xl/worksheets/sheet1.xml"],
             package.Entries.Select(entry => entry.FullName).Order(StringComparer.Ordinal).ToArray());
         var sheet = XDocument.Load(package.GetEntry("xl/worksheets/sheet1.xml")!.Open());
         XNamespace main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";

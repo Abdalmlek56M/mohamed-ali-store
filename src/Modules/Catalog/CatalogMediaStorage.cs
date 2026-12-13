@@ -341,7 +341,7 @@ public sealed class LocalCatalogMediaStorage(
         CatalogImageUpload image,
         CancellationToken cancellationToken = default)
     {
-        if (collection is not ("categories" or "brands" or "avatars") ||
+        if (collection is not ("categories" or "brands" or "avatars" or "banners") ||
             ownerId == Guid.Empty || assetId == Guid.Empty)
             throw new CatalogValidationException("image", "The media owner is invalid.");
         return await SaveSingleImageAsync($"{collection}/{ownerId:N}/{assetId:N}.webp", image, cancellationToken);

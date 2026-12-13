@@ -16798,6 +16798,368 @@
           }
         }
       }
+    },
+    "/api/v1/content/banners": {
+      "get": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/content/banners": {
+      "get": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreBannerInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/content/banners/{id}": {
+      "put": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreBannerUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/content/banners/reorder": {
+      "post": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StoreBannerReorderRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreBannerView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/content/banners/{id}/image": {
+      "put": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BannerEndpoints"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/system/export/returns": {
+      "get": {
+        "tags": [
+          "admin/system"
+        ],
+        "description": "Permission: `Sales.ViewOrders`.",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/system/export/supplier-returns": {
+      "get": {
+        "tags": [
+          "admin/system"
+        ],
+        "description": "Permission: `Sales.ViewOrders`.",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
     }
   },
   "components": {
@@ -17750,6 +18112,20 @@
               "null",
               "string"
             ]
+          },
+          "publishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unpublishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -18332,6 +18708,20 @@
             "items": {
               "$ref": "#/components/schemas/PlannedPart"
             }
+          },
+          "publishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unpublishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -24776,6 +25166,25 @@
           "offerPrice": {
             "type": "number",
             "format": "double"
+          },
+          "itemKind": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discountType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "discountValue": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
           }
         }
       },
@@ -24829,6 +25238,16 @@
           "sortOrder": {
             "type": "integer",
             "format": "int32"
+          },
+          "itemKind": {
+            "type": "string"
+          },
+          "discountType": {
+            "type": "string"
+          },
+          "discountValue": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -30739,6 +31158,20 @@
               "null",
               "string"
             ]
+          },
+          "publishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unpublishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -30954,6 +31387,20 @@
               "null",
               "string"
             ]
+          },
+          "publishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "unpublishAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -31127,6 +31574,37 @@
             "items": {
               "$ref": "#/components/schemas/HomepageSection"
             }
+          },
+          "maintenanceTitleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maintenanceTitleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maintenanceMessageAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maintenanceMessageEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "maintenanceEndsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -33813,6 +34291,306 @@
             }
           }
         }
+      },
+      "StoreBannerView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "titleAr": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "subtitleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ctaLabelAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ctaLabelEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageStorageKey": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linkType": {
+            "type": "string"
+          },
+          "linkTarget": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tone": {
+            "type": "string"
+          },
+          "placement": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "titleAr",
+          "titleEn",
+          "linkType",
+          "tone",
+          "placement",
+          "sortOrder",
+          "isActive",
+          "createdAtUtc",
+          "updatedAtUtc",
+          "rowVersion"
+        ]
+      },
+      "StoreBannerInput": {
+        "type": "object",
+        "properties": {
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ctaLabelAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ctaLabelEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linkType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linkTarget": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "placement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "StoreBannerUpdateRequest": {
+        "type": "object",
+        "properties": {
+          "titleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitleAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "subtitleEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ctaLabelAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ctaLabelEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linkType": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "linkTarget": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "tone": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "placement": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "endsAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "rowVersion"
+        ]
+      },
+      "StoreBannerReorderRequest": {
+        "type": "object",
+        "properties": {
+          "orderedIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        },
+        "required": [
+          "orderedIds"
+        ]
       }
     },
     "securitySchemes": {

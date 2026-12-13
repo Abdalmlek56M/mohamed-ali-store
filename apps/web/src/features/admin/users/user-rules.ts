@@ -51,7 +51,7 @@ export function isSameAccount(email: string, other: string | null | undefined): 
 }
 
 /** The built-in roles the server creates; their stored names are English, so the screen shows its own label. */
-export const BUILT_IN_ROLES = ["Owner", "Customer"] as const;
+export const BUILT_IN_ROLES = ["Owner", "Customer", "Tester"] as const;
 export type BuiltInRole = (typeof BUILT_IN_ROLES)[number];
 
 export function builtInRole(code: string): BuiltInRole | null {
@@ -95,7 +95,7 @@ export function sameSet(first: readonly string[], second: readonly string[]): bo
 }
 
 export const PERMISSION_GROUPS = [
-  "Sales", "Inventory", "Finance", "Purchasing", "Catalog", "Customers", "Requests", "Audit", "System"
+  "Sales", "Inventory", "Finance", "Purchasing", "Catalog", "Customers", "Requests", "Storefront", "Audit", "System"
 ] as const;
 export type PermissionGroupKey = (typeof PERMISSION_GROUPS)[number];
 

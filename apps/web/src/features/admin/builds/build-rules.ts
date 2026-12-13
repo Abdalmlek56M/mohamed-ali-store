@@ -3,6 +3,7 @@
  * Pure, so it is tested. The server stays the authority. Messages live under `admin.builds`.
  */
 import { amountOk, amountText, optionalAmountOk, parseAmount } from "../stock/stock-fields.ts";
+import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/banner-rules.ts";
 import type { ModelSuggestion } from "../purchases/purchases-api";
 import type { SellerPaymentMethod } from "../purchases/purchase-rules.ts";
 import type { Build, BuildAllocationInput, BuildEditRequest, BuildNewPartBody, BuildPart, BuildPartBody, PlannedPart, PlannedPartInput } from "./builds-api";
@@ -48,6 +49,8 @@ export interface CardForm {
   copies: string;
   suitableForAr: string;
   suitableForEn: string;
+  publishAt?: string;
+  unpublishAt?: string;
 }
 
 export function toCardForm(build: Build): CardForm {
@@ -61,7 +64,9 @@ export function toCardForm(build: Build): CardForm {
     warrantyLabel: build.warrantyLabel ?? "",
     copies: String(build.copies),
     suitableForAr: build.suitableForAr ?? "",
-    suitableForEn: build.suitableForEn ?? ""
+    suitableForEn: build.suitableForEn ?? "",
+    publishAt: isoToCairoDateTimeLocal(build.publishAtUtc),
+    unpublishAt: isoToCairoDateTimeLocal(build.unpublishAtUtc)
   };
 }
 
@@ -87,6 +92,8 @@ export function toEditRequest(form: CardForm, build: Build): BuildEditRequest {
     copies: copiesCount(form.copies),
     suitableForAr: form.suitableForAr.trim() || null,
     suitableForEn: form.suitableForEn.trim() || null,
+    ...(form.publishAt !== undefined ? { publishAtUtc: form.publishAt ? cairoDateTimeLocalToIso(form.publishAt) : null } : {}),
+    ...(form.unpublishAt !== undefined ? { unpublishAtUtc: form.unpublishAt ? cairoDateTimeLocalToIso(form.unpublishAt) : null } : {}),
     rowVersion: build.rowVersion
   };
 }

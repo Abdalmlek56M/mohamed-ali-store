@@ -37,7 +37,7 @@ public static partial class RetailEndpoints
         var update = new StockItemUpdate(request.ModelName, request.CategoryId, request.BrandId, request.ProductId, request.Price,
             request.WithBoardExtra, request.AloneExtra, label, months, request.HasBox, request.IsHidden, request.InternalNote,
             await categorySpecs.CheckValuesAsync(request.CategoryId, request.Specs ?? [], ct), request.RowVersion, request.PriceOptions, request.ExcludedFromStockValue,
-            request.Description, request.DescriptionEn);
+            request.Description, request.DescriptionEn, request.PublishAtUtc, request.UnpublishAtUtc);
         return TypedResults.Ok(await items.UpdateAsync(id, update, context.HasPermission("Inventory.ViewCosts"),
             context.HasPermission("Inventory.ViewSerials"), ct));
     }
@@ -90,9 +90,10 @@ public static partial class RetailEndpoints
         decimal? minPrice = null, decimal? maxPrice = null, string? sort = null, int page = 1, int pageSize = 24)
     {
         var categoryIds = categoryId is Guid category ? await taxonomy.GetCategoryWithDescendantIdsAsync(category, ct) : null;
+        var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
         return TypedResults.Ok(await items.ListAsync(
             new StoreItemQuery(search, categoryIds, condition, inStock, minPrice, maxPrice, sort, page, pageSize,
-                SpecFilters(context.Request.Query), brandId), ct));
+                SpecFilters(context.Request.Query), brandId), ct, includeScheduled: canPreview));
     }
 
     /// <summary>Reads <c>spec.&lt;key&gt;=value</c> query parameters (valid keys only, at most <see cref="MaxSpecFilters"/>).</summary>
@@ -110,12 +111,13 @@ public static partial class RetailEndpoints
         return filters;
     }
 
-    private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, StoreItemService items, CancellationToken ct) =>
-        TypedResults.Ok(await items.GetAsync(key, ct));
+    private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, HttpContext context, StoreItemService items, CancellationToken ct) =>
+        TypedResults.Ok(await items.GetAsync(key, ct, includeScheduled: context.HasPermission("Storefront.PreviewMaintenance")));
 }
 
 public sealed record StockItemUpdateRequest(string? ModelName, Guid? CategoryId, Guid? BrandId, Guid? ProductId, decimal Price, decimal? WithBoardExtra,
     decimal? AloneExtra, string? WarrantyLabel, bool HasBox, bool IsHidden, string? InternalNote,
     Dictionary<string, string>? Specs, long RowVersion, ItemPriceOptions? PriceOptions = null,
-    bool ExcludedFromStockValue = false, string? Description = null, string? DescriptionEn = null);
+    bool ExcludedFromStockValue = false, string? Description = null, string? DescriptionEn = null,
+    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
 public sealed record StockVisibilityResult(int Updated);

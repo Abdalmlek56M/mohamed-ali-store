@@ -60,6 +60,8 @@ internal sealed class StockItemConfiguration : IEntityTypeConfiguration<StockIte
         e.Property(x => x.HasBox).HasColumnName("has_box");
         e.Property(x => x.ExcludedFromStockValue).HasColumnName("excluded_from_stock_value").HasDefaultValue(false);
         e.Property(x => x.IsHidden).HasColumnName("is_hidden");
+        e.Property(x => x.PublishAtUtc).HasColumnName("publish_at_utc").HasColumnType("timestamp with time zone");
+        e.Property(x => x.UnpublishAtUtc).HasColumnName("unpublish_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.InternalNote).HasColumnName("internal_note").HasMaxLength(1000);
         Document(e.Property(x => x.Specs).HasColumnName("specs"), "'{}'::jsonb");
         e.Property(x => x.Description).HasColumnName("description").HasMaxLength(StockItemRules.MaxDescriptionLength);

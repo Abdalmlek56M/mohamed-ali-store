@@ -1867,7 +1867,8 @@
         "customerBuilds": "Customer builds",
         "warranties": "Warranties",
         "returns": "Returns",
-        "stocktake": "Stocktake"
+        "stocktake": "Stocktake",
+        "banners": "Banners"
       }
     },
     "kit": {
@@ -3476,6 +3477,12 @@
           "hint": "Optional. Shown on the item page and in search results; each language appears on its own pages only. Leave an empty line to start a new paragraph.",
           "ar": "Description in Arabic",
           "en": "Description in English"
+        },
+        "schedule": {
+          "title": "Publish schedule (optional)",
+          "hint": "Leave blank to publish immediately. When set, visibility starts and ends automatically in Cairo time.",
+          "publishAt": "Publish at",
+          "unpublishAt": "Unpublish at"
         }
       },
       "photos": {
@@ -3942,7 +3949,13 @@
         "suitableEn": "Suitable for (English)",
         "save": "Save",
         "partsTotal": "Parts total: {amount}",
-        "useTotal": "Use the total"
+        "useTotal": "Use the total",
+        "schedule": {
+          "title": "Publish schedule (optional)",
+          "hint": "Leave blank to publish immediately. When set, visibility starts and ends automatically in Cairo time.",
+          "publishAt": "Publish at",
+          "unpublishAt": "Unpublish at"
+        }
       },
       "summary": {
         "title": "Figures",
@@ -4941,7 +4954,8 @@
           "Customers": "Customers",
           "Requests": "Requests",
           "Audit": "Audit log",
-          "System": "System"
+          "System": "System",
+          "Storefront": "Storefront Preview"
         },
         "labels": {
           "Audit": {
@@ -5009,12 +5023,16 @@
             "Trash": "View and restore the trash",
             "ViewAuditLogs": "View the activity log",
             "ViewErrorLogs": "View error logs"
+          },
+          "Storefront": {
+            "PreviewMaintenance": "Preview storefront during maintenance and view scheduled items"
           }
         }
       },
       "builtInRoles": {
         "Owner": "Owner",
-        "Customer": "Customer"
+        "Customer": "Customer",
+        "Tester": "Tester"
       },
       "controls": {
         "title": "Account controls",
@@ -5163,7 +5181,9 @@
           "purchases": "Purchases",
           "money-movements": "Money movements",
           "audit": "Audit log",
-          "customers": "Customers"
+          "customers": "Customers",
+          "returns": "Sales returns",
+          "supplier-returns": "Supplier returns"
         },
         "badRange": "The start date is after the end date.",
         "stepUpNote": "Exporting customers needs a code sent to your email.",
@@ -5471,7 +5491,13 @@
           "guest": "Customers must create an account before ordering.",
           "confirm": "Continue"
         },
-        "pagesTitle": "What the store shows"
+        "pagesTitle": "What the store shows",
+        "maintenanceTitleAr": "Maintenance heading (Arabic)",
+        "maintenanceTitleEn": "Maintenance heading (English)",
+        "maintenanceMessageAr": "Maintenance message (Arabic)",
+        "maintenanceMessageEn": "Maintenance message (English)",
+        "maintenanceEndsAt": "Estimated return time (optional)",
+        "maintenanceEndsAtHint": "Displays a live countdown timer on the maintenance page (Cairo time)."
       },
       "whatsapp": {
         "title": "WhatsApp messages",
@@ -6065,6 +6091,83 @@
       "cancelConfirm": {
         "title": "Cancel this stocktake",
         "body": "Closes this session without finalizing counts."
+      }
+    },
+    "banners": {
+      "title": "Banners",
+      "new": "New banner",
+      "editTitle": "Edit banner",
+      "edit": "Edit",
+      "delete": "Delete",
+      "save": "Save banner",
+      "cancel": "Cancel",
+      "saved": "Banner saved.",
+      "deleted": "Banner deleted.",
+      "saveFailed": "Could not save banner.",
+      "failed": "Could not load banners.",
+      "retry": "Retry",
+      "empty": "No banners yet.",
+      "emptyHint": "Add homepage hero or strip banners and link them to a product, category, ready build, or URL.",
+      "livePreview": "Live preview",
+      "previewPlaceholder": "Banner headline",
+      "uploadImage": "Upload image",
+      "replaceImage": "Replace image",
+      "removeImage": "Remove image",
+      "imageUploaded": "Banner image uploaded.",
+      "imageRemoved": "Banner image removed.",
+      "imageFailed": "Could not update banner image.",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "starts": "Starts",
+      "ends": "Ends",
+      "states": {
+        "live": "Live",
+        "scheduled": "Scheduled",
+        "expired": "Expired",
+        "inactive": "Inactive"
+      },
+      "placements": {
+        "hero": "Hero Slider",
+        "strip": "Promo Strip"
+      },
+      "tones": {
+        "navy": "Dark Navy",
+        "brand": "Brand Blue",
+        "light": "Light"
+      },
+      "linkTypes": {
+        "none": "No link",
+        "product": "Product page",
+        "category": "Category",
+        "build": "Ready build",
+        "url": "Custom URL"
+      },
+      "linkPlaceholders": {
+        "none": "",
+        "product": "e.g. rtx-4070-super",
+        "category": "e.g. gpus",
+        "build": "e.g. BLD-01",
+        "url": "e.g. /builder or /products?condition=Used"
+      },
+      "fields": {
+        "titleAr": "Title (Arabic)",
+        "titleEn": "Title (English)",
+        "subtitleAr": "Subtitle (Arabic)",
+        "subtitleEn": "Subtitle (English)",
+        "ctaAr": "Button label (Arabic)",
+        "ctaEn": "Button label (English)",
+        "placement": "Placement",
+        "tone": "Theme tone",
+        "sortOrder": "Sort order",
+        "linkType": "Link type",
+        "linkTarget": "Target (slug / code / URL)",
+        "startsAt": "Start date & time (optional)",
+        "endsAt": "End date & time (optional)",
+        "isActive": "Banner active"
+      },
+      "deleteConfirm": {
+        "title": "Delete banner",
+        "body": "This removes the banner and its uploaded image from the homepage."
       }
     }
   },

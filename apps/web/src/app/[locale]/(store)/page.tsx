@@ -4,18 +4,21 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { PromoBanner, type PromoBannerTone } from "@/components/ds/PromoBanner";
 import { categoryCatalogHref } from "@/components/site/site-nav-rules";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
+import { resolveBannerHref } from "@/features/admin/banners/banner-rules";
 import { BrandsRail } from "@/features/home/BrandsRail";
 import { CategoryShelf } from "@/features/home/CategoryShelf";
 import { FeatureStrip } from "@/features/home/FeatureStrip";
 import { HomeFaq } from "@/features/home/HomeFaq";
-import { HomeHero } from "@/features/home/HomeHero";
+import { HomeHero, type HeroBannerSlide } from "@/features/home/HomeHero";
 import { featureFacts, runningOffers, toOfferProducts, toOfferSlides, toReadyBuildCards } from "@/features/home/home-rules";
 import { toItemCard, type CardContext, type ItemCardModel } from "@/features/catalog/item-card-rules";
 import { ItemRail, OffersRail } from "@/features/home/ItemRails";
-import { loadCategoryRails, loadHomeBuilds, loadOffers } from "@/features/home/load-home";
+import { loadBanners, loadCategoryRails, loadHomeBuilds, loadOffers } from "@/features/home/load-home";
+import { mediaUrl } from "@/lib/media";
 import { NewArrivals } from "@/features/home/NewArrivals";
 import { newestItems } from "@/features/home/newest-items";
 import { ReadyBuilds } from "@/features/home/ReadyBuilds";
@@ -70,10 +73,11 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const storefrontLoad = loadStorefront();
-  const [storefront, faqs, offers, builds, shipping, latest, latestNew, latestUsed, rails] = await Promise.all([
+  const [storefront, faqs, offers, banners, builds, shipping, latest, latestNew, latestUsed, rails] = await Promise.all([
     storefrontLoad,
     loadGeneralFaqs(FAQ_LIMIT),
     loadOffers(),
+    loadBanners(),
     loadHomeBuilds(),
     loadShippingRates(),
     newestItems(ARRIVALS_COUNT),
@@ -84,6 +88,25 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const number = whatsAppNumber(storefront.contactLinks);
   const general = storefront.whatsAppTemplates.general;
   const [t, th] = await Promise.all([getTranslations("meta"), getTranslations("home")]);
+
+  const mapBanner = (b: Schemas["StoreBannerView"]): HeroBannerSlide => {
+    const title = locale === "ar" ? b.titleAr : b.titleEn;
+    const text = locale === "ar" ? (b.subtitleAr ?? b.subtitleEn) : (b.subtitleEn ?? b.subtitleAr);
+    const ctaLabel = locale === "ar" ? (b.ctaLabelAr ?? b.ctaLabelEn) : (b.ctaLabelEn ?? b.ctaLabelAr);
+    const href = resolveBannerHref(b.linkType, b.linkTarget);
+    const tone: PromoBannerTone = b.tone === "brand" ? "brand" : b.tone === "light" ? "light" : "navy";
+    return {
+      id: b.id,
+      title,
+      ...(text ? { text } : {}),
+      ...(ctaLabel ? { ctaLabel } : {}),
+      ...(href ? { href } : {}),
+      ...(b.imageStorageKey ? { imageSrc: mediaUrl(b.imageStorageKey) } : {}),
+      tone
+    };
+  };
+  const heroBanners = banners.filter((b) => b.placement !== "strip").map(mapBanner);
+  const stripBanners = banners.filter((b) => b.placement === "strip").map(mapBanner);
 
   const context: CardContext = {
     tree: storefront.categoryTree,
@@ -98,9 +121,26 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     <>
       <JsonLd data={[organization(storefront, locale, t("description")), websiteJsonLd({ name: BRAND_NAME, alternateName: BRAND_NAME_AR, url: absoluteUrl(localizedPath(locale, "/")) })]} />
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 py-6 md:gap-12 md:py-8")}>
-        <HomeHero slides={toOfferSlides(running, locale)} />
+        <HomeHero slides={toOfferSlides(running, locale)} banners={heroBanners} />
         <FeatureStrip facts={facts} />
         <CategoryShelf categories={storefront.categories} />
+        {stripBanners.length > 0 ? (
+          <section className={cx("grid gap-4", stripBanners.length > 1 ? "md:grid-cols-2" : "grid-cols-1")}>
+            {stripBanners.map((b) => (
+              <PromoBanner
+                key={b.id}
+                size="sm"
+                tone={b.tone}
+                title={b.title}
+                {...(b.text ? { text: b.text } : {})}
+                ctaLabel={b.ctaLabel ?? th("hero.viewOffer")}
+                href={b.href ?? "/products"}
+                {...(b.imageSrc ? { imageSrc: b.imageSrc } : {})}
+                icon="offers"
+              />
+            ))}
+          </section>
+        ) : null}
         <OffersRail title={th("offers.title")} viewLabel={th("offers.view")} products={toOfferProducts(running)} />
         {rails.map(({ category, items }) => (
           <ItemRail key={category.id} title={localizedName(category, locale)} href={categoryCatalogHref(category.slug)} models={cardsFor(items, context)} />

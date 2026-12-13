@@ -64,10 +64,10 @@ const GROUP_OF_ENTITY: Readonly<Record<string, AuditGroup>> = {
   invoices: "sales", store_orders: "sales", order_items: "sales", order_item_components: "sales", order_payments: "sales",
   order_returns: "sales", supplier_returns: "stock", warranties: "sales", warranty_extensions: "sales", offers: "sales", offer_items: "sales", coupons: "sales",
   stock_items: "stock", inventory_units: "stock", assemblies: "stock", assembly_units: "stock", warehouses: "stock",
-  stock_imports: "stock", stock_item_old_slugs: "stock", purchases: "stock", purchase_lines: "stock", purchase_receipts: "stock", sellers: "stock",
+  stock_imports: "stock", stock_item_old_slugs: "stock", stocktake_sessions: "stock", stocktake_scans: "stock", purchases: "stock", purchase_lines: "stock", purchase_receipts: "stock", sellers: "stock",
   money_accounts: "money", money_movements: "money", retail_expenses: "money", recurring_expenses: "money", expense_types: "money",
   products: "catalog", product_images: "catalog", product_specifications: "catalog", product_reviews: "catalog", categories: "catalog", brands: "catalog", brand_categories: "catalog",
-  content_articles: "content", content_faqs: "content", content_policies: "content", content_media_assets: "content", store_reviews: "content",
+  store_banners: "content", content_articles: "content", content_faqs: "content", content_policies: "content", content_media_assets: "content", store_reviews: "content",
   persons: "customers", customer_addresses: "customers", customer_requests: "customers", blacklist_entries: "customers",
   user_accounts: "accounts", user_roles: "accounts", roles: "accounts", role_permissions: "accounts", account_restrictions: "accounts", external_logins: "accounts",
   store_settings: "settings"
@@ -168,6 +168,8 @@ export interface DiffRow {
   status: DiffStatus;
   before: AuditValue;
   after: AuditValue;
+  rawBefore?: unknown;
+  rawAfter?: unknown;
 }
 
 /** Fields the database keeps for itself (stamps, row versions, derived search keys, token hashes): the log keeps them, the screen does not list them. */
@@ -184,9 +186,148 @@ export function diffRows(changes: readonly { field: string; before?: unknown; af
     const after = auditValue(change.after);
     if (before.kind === "empty" && after.kind === "empty") return [];
     const status = before.kind === "empty" ? "added" : after.kind === "empty" ? "removed" : "changed";
-    return [{ field: change.field, status, before, after }];
+    return [{ field: change.field, status, before, after, rawBefore: change.before, rawAfter: change.after }];
   });
   return DIFF_ORDER.flatMap((status) => rows.filter((row) => row.status === status));
+}
+
+/** Fields representing EGP money values so diffs display currency formatting + numeric delta pills. */
+const MONEY_FIELD_RE = /(price|cost|amount|total|subtotal|fee|deposit|discount|paid|refund|balance|extra|deduction|salary|minimumorder)/i;
+
+export function isMoneyField(field: string): boolean {
+  return MONEY_FIELD_RE.test(field);
+}
+
+/** Computes numeric delta (`after - before`) when both sides are finite numbers; null otherwise. */
+export function computeNumericDelta(before: AuditValue, after: AuditValue): number | null {
+  if (before.kind !== "text" || after.kind !== "text") return null;
+  const a = Number(before.text);
+  const b = Number(after.text);
+  if (!Number.isFinite(a) || !Number.isFinite(b) || a === b) return null;
+  return Math.round((b - a) * 100) / 100;
+}
+
+export interface StructuredDiffEntry {
+  key: string;
+  status: DiffStatus;
+  before: string | null;
+  after: string | null;
+}
+
+function parseMaybeJson(value: unknown): unknown {
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if ((trimmed.startsWith("{") && trimmed.endsWith("}")) || (trimmed.startsWith("[") && trimmed.endsWith("]"))) {
+      try { return JSON.parse(trimmed); } catch { return value; }
+    }
+  }
+  return value;
+}
+
+function summarizeItem(item: unknown): string {
+  if (item === null || item === undefined) return "";
+  if (typeof item === "string" || typeof item === "number" || typeof item === "boolean") return String(item);
+  if (typeof item === "object") {
+    const obj = item as Record<string, unknown>;
+    const pick = obj.name ?? obj.Name ?? obj.titleAr ?? obj.TitleAr ?? obj.title ?? obj.Title ?? obj.label ?? obj.Label ?? obj.key ?? obj.Key ?? obj.storageKey ?? obj.StorageKey ?? obj.code ?? obj.Code ?? obj.platform ?? obj.Platform;
+    if (typeof pick === "string" && pick.trim()) {
+      const val = obj.value ?? obj.Value ?? obj.price ?? obj.Price ?? obj.visible ?? obj.Visible;
+      return val !== undefined && val !== null ? `${pick}: ${String(val)}` : pick;
+    }
+    return JSON.stringify(obj);
+  }
+  return String(item);
+}
+
+/**
+ * Diffs structured JSON objects or arrays (like Specs, Controls, Photos, PlannedParts, ContactLinks)
+ * into clean human-readable Added (+), Removed (-), and Changed (Before → After) entries.
+ * Returns null if the values are not structured objects/arrays.
+ */
+export function diffStructuredData(rawBefore: unknown, rawAfter: unknown): StructuredDiffEntry[] | null {
+  const b = parseMaybeJson(rawBefore);
+  const a = parseMaybeJson(rawAfter);
+
+  const bIsArr = Array.isArray(b);
+  const aIsArr = Array.isArray(a);
+  if (bIsArr || aIsArr) {
+    const beforeArr = bIsArr ? b.map(summarizeItem) : [];
+    const afterArr = aIsArr ? a.map(summarizeItem) : [];
+    const removed = beforeArr.filter((x) => !afterArr.includes(x));
+    const added = afterArr.filter((x) => !beforeArr.includes(x));
+    const entries: StructuredDiffEntry[] = [
+      ...added.map((val, idx): StructuredDiffEntry => ({ key: `#${idx + 1}`, status: "added", before: null, after: val })),
+      ...removed.map((val, idx): StructuredDiffEntry => ({ key: `#${idx + 1}`, status: "removed", before: val, after: null }))
+    ];
+    return entries.length > 0 ? entries : null;
+  }
+
+  const bObj = b && typeof b === "object" ? (b as Record<string, unknown>) : null;
+  const aObj = a && typeof a === "object" ? (a as Record<string, unknown>) : null;
+  if (!bObj && !aObj) return null;
+
+  const keys = [...new Set([...Object.keys(bObj ?? {}), ...Object.keys(aObj ?? {})])];
+  const entries: StructuredDiffEntry[] = [];
+  for (const key of keys) {
+    const bv = bObj ? bObj[key] : undefined;
+    const av = aObj ? aObj[key] : undefined;
+    const bs = bv === undefined || bv === null || bv === "" ? null : summarizeItem(bv);
+    const as = av === undefined || av === null || av === "" ? null : summarizeItem(av);
+    if (bs === as) continue;
+    if (bs === null && as !== null) entries.push({ key, status: "added", before: null, after: as });
+    else if (bs !== null && as === null) entries.push({ key, status: "removed", before: bs, after: null });
+    else entries.push({ key, status: "changed", before: bs, after: as });
+  }
+  return entries.length > 0 ? entries : null;
+}
+
+export interface WordDiffSpan {
+  kind: "same" | "removed" | "added";
+  text: string;
+}
+
+/** Word-level inline diff for prose/descriptions so staff see exact added & removed words in-place. */
+export function diffWords(beforeText: string, afterText: string): WordDiffSpan[] {
+  const a = beforeText.trim().split(/\s+/).filter(Boolean);
+  const b = afterText.trim().split(/\s+/).filter(Boolean);
+  if (a.length === 0 && b.length === 0) return [];
+  if (a.length * b.length > 6000) {
+    return [{ kind: "removed", text: beforeText }, { kind: "added", text: afterText }];
+  }
+  const m = a.length;
+  const n = b.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array<number>(n + 1).fill(0));
+  for (let i = m - 1; i >= 0; i -= 1) {
+    for (let j = n - 1; j >= 0; j -= 1) {
+      dp[i]![j] = a[i] === b[j] ? (dp[i + 1]![j + 1]! + 1) : Math.max(dp[i + 1]![j]!, dp[i]![j + 1]!);
+    }
+  }
+  const raw: WordDiffSpan[] = [];
+  let i = 0;
+  let j = 0;
+  while (i < m && j < n) {
+    if (a[i] === b[j]) {
+      raw.push({ kind: "same", text: a[i]! });
+      i += 1; j += 1;
+    } else if (dp[i + 1]![j]! >= dp[i]![j + 1]!) {
+      raw.push({ kind: "removed", text: a[i]! });
+      i += 1;
+    } else {
+      raw.push({ kind: "added", text: b[j]! });
+      j += 1;
+    }
+  }
+  while (i < m) { raw.push({ kind: "removed", text: a[i]! }); i += 1; }
+  while (j < n) { raw.push({ kind: "added", text: b[j]! }); j += 1; }
+
+  // Merge adjacent spans of the same kind
+  const merged: WordDiffSpan[] = [];
+  for (const span of raw) {
+    const prev = merged[merged.length - 1];
+    if (prev && prev.kind === span.kind) prev.text += ` ${span.text}`;
+    else merged.push({ ...span });
+  }
+  return merged;
 }
 
 /** Fields that name a record, best first. */

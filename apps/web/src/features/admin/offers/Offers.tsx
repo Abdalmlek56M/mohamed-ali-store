@@ -14,7 +14,7 @@ import { EditSheet } from "../kit/EditSheet";
 import { OfferStatusBadge } from "./OfferActions";
 import { OfferForm } from "./OfferForm";
 import { offerDiscount } from "./offer-rules";
-import { fetchOffers, fetchProducts, type Offer } from "./offers-api";
+import { fetchOfferAssemblies, fetchOffers, fetchOfferStockItems, fetchProducts, type Offer } from "./offers-api";
 import { PlusIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 
@@ -27,11 +27,16 @@ export function Offers() {
   const { values, set } = useUrlFilters(FILTERS);
   const [creating, setCreating] = useState(false);
   const load = useCallback(async () => {
-    const [offers, products] = await Promise.all([fetchOffers(), fetchProducts().catch(() => [])]);
-    return { offers, products };
+    const [offers, products, stockItems, assemblies] = await Promise.all([
+      fetchOffers(),
+      fetchProducts().catch(() => []),
+      fetchOfferStockItems().catch(() => []),
+      fetchOfferAssemblies().catch(() => [])
+    ]);
+    return { offers, products, stockItems, assemblies };
   }, []);
   const { state, reload } = useLoad(load);
-  const data = state.status === "ready" ? state.data : { offers: [], products: [] };
+  const data = state.status === "ready" ? state.data : { offers: [], products: [], stockItems: [], assemblies: [] };
   const activeId = creating ? null : values.id || null;
   const selected = data.offers.find((offer) => offer.id === activeId) ?? null;
   const today = cairoToday(new Date());
@@ -86,9 +91,9 @@ export function Offers() {
           )}
           <EditSheet open={creating || selected !== null} title={creating ? t("newTitle") : t("editTitle")} onClose={closeSheet}>
             {creating ? (
-              <OfferForm key="new" offer={null} products={data.products} today={today} onSaved={(saved) => { setCreating(false); set({ id: saved.id }); reload(); }} onStale={reload} onCancel={closeSheet} onReload={reload} />
+              <OfferForm key="new" offer={null} products={data.products} stockItems={data.stockItems} assemblies={data.assemblies} today={today} onSaved={(saved) => { setCreating(false); set({ id: saved.id }); reload(); }} onStale={reload} onCancel={closeSheet} onReload={reload} />
             ) : selected ? (
-              <OfferForm key={`${selected.id}-${selected.rowVersion}`} offer={selected} products={data.products} today={today} onSaved={(saved) => { set({ id: saved.id }); reload(); }} onStale={reload} onCancel={closeSheet} onReload={reload} />
+              <OfferForm key={`${selected.id}-${selected.rowVersion}`} offer={selected} products={data.products} stockItems={data.stockItems} assemblies={data.assemblies} today={today} onSaved={(saved) => { set({ id: saved.id }); reload(); }} onStale={reload} onCancel={closeSheet} onReload={reload} />
             ) : null}
           </EditSheet>
         </>
