@@ -98,11 +98,11 @@ export function Orders() {
         const { first, more } = orderContent(order);
         return (
           <span className="flex items-center gap-1.5">
-            <span dir="auto" className="max-w-40 truncate [unicode-bidi:isolate]">
+            <span dir="auto" className="max-w-64 truncate [unicode-bidi:isolate]">
               {first}
             </span>
             {more > 0 ? (
-              <span dir="ltr" className="text-caption text-text-3">
+              <span dir="ltr" className="shrink-0 rounded-xs bg-surface-2 px-1.5 py-0.5 font-price text-caption font-semibold text-text-2">
                 {t("moreItems", { count: more })}
               </span>
             ) : null}
@@ -113,7 +113,6 @@ export function Orders() {
     {
       key: "total",
       header: t("columns.total"),
-      align: "end",
       cell: (order) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(order.total, locale)}</span>
     },
     { key: "status", header: t("columns.status"), cell: (order) => <OrderStatusBadge status={order.status} /> },

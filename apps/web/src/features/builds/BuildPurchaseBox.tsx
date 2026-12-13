@@ -49,12 +49,12 @@ export function BuildPurchaseBox({ build, warrantyVisible, whatsApp, pageUrl }: 
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
         {count > 1 ? <span className="text-small text-text-3">{t("total")}</span> : null}
         <Price amount={build.salePrice * count} size="xl" soldOut={soldOut} />
       </div>
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 border-t border-border pt-4">
         {!soldOut && build.copies > 1 ? (
           <div className="flex items-center gap-3">
             <span className="text-body font-medium text-text">{t("quantity")}</span>

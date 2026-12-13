@@ -79,8 +79,12 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
     }
   ].filter((column) => column.links.length > 0);
 
+  const mapHref = storefront.pickupAddress
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(storefront.pickupAddress)}`
+    : undefined;
+
   const contacts: FooterContact[] = [
-    ...(storefront.pickupAddress ? [{ kind: "address" as const, label: storefront.pickupAddress }] : []),
+    ...(storefront.pickupAddress ? [{ kind: "address" as const, label: storefront.pickupAddress, href: mapHref }] : []),
     ...(phone ? [{ kind: "phone" as const, ...phone }] : []),
     // Same number as the phone: show the word "WhatsApp" instead of repeating the digits.
     ...(whatsAppDigits ? [{ kind: "whatsapp" as const, label: phone && phone.label === displayPhone(whatsAppDigits) ? t("topBar.whatsapp") : displayPhone(whatsAppDigits), href: whatsAppUrl(whatsAppDigits) }] : []),
@@ -97,7 +101,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
           whatsapp={whatsapp}
           address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
           addressTitle={storefront.pickupAddress ?? undefined}
-          addressHref="#site-footer"
+          addressHref={mapHref ?? "#site-footer"}
           hours={storefront.whatsAppHours ?? undefined}
           social={social}
           englishEnabled={storefront.englishEnabled}

@@ -4,10 +4,10 @@ import { Boxes, FileText, Settings, ShoppingBag, Users, Wallet } from "lucide-re
 import { useCallback, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
-import { Drawer } from "@/components/ds/Drawer";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { formatDate, formatWeekday } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
+import { Dialog } from "../kit/Dialog";
 import { EmptyPanel, ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { Pager } from "../kit/Pager";
 import { pageNumber } from "../kit/url-filters";
@@ -34,9 +34,11 @@ export function DaySheet({ values, set }: { values: AuditValues; set: AuditSet }
   const title = values.entry ? t("changes.title") : noon ? `${formatWeekday(noon, locale)} · ${formatDate(noon, locale)}` : t("day.label");
 
   return (
-    <Drawer open={values.day !== ""} onClose={close} side="end" title={title}>
-      <DayContent values={values} set={set} />
-    </Drawer>
+    <Dialog open={values.day !== ""} onClose={close} title={title} wide>
+      <div className="max-h-[75dvh] overflow-y-auto pe-1">
+        <DayContent values={values} set={set} />
+      </div>
+    </Dialog>
   );
 }
 

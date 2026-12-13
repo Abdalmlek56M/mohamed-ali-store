@@ -9,6 +9,28 @@ export interface CashierOrderLike {
   createdAtUtc: string;
 }
 
+export const LOOKUP_FILTERS = ["active", "completed", "cancelled", "all"] as const;
+export type LookupFilter = (typeof LOOKUP_FILTERS)[number];
+
+/** True when an order belongs to the chosen cashier lookup tab (`active` is the default). */
+export function matchesLookupFilter(order: Pick<CashierOrderLike, "status">, filter: LookupFilter): boolean {
+  switch (filter) {
+    case "active":
+      return order.status !== "Delivered" && order.status !== "Completed" && order.status !== "Cancelled";
+    case "completed":
+      return order.status === "Delivered" || order.status === "Completed";
+    case "cancelled":
+      return order.status === "Cancelled";
+    case "all":
+      return true;
+  }
+}
+
+/** Sorts cashier orders newest first by creation timestamp. */
+export function sortCashierOrders<T extends Pick<CashierOrderLike, "createdAtUtc">>(orders: readonly T[]): T[] {
+  return [...orders].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc));
+}
+
 /** True when a store-pickup order is confirmed or preparing and waiting for customer hand-over. */
 export function isPickupWaiting(order: Pick<CashierOrderLike, "fulfillmentMethod" | "status">): boolean {
   return order.fulfillmentMethod.toLowerCase() === "pickup" && (order.status === "Confirmed" || order.status === "Preparing");

@@ -252,27 +252,42 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
 
   // Desktop cards view mode (when user selects Cards view from the toolbar)
   if (showTools && prefs.view === "cards" && state.status === "ready" && state.data.length > 0) {
+    const primaryCol = activeColumns.find(isToggleableColumn) ?? activeColumns[0];
+    const restCols = activeColumns.filter((col) => col !== primaryCol && !col.pinned && col.key !== "select");
+    const pinnedCols = activeColumns.filter((col) => col.pinned);
     return (
       <div>
         {toolbar}
-        <ul aria-label={label} className="m-0 grid list-none gap-3 p-0 md:grid-cols-2 xl:grid-cols-3">
+        <ul aria-label={label} className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
           {state.data.map((row) => (
             <li
               key={rowKey(row)}
               onClick={onRowClick ? (event) => { if (!isInteractiveClick(event.target)) onRowClick(row); } : undefined}
-              className={`${onRowClick ? "cursor-pointer hover:border-primary/50 " : ""}grid grid-cols-2 gap-x-3 gap-y-2.5 rounded-md border border-border bg-surface p-4 shadow-xs transition-colors duration-120 ease-standard`}
+              className={`${onRowClick ? "cursor-pointer hover:border-primary/50 hover:shadow-sm " : ""}flex flex-col overflow-hidden rounded-md border border-border bg-surface shadow-xs transition-all duration-150 ease-standard`}
             >
-              {activeColumns.map((column) => (
-                <div
-                  key={column.key}
-                  className={`flex min-w-0 flex-col items-start gap-0.5 empty:hidden${column.phoneFull || column.pinned ? " col-span-2" : ""}${column.pinned ? " mt-1 border-t border-border pt-2.5" : ""}`}
-                >
-                  {header(column) && !column.pinned ? (
-                    <span className="text-caption text-text-3">{header(column)}</span>
-                  ) : null}
-                  <div className="min-w-0 text-body text-text">{column.cell(row)}</div>
+              {primaryCol ? (
+                <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2/70 px-4 py-3">
+                  <div className="min-w-0 flex-1 text-body font-bold text-text">{primaryCol.cell(row)}</div>
                 </div>
-              ))}
+              ) : null}
+              <dl className="m-0 grid flex-1 grid-cols-2 gap-x-4 gap-y-3 p-4">
+                {restCols.map((column) => (
+                  <div
+                    key={column.key}
+                    className={`flex min-w-0 flex-col items-start gap-0.5 empty:hidden${column.phoneFull ? " col-span-2" : ""}`}
+                  >
+                    {header(column) ? <dt className="text-caption text-text-3">{header(column)}</dt> : null}
+                    <dd className="m-0 min-w-0 text-small font-medium text-text">{column.cell(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {pinnedCols.length > 0 ? (
+                <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-2/40 px-4 py-2.5">
+                  {pinnedCols.map((column) => (
+                    <div key={column.key}>{column.cell(row)}</div>
+                  ))}
+                </div>
+              ) : null}
             </li>
           ))}
         </ul>

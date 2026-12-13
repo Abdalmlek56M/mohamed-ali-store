@@ -83,7 +83,7 @@ export function Footer({ logoHref, tagline, columns, contactTitle, contacts, soc
                   <li key={contact.kind + contact.label} className="flex items-start gap-2.5">
                     <Icon className="mt-0.5 size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
                     {contact.href ? (
-                      <a href={contact.href} {...(contact.kind === "whatsapp" ? { target: "_blank", rel: "noopener" } : {})} className={LINK}>
+                      <a href={contact.href} {...(contact.kind === "whatsapp" || contact.kind === "address" ? { target: "_blank", rel: "noopener" } : {})} className={LINK}>
                         {content}
                       </a>
                     ) : (
