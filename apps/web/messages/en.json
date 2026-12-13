@@ -1848,6 +1848,7 @@
         "inventory": "Inventory",
         "builds": "Builds",
         "purchases": "Purchases",
+        "suppliers": "Suppliers",
         "categories": "Categories",
         "partners": "Partners",
         "expenses": "Expenses",
@@ -3592,6 +3593,45 @@
           "inactive": "{name} (inactive)",
           "wholeShop": "{name} (paid from the whole store, finances no parts)"
         }
+      }
+    },
+    "suppliers": {
+      "title": "Suppliers",
+      "profileTitle": "Supplier profile",
+      "add": "Add supplier",
+      "edit": "Edit supplier",
+      "newPurchase": "New purchase",
+      "backToList": "Back to suppliers",
+      "loading": "Loading supplier...",
+      "searchLabel": "Search suppliers",
+      "searchPlaceholder": "Name or phone number...",
+      "kindFilter": "Type",
+      "allKinds": "All types",
+      "owedOnly": "Balance owed only",
+      "empty": "No suppliers found.",
+      "emptyPurchases": "No purchases recorded for this supplier yet.",
+      "detailsTitle": "Supplier details",
+      "historyTitle": "Purchase history",
+      "location": "Location",
+      "stats": {
+        "total": "Total suppliers",
+        "owedCount": "Suppliers owed",
+        "owedTotal": "Total owed"
+      },
+      "profileStats": {
+        "purchases": "Received purchases",
+        "totalPurchased": "Total purchased",
+        "totalPaid": "Total paid",
+        "totalOwed": "Remaining owed"
+      },
+      "columns": {
+        "name": "Supplier",
+        "phone": "Phone",
+        "purchases": "Purchases",
+        "totalPurchased": "Purchased",
+        "totalPaid": "Paid",
+        "owed": "Remaining",
+        "lastPurchase": "Last purchase"
       }
     },
     "purchases": {

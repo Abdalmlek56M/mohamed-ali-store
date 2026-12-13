@@ -1,7 +1,7 @@
 /** The admin areas, their sidebar groups and the permission each needs. Labels live in the `admin.nav` messages. Pure, so it is tested. */
 export type AdminAreaKey =
   | "dashboard" | "pos" | "orders" | "warranties" | "returns" | "customers" | "offers" | "coupons"
-  | "inventory" | "builds" | "purchases" | "stockImport" | "categories" | "brands"
+  | "inventory" | "builds" | "purchases" | "suppliers" | "stockImport" | "categories" | "brands"
   | "partners" | "expenses" | "accounts"
   | "requests"
   | "articles" | "faq" | "policies" | "customerBuilds"
@@ -56,6 +56,7 @@ export const ADMIN_NAV: readonly AdminGroup[] = [
       { key: "inventory", href: "/admin/inventory", anyOf: ["Inventory.View"] },
       { key: "builds", href: "/admin/builds", anyOf: ["Catalog.ManageProducts"] },
       { key: "purchases", href: "/admin/purchases", anyOf: ["Purchasing.View"] },
+      { key: "suppliers", href: "/admin/suppliers", anyOf: ["Purchasing.View"] },
       { key: "stockImport", href: "/admin/stock/import", anyOf: ["Purchasing.ReceiveGoods"] },
       { key: "categories", href: "/admin/categories", anyOf: ["Catalog.View"] },
       { key: "brands", href: "/admin/brands", anyOf: ["Catalog.View"] }

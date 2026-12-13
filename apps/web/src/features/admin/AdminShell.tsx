@@ -3,6 +3,7 @@
 import {
   Award,
   Boxes,
+  Building2,
   Cpu,
   ExternalLink,
   FileSpreadsheet,
@@ -66,6 +67,7 @@ const AREA_ICONS: Record<AdminAreaKey, LucideIcon> = {
   inventory: Boxes,
   builds: Cpu,
   purchases: Truck,
+  suppliers: Building2,
   stockImport: FileSpreadsheet,
   categories: FolderTree,
   brands: Award,
