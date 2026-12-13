@@ -7,7 +7,7 @@ import { TextField } from "@/components/ui/TextField";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { useToast } from "../kit/Toast";
 import { CheckField } from "./CheckField";
-import { FieldGrid, FieldNote, SubSection } from "./FieldGrid";
+import { FieldNote, SubSection } from "./FieldGrid";
 import { LogoCard } from "./LogoCard";
 import { WatermarkPreview } from "./WatermarkPreview";
 import { SectionForm, useSectionSave } from "./SectionForm";
@@ -44,17 +44,19 @@ export function WatermarkForm({ view, onSaved, onStale }: SectionProps) {
         title={t("title")} hint={t("hint")} dirty={dirty} onReset={reset} busy={submit.busy} error={submit.errors.general} dialog={submit.dialog}
         onSubmit={() => void save((rowVersion) => saveWatermark(watermarkValue(form), rowVersion))}
       >
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]">
+        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
           <div className="flex min-w-0 flex-col gap-4">
         <CheckField label={t("enabled")} checked={form.enabled} onChange={(enabled) => set({ enabled })} />
-        <FieldGrid>
-          <SelectField
-            label={t("position")} name="position" value={form.position} onChange={(position) => set({ position })}
-            options={WATERMARK_POSITIONS.map((position) => ({ value: position, label: t(`positions.${position}`) }))}
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <SelectField
+              label={t("position")} name="position" value={form.position} onChange={(position) => set({ position })}
+              options={WATERMARK_POSITIONS.map((position) => ({ value: position, label: t(`positions.${position}`) }))}
+            />
+          </div>
           <TextField label={t("opacity")} name="opacityPercent" type="number" min="5" max="100" step="1" ltr required value={form.opacityPercent} onChange={(opacityPercent) => set({ opacityPercent })} />
           <TextField label={t("size")} name="sizePercent" type="number" min="5" max="50" step="1" ltr required value={form.sizePercent} onChange={(sizePercent) => set({ sizePercent })} />
-        </FieldGrid>
+        </div>
         <CheckField label={t("articles")} checked={form.applyToArticles} onChange={(applyToArticles) => set({ applyToArticles })} />
         <LogoCard kind="watermark" storageKey={view.logos.watermarkLogoKey ?? null} onSaved={onSaved} />
         <FieldNote>{t("fallback")}</FieldNote>

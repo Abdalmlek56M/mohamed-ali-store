@@ -119,11 +119,22 @@
       "title": "Pickup orders waiting for hand-over",
       "empty": "No pickup orders waiting right now.",
       "handOver": "Hand Over",
+      "previewAndHandOver": "Preview & Hand Over",
       "confirmTitle": "Confirm hand-over",
       "confirmBody": "Mark order {reference} for {customer} as delivered?",
       "confirmAction": "Confirm Hand-over",
       "handedOver": "Order {reference} marked as delivered.",
       "failed": "Could not update the order status."
+    },
+    "preview": {
+      "title": "Order Details",
+      "phone": "Phone",
+      "items": "Items ({count})",
+      "notes": "Notes",
+      "subtotal": "Subtotal",
+      "discount": "Discount",
+      "shipping": "Shipping",
+      "unpaidWarning": "Payment has not been marked as paid yet. Confirm payment before handing over."
     },
     "lookup": {
       "label": "Search orders",
@@ -135,8 +146,15 @@
       "total": "Total",
       "date": "Date",
       "action": "Action",
+      "preview": "Preview",
       "open": "Open",
-      "invoice": "Invoice"
+      "invoice": "Invoice",
+      "filters": {
+        "active": "Current",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "all": "All"
+      }
     }
   },
   "common": {
@@ -5967,6 +5985,7 @@
     "nav": {
       "builds": "Ready Builds",
       "builder": "Build Your PC",
+      "new": "New",
       "used": "Used",
       "sell": "Sell Your Device",
       "newIn": "New {name}",

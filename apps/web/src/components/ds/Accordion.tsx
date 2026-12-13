@@ -22,8 +22,8 @@ export function Accordion({ items, name, className }: AccordionProps) {
   return (
     <div className={cx("divide-y divide-border border-y border-border", className)}>
       {items.map((item) => (
-        <details key={item.id} name={name} open={item.defaultOpen} className="group">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 py-3 text-h4 text-text transition-colors duration-120 ease-standard hover:text-link">
+        <details key={item.id} name={name} open={item.defaultOpen} className="group transition-colors duration-150 open:bg-surface-2/40">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-2 py-3.5 text-h4 text-text transition-colors duration-150 ease-standard hover:text-link">
             <span className="flex min-w-0 items-center gap-2.5">
               {item.icon ? (
                 <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-xs bg-primary-soft text-link">
@@ -33,12 +33,12 @@ export function Accordion({ items, name, className }: AccordionProps) {
               <span className="truncate">{item.title}</span>
             </span>
             <ChevronDown
-              className="size-5 shrink-0 text-text-3 transition-transform duration-200 ease-standard group-open:rotate-180"
+              className="size-5 shrink-0 text-text-3 transition-transform duration-200 ease-standard group-open:rotate-180 group-open:text-link"
               strokeWidth={ICON_STROKE}
               aria-hidden="true"
             />
           </summary>
-          <div className="pb-4 text-body text-text-2">{item.content}</div>
+          <div className="animate-fade-in px-2 pb-4 text-body leading-relaxed text-text-2">{item.content}</div>
         </details>
       ))}
     </div>

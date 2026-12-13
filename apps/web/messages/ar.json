@@ -119,11 +119,22 @@
       "title": "طلبات الاستلام من المحل بانتظار التسليم",
       "empty": "لا توجد طلبات استلام منتظرة حاليًا.",
       "handOver": "تسليم الطلب",
+      "previewAndHandOver": "معاينة وتسليم",
       "confirmTitle": "تأكيد تسليم الطلب",
       "confirmBody": "تأكيد تسليم الطلب {reference} للعميل {customer}؟",
       "confirmAction": "تأكيد التسليم",
       "handedOver": "تم تسليم الطلب {reference}.",
       "failed": "تعذّر تحديث حالة الطلب."
+    },
+    "preview": {
+      "title": "تفاصيل الطلب",
+      "phone": "الهاتف",
+      "items": "القطع ({count})",
+      "notes": "ملاحظات",
+      "subtotal": "المجموع الفرعي",
+      "discount": "الخصم",
+      "shipping": "الشحن",
+      "unpaidWarning": "لم يتم تأكيد سداد هذا الطلب بعد. يرجى التحقق من الدفع قبل التسليم."
     },
     "lookup": {
       "label": "بحث عن طلب",
@@ -135,8 +146,15 @@
       "total": "الإجمالي",
       "date": "التاريخ",
       "action": "إجراء",
+      "preview": "معاينة",
       "open": "فتح",
-      "invoice": "فاتورة"
+      "invoice": "فاتورة",
+      "filters": {
+        "active": "الحالية",
+        "completed": "المكتملة",
+        "cancelled": "الملغية",
+        "all": "الكل"
+      }
     }
   },
   "common": {
@@ -5967,6 +5985,7 @@
     "nav": {
       "builds": "تجميعات جاهزة",
       "builder": "جمّع جهازك",
+      "new": "جديد",
       "used": "مستعمل",
       "sell": "بيع جهازك",
       "newIn": "{name} جديد",

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { isPickupWaiting, matchesOrderQuery, todayPosSummary, type CashierOrderLike } from "./cashier-rules.ts";
+import { isPickupWaiting, matchesLookupFilter, matchesOrderQuery, sortCashierOrders, todayPosSummary, type CashierOrderLike } from "./cashier-rules.ts";
 
 function sample(extra: Partial<CashierOrderLike> = {}): CashierOrderLike {
   return {
@@ -46,5 +46,41 @@ describe("todayPosSummary", () => {
       sample({ channel: "POS", status: "Completed", total: 1000, createdAtUtc: "2026-11-26T15:00:00Z" })
     ];
     assert.deepEqual(todayPosSummary(orders, "2026-11-27"), { count: 2, total: 7500 });
+  });
+});
+
+describe("matchesLookupFilter", () => {
+  it("groups orders into active, completed, cancelled, and all", () => {
+    const pending = sample({ status: "Pending" });
+    const preparing = sample({ status: "Preparing" });
+    const delivered = sample({ status: "Delivered" });
+    const completed = sample({ status: "Completed" });
+    const cancelled = sample({ status: "Cancelled" });
+
+    assert.equal(matchesLookupFilter(pending, "active"), true);
+    assert.equal(matchesLookupFilter(preparing, "active"), true);
+    assert.equal(matchesLookupFilter(delivered, "active"), false);
+    assert.equal(matchesLookupFilter(cancelled, "active"), false);
+
+    assert.equal(matchesLookupFilter(delivered, "completed"), true);
+    assert.equal(matchesLookupFilter(completed, "completed"), true);
+    assert.equal(matchesLookupFilter(preparing, "completed"), false);
+
+    assert.equal(matchesLookupFilter(cancelled, "cancelled"), true);
+    assert.equal(matchesLookupFilter(delivered, "cancelled"), false);
+
+    assert.equal(matchesLookupFilter(cancelled, "all"), true);
+    assert.equal(matchesLookupFilter(pending, "all"), true);
+  });
+});
+
+describe("sortCashierOrders", () => {
+  it("sorts newest orders first without mutating the input array", () => {
+    const older = sample({ reference: "ORD-1", createdAtUtc: "2026-11-27T08:00:00Z" });
+    const newer = sample({ reference: "ORD-2", createdAtUtc: "2026-11-27T12:00:00Z" });
+    const input = [older, newer];
+    const sorted = sortCashierOrders(input);
+    assert.deepEqual(sorted.map((o) => o.reference), ["ORD-2", "ORD-1"]);
+    assert.deepEqual(input.map((o) => o.reference), ["ORD-1", "ORD-2"]);
   });
 });

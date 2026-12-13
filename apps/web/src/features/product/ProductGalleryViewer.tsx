@@ -85,7 +85,7 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
               <IconButton icon={X} variant="outline" label={t("close")} onClick={leave} />
             </div>
           </div>
-          <div className="relative min-h-0 flex-1 bg-photo" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+          <div className="relative min-h-0 flex-1 bg-bg" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
             <button
               type="button"
               aria-label={zoomed ? t("zoomOut") : t("zoomIn")}

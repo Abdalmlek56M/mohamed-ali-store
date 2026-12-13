@@ -40,7 +40,12 @@ export function TopBar({ phone, whatsapp, address, addressTitle, addressHref, ho
             </a>
           ) : null}
           {address && addressHref ? (
-            <a href={addressHref} title={addressTitle} className={cx(ITEM, LINK, "hidden lg:inline-flex")}>
+            <a
+              href={addressHref}
+              title={addressTitle}
+              {...(addressHref.startsWith("http") ? { target: "_blank", rel: "noopener" } : {})}
+              className={cx(ITEM, LINK, "hidden lg:inline-flex")}
+            >
               <MapPin className="size-4 text-on-bar-2" strokeWidth={ICON_STROKE} aria-hidden="true" />
               {address}
             </a>
