@@ -5,10 +5,10 @@ import {
   Boxes,
   Building2,
   Cpu,
-  ExternalLink,
   FileSpreadsheet,
   FileText,
   FolderTree,
+  Globe,
   Handshake,
   HelpCircle,
   History,
@@ -23,6 +23,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Sliders,
+  Store,
   Tag,
   Ticket,
   Truck,
@@ -255,19 +256,27 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 </span>
               ) : null}
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
+                iconStart={Globe}
                 onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
               >
-                {locale === "ar" ? "EN" : "عربي"}
+                <span className="font-sans font-semibold">{locale === "ar" ? "English" : "العربية"}</span>
               </Button>
-              <IconButton
-                icon={ExternalLink}
-                size="sm"
-                variant="ghost"
-                href="/"
-                label={t("forbidden.store")}
-              />
+              <span className="hidden md:inline-flex">
+                <Button href="/" variant="outline" size="sm" iconStart={Store}>
+                  {t("forbidden.store")}
+                </Button>
+              </span>
+              <span className="inline-flex md:hidden">
+                <IconButton
+                  icon={Store}
+                  size="sm"
+                  variant="ghost"
+                  href="/"
+                  label={t("forbidden.store")}
+                />
+              </span>
               <AdminUserMenu user={user} onSignOut={() => setConfirmingLeave(true)} />
             </div>
           }

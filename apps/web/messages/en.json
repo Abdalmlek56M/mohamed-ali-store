@@ -4811,7 +4811,12 @@
         }
       },
       "day": {
-        "label": "Changes of the day"
+        "label": "Changes of the day",
+        "expandAll": "Expand all",
+        "collapseAll": "Collapse all",
+        "allActors": "All staff",
+        "searchLabel": "Search changes, records, or staff",
+        "moreFields": "+{count} more"
       }
     },
     "users": {

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Eye, FileText, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Sun, Undo2 } from "lucide-react";
+import { CheckCircle2, Eye, FileText, Globe, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Store, Sun, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -18,7 +18,7 @@ import { ICON_STROKE } from "@/components/ds/variants";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
-import { useRouter } from "@/i18n/navigation";
+import { usePathname, useRouter } from "@/i18n/navigation";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { ADMIN_HOME, isCashierOnly, isStaff } from "../admin-nav";
@@ -65,6 +65,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const statusLabel = (status: string) => tOrderStatus(orderStatusKey(status));
   const paymentLabel = (paymentStatus: string) => tPaymentStatus(paymentStatusKey(paymentStatus));
   const router = useRouter();
+  const pathname = usePathname();
   const session = useSession();
   const theme = useTheme();
   const toast = useToast();
@@ -261,7 +262,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
           ) : null}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button variant="secondary" size="sm" iconStart={Undo2} onClick={() => setOpeningManualReturn(true)}>
             {t("manualReturn")}
           </Button>
@@ -270,6 +271,17 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
               {t("backToAdmin")}
             </Button>
           ) : null}
+          <Button href="/" variant="secondary" size="sm" iconStart={Store}>
+            {tShell("forbidden.store")}
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            iconStart={Globe}
+            onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
+          >
+            <span className="font-sans font-semibold">{locale === "ar" ? "English" : "العربية"}</span>
+          </Button>
           <button
             type="button"
             aria-label={theme === "dark" ? tShell("menu.light") : tShell("menu.dark")}
