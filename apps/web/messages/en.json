@@ -1822,10 +1822,26 @@
         "action": "Sign out"
       },
       "quickCreate": {
-        "label": "Create",
-        "sale": "New sale",
+        "label": "Quick actions",
+        "groups": {
+          "sales": "Sales & Orders",
+          "stock": "Inventory & Stock",
+          "finance": "Finance & Payroll",
+          "marketing": "Marketing & Storefront"
+        },
+        "sale": "New POS sale",
+        "orders": "Orders",
+        "returns": "Returns",
+        "requests": "Customer requests",
         "receive": "Receive goods",
-        "expense": "Quick expense"
+        "stocktake": "Stocktake",
+        "builds": "Ready builds",
+        "stockImport": "Import Excel stock",
+        "expense": "Record expense",
+        "payroll": "Staff payroll",
+        "accounts": "Vaults & accounts",
+        "banners": "Banners & ads",
+        "offers": "Offers"
       }
     },
     "nav": {
@@ -1868,7 +1884,8 @@
         "warranties": "Warranties",
         "returns": "Returns",
         "stocktake": "Stocktake",
-        "banners": "Banners"
+        "banners": "Banners",
+        "payroll": "Payroll & Salaries"
       }
     },
     "kit": {
@@ -2680,7 +2697,15 @@
         "priceHint": "A price that is off is not shown in the store or at the POS and cannot be chosen in an online order. At least one stays on. A category's switches also apply to its sub-categories, which can only switch off more prices.",
         "priceAlone": "Alone",
         "priceWithBoard": "With a Mohamed Ali motherboard",
-        "priceInBuild": "Inside a build"
+        "priceInBuild": "Inside a build",
+        "customPriceLabelsTitle": "Custom pricing tier labels for this category (optional)",
+        "customPriceLabelsHint": "Overrides the store-wide labels for products in this category and its sub-categories.",
+        "priceAloneLabelAr": "Standalone label (Arabic)",
+        "priceAloneLabelEn": "Standalone label (English)",
+        "priceWithBoardLabelAr": "Bundle / condition label (Arabic)",
+        "priceWithBoardLabelEn": "Bundle / condition label (English)",
+        "priceInBuildLabelAr": "In-build label (Arabic)",
+        "priceInBuildLabelEn": "In-build label (English)"
       },
       "save": "Save the category",
       "saved": "Category saved",
@@ -3955,6 +3980,17 @@
           "hint": "Leave blank to publish immediately. When set, visibility starts and ends automatically in Cairo time.",
           "publishAt": "Publish at",
           "unpublishAt": "Unpublish at"
+        },
+        "stockMode": {
+          "title": "Inventory reservation mode",
+          "Reserved": {
+            "label": "Reserved separately",
+            "hint": "Locks physical units inside this build and deducts them from standalone stock immediately."
+          },
+          "DisplayOnly": {
+            "label": "Display only from available stock",
+            "hint": "Shows the build using available stock models without locking units. Stock is deducted only when an order is confirmed."
+          }
         }
       },
       "summary": {
@@ -4086,6 +4122,10 @@
         "submit": "Add",
         "cancel": "Cancel",
         "done": "{count, plural, one {# identical build was added.} other {# identical builds were added.}}"
+      },
+      "stockModes": {
+        "Reserved": "Reserved stock",
+        "DisplayOnly": "Display from stock"
       }
     },
     "partners": {
@@ -5165,7 +5205,12 @@
         "status": {
           "Succeeded": "Done",
           "Failed": "Failed"
-        }
+        },
+        "delete": "Delete",
+        "deleteTitle": "Delete this backup archive",
+        "deleteBody": "This permanently removes the backup archive from all storage destinations and removes this entry. The deletion event remains recorded in the protected audit log.",
+        "deleteConfirm": "Delete backup",
+        "deleted": "Backup deleted"
       },
       "export": {
         "title": "Export data",
@@ -5283,17 +5328,25 @@
         "hint": "Deletes the data you pick for good. A backup is taken automatically first.",
         "sections": "Tick what you want to delete, then press Confirm.",
         "options": {
-          "business": {
-            "title": "Business",
-            "body": "Orders, sales, stock, expenses and accounts."
+          "orders": {
+            "title": "Orders, invoices, returns & warranties",
+            "body": "Deletes store orders, invoices, order/supplier returns, warranties, stocktakes, and customer requests."
+          },
+          "stock": {
+            "title": "Stock items, units, builds & purchases",
+            "body": "Deletes stock items, inventory units, ready builds, purchase orders, suppliers, and stock imports (requires Orders)."
+          },
+          "finance": {
+            "title": "Money movements, expenses, payroll & partner ledgers",
+            "body": "Deletes vault movements, expenses, recurring templates, salary payments, and partner entries. Vaults and staff profiles stay."
           },
           "content": {
-            "title": "Content",
-            "body": "Articles, questions and images."
+            "title": "Storefront content, banners & offers",
+            "body": "Deletes articles, FAQs, banners, promotional offers, and media library assets. Store settings and policies stay."
           },
           "customers": {
-            "title": "Customers",
-            "body": "Customer accounts and their data."
+            "title": "Customer accounts & saved builds",
+            "body": "Deletes customer accounts, addresses, favourites, notifications, and saved PC builds (requires Orders). Staff and owner accounts stay."
           }
         },
         "customersNeedBusiness": "Deleting customers also deletes the business data, because orders and warranties point to them.",
@@ -5308,7 +5361,9 @@
         "confirm": "Confirm",
         "back": "Back",
         "typeTitle": "Reset for sure?",
-        "typeBody": "The items below will be deleted for good. A backup is taken first, then we will ask for a code sent to your email."
+        "typeBody": "The items below will be deleted for good. A backup is taken first, then we will ask for a code sent to your email.",
+        "auditProtectedNote": "Activity logs and security audit logs are permanently protected and can never be reset or deleted.",
+        "ordersDependencyNote": "Resetting stock or customers also selects Orders, because orders and warranties reference stock units and customer accounts."
       }
     },
     "settings": {
@@ -5568,7 +5623,23 @@
         "reservationHint": "Stock is held for this long after an order is confirmed.",
         "posTitle": "POS",
         "posDiscount": "POS maximum discount %",
-        "posHint": "For staff without the price-override permission."
+        "posHint": "For staff without the price-override permission.",
+        "priceLabels": {
+          "title": "Pricing tier labels",
+          "hint": "Customize the display names shown for the three price conditions across the store. Leave any field blank to use the default wording.",
+          "aloneAr": "Standalone price (Arabic)",
+          "aloneArPlaceholder": "e.g. القطعة منفردة",
+          "aloneEn": "Standalone price (English)",
+          "aloneEnPlaceholder": "e.g. Standalone",
+          "withBoardAr": "Bundle / with-board price (Arabic)",
+          "withBoardArPlaceholder": "e.g. مع لوحة أم",
+          "withBoardEn": "Bundle / with-board price (English)",
+          "withBoardEnPlaceholder": "e.g. With a motherboard",
+          "inBuildAr": "In-build price (Arabic)",
+          "inBuildArPlaceholder": "e.g. داخل تجميعة كاملة",
+          "inBuildEn": "In-build price (English)",
+          "inBuildEnPlaceholder": "e.g. Inside a full build"
+        }
       },
       "watermark": {
         "title": "Watermark",
@@ -6168,6 +6239,88 @@
       "deleteConfirm": {
         "title": "Delete banner",
         "body": "This removes the banner and its uploaded image from the homepage."
+      }
+    },
+    "payroll": {
+      "title": "Staff Payroll & Salaries",
+      "hint": "Manage monthly salaries for staff members, link salaries automatically to monthly fixed expenses, and disburse payouts directly from store vaults.",
+      "loading": "Loading payroll roster",
+      "failed": "Could not load staff payroll.",
+      "retry": "Try again",
+      "empty": "No staff members found.",
+      "notSet": "Not configured",
+      "payDay": "Day {day} of month",
+      "autoRecurring": "Auto monthly",
+      "status": {
+        "paid": "Paid this month",
+        "due": "Due this month",
+        "unset": "No salary"
+      },
+      "kpi": {
+        "totalMonthly": "Monthly payroll total",
+        "monthLabel": "Month {month}",
+        "activeStaff": "Staff on payroll",
+        "totalRoster": "Out of {count} staff members",
+        "paidThisMonth": "Paid this month",
+        "remainingThisMonth": "Remaining this month"
+      },
+      "columns": {
+        "staff": "Employee",
+        "monthlySalary": "Monthly salary",
+        "schedule": "Schedule",
+        "thisMonth": "This month",
+        "ytd": "Paid this year"
+      },
+      "actions": {
+        "configure": "Salary setup",
+        "pay": "Pay salary",
+        "history": "History"
+      },
+      "edit": {
+        "title": "Salary setup — {name}",
+        "jobTitle": "Job title",
+        "jobTitlePlaceholder": "e.g. Sales Specialist, PC Technician",
+        "baseSalary": "Base monthly salary (EGP)",
+        "payDay": "Pay day of month (1-28)",
+        "hiredAt": "Hire date",
+        "defaultAccount": "Default payout vault",
+        "defaultCash": "Default cash vault",
+        "autoPost": "Auto-post monthly to Fixed Expenses",
+        "autoPostHint": "Keeps a recurring monthly expense in sync so this salary posts automatically on its pay day.",
+        "active": "Active on payroll",
+        "notes": "HR notes",
+        "cancel": "Cancel",
+        "save": "Save salary",
+        "saved": "Salary configuration saved"
+      },
+      "pay": {
+        "title": "Disburse salary — {name}",
+        "hint": "Records a salary expense under Salaries and deducts the net payout from the chosen vault.",
+        "month": "Payroll month",
+        "account": "Pay from vault",
+        "defaultCash": "Default cash vault",
+        "base": "Base salary",
+        "bonus": "Bonus",
+        "deduction": "Deduction",
+        "netTotal": "Net payout",
+        "note": "Note",
+        "notePlaceholder": "Optional note (e.g. performance bonus)",
+        "cancel": "Cancel",
+        "submit": "Confirm & pay",
+        "paid": "Salary disbursed and logged in expenses"
+      },
+      "history": {
+        "title": "Salary history — {name}",
+        "hiredSince": "Hired on {date}",
+        "month": "Month",
+        "base": "Base",
+        "bonus": "Bonus",
+        "deduction": "Deduction",
+        "net": "Net paid",
+        "paidAt": "Paid at",
+        "note": "Note",
+        "empty": "No salary payments recorded yet.",
+        "close": "Close"
       }
     }
   },

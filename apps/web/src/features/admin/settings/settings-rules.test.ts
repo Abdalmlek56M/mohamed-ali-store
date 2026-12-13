@@ -155,6 +155,7 @@ describe("list sections", () => {
 
   it("reads and writes sales, watermark and backup numbers", () => {
     const sales = salesValue({
+      ...salesForm({}),
       reservationHours: "",
       reservationAutoRelease: true,
       posMaxDiscountPercent: "7.5"

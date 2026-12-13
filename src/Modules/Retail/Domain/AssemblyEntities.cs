@@ -16,6 +16,8 @@ public sealed class Assembly
     /// <summary>One of <see cref="AssemblyUsage"/>; drives the storefront usage filter.</summary>
     public string? Usage { get; set; }
     public string SellMode { get; set; } = AssemblySellMode.Full;
+    /// <summary>Whether physical units are reserved separately (<see cref="AssemblyStockMode.Reserved"/>) or pulled from available stock on sale (<see cref="AssemblyStockMode.DisplayOnly"/>).</summary>
+    public string StockMode { get; set; } = AssemblyStockMode.Reserved;
     /// <summary>Null means "per part": every part keeps its own warranty.</summary>
     public string? WarrantyLabel { get; set; }
     public int? WarrantyMonths { get; set; }

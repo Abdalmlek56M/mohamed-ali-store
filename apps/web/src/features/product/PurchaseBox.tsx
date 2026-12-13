@@ -15,7 +15,8 @@ import { fillTemplate, whatsAppUrl } from "@/lib/contact";
 import { formatAmount, formatEgp } from "@/lib/format";
 import { PurchaseAction } from "./PurchaseAction";
 import { useStickyBar } from "./use-sticky-bar";
-import { defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, type Prices } from "./price-options";
+import { defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, resolvePriceLabels, type Prices } from "./price-options";
+import type { PriceLabels } from "@/lib/categories";
 import { previousTotal, purchaseMode, showsQuantity } from "./product-rules";
 
 export interface PurchaseItem {
@@ -38,18 +39,26 @@ interface PurchaseBoxProps {
   /** Public URL of this page for the message ("" when the store has no domain set). */
   pageUrl: string;
   locale: string;
+  /** Optional custom pricing tier labels (category override and store global default). */
+  categoryPriceLabels?: PriceLabels | null;
+  storePriceLabels?: PriceLabels | null;
 }
 
 const OPTION_KEY: Record<PriceOption, "inBuild" | "withBoard" | "alone"> = { InBuild: "inBuild", WithBoard: "withBoard", Alone: "alone" };
 
 /** Price, price options, quantity, the main action and the WhatsApp button; on a phone the price and the action also sit in a bottom bar once the main button scrolls away. */
-export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProps) {
+export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabels, storePriceLabels }: PurchaseBoxProps) {
   const t = useTranslations("product");
   const td = useTranslations("ds");
   const offered = offeredOptions(item.priceOptions);
   const [option, setOption] = useState<PriceOption>(() => defaultOption(offered));
   const [quantity, setQuantity] = useState(1);
   const { mainAction, showBar } = useStickyBar();
+  const tierLabels = resolvePriceLabels(locale, categoryPriceLabels, storePriceLabels, {
+    Alone: t("price.alone"),
+    WithBoard: t("price.withBoard"),
+    InBuild: t("price.inBuild")
+  });
 
   const choices = priceChoices(item.prices, offered);
   const unitPrice = priceOf(item.prices, option);
@@ -85,7 +94,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale }: PurchaseBoxProp
                 value={choice.option}
                 checked={option === choice.option}
                 onChange={() => setOption(choice.option)}
-                title={t(`price.${OPTION_KEY[choice.option]}`)}
+                title={tierLabels[choice.option]}
                 description={t(`price.${OPTION_KEY[choice.option]}Help`)}
                 trailing={
                   <span className="flex flex-col items-end gap-1">

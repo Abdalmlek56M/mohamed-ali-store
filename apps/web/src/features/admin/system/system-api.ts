@@ -35,6 +35,9 @@ export const downloadBackup = (id: string, fileName: string | null | undefined, 
     backupFileName(fileName, id)
   );
 
+export const deleteBackup = (id: string, headers: Headers) =>
+  unwrap(api().DELETE("/api/v1/admin/system/backups/{id}", { params: { path: { id } }, headers }));
+
 const EXPORT_PATHS = {
   orders: "/api/v1/admin/system/export/orders",
   "stock-items": "/api/v1/admin/system/export/stock-items",

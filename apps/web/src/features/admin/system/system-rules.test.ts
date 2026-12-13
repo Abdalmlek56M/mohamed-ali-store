@@ -12,11 +12,12 @@ describe("trash kinds", () => {
 });
 
 describe("reset sections", () => {
-  it("ticks business with customers and unticks customers with business", () => {
-    assert.deepEqual(toggleResetSection([], "customers"), ["customers", "business"]);
-    assert.deepEqual(toggleResetSection(["customers", "business"], "business"), []);
-    assert.deepEqual(toggleResetSection(["business", "customers"], "customers"), ["business"]);
-    assert.deepEqual(toggleResetSection(["business"], "content"), ["business", "content"]);
+  it("ticks orders with stock or customers and unticks dependents with orders", () => {
+    assert.deepEqual(toggleResetSection([], "customers"), ["customers", "orders"]);
+    assert.deepEqual(toggleResetSection([], "stock"), ["stock", "orders"]);
+    assert.deepEqual(toggleResetSection(["customers", "stock", "orders", "finance"], "orders"), ["finance"]);
+    assert.deepEqual(toggleResetSection(["orders", "customers"], "customers"), ["orders"]);
+    assert.deepEqual(toggleResetSection(["orders"], "content"), ["orders", "content"]);
   });
 
   it("needs a section and the exact word", () => {

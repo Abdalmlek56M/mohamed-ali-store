@@ -12,6 +12,15 @@ export interface SpecDef {
   type: string;
 }
 
+export interface PriceLabels {
+  aloneAr?: string | null;
+  aloneEn?: string | null;
+  withBoardAr?: string | null;
+  withBoardEn?: string | null;
+  inBuildAr?: string | null;
+  inBuildEn?: string | null;
+}
+
 export interface CategoryNode {
   id: string;
   parentId: string | null;
@@ -21,6 +30,7 @@ export interface CategoryNode {
   slug: string;
   /** The owner-picked key from the ready icon set; absent or null when none was picked. */
   icon?: string | null;
+  priceLabels?: PriceLabels | null;
   specs: SpecDef[];
   children: CategoryNode[];
 }
@@ -54,4 +64,23 @@ export function effectiveSpecs(tree: CategoryNode[], id: string, locale = "ar"):
   const merged = new Map<string, SpecDef>();
   for (const node of categoryPath(tree, id)) for (const spec of node.specs) merged.set(spec.key, spec);
   return [...merged.values()].map((spec) => ({ ...spec, name: localizedName(spec, locale) }));
+}
+
+/** Custom pricing tier labels inherited down the category tree (child non-empty value overrides parent). */
+export function effectivePriceLabels(tree: CategoryNode[], id: string | null | undefined): PriceLabels | null {
+  if (!id) return null;
+  const merged: PriceLabels = {};
+  let any = false;
+  for (const node of categoryPath(tree, id)) {
+    const labels = node.priceLabels;
+    if (!labels) continue;
+    for (const key of ["aloneAr", "aloneEn", "withBoardAr", "withBoardEn", "inBuildAr", "inBuildEn"] as const) {
+      const value = labels[key]?.trim();
+      if (value) {
+        merged[key] = value;
+        any = true;
+      }
+    }
+  }
+  return any ? merged : null;
 }

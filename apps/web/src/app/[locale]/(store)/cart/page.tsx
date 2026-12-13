@@ -30,6 +30,7 @@ export default async function CartRoute({ params }: Props) {
       whatsAppNumber={whatsAppNumber(storefront.contactLinks)}
       freeShippingMinimum={storefront.checkout.freeShippingMinimum}
       warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)}
+      priceLabels={storefront.priceLabels}
     />
   );
 }

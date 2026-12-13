@@ -2,7 +2,7 @@ import "server-only";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { createServerApi } from "./api/server";
 import { freeShippingMinimum } from "@/features/cart/free-shipping";
-import type { CategoryNode } from "./categories";
+import type { CategoryNode, PriceLabels } from "./categories";
 
 export interface ContactLink {
   platform: string;
@@ -78,6 +78,8 @@ export interface StorefrontData {
   servicesEnabled: boolean;
   /** Customer builds and sharing (`controls.buildSharingEnabled`, default false): saved builds, /b/ links, the customer-builds page, account builds and community builds. */
   buildSharingEnabled: boolean;
+  /** Global custom wording for Alone / WithBoard / InBuild price tiers; null fields fall back to built-in translations. */
+  priceLabels: PriceLabels | null;
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -106,6 +108,7 @@ const FALLBACK: StorefrontData = {
   warrantyEnabled: false,
   servicesEnabled: false,
   buildSharingEnabled: false,
+  priceLabels: null,
   categories: [],
   categoryTree: [],
   brands: []
@@ -135,6 +138,7 @@ function toTree(categories: Schemas["CategoryView"][]): CategoryNode[] {
       nameEn: c.nameEn ?? null,
       slug: c.slug,
       icon: c.iconKey ?? null,
+      priceLabels: c.priceLabels ?? null,
       specs: c.specs.map((s) => ({ key: s.key, name: s.name, nameEn: s.nameEn ?? null, options: s.options ?? [], unit: s.unit ?? null, isFilter: s.isFilter, type: s.type })),
       children: toTree(c.children)
     }));
@@ -205,6 +209,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       warrantyEnabled: settings.controls.warrantyEnabled ?? false,
       servicesEnabled: settings.controls.servicesEnabled ?? false,
       buildSharingEnabled: settings.controls.buildSharingEnabled ?? false,
+      priceLabels: settings.priceLabels ?? null,
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

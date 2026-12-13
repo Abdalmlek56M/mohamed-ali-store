@@ -93,8 +93,26 @@ internal static class OrderDrafting
         if (line.Quantity != 1) throw new RetailException(400, "A build line sells one build.");
         var assembly = await db.Assemblies.AsNoTracking().WithUnits().SingleOrDefaultAsync(a => a.Id == assemblyId, cancellationToken);
         var sellable = assembly is not null && (assembly.Status == AssemblyStatus.Published || (store && assembly.Status == AssemblyStatus.Draft));
-        if (!sellable || assembly!.Units.Count == 0) throw new RetailException(409, "The selected build is no longer available.");
-        var photo = assembly.Photos.FirstOrDefault()?.ThumbnailStorageKey;
+        if (!sellable) throw new RetailException(409, "The selected build is no longer available.");
+        var photo = assembly!.Photos.FirstOrDefault()?.ThumbnailStorageKey;
+        if (assembly.StockMode == AssemblyStockMode.DisplayOnly)
+        {
+            if (line.Parts is { Count: > 0 })
+                throw new RetailException(409, "Display-only builds are sold as a whole; add individual parts from stock instead.");
+            if (assembly.PlannedParts.Count == 0 || assembly.PlannedParts.Any(p => p.StockItemId is null))
+                throw new RetailException(409, "The selected build is no longer available.");
+            var stockIds = assembly.PlannedParts.Select(p => p.StockItemId!.Value).Distinct().ToList();
+            var counts = await db.Units.AsNoTracking()
+                .Where(u => stockIds.Contains(u.StockItemId) && u.Status == UnitStatus.Available)
+                .GroupBy(u => u.StockItemId)
+                .Select(g => new { StockItemId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.StockItemId, x => x.Count, cancellationToken);
+            if (AssemblyService.ComputeDisplayAvailableCopies(assembly, counts) < 1)
+                throw new RetailException(409, "One or more parts in this build are currently out of stock.");
+            return [Line(assembly.PublicTitleAr ?? assembly.PublicTitleEn ?? assembly.Name, assembly.Code, photo, 1, assembly.SalePrice,
+                store ? line.SalePrice : null, null, assemblyId, null)];
+        }
+        if (assembly.Units.Count == 0) throw new RetailException(409, "The selected build is no longer available.");
         if (line.Parts is not { Count: > 0 } parts)
         {
             AssemblyRules.EnsureNoPlannedParts(assembly);

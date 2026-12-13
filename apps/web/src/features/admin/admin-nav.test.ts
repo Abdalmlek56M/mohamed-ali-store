@@ -45,6 +45,7 @@ describe("areaFor", () => {
   it("finds the policies and banners pages in the content group, opened by the store-settings permission", () => {
     assert.equal(areaFor("/admin/banners")?.key, "banners");
     assert.equal(areaFor("/admin/policies")?.key, "policies");
+    assert.equal(areaFor("/admin/payroll")?.key, "payroll");
     assert.deepEqual(visibleNav(["System.StoreSettings"]).find((group) => group.key === "content")?.areas.map((area) => area.key), ["banners", "articles", "faq", "policies"]);
   });
   it("puts detail pages under their list", () => {

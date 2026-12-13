@@ -67,31 +67,62 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         if (request.SalePrice < 0) throw new RetailException(400, "Sale price cannot be negative.");
         var usage = AssemblyUsage.Parse(request.Usage);
         var sellMode = AssemblySellMode.Parse(request.SellMode);
+        var requestedStockMode = request.StockMode is null ? null : AssemblyStockMode.Parse(request.StockMode);
         StockItemRules.ValidateWarranty(request.WarrantyLabel, request.WarrantyMonths);
         AssemblyRules.ValidateCopies(request.Copies);
         var suitableForAr = AssemblyRules.CleanSuitableFor(request.SuitableForAr);
         var suitableForEn = AssemblyRules.CleanSuitableFor(request.SuitableForEn);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var assembly = await AssemblyEditing.LoadEditableAsync(db, id, request.RowVersion, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(request.Name)) assembly.Name = request.Name.Trim();
-        assembly.PublicTitleAr = request.PublicTitleAr?.Trim(); assembly.PublicTitleEn = request.PublicTitleEn?.Trim();
-        assembly.SalePrice = request.SalePrice;
-        assembly.Usage = usage;
-        assembly.SellMode = sellMode;
-        assembly.WarrantyLabel = string.IsNullOrWhiteSpace(request.WarrantyLabel) ? null : request.WarrantyLabel.Trim();
-        assembly.WarrantyMonths = assembly.WarrantyLabel is null ? null : request.WarrantyMonths;
-        assembly.Copies = request.Copies;
-        assembly.SuitableForAr = suitableForAr;
-        assembly.SuitableForEn = suitableForEn;
-        var publishAt = request.PublishAtUtc?.ToUniversalTime();
-        var unpublishAt = request.UnpublishAtUtc?.ToUniversalTime();
-        if (publishAt is not null && unpublishAt is not null && unpublishAt <= publishAt)
-            throw new RetailException(400, "Unpublish time must be after publish time.");
-        assembly.PublishAtUtc = publishAt;
-        assembly.UnpublishAtUtc = unpublishAt;
-        AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
-        await AssemblyEditing.SaveAsync(db, cancellationToken);
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var assembly = await AssemblyEditing.LoadEditableAsync(db, id, request.RowVersion, cancellationToken);
+            var targetStockMode = requestedStockMode ?? assembly.StockMode;
+            if (assembly.StockMode == AssemblyStockMode.Reserved && targetStockMode == AssemblyStockMode.DisplayOnly && assembly.Units.Count > 0)
+            {
+                // Release reserved physical units back to available stock and preserve them as stock-linked planned parts.
+                var converted = assembly.Units.OrderBy(link => link.UnitId).Select(link =>
+                {
+                    var item = link.Unit.StockItem;
+                    return new PlannedPart(Guid.CreateVersion7(), link.Unit.Name, item.CategoryId, item.BrandId, link.PartPrice, item.Id, item.Code);
+                }).ToList();
+                foreach (var link in assembly.Units.ToList())
+                {
+                    link.Unit.Status = UnitStatus.Available;
+                    link.Unit.AssemblyId = null;
+                    link.Unit.RowVersion++;
+                    AssemblyEditing.Unlink(db, assembly, link);
+                }
+                assembly.PlannedParts = [.. assembly.PlannedParts, .. converted];
+            }
+            if (targetStockMode == AssemblyStockMode.DisplayOnly)
+            {
+                // Display-only builds are sold whole (from available stock on order confirmation), not split by locked unit.
+                sellMode = AssemblySellMode.Full;
+            }
+            if (!string.IsNullOrWhiteSpace(request.Name)) assembly.Name = request.Name.Trim();
+            assembly.PublicTitleAr = request.PublicTitleAr?.Trim(); assembly.PublicTitleEn = request.PublicTitleEn?.Trim();
+            assembly.SalePrice = request.SalePrice;
+            assembly.Usage = usage;
+            assembly.SellMode = sellMode;
+            assembly.StockMode = targetStockMode;
+            assembly.WarrantyLabel = string.IsNullOrWhiteSpace(request.WarrantyLabel) ? null : request.WarrantyLabel.Trim();
+            assembly.WarrantyMonths = assembly.WarrantyLabel is null ? null : request.WarrantyMonths;
+            assembly.Copies = request.Copies;
+            assembly.SuitableForAr = suitableForAr;
+            assembly.SuitableForEn = suitableForEn;
+            var publishAt = request.PublishAtUtc?.ToUniversalTime();
+            var unpublishAt = request.UnpublishAtUtc?.ToUniversalTime();
+            if (publishAt is not null && unpublishAt is not null && unpublishAt <= publishAt)
+                throw new RetailException(400, "Unpublish time must be after publish time.");
+            assembly.PublishAtUtc = publishAt;
+            assembly.UnpublishAtUtc = unpublishAt;
+            AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
+            await AssemblyEditing.SaveAsync(db, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return AssemblyMapping.ToView(assembly, includeCosts);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     public async Task<AssemblyView> SetAssemblyAllocationsAsync(Guid id, AssemblyAllocationRequest request, bool includeCosts = true, CancellationToken cancellationToken = default)
@@ -120,10 +151,24 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var assembly = await AssemblyEditing.LoadEditableAsync(db, id, rowVersion, cancellationToken);
-        if (published) AssemblyRules.EnsureNoPlannedParts(assembly);
         if (published && assembly.SalePrice <= 0) throw new RetailException(400, "A sale price is required before publishing.");
-        if (published && (assembly.Units.Count == 0 || !AllocationMath.SumsToHundred(assembly.Units.Select(link => link.AllocationPercent))))
-            throw new RetailException(400, "Component allocations must sum to 100 before publishing.");
+        if (published)
+        {
+            if (assembly.StockMode == AssemblyStockMode.DisplayOnly)
+            {
+                AssemblyRules.EnsureDisplayPartsLinked(assembly);
+                var ids = assembly.PlannedParts.Select(part => part.StockItemId!.Value).Distinct().ToList();
+                var existing = await db.StockItems.AsNoTracking().CountAsync(item => ids.Contains(item.Id), cancellationToken);
+                if (existing != ids.Count)
+                    throw new RetailException(400, "One or more linked stock items no longer exist.");
+            }
+            else
+            {
+                AssemblyRules.EnsureNoPlannedParts(assembly);
+                if (assembly.Units.Count == 0 || !AllocationMath.SumsToHundred(assembly.Units.Select(link => link.AllocationPercent)))
+                    throw new RetailException(400, "Component allocations must sum to 100 before publishing.");
+            }
+        }
         assembly.Status = published ? AssemblyStatus.Published : AssemblyStatus.Draft;
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
@@ -225,7 +270,7 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         if (query.MinPrice is decimal min) builds = builds.Where(a => a.SalePrice >= min);
         if (query.MaxPrice is decimal max) builds = builds.Where(a => a.SalePrice <= max);
         var rows = await builds.OrderByDescending(a => a.UpdatedAtUtc).AsSplitQuery().ToListAsync(cancellationToken);
-        return rows.Select(AssemblyMapping.ToPublicView).ToList();
+        return await ProjectPublicViewsAsync(db, rows, hideUnavailableDisplayOnly: !includeScheduled, cancellationToken);
     }
 
     /// <summary>One published build by its public code (<c>BLD-07</c>); unknown, draft or sold builds are 404.</summary>
@@ -242,7 +287,7 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
                                      (a.UnpublishAtUtc == null || a.UnpublishAtUtc > now));
         }
         var build = await query.SingleOrDefaultAsync(cancellationToken) ?? throw BuildNotFound();
-        return AssemblyMapping.ToPublicView(build);
+        return (await ProjectPublicViewsAsync(db, [build], hideUnavailableDisplayOnly: false, cancellationToken))[0];
     }
 
     /// <summary>The published builds with these codes, in the order of the codes (draft, sold or unknown codes are simply missing).</summary>
@@ -254,8 +299,66 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.Assemblies.AsNoTracking().WithUnits()
             .Where(a => a.Status == AssemblyStatus.Published && wanted.Contains(a.Code)).AsSplitQuery().ToListAsync(cancellationToken);
-        var byCode = rows.ToDictionary(a => a.Code);
-        return [.. wanted.Where(byCode.ContainsKey).Select(code => AssemblyMapping.ToPublicView(byCode[code]))];
+        var projected = await ProjectPublicViewsAsync(db, rows, hideUnavailableDisplayOnly: false, cancellationToken);
+        var byCode = projected.ToDictionary(a => a.Code);
+        return [.. wanted.Where(byCode.ContainsKey).Select(code => byCode[code])];
+    }
+
+    /// <summary>Projects assemblies to public views, resolving live stock availability and part details for DisplayOnly builds in one batch.</summary>
+    private static async Task<IReadOnlyList<AssemblyPublicView>> ProjectPublicViewsAsync(
+        RetailDbContext db, IReadOnlyList<Assembly> rows, bool hideUnavailableDisplayOnly, CancellationToken cancellationToken)
+    {
+        var displayBuilds = rows.Where(a => a.StockMode == AssemblyStockMode.DisplayOnly).ToList();
+        if (displayBuilds.Count == 0)
+            return rows.Select(a => AssemblyMapping.ToPublicView(a)).ToList();
+
+        var stockItemIds = displayBuilds
+            .SelectMany(a => a.PlannedParts)
+            .Where(p => p.StockItemId is not null)
+            .Select(p => p.StockItemId!.Value)
+            .Distinct()
+            .ToList();
+
+        var stockItems = stockItemIds.Count == 0
+            ? new Dictionary<Guid, StockItem>()
+            : await db.StockItems.AsNoTracking().Where(s => stockItemIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
+
+        var availableCounts = stockItemIds.Count == 0
+            ? new Dictionary<Guid, int>()
+            : await db.Units.AsNoTracking()
+                .Where(u => stockItemIds.Contains(u.StockItemId) && u.Status == UnitStatus.Available)
+                .GroupBy(u => u.StockItemId)
+                .Select(g => new { StockItemId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.StockItemId, x => x.Count, cancellationToken);
+
+        var views = new List<AssemblyPublicView>(rows.Count);
+        foreach (var assembly in rows)
+        {
+            if (assembly.StockMode != AssemblyStockMode.DisplayOnly)
+            {
+                views.Add(AssemblyMapping.ToPublicView(assembly));
+                continue;
+            }
+            var copies = ComputeDisplayAvailableCopies(assembly, availableCounts);
+            if (hideUnavailableDisplayOnly && copies <= 0) continue;
+            views.Add(AssemblyMapping.ToPublicView(assembly, stockItems, copies));
+        }
+        return views;
+    }
+
+    internal static int ComputeDisplayAvailableCopies(Assembly assembly, IReadOnlyDictionary<Guid, int> availableCounts)
+    {
+        if (assembly.PlannedParts.Count == 0 || assembly.PlannedParts.Any(p => p.StockItemId is null))
+            return 0;
+        var minCopies = AssemblyRules.MaxCopies;
+        foreach (var group in assembly.PlannedParts.GroupBy(p => p.StockItemId!.Value))
+        {
+            var available = availableCounts.TryGetValue(group.Key, out var count) ? count : 0;
+            var needed = group.Count();
+            var possible = available / needed;
+            if (possible < minCopies) minCopies = possible;
+        }
+        return minCopies;
     }
 
     private static RetailException BuildNotFound() => new(404, "The build was not found.");

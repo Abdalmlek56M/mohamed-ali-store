@@ -22,7 +22,7 @@ public sealed class TaxonomyService(
                 category.Description, category.IconStorageKey, category.SortOrder,
                 category.IsActive, false, category.RowVersion, category.Code, category.ShowInMenu, category.ShowInBuilder,
                 category.SpecDefinitions, Array.Empty<CategoryView>(), category.NameEn,
-                new CategoryPriceOptions(category.PriceAlone, category.PriceWithBoard, category.PriceInBuild), category.IconKey))
+                new CategoryPriceOptions(category.PriceAlone, category.PriceWithBoard, category.PriceInBuild), category.IconKey, category.PriceLabels))
             .ToListAsync(cancellationToken);
         var effectiveIds = CatalogCategoryPolicy.GetEffectivelyActiveIds(
             allCategories.Select(category => new CatalogCategoryNode(
@@ -84,7 +84,7 @@ public sealed class TaxonomyService(
                 category.Description, category.IconStorageKey, category.SortOrder,
                 category.IsActive, false, category.RowVersion, category.Code, category.ShowInMenu, category.ShowInBuilder,
                 category.SpecDefinitions, Array.Empty<CategoryView>(), category.NameEn,
-                new CategoryPriceOptions(category.PriceAlone, category.PriceWithBoard, category.PriceInBuild), category.IconKey))
+                new CategoryPriceOptions(category.PriceAlone, category.PriceWithBoard, category.PriceInBuild), category.IconKey, category.PriceLabels))
             .ToListAsync(cancellationToken);
         var effectiveIds = CatalogCategoryPolicy.GetEffectivelyActiveIds(
             categories.Select(category => new CatalogCategoryNode(
@@ -121,6 +121,7 @@ public sealed class TaxonomyService(
         var prices = input.PriceOptions ?? new CategoryPriceOptions();
         if (!prices.Any)
             throw new CatalogValidationException("priceOptions", "At least one sale price must stay on for a category.");
+        var priceLabels = NormalizePriceLabels(input.PriceLabels);
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(
@@ -161,6 +162,7 @@ public sealed class TaxonomyService(
         category.PriceAlone = prices.Alone;
         category.PriceWithBoard = prices.WithBoard;
         category.PriceInBuild = prices.InBuild;
+        category.PriceLabels = priceLabels;
         category.UpdatedAtUtc = UtcNow();
         if (id is not null)
             category.RowVersion++;
@@ -248,6 +250,19 @@ public sealed class TaxonomyService(
             brand.Categories.Remove(stale);
         foreach (var added in wanted.Except(brand.Categories.Select(link => link.CategoryId)))
             brand.Categories.Add(new CatalogBrandCategory { BrandId = brand.Id, CategoryId = added });
+    }
+
+    private static CategoryPriceLabels? NormalizePriceLabels(CategoryPriceLabels? input)
+    {
+        if (input is null) return null;
+        var cleaned = new CategoryPriceLabels(
+            CatalogValidation.Optional(input.AloneAr, "priceLabels.aloneAr", 60),
+            CatalogValidation.Optional(input.AloneEn, "priceLabels.aloneEn", 60),
+            CatalogValidation.Optional(input.WithBoardAr, "priceLabels.withBoardAr", 60),
+            CatalogValidation.Optional(input.WithBoardEn, "priceLabels.withBoardEn", 60),
+            CatalogValidation.Optional(input.InBuildAr, "priceLabels.inBuildAr", 60),
+            CatalogValidation.Optional(input.InBuildEn, "priceLabels.inBuildEn", 60));
+        return cleaned.IsEmpty ? null : cleaned;
     }
 
     private DateTimeOffset UtcNow() => timeProvider.GetUtcNow().ToUniversalTime();

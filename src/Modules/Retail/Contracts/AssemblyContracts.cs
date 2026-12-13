@@ -4,7 +4,8 @@ namespace HardwareStore.Modules.Retail;
 public sealed record AssemblyCreateRequest(string? Name, IReadOnlyList<Guid>? UnitIds);
 public sealed record AssemblyUpdateRequest(string? Name, string? PublicTitleAr, string? PublicTitleEn, decimal SalePrice, long RowVersion,
     string? Usage = null, string? SellMode = null, string? WarrantyLabel = null, int? WarrantyMonths = null, int Copies = 1,
-    string? SuitableForAr = null, string? SuitableForEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
+    string? SuitableForAr = null, string? SuitableForEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null,
+    string? StockMode = null);
 /// <summary>Adds <paramref name="Count"/> identical builds (each with its own new parts) made from an existing build.</summary>
 public sealed record AssemblyCopyRequest(int Count);
 public sealed record AssemblyAllocationRequest(long RowVersion, IReadOnlyList<AssemblyAllocationInput>? Allocations);
@@ -34,7 +35,7 @@ public sealed record AssemblyStoreQuery(string? Usage = null, decimal? MinPrice 
 // Storefront (public): no cost, partner, serial or internal data.
 public sealed record AssemblyPublicView(Guid Id, string Code, string? TitleAr, string? TitleEn, decimal SalePrice, string? Usage,
     string SellMode, int Copies, string? WarrantyLabel, string? SuitableForAr, string? SuitableForEn, IReadOnlyList<StockItemPhoto> Photos,
-    IReadOnlyList<PublicUnitView> Units);
+    IReadOnlyList<PublicUnitView> Units, string StockMode = AssemblyStockMode.Reserved);
 /// <summary><paramref name="PartPrice"/> is shown only when the build may be sold part by part.</summary>
 public sealed record PublicUnitView(Guid? ProductId, Guid? CategoryId, string Name, string StockItemCode, string Condition,
     string? WarrantyLabel, decimal? PartPrice);
@@ -49,4 +50,4 @@ public sealed record AssemblyView(Guid Id, string Code, string Name, string? Pub
     string Status, string? Usage, string SellMode, string? WarrantyLabel, int? WarrantyMonths, int Copies, string? SuitableForAr,
     string? SuitableForEn, IReadOnlyList<StockItemPhoto> Photos, IReadOnlyList<AssemblyUnitView> Units, decimal? ComponentCost,
     decimal PartsTotal, decimal? AllocatedTotal, long RowVersion, IReadOnlyList<PlannedPart> PlannedParts,
-    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
+    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null, string StockMode = AssemblyStockMode.Reserved);

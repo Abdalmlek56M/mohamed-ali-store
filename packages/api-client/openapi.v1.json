@@ -17160,6 +17160,164 @@
           }
         ]
       }
+    },
+    "/api/v1/admin/system/backups/{id}": {
+      "delete": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/payroll": {
+      "get": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffPayrollRosterRow"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/payroll/{userId}": {
+      "put": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffSalaryBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSalaryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/payroll/{userId}/pay": {
+      "post": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StaffPayrollPayBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffPayrollPaymentView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/payroll/{userId}/payments": {
+      "get": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StaffPayrollPaymentView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18126,6 +18284,12 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "stockMode": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -18416,6 +18580,9 @@
             "items": {
               "$ref": "#/components/schemas/PublicUnitView"
             }
+          },
+          "stockMode": {
+            "type": "string"
           }
         }
       },
@@ -18722,6 +18889,9 @@
               "null"
             ],
             "format": "date-time"
+          },
+          "stockMode": {
+            "type": "string"
           }
         }
       },
@@ -20147,6 +20317,16 @@
               "null",
               "string"
             ]
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoryPriceLabels"
+              }
+            ]
           }
         }
       },
@@ -20328,6 +20508,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CategoryPriceLabels"
+              }
             ]
           }
         }
@@ -30218,6 +30408,42 @@
           "posMaxDiscountPercent": {
             "type": "number",
             "format": "double"
+          },
+          "priceAloneLabelAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceAloneLabelEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceWithBoardLabelAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceWithBoardLabelEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceInBuildLabelAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "priceInBuildLabelEn": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         }
       },
@@ -32086,6 +32312,16 @@
             "type": [
               "null",
               "string"
+            ]
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SalesPriceLabels"
+              }
             ]
           }
         }
@@ -34591,6 +34827,368 @@
         "required": [
           "orderedIds"
         ]
+      },
+      "SalesPriceLabels": {
+        "type": "object",
+        "properties": {
+          "aloneAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aloneEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withBoardAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withBoardEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inBuildAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inBuildEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "CategoryPriceLabels": {
+        "type": "object",
+        "properties": {
+          "aloneAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "aloneEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withBoardAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "withBoardEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inBuildAr": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "inBuildEn": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StaffSalaryView": {
+        "type": "object",
+        "required": [
+          "userAccountId",
+          "baseMonthlySalary",
+          "payDayOfMonth",
+          "autoPostMonthly",
+          "isActive",
+          "paidThisYear",
+          "rowVersion"
+        ],
+        "properties": {
+          "userAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "jobTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseMonthlySalary": {
+            "type": "number"
+          },
+          "payDayOfMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defaultMoneyAccountId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "recurringExpenseId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "autoPostMonthly": {
+            "type": "boolean"
+          },
+          "hiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "lastPaidMonth": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "lastPaidAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "paidThisYear": {
+            "type": "number"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StaffPayrollRosterRow": {
+        "type": "object",
+        "required": [
+          "userAccountId",
+          "fullName",
+          "email",
+          "isActive",
+          "roleCodes"
+        ],
+        "properties": {
+          "userAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "roleCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "salary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StaffSalaryView"
+              }
+            ]
+          }
+        }
+      },
+      "StaffSalaryBody": {
+        "type": "object",
+        "required": [
+          "baseMonthlySalary"
+        ],
+        "properties": {
+          "jobTitle": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "baseMonthlySalary": {
+            "type": "number"
+          },
+          "payDayOfMonth": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "defaultMoneyAccountId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "autoPostMonthly": {
+            "type": "boolean"
+          },
+          "hiredAt": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "StaffPayrollPayBody": {
+        "type": "object",
+        "required": [
+          "payrollMonth",
+          "baseAmount"
+        ],
+        "properties": {
+          "payrollMonth": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseAmount": {
+            "type": "number"
+          },
+          "bonusAmount": {
+            "type": "number"
+          },
+          "deductionAmount": {
+            "type": "number"
+          },
+          "moneyAccountId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StaffPayrollPaymentView": {
+        "type": "object",
+        "required": [
+          "id",
+          "userAccountId",
+          "payrollMonth",
+          "baseAmount",
+          "bonusAmount",
+          "deductionAmount",
+          "netAmount",
+          "expenseId",
+          "paidByUserAccountId",
+          "paidAtUtc"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "userAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "payrollMonth": {
+            "type": "string",
+            "format": "date"
+          },
+          "baseAmount": {
+            "type": "number"
+          },
+          "bonusAmount": {
+            "type": "number"
+          },
+          "deductionAmount": {
+            "type": "number"
+          },
+          "netAmount": {
+            "type": "number"
+          },
+          "moneyAccountId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "expenseId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "paidByUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "paidAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       }
     },
     "securitySchemes": {

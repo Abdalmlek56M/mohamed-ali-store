@@ -1,0 +1,98 @@
+using HardwareStore.Modules.Identity;
+using HardwareStore.Modules.Retail;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
+
+public static partial class RetailEndpoints
+{
+    private static async Task<Ok<IReadOnlyList<StaffPayrollRosterRow>>> ListPayrollRosterAsync(
+        HttpContext context,
+        IdentityAdministrationService identity,
+        StaffPayrollService payroll,
+        TimeZoneInfo businessZone,
+        CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        // Load all users (paged up to 200) and keep staff members (any role other than Customer-only).
+        var usersPage = await identity.GetUsersAsync(null, null, 1, 200, ct);
+        var staffUsers = usersPage.Items
+            .Where(u => u.RoleCodes.Any(code => !string.Equals(code, "Customer", StringComparison.OrdinalIgnoreCase)))
+            .OrderByDescending(u => u.IsActive)
+            .ThenBy(u => u.FullName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var profiles = await payroll.ListProfilesAsync(businessZone, ct);
+        var rows = staffUsers.Select(u => new StaffPayrollRosterRow(
+            u.Id, u.FullName, u.Email, u.PhoneNumber, u.IsActive, u.RoleCodes,
+            profiles.GetValueOrDefault(u.Id))).ToList();
+        return TypedResults.Ok<IReadOnlyList<StaffPayrollRosterRow>>(rows);
+    }
+
+    private static async Task<Ok<StaffSalaryView>> UpsertStaffSalaryAsync(
+        Guid userId,
+        StaffSalaryBody body,
+        HttpContext context,
+        IdentityAdministrationService identity,
+        StaffPayrollService payroll,
+        TimeZoneInfo businessZone,
+        CancellationToken ct)
+    {
+        var user = await identity.GetUserAsync(userId, ct);
+        var request = new StaffSalaryUpsertRequest(
+            user?.FullName, body.JobTitle, body.BaseMonthlySalary, body.PayDayOfMonth,
+            body.DefaultMoneyAccountId, body.AutoPostMonthly, body.HiredAt, body.Notes, body.IsActive);
+        return TypedResults.Ok(await payroll.UpsertSalaryAsync(userId, request, context.RequireUserId(), businessZone, ct));
+    }
+
+    private static async Task<Ok<StaffPayrollPaymentView>> PayStaffSalaryAsync(
+        Guid userId,
+        StaffPayrollPayBody body,
+        HttpContext context,
+        IdentityAdministrationService identity,
+        StaffPayrollService payroll,
+        TimeZoneInfo businessZone,
+        CancellationToken ct)
+    {
+        var user = await identity.GetUserAsync(userId, ct);
+        var request = new StaffPayrollPayRequest(
+            user?.FullName, body.PayrollMonth, body.BaseAmount, body.BonusAmount,
+            body.DeductionAmount, body.MoneyAccountId, body.Note);
+        return TypedResults.Ok(await payroll.PaySalaryAsync(userId, request, context.RequireUserId(), businessZone, ct));
+    }
+
+    private static async Task<Ok<IReadOnlyList<StaffPayrollPaymentView>>> ListStaffPayrollPaymentsAsync(
+        Guid userId,
+        HttpContext context,
+        StaffPayrollService payroll,
+        CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await payroll.ListPaymentsAsync(userId, ct));
+    }
+}
+
+public sealed record StaffPayrollRosterRow(
+    Guid UserAccountId,
+    string FullName,
+    string Email,
+    string? PhoneNumber,
+    bool IsActive,
+    IReadOnlyList<string> RoleCodes,
+    StaffSalaryView? Salary);
+
+public sealed record StaffSalaryBody(
+    string? JobTitle,
+    decimal BaseMonthlySalary,
+    int PayDayOfMonth = 1,
+    Guid? DefaultMoneyAccountId = null,
+    bool AutoPostMonthly = false,
+    DateOnly? HiredAt = null,
+    string? Notes = null,
+    bool IsActive = true);
+
+public sealed record StaffPayrollPayBody(
+    DateOnly PayrollMonth,
+    decimal BaseAmount,
+    decimal BonusAmount = 0m,
+    decimal DeductionAmount = 0m,
+    Guid? MoneyAccountId = null,
+    string? Note = null);

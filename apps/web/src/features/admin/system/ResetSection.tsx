@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { TextField } from "@/components/ui/TextField";
-import { CheckIcon, TrashIcon } from "@/components/ui/icons";
+import { CheckIcon, ShieldIcon, TrashIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
@@ -46,6 +46,10 @@ export function ResetSection() {
         <Button variant="danger" icon={TrashIcon} onClick={() => { setResult(null); setStep("pick"); }}>{t("open")}</Button>
         <p className="m-0 text-xs text-ink-muted">{t("stepUpNote")}</p>
       </div>
+      <div className="flex items-start gap-2 rounded-control border border-border bg-paper px-3 py-2 text-xs text-ink-muted">
+        <span className="mt-0.5 shrink-0 text-primary"><ShieldIcon size={16} /></span>
+        <span>{t("auditProtectedNote")}</span>
+      </div>
       {result ? <p role="status" className="m-0 rounded-control bg-paper px-3 py-2 text-sm font-bold">{t("result", { rows: result.rowsDeleted })}</p> : null}
 
       <Dialog open={step === "pick"} onClose={close} title={t("pickTitle")}>
@@ -62,7 +66,13 @@ export function ResetSection() {
               </label>
             ))}
           </fieldset>
-          {selected.includes("customers") ? <p className="m-0 text-xs text-ink-muted">{t("customersNeedBusiness")}</p> : null}
+          {selected.includes("customers") || selected.includes("stock") ? (
+            <p className="m-0 text-xs text-ink-muted">{t("ordersDependencyNote")}</p>
+          ) : null}
+          <div className="flex items-start gap-2 rounded-control border border-border bg-paper px-3 py-2 text-xs text-ink-muted">
+            <span className="mt-0.5 shrink-0 text-primary"><ShieldIcon size={15} /></span>
+            <span>{t("auditProtectedNote")}</span>
+          </div>
           <div className="flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={close}>{t("cancel")}</Button>
             <Button type="submit" variant="danger" icon={CheckIcon} disabled={selected.length === 0}>{t("confirm")}</Button>

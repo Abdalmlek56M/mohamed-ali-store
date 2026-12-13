@@ -2,7 +2,7 @@
 export type AdminAreaKey =
   | "dashboard" | "pos" | "orders" | "warranties" | "returns" | "customers" | "offers" | "coupons"
   | "inventory" | "stocktake" | "builds" | "purchases" | "suppliers" | "stockImport" | "categories" | "brands"
-  | "partners" | "expenses" | "accounts"
+  | "partners" | "expenses" | "payroll" | "accounts"
   | "requests"
   | "banners" | "articles" | "faq" | "policies" | "customerBuilds"
   | "users" | "audit" | "system" | "settings";
@@ -68,6 +68,7 @@ export const ADMIN_NAV: readonly AdminGroup[] = [
     areas: [
       { key: "partners", href: "/admin/partners", anyOf: ["Finance.ViewReports"] },
       { key: "expenses", href: "/admin/expenses", anyOf: ["Finance.ViewReports"] },
+      { key: "payroll", href: "/admin/payroll", anyOf: ["Finance.ViewReports"] },
       { key: "accounts", href: "/admin/accounts", anyOf: ["Finance.ViewVaults"] }
     ]
   },

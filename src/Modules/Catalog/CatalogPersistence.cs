@@ -40,6 +40,7 @@ public sealed class CatalogCategory
     public bool PriceAlone { get; set; } = true;
     public bool PriceWithBoard { get; set; } = true;
     public bool PriceInBuild { get; set; } = true;
+    public CategoryPriceLabels? PriceLabels { get; set; }
     public List<SpecDefinition> SpecDefinitions { get; set; } = [];
     public int RowVersion { get; set; } = 1;
     public DateTimeOffset CreatedAtUtc { get; set; }
@@ -173,6 +174,7 @@ public sealed class CatalogDbContext(DbContextOptions<CatalogDbContext> options)
             entity.Property(category => category.PriceAlone).HasColumnName("price_alone").HasDefaultValue(true);
             entity.Property(category => category.PriceWithBoard).HasColumnName("price_with_board").HasDefaultValue(true);
             entity.Property(category => category.PriceInBuild).HasColumnName("price_in_build").HasDefaultValue(true);
+            CategorySpecDefinitionsMapping.ConfigurePriceLabels(entity.Property(category => category.PriceLabels));
             CategorySpecDefinitionsMapping.Configure(entity.Property(category => category.SpecDefinitions));
             entity.Property(category => category.RowVersion).HasColumnName("row_version").IsConcurrencyToken().HasDefaultValue(1);
             entity.Property(category => category.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");

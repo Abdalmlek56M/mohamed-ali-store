@@ -1,19 +1,27 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { CartLine, type CartLineData } from "@/components/ds/CartLine";
+import type { PriceLabels } from "@/lib/categories";
 import { mediaUrl } from "@/lib/media";
+import { resolvePriceLabels } from "@/features/product/price-options";
 import { useCart } from "./cart-context";
 import { cartLineHref, cartLineId, cartLineSpec, findCartLine } from "./cart-view-rules";
 
 /** The cart's lines as design-system rows: quantity, remove and the line total change the cart itself. */
-export function CartLines({ warrantyVisible }: { warrantyVisible: boolean }) {
+export function CartLines({ warrantyVisible, priceLabels }: { warrantyVisible: boolean; priceLabels?: PriceLabels | null }) {
   const t = useTranslations("cart.spec");
+  const locale = useLocale();
   const { lines, remove, setQuantity } = useCart();
+  const resolved = resolvePriceLabels(locale, null, priceLabels, {
+    Alone: "",
+    WithBoard: t("WithBoard"),
+    InBuild: t("InBuild")
+  });
   const labels = {
     condition: { New: t("New"), Used: t("Used") },
     build: t("build"),
-    option: { WithBoard: t("WithBoard"), InBuild: t("InBuild") }
+    option: { WithBoard: resolved.WithBoard, InBuild: resolved.InBuild }
   };
 
   const rows: CartLineData[] = lines.map((line) => ({

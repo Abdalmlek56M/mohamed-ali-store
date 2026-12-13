@@ -20,7 +20,8 @@ import { BuildPlannedParts } from "./BuildPlannedParts";
 import { BuildStatusBadge } from "./BuildStatusBadge";
 import { BuildSummary } from "./BuildSummary";
 import { deleteBuildPhoto, fetchBuild, reorderBuildPhotos, uploadBuildPhoto, type Build } from "./builds-api";
-import { isLocked } from "./build-rules";
+import { Badge } from "@/components/ds/Badge";
+import { isLocked, stockModeKey } from "./build-rules";
 import { ArrowBackIcon } from "@/components/ui/icons";
 import { cardClass } from "@/components/ui/Card";
 import { buttonClass, buttonIconSize } from "../kit/Button";
@@ -67,6 +68,7 @@ export function BuildEditor({ id }: { id: string }) {
   }
 
   const build = changed ?? state.data.build;
+  const isDisplayOnly = stockModeKey(build.stockMode) === "DisplayOnly";
   const canEdit = has("Catalog.ManageProducts") && !isLocked(build);
   const action = { build, onChanged: setChanged, onStale: stale };
   const lookups = { ...state.data.lookups, partners };
@@ -78,6 +80,7 @@ export function BuildEditor({ id }: { id: string }) {
         title={build.code}
         actions={
           <>
+            <Badge tone={isDisplayOnly ? "brand" : "neutral"}>{t(`stockModes.${isDisplayOnly ? "DisplayOnly" : "Reserved"}`)}</Badge>
             <BuildStatusBadge status={build.status} />
             {back}
           </>
@@ -99,16 +102,25 @@ export function BuildEditor({ id }: { id: string }) {
           />
         </div>
       </div>
-      <BuildParts {...action} canEdit={canEdit} lookups={lookups} />
-      <BuildPlannedParts key={`planned-${build.rowVersion}`} {...action} canEdit={canEdit} lookups={lookups} />
-      <details open={build.units.some((part) => part.partnerId !== null)} className="rounded-md border border-border bg-surface">
-        <summary className="cursor-pointer select-none px-4 py-3 text-body font-semibold text-text-2 hover:text-text">
-          {t("split.title")}
-        </summary>
-        <div className="border-t border-border p-4">
-          <BuildAllocations key={build.rowVersion} {...action} canEdit={canEdit} />
-        </div>
-      </details>
+      {isDisplayOnly ? (
+        <>
+          <BuildPlannedParts key={`planned-${build.rowVersion}`} {...action} canEdit={canEdit} lookups={lookups} />
+          {build.units.length > 0 ? <BuildParts {...action} canEdit={canEdit} lookups={lookups} /> : null}
+        </>
+      ) : (
+        <>
+          <BuildParts {...action} canEdit={canEdit} lookups={lookups} />
+          <BuildPlannedParts key={`planned-${build.rowVersion}`} {...action} canEdit={canEdit} lookups={lookups} />
+          <details open={build.units.some((part) => part.partnerId !== null)} className="rounded-md border border-border bg-surface">
+            <summary className="cursor-pointer select-none px-4 py-3 text-body font-semibold text-text-2 hover:text-text">
+              {t("split.title")}
+            </summary>
+            <div className="border-t border-border p-4">
+              <BuildAllocations key={build.rowVersion} {...action} canEdit={canEdit} />
+            </div>
+          </details>
+        </>
+      )}
     </>
   );
 }

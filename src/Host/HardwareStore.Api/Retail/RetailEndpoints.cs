@@ -103,6 +103,10 @@ public static partial class RetailEndpoints
         admin.MapGet("/recurring-expenses", ListRecurringExpensesAsync).RequirePermission("Finance.ViewReports");
         admin.MapPost("/recurring-expenses", CreateRecurringExpenseAsync).RequirePermission("Finance.ManageExpenses");
         admin.MapPut("/recurring-expenses/{id:guid}", UpdateRecurringExpenseAsync).RequirePermission("Finance.ManageExpenses");
+        admin.MapGet("/payroll", ListPayrollRosterAsync).RequirePermission("Finance.ViewReports");
+        admin.MapPut("/payroll/{userId:guid}", UpsertStaffSalaryAsync).RequirePermission("Finance.ManageExpenses");
+        admin.MapPost("/payroll/{userId:guid}/pay", PayStaffSalaryAsync).RequirePermission("Finance.ManageExpenses");
+        admin.MapGet("/payroll/{userId:guid}/payments", ListStaffPayrollPaymentsAsync).RequirePermission("Finance.ViewReports");
         admin.MapGet("/money/accounts", ListMoneyAccountsAsync).RequirePermission("Finance.ViewVaults");
         admin.MapGet("/money/accounts/{id:guid}/movements", ListMoneyMovementsAsync).RequirePermission("Finance.ViewVaults");
         admin.MapPost("/money/accounts", CreateMoneyAccountAsync).RequirePermission("Finance.Disburse");

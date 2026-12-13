@@ -30,7 +30,8 @@ public sealed record StoreSettingsPublicView(
     ReviewSettings Reviews,
     LanguageSettings Language,
     IReadOnlyList<string> LeadSources,
-    string? StoreLogoKey);
+    string? StoreLogoKey,
+    SalesPriceLabels? PriceLabels = null);
 
 /// <summary>Replaces one section; <see cref="RowVersion"/> is the settings row version the admin edited.</summary>
 public sealed record StoreSettingsSectionUpdate<T>(T Value, long RowVersion);

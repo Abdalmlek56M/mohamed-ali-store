@@ -31,7 +31,7 @@ import { cardSpecs, specRows } from "@/features/product/spec-rows";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Link, permanentRedirect } from "@/i18n/navigation";
 import { routing } from "@/i18n/routing";
-import { categoryPath, effectiveSpecs } from "@/lib/categories";
+import { categoryPath, effectivePriceLabels, effectiveSpecs } from "@/lib/categories";
 import { localizedName } from "@/lib/localized-name";
 import { parseCondition } from "@/lib/condition";
 import { siteUrl, whatsAppNumber } from "@/lib/contact";
@@ -177,6 +177,8 @@ export default async function ProductPage({ params }: Props) {
             whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.product }}
             pageUrl={siteUrl(storefront.domain, productPath(item.slug))}
             locale={locale}
+            categoryPriceLabels={effectivePriceLabels(storefront.categoryTree, item.categoryId)}
+            storePriceLabels={storefront.priceLabels}
           />
           <div className="border-t border-border pt-5">
             <PurchaseFeatures facts={featureFacts(storefront, shipping?.governorates.length ?? 0, 0)} />

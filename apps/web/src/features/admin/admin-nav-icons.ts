@@ -8,7 +8,7 @@ import type { AdminAreaKey } from "./admin-nav";
 export const AREA_ICONS: Record<AdminAreaKey, typeof GridIcon> = {
   dashboard: GridIcon, pos: RegisterIcon, orders: BoxIcon, warranties: ShieldIcon, returns: ArrowBackIcon, customers: UsersIcon, offers: TagIcon, coupons: TicketIcon,
   inventory: StorageIcon, stocktake: DocumentIcon, builds: CaseIcon, purchases: TruckIcon, suppliers: UsersIcon, stockImport: DocumentIcon, categories: FolderIcon, brands: ShieldIcon,
-  partners: HandshakeIcon, expenses: WalletIcon, accounts: BankIcon,
+  partners: HandshakeIcon, expenses: WalletIcon, payroll: UsersIcon, accounts: BankIcon,
   requests: InboxIcon,
   banners: GridIcon, articles: DocumentIcon, faq: HelpIcon, policies: DocumentIcon, customerBuilds: CaseIcon,
   users: KeyIcon, audit: ClockIcon, system: DatabaseIcon, settings: GearIcon

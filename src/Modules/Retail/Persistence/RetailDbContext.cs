@@ -38,6 +38,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
     public DbSet<MoneyMovement> MoneyMovements => Set<MoneyMovement>();
     public DbSet<ExpenseType> ExpenseTypes => Set<ExpenseType>();
     public DbSet<RecurringExpense> RecurringExpenses => Set<RecurringExpense>();
+    public DbSet<StaffSalary> StaffSalaries => Set<StaffSalary>();
+    public DbSet<StaffPayrollPayment> StaffPayrollPayments => Set<StaffPayrollPayment>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -110,6 +112,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             {
                 t.HasCheckConstraint("ck_assemblies_price", "sale_price >= 0");
                 t.HasCheckConstraint("ck_assemblies_copies", "copies >= 1");
+                t.HasCheckConstraint("ck_assemblies_stock_mode", "stock_mode IN ('Reserved','DisplayOnly')");
             });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
@@ -122,6 +125,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
             e.Property(x => x.Usage).HasColumnName("usage").HasMaxLength(16);
             e.Property(x => x.SellMode).HasColumnName("sell_mode").HasMaxLength(16).IsRequired().HasDefaultValue(AssemblySellMode.Full);
+            e.Property(x => x.StockMode).HasColumnName("stock_mode").HasMaxLength(16).IsRequired().HasDefaultValue(AssemblyStockMode.Reserved);
             e.Property(x => x.WarrantyLabel).HasColumnName("warranty_label").HasMaxLength(64);
             e.Property(x => x.WarrantyMonths).HasColumnName("warranty_months");
             e.Property(x => x.Copies).HasColumnName("copies").HasDefaultValue(1);
@@ -597,6 +601,49 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.HasKey(x => x.Year);
             e.Property(x => x.Year).HasColumnName("year").ValueGeneratedNever();
             e.Property(x => x.LastNumber).HasColumnName("last_number");
+        });
+        model.Entity<StaffSalary>(e =>
+        {
+            e.ToTable("staff_salaries", t =>
+            {
+                t.HasCheckConstraint("ck_staff_salaries_amount", "base_monthly_salary >= 0");
+                t.HasCheckConstraint("ck_staff_salaries_day", "pay_day_of_month BETWEEN 1 AND 28");
+            });
+            e.HasKey(x => x.UserAccountId);
+            e.Property(x => x.UserAccountId).HasColumnName("user_account_id").ValueGeneratedNever();
+            e.Property(x => x.JobTitle).HasColumnName("job_title").HasMaxLength(120);
+            e.Property(x => x.BaseMonthlySalary).HasColumnName("base_monthly_salary").HasPrecision(18, 2);
+            e.Property(x => x.PayDayOfMonth).HasColumnName("pay_day_of_month").HasDefaultValue(1);
+            e.Property(x => x.DefaultMoneyAccountId).HasColumnName("default_money_account_id");
+            e.Property(x => x.RecurringExpenseId).HasColumnName("recurring_expense_id");
+            e.Property(x => x.AutoPostMonthly).HasColumnName("auto_post_monthly").HasDefaultValue(false);
+            e.Property(x => x.HiredAt).HasColumnName("hired_at").HasColumnType("date");
+            e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500);
+            e.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
+        });
+        model.Entity<StaffPayrollPayment>(e =>
+        {
+            e.ToTable("staff_payroll_payments", t =>
+            {
+                t.HasCheckConstraint("ck_staff_payroll_net", "net_amount > 0");
+            });
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.UserAccountId).HasColumnName("user_account_id");
+            e.Property(x => x.PayrollMonth).HasColumnName("payroll_month").HasColumnType("date");
+            e.Property(x => x.BaseAmount).HasColumnName("base_amount").HasPrecision(18, 2);
+            e.Property(x => x.BonusAmount).HasColumnName("bonus_amount").HasPrecision(18, 2);
+            e.Property(x => x.DeductionAmount).HasColumnName("deduction_amount").HasPrecision(18, 2);
+            e.Property(x => x.NetAmount).HasColumnName("net_amount").HasPrecision(18, 2);
+            e.Property(x => x.MoneyAccountId).HasColumnName("money_account_id");
+            e.Property(x => x.ExpenseId).HasColumnName("expense_id");
+            e.Property(x => x.Note).HasColumnName("note").HasMaxLength(500);
+            e.Property(x => x.PaidByUserAccountId).HasColumnName("paid_by_user_account_id");
+            e.Property(x => x.PaidAtUtc).HasColumnName("paid_at_utc").HasColumnType("timestamp with time zone");
+            e.HasIndex(x => new { x.UserAccountId, x.PayrollMonth }).HasDatabaseName("ix_staff_payroll_user_month");
         });
         model.ExcludeFromAudit(typeof(InvoiceCounter), typeof(OrderEvent));
         model.ApplySoftDelete();

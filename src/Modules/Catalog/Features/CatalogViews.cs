@@ -8,7 +8,7 @@ internal static class CatalogViews
         category.Description, category.IconStorageKey, category.SortOrder,
         category.IsActive, isEffectivelyActive, category.RowVersion, category.Code, category.ShowInMenu, category.ShowInBuilder,
         [.. category.SpecDefinitions.Select(BaseCategorySpecs.WithEnglishName)], Array.Empty<CategoryView>(), category.NameEn,
-        new CategoryPriceOptions(category.PriceAlone, category.PriceWithBoard, category.PriceInBuild), category.IconKey);
+        new CategoryPriceOptions(category.PriceAlone, category.PriceWithBoard, category.PriceInBuild), category.IconKey, category.PriceLabels);
 
     public static BrandView ToView(this CatalogBrand brand) => new(
         brand.Id, brand.Name, brand.Slug, brand.Description,

@@ -32,8 +32,8 @@ public sealed class DataResetService(
             var rows = 0;
             foreach (var source in sources)
                 rows += await source.ResetAsync(sections, cancellationToken);
-            if (sections.Contains(DataResetRules.Business))
-                await DeletePrivatePhotosAsync(cancellationToken);
+            if (sections.Contains(DataResetRules.Orders) || sections.Contains(DataResetRules.Finance))
+                await DeletePrivatePhotosAsync(sections, cancellationToken);
             await WriteAuditAsync("Succeeded", actorId, ordered, backup.Id, rows, null, cancellationToken);
             return new DataResetResult(ordered, backup.Id, rows);
         }
@@ -44,12 +44,19 @@ public sealed class DataResetService(
         }
     }
 
-    /// <summary>Request photos and expense receipts are the only private files, and they belong to the business data.</summary>
-    private async Task DeletePrivatePhotosAsync(CancellationToken cancellationToken)
+    /// <summary>Removes private files belonging to the sections being reset (request photos for orders, expense receipts for finance).</summary>
+    private async Task DeletePrivatePhotosAsync(IReadOnlySet<string> sections, CancellationToken cancellationToken)
     {
+        var clearOrders = sections.Contains(DataResetRules.Orders);
+        var clearFinance = sections.Contains(DataResetRules.Finance);
         foreach (var file in await storage.ListFilesAsync(cancellationToken))
-            if (CatalogMediaKeys.IsPrivate(file.StorageKey))
-                await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
+        {
+            if (!CatalogMediaKeys.IsPrivate(file.StorageKey)) continue;
+            var isReceipt = file.StorageKey.Contains("/expenses/", StringComparison.OrdinalIgnoreCase)
+                            || file.StorageKey.Contains("expense", StringComparison.OrdinalIgnoreCase);
+            if (isReceipt && clearFinance) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
+            else if (!isReceipt && clearOrders) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
+        }
     }
 
     private Task WriteAuditAsync(string outcome, Guid actorId, IReadOnlyList<string> sections, Guid backupRunId, int rows, string? error,

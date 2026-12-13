@@ -12,11 +12,14 @@ const known = <T extends string>(list: readonly T[], value: string | null | unde
 
 export const BUILD_STATUSES = ["Draft", "Published", "Sold", "Disassembled"] as const;
 export const SELL_MODES = ["Full", "FullOrSplit"] as const;
+export const STOCK_MODES = ["Reserved", "DisplayOnly"] as const;
 
 export type SellMode = (typeof SELL_MODES)[number];
+export type StockMode = (typeof STOCK_MODES)[number];
 
 export const statusKey = (status: string) => known(BUILD_STATUSES, status);
 export const sellModeKey = (mode: string) => known(SELL_MODES, mode);
+export const stockModeKey = (mode: string | null | undefined): StockMode => (mode === "DisplayOnly" ? "DisplayOnly" : "Reserved");
 
 /** A sold or disassembled build is history: its parts and card are no longer edited. */
 export const isLocked = (build: Pick<Build, "status">) => build.status === "Sold" || build.status === "Disassembled";
@@ -45,6 +48,7 @@ export interface CardForm {
   salePrice: string;
   usage: string;
   sellMode: SellMode;
+  stockMode: StockMode;
   warrantyLabel: string;
   copies: string;
   suitableForAr: string;
@@ -61,6 +65,7 @@ export function toCardForm(build: Build): CardForm {
     salePrice: amountText(build.salePrice),
     usage: build.usage ?? "",
     sellMode: SELL_MODES.find((mode) => mode === build.sellMode) ?? "FullOrSplit",
+    stockMode: stockModeKey(build.stockMode),
     warrantyLabel: build.warrantyLabel ?? "",
     copies: String(build.copies),
     suitableForAr: build.suitableForAr ?? "",
@@ -87,7 +92,8 @@ export function toEditRequest(form: CardForm, build: Build): BuildEditRequest {
     publicTitleEn: form.publicTitleEn.trim() || null,
     salePrice: parseAmount(form.salePrice) ?? build.partsTotal,
     usage: form.usage || null,
-    sellMode: form.sellMode,
+    sellMode: form.stockMode === "DisplayOnly" ? "Full" : form.sellMode,
+    stockMode: form.stockMode,
     warrantyLabel: form.warrantyLabel.trim() || null,
     copies: copiesCount(form.copies),
     suitableForAr: form.suitableForAr.trim() || null,

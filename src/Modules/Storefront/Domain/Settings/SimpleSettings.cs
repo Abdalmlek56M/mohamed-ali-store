@@ -137,9 +137,18 @@ public sealed record WarrantyOptionSettings : IStoreSettingsSection<WarrantyOpti
     }
 }
 
+/// <summary>Custom storefront/POS display names for the three price tiers (empty = built-in wording).</summary>
+public sealed record SalesPriceLabels(
+    string? AloneAr = null,
+    string? AloneEn = null,
+    string? WithBoardAr = null,
+    string? WithBoardEn = null,
+    string? InBuildAr = null,
+    string? InBuildEn = null);
+
 /// <summary>
 /// Orders and POS: how long a confirmed order holds its stock and what happens after (owner decision, 13 Nov 2026:
-/// 24 hours, notify only) and the POS discount limit for staff without the price-override permission.
+/// 24 hours, notify only), the POS discount limit for staff without the price-override permission, and custom pricing tier labels.
 /// </summary>
 public sealed record SalesSettings : IStoreSettingsSection<SalesSettings>
 {
@@ -150,12 +159,32 @@ public sealed record SalesSettings : IStoreSettingsSection<SalesSettings>
     public int ReservationHours { get; init; } = 24;
     public bool ReservationAutoRelease { get; init; }
     public decimal PosMaxDiscountPercent { get; init; } = 10m;
+    public string? PriceAloneLabelAr { get; init; }
+    public string? PriceAloneLabelEn { get; init; }
+    public string? PriceWithBoardLabelAr { get; init; }
+    public string? PriceWithBoardLabelEn { get; init; }
+    public string? PriceInBuildLabelAr { get; init; }
+    public string? PriceInBuildLabelEn { get; init; }
+
+    public SalesPriceLabels ToPriceLabels() => new(
+        PriceAloneLabelAr, PriceAloneLabelEn,
+        PriceWithBoardLabelAr, PriceWithBoardLabelEn,
+        PriceInBuildLabelAr, PriceInBuildLabelEn);
 
     public SalesSettings Normalize()
     {
         if (PosMaxDiscountPercent is < 0 or > 100 || decimal.Round(PosMaxDiscountPercent, 2) != PosMaxDiscountPercent)
             throw new StorefrontException(400, "POS discount limit must be between 0 and 100 with at most 2 decimals.");
-        return this with { ReservationHours = SettingsValues.Range(ReservationHours, 1, 720, "Reservation hours") };
+        return this with
+        {
+            ReservationHours = SettingsValues.Range(ReservationHours, 1, 720, "Reservation hours"),
+            PriceAloneLabelAr = ContentText.Optional(PriceAloneLabelAr, 60, "Standalone price label (Arabic)"),
+            PriceAloneLabelEn = ContentText.Optional(PriceAloneLabelEn, 60, "Standalone price label (English)"),
+            PriceWithBoardLabelAr = ContentText.Optional(PriceWithBoardLabelAr, 60, "Bundle price label (Arabic)"),
+            PriceWithBoardLabelEn = ContentText.Optional(PriceWithBoardLabelEn, 60, "Bundle price label (English)"),
+            PriceInBuildLabelAr = ContentText.Optional(PriceInBuildLabelAr, 60, "In-build price label (Arabic)"),
+            PriceInBuildLabelEn = ContentText.Optional(PriceInBuildLabelEn, 60, "In-build price label (English)")
+        };
     }
 }
 

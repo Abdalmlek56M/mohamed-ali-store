@@ -32,6 +32,18 @@ export function SalesForm({ view, onSaved, onStale }: SectionProps) {
         </FieldGrid>
         <FieldNote>{t("posHint")}</FieldNote>
       </SubSection>
+
+      <SubSection title={t("priceLabels.title")}>
+        <FieldNote>{t("priceLabels.hint")}</FieldNote>
+        <FieldGrid>
+          <TextField label={t("priceLabels.aloneAr")} name="priceAloneLabelAr" dir="rtl" maxLength={60} value={form.priceAloneLabelAr} onChange={(priceAloneLabelAr) => set({ priceAloneLabelAr })} placeholder={t("priceLabels.aloneArPlaceholder")} />
+          <TextField label={t("priceLabels.aloneEn")} name="priceAloneLabelEn" ltr maxLength={60} value={form.priceAloneLabelEn} onChange={(priceAloneLabelEn) => set({ priceAloneLabelEn })} placeholder={t("priceLabels.aloneEnPlaceholder")} />
+          <TextField label={t("priceLabels.withBoardAr")} name="priceWithBoardLabelAr" dir="rtl" maxLength={60} value={form.priceWithBoardLabelAr} onChange={(priceWithBoardLabelAr) => set({ priceWithBoardLabelAr })} placeholder={t("priceLabels.withBoardArPlaceholder")} />
+          <TextField label={t("priceLabels.withBoardEn")} name="priceWithBoardLabelEn" ltr maxLength={60} value={form.priceWithBoardLabelEn} onChange={(priceWithBoardLabelEn) => set({ priceWithBoardLabelEn })} placeholder={t("priceLabels.withBoardEnPlaceholder")} />
+          <TextField label={t("priceLabels.inBuildAr")} name="priceInBuildLabelAr" dir="rtl" maxLength={60} value={form.priceInBuildLabelAr} onChange={(priceInBuildLabelAr) => set({ priceInBuildLabelAr })} placeholder={t("priceLabels.inBuildArPlaceholder")} />
+          <TextField label={t("priceLabels.inBuildEn")} name="priceInBuildLabelEn" ltr maxLength={60} value={form.priceInBuildLabelEn} onChange={(priceInBuildLabelEn) => set({ priceInBuildLabelEn })} placeholder={t("priceLabels.inBuildEnPlaceholder")} />
+        </FieldGrid>
+      </SubSection>
     </SectionForm>
   );
 }

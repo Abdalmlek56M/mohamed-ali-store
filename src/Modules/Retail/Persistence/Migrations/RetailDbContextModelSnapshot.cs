@@ -104,6 +104,14 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("status");
 
+                    b.Property<string>("StockMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Reserved")
+                        .HasColumnName("stock_mode");
+
                     b.Property<string>("SuitableForAr")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)")
@@ -150,6 +158,8 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                             t.HasCheckConstraint("ck_assemblies_copies", "copies >= 1");
 
                             t.HasCheckConstraint("ck_assemblies_price", "sale_price >= 0");
+
+                            t.HasCheckConstraint("ck_assemblies_stock_mode", "stock_mode IN ('Reserved','DisplayOnly')");
                         });
                 });
 
@@ -1863,6 +1873,148 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                             t.HasCheckConstraint("ck_retail_expenses_amount", "amount > 0");
 
                             t.HasCheckConstraint("ck_retail_expenses_class", "classification IN ('Direct','GeneralOverhead')");
+                        });
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.StaffPayrollPayment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("BaseAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("base_amount");
+
+                    b.Property<decimal>("BonusAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("bonus_amount");
+
+                    b.Property<decimal>("DeductionAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("deduction_amount");
+
+                    b.Property<Guid>("ExpenseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("expense_id");
+
+                    b.Property<Guid?>("MoneyAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("money_account_id");
+
+                    b.Property<decimal>("NetAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("net_amount");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset>("PaidAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("paid_at_utc");
+
+                    b.Property<Guid>("PaidByUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("paid_by_user_account_id");
+
+                    b.Property<DateOnly>("PayrollMonth")
+                        .HasColumnType("date")
+                        .HasColumnName("payroll_month");
+
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserAccountId", "PayrollMonth")
+                        .HasDatabaseName("ix_staff_payroll_user_month");
+
+                    b.ToTable("staff_payroll_payments", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_payroll_net", "net_amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.StaffSalary", b =>
+                {
+                    b.Property<Guid>("UserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_account_id");
+
+                    b.Property<bool>("AutoPostMonthly")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("auto_post_monthly");
+
+                    b.Property<decimal>("BaseMonthlySalary")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("base_monthly_salary");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid?>("DefaultMoneyAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("default_money_account_id");
+
+                    b.Property<DateOnly?>("HiredAt")
+                        .HasColumnType("date")
+                        .HasColumnName("hired_at");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("JobTitle")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("job_title");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<int>("PayDayOfMonth")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("pay_day_of_month");
+
+                    b.Property<Guid?>("RecurringExpenseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("recurring_expense_id");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.HasKey("UserAccountId");
+
+                    b.ToTable("staff_salaries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_staff_salaries_amount", "base_monthly_salary >= 0");
+
+                            t.HasCheckConstraint("ck_staff_salaries_day", "pay_day_of_month BETWEEN 1 AND 28");
                         });
                 });
 
