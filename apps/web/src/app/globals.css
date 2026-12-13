@@ -1148,7 +1148,9 @@ dialog[data-sheet][open]::backdrop {
     print-color-adjust: exact;
   }
 
-  body:has([data-print-document], [data-print-invoice], [data-print-export]) > :not(main) {
+  body:has([data-print-document], [data-print-invoice], [data-print-export]) > :not(main):not(:has(main)),
+  body:has([data-print-document], [data-print-invoice], [data-print-export]) :has(> main) > :not(main),
+  body:has([data-print-document], [data-print-invoice], [data-print-export]) aside {
     display: none !important;
   }
 }
