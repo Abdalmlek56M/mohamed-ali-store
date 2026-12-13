@@ -1866,7 +1866,8 @@
         "brands": "الماركات",
         "customerBuilds": "تجميعات العملاء",
         "warranties": "الضمان",
-        "returns": "المرتجعات"
+        "returns": "المرتجعات",
+        "stocktake": "الجرد الفعلي"
       }
     },
     "kit": {
@@ -5976,6 +5977,94 @@
         "cancel": "إلغاء",
         "confirm": "تسجيل مرتجع المورد",
         "done": "تم تسجيل مرتجع المورد."
+      }
+    },
+    "reports": {
+      "printPdf": "طباعة / PDF",
+      "exportExcel": "Excel",
+      "exportCsv": "CSV"
+    },
+    "stocktake": {
+      "title": "الجرد الفعلي للمخزون",
+      "newAction": "بدء جرد جديد",
+      "empty": "لا توجد جلسات جرد بعد. ابدأ جلسة جديدة لمسح المخزون بالباركود.",
+      "loading": "جاري تحميل الجرد",
+      "failed": "تعذر تحميل بيانات الجرد.",
+      "retry": "إعادة المحاولة",
+      "backToList": "كل جلسات الجرد",
+      "printSubtitle": "تقرير الجرد الفعلي للمخزون · {code}",
+      "printPreparedBy": "القائم بالجرد",
+      "printApprovedBy": "اعتماد الإدارة",
+      "progressLabel": "تم جرد {matched} من أصل {expected} قطعة ({pct}%)",
+      "scanLabel": "امسح الباركود أو أدخل كود القطعة أو السيريال",
+      "scanHint": "يدعم قارئ الباركود السريع (يتم التسجيل تلقائياً عند الضغط على Enter).",
+      "scanAction": "تسجيل",
+      "scanFailed": "تعذر تسجيل المسح.",
+      "actionFailed": "تعذر تحديث جلسة الجرد.",
+      "markFound": "تأكيد الوجود",
+      "removeScan": "حذف",
+      "completeAction": "إنهاء واعتماد الجرد",
+      "cancelAction": "إلغاء الجلسة",
+      "completedToast": "تم إنهاء وحفظ جلسة الجرد.",
+      "cancelledToast": "تم إلغاء جلسة الجرد.",
+      "tabsLabel": "أقسام الجرد",
+      "tabs": {
+        "missing": "النواقص غير الممسوحة",
+        "scans": "سجل المسح الضوئي",
+        "discrepancies": "الفروقات",
+        "unexpected": "قطع زائدة أو غير مسجلة"
+      },
+      "emptyMissing": "تم جرد جميع القطع المتوقعة بنجاح.",
+      "emptyScans": "لم يتم مسح أي قطعة بعد.",
+      "emptyUnexpected": "لا توجد قطع زائدة أو غير معروفة.",
+      "stats": {
+        "expected": "المتوقع في النظام",
+        "matched": "تم العثور عليه",
+        "missing": "نواقص",
+        "extra": "زائد / غير معروف"
+      },
+      "statuses": {
+        "Open": "جاري الجرد",
+        "Completed": "مكتمل",
+        "Cancelled": "ملغي"
+      },
+      "outcomes": {
+        "Matched": "مطابق",
+        "Unexpected": "غير متوقع",
+        "Unknown": "غير معروف"
+      },
+      "columns": {
+        "code": "الجلسة",
+        "date": "تاريخ البدء",
+        "status": "الحالة",
+        "progress": "الإنجاز",
+        "missing": "نواقص",
+        "extra": "فروقات",
+        "itemCode": "الكود",
+        "itemName": "القطعة",
+        "serial": "السيريال",
+        "condition": "الحالة",
+        "cost": "التكلفة",
+        "time": "الوقت",
+        "scannedCode": "الكود الممسوح",
+        "outcome": "النتيجة"
+      },
+      "create": {
+        "title": "بدء جلسة جرد فعلي",
+        "hint": "يفتح جلسة جرد مباشرة لمطابقة جميع القطع المتاحة حالياً في المخزون.",
+        "nameLabel": "اسم الجلسة (اختياري)",
+        "notesLabel": "ملاحظات (اختياري)",
+        "cancel": "إلغاء",
+        "confirm": "بدء الجرد",
+        "done": "تم فتح جلسة الجرد بنجاح."
+      },
+      "completeConfirm": {
+        "title": "إنهاء واعتماد الجرد",
+        "body": "سيتم حفظ النتيجة النهائية ({missing} نواقص، {extra} زائد/غير معروف) وإغلاق الجلسة."
+      },
+      "cancelConfirm": {
+        "title": "إلغاء جلسة الجرد",
+        "body": "سيتم إغلاق الجلسة دون اعتماد نتائجها."
       }
     }
   },

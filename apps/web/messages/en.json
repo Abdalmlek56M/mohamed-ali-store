@@ -1866,7 +1866,8 @@
         "brands": "Brands",
         "customerBuilds": "Customer builds",
         "warranties": "Warranties",
-        "returns": "Returns"
+        "returns": "Returns",
+        "stocktake": "Stocktake"
       }
     },
     "kit": {
@@ -5976,6 +5977,94 @@
         "cancel": "Cancel",
         "confirm": "Record supplier return",
         "done": "Supplier return recorded."
+      }
+    },
+    "reports": {
+      "printPdf": "Print / PDF",
+      "exportExcel": "Excel",
+      "exportCsv": "CSV"
+    },
+    "stocktake": {
+      "title": "Physical stocktake",
+      "newAction": "New stocktake",
+      "empty": "No stocktake sessions yet. Start one to count available stock with a barcode scanner.",
+      "loading": "Loading stocktake",
+      "failed": "Could not load stocktake.",
+      "retry": "Retry",
+      "backToList": "All stocktakes",
+      "printSubtitle": "Physical Inventory Stocktake Report · {code}",
+      "printPreparedBy": "Counted by",
+      "printApprovedBy": "Approved by",
+      "progressLabel": "{matched} of {expected} units verified ({pct}%)",
+      "scanLabel": "Scan barcode or enter item code / serial",
+      "scanHint": "Supports USB barcode scanners (press Enter after each scan).",
+      "scanAction": "Record scan",
+      "scanFailed": "Could not record scan.",
+      "actionFailed": "Could not update stocktake session.",
+      "markFound": "Mark found",
+      "removeScan": "Remove",
+      "completeAction": "Finish stocktake",
+      "cancelAction": "Cancel session",
+      "completedToast": "Stocktake session completed.",
+      "cancelledToast": "Stocktake session cancelled.",
+      "tabsLabel": "Stocktake sections",
+      "tabs": {
+        "missing": "Missing from shelf",
+        "scans": "Scanned log",
+        "discrepancies": "Discrepancies",
+        "unexpected": "Unexpected / unknown scans"
+      },
+      "emptyMissing": "All expected units have been counted.",
+      "emptyScans": "No scans recorded yet.",
+      "emptyUnexpected": "No unexpected or unknown scans.",
+      "stats": {
+        "expected": "Expected in system",
+        "matched": "Matched on shelf",
+        "missing": "Missing",
+        "extra": "Extra / unknown"
+      },
+      "statuses": {
+        "Open": "Open",
+        "Completed": "Completed",
+        "Cancelled": "Cancelled"
+      },
+      "outcomes": {
+        "Matched": "Matched",
+        "Unexpected": "Unexpected",
+        "Unknown": "Unknown"
+      },
+      "columns": {
+        "code": "Session",
+        "date": "Started",
+        "status": "Status",
+        "progress": "Verified",
+        "missing": "Missing",
+        "extra": "Extra",
+        "itemCode": "Code",
+        "itemName": "Item",
+        "serial": "Serial",
+        "condition": "Condition",
+        "cost": "Cost",
+        "time": "Time",
+        "scannedCode": "Scanned",
+        "outcome": "Result"
+      },
+      "create": {
+        "title": "Start physical stocktake",
+        "hint": "Opens a live counting session against all currently available store units.",
+        "nameLabel": "Session name (optional)",
+        "notesLabel": "Notes (optional)",
+        "cancel": "Cancel",
+        "confirm": "Start counting",
+        "done": "Stocktake session started."
+      },
+      "completeConfirm": {
+        "title": "Finish this stocktake",
+        "body": "Saves final counts ({missing} missing, {extra} extra/unknown) and locks this session."
+      },
+      "cancelConfirm": {
+        "title": "Cancel this stocktake",
+        "body": "Closes this session without finalizing counts."
       }
     }
   },

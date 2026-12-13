@@ -11,7 +11,9 @@ import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
+import { ReportPrintBar } from "../kit/ReportPrintBar";
 import { RowAction } from "../kit/RowAction";
+import { datasetExportHref } from "../stocktake/stocktake-api";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
 import { BlacklistPanel } from "./BlacklistPanel";
@@ -126,9 +128,12 @@ export function Orders() {
       <PageHeader
         title={t("title")}
         actions={(
-          <div role="group" aria-label={t("view.label")} className="flex rounded-md border border-border bg-surface p-1">
-            <Button size="sm" variant={board ? "ghost" : "primary"} iconStart={List} aria-pressed={!board} onClick={() => set({ view: "" })}>{t("view.table")}</Button>
-            <Button size="sm" variant={board ? "primary" : "ghost"} iconStart={Columns3} aria-pressed={board} onClick={() => set({ view: "board", status: "", todo: "" })}>{t("view.board")}</Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <ReportPrintBar excelHref={datasetExportHref("orders", "xlsx")} csvHref={datasetExportHref("orders", "csv")} />
+            <div role="group" aria-label={t("view.label")} className="flex rounded-md border border-border bg-surface p-1 print:hidden">
+              <Button size="sm" variant={board ? "ghost" : "primary"} iconStart={List} aria-pressed={!board} onClick={() => set({ view: "" })}>{t("view.table")}</Button>
+              <Button size="sm" variant={board ? "primary" : "ghost"} iconStart={Columns3} aria-pressed={board} onClick={() => set({ view: "board", status: "", todo: "" })}>{t("view.board")}</Button>
+            </div>
           </div>
         )}
       />

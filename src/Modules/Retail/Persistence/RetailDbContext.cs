@@ -28,6 +28,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
     public DbSet<RetailExpense> Expenses => Set<RetailExpense>();
     public DbSet<OrderReturn> OrderReturns => Set<OrderReturn>();
     public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
+    public DbSet<StocktakeSession> StocktakeSessions => Set<StocktakeSession>();
+    public DbSet<StocktakeScan> StocktakeScans => Set<StocktakeScan>();
     public DbSet<Warranty> Warranties => Set<Warranty>();
     public DbSet<WarrantyExtension> WarrantyExtensions => Set<WarrantyExtension>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
@@ -483,6 +485,45 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500);
             e.Property(x => x.CreatedByUserAccountId).HasColumnName("created_by_user_account_id");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+        });
+        model.Entity<StocktakeSession>(e =>
+        {
+            e.ToTable("stocktake_sessions");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.Code).HasColumnName("code").HasMaxLength(32).IsRequired();
+            e.HasIndex(x => x.Code).IsUnique().HasDatabaseName("ux_stocktake_sessions_code");
+            e.Property(x => x.Title).HasColumnName("title").HasMaxLength(160);
+            e.Property(x => x.Status).HasColumnName("status").HasMaxLength(16).IsRequired();
+            e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500);
+            e.Property(x => x.ExpectedCount).HasColumnName("expected_count");
+            e.Property(x => x.MatchedCount).HasColumnName("matched_count");
+            e.Property(x => x.MissingCount).HasColumnName("missing_count");
+            e.Property(x => x.ExtraCount).HasColumnName("extra_count");
+            e.Property(x => x.CreatedByUserAccountId).HasColumnName("created_by_user_account_id");
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.CompletedByUserAccountId).HasColumnName("completed_by_user_account_id");
+            e.Property(x => x.CompletedAtUtc).HasColumnName("completed_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
+            e.HasMany(x => x.Scans).WithOne(x => x.Session).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        model.Entity<StocktakeScan>(e =>
+        {
+            e.ToTable("stocktake_scans");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.SessionId).HasColumnName("session_id");
+            e.HasIndex(x => x.SessionId).HasDatabaseName("ix_stocktake_scans_session");
+            e.Property(x => x.UnitId).HasColumnName("unit_id");
+            e.Property(x => x.StockItemId).HasColumnName("stock_item_id");
+            e.Property(x => x.ScannedCode).HasColumnName("scanned_code").HasMaxLength(128).IsRequired();
+            e.Property(x => x.ItemCode).HasColumnName("item_code").HasMaxLength(64);
+            e.Property(x => x.ItemName).HasColumnName("item_name").HasMaxLength(255);
+            e.Property(x => x.SerialNumber).HasColumnName("serial_number").HasMaxLength(128);
+            e.Property(x => x.Condition).HasColumnName("condition").HasMaxLength(16);
+            e.Property(x => x.Outcome).HasColumnName("outcome").HasMaxLength(16).IsRequired();
+            e.Property(x => x.ScannedByUserAccountId).HasColumnName("scanned_by_user_account_id");
+            e.Property(x => x.ScannedAtUtc).HasColumnName("scanned_at_utc").HasColumnType("timestamp with time zone");
         });
         model.Entity<Warranty>(e =>
         {

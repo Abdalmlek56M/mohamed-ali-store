@@ -81,4 +81,42 @@ public sealed class RetailExportService(IDbContextFactory<RetailDbContext> conte
             (IReadOnlyList<ExportCell>)[ExportCell.Date(item.OccurredOn), ExportCell.Text(accounts.GetValueOrDefault(item.AccountId)),
                 ExportCell.Number(item.Amount), ExportCell.Text(item.Source), ExportCell.Text(item.Reference), ExportCell.Text(item.Note)])]);
     }
+
+    /// <summary>Customer sales returns created in the range.</summary>
+    public async Task<ExportTable> ReturnsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await db.OrderReturns.AsNoTracking()
+            .Where(item => item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
+            .OrderByDescending(item => item.CreatedAtUtc).Take(ExportRules.ReadLimit).ToListAsync(cancellationToken);
+        return new ExportTable(
+            ["created", "status", "category", "manual", "item code", "item name", "customer", "phone", "refund", "condition", "reason", "notes"],
+            [.. rows.Select(item => (IReadOnlyList<ExportCell>)
+            [
+                ExportCell.Instant(item.CreatedAtUtc, businessZone), ExportCell.Text(item.Status), ExportCell.Text(item.Category),
+                ExportCell.Flag(item.IsManual), ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName),
+                ExportCell.Text(item.CustomerName), ExportCell.Text(item.CustomerPhone), ExportCell.Number(item.RefundAmount),
+                ExportCell.Text(item.InspectionCondition), ExportCell.Text(item.Reason), ExportCell.Text(item.InspectionNotes)
+            ])]);
+    }
+
+    /// <summary>Supplier purchase returns recorded in the range.</summary>
+    public async Task<ExportTable> SupplierReturnsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    {
+        var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var rows = await db.SupplierReturns.AsNoTracking()
+            .Where(item => item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
+            .OrderByDescending(item => item.CreatedAtUtc).Take(ExportRules.ReadLimit).ToListAsync(cancellationToken);
+        return new ExportTable(
+            ["created", "supplier", "purchase", "item code", "item name", "serial", "category", "settlement", "refund", "reason", "notes"],
+            [.. rows.Select(item => (IReadOnlyList<ExportCell>)
+            [
+                ExportCell.Instant(item.CreatedAtUtc, businessZone), ExportCell.Text(item.SellerName), ExportCell.Text(item.PurchaseCode),
+                ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName), ExportCell.Text(item.SerialNumber),
+                ExportCell.Text(item.Category), ExportCell.Text(item.Settlement), ExportCell.Number(item.RefundAmount),
+                ExportCell.Text(item.Reason), ExportCell.Text(item.Notes)
+            ])]);
+    }
 }

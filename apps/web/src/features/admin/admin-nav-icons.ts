@@ -7,7 +7,7 @@ import type { AdminAreaKey } from "./admin-nav";
 /** The sidebar icon of each admin area; the command palette shows the same one beside a page. */
 export const AREA_ICONS: Record<AdminAreaKey, typeof GridIcon> = {
   dashboard: GridIcon, pos: RegisterIcon, orders: BoxIcon, warranties: ShieldIcon, returns: ArrowBackIcon, customers: UsersIcon, offers: TagIcon, coupons: TicketIcon,
-  inventory: StorageIcon, builds: CaseIcon, purchases: TruckIcon, suppliers: UsersIcon, stockImport: DocumentIcon, categories: FolderIcon, brands: ShieldIcon,
+  inventory: StorageIcon, stocktake: DocumentIcon, builds: CaseIcon, purchases: TruckIcon, suppliers: UsersIcon, stockImport: DocumentIcon, categories: FolderIcon, brands: ShieldIcon,
   partners: HandshakeIcon, expenses: WalletIcon, accounts: BankIcon,
   requests: InboxIcon,
   articles: DocumentIcon, faq: HelpIcon, policies: DocumentIcon, customerBuilds: CaseIcon,
