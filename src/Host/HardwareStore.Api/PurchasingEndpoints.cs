@@ -17,7 +17,9 @@ public static class PurchasingEndpoints
     {
         var admin = endpoints.MapGroup("/api/v1/admin/purchasing");
         admin.MapGet("/sellers", ListSellersAsync).RequirePermission("Purchasing.View");
+        admin.MapGet("/sellers/summary", ListSellersSummaryAsync).RequirePermission("Purchasing.View");
         admin.MapGet("/sellers/{id:guid}", GetSellerAsync).RequirePermission("Purchasing.View");
+        admin.MapGet("/sellers/{id:guid}/profile", GetSellerProfileAsync).RequirePermission("Purchasing.View");
         admin.MapPost("/sellers", CreateSellerAsync).RequirePermission(ManageSuppliers);
         admin.MapPut("/sellers/{id:guid}", UpdateSellerAsync).RequirePermission(ManageSuppliers);
         admin.MapGet("/purchases", ListPurchasesAsync).RequirePermission("Purchasing.View");
@@ -42,6 +44,19 @@ public static class PurchasingEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(await sellers.GetAsync(id, context.HasPermission(ManageSuppliers), ct));
+    }
+
+    private static async Task<Ok<SellerSummaryPage>> ListSellersSummaryAsync(HttpContext context, SellerService sellers, CancellationToken ct,
+        string? q = null, string? kind = null, bool owed = false, int page = 1, int pageSize = 25)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await sellers.ListSummaryAsync(new SellerQuery(q, kind, owed, page, pageSize), ct));
+    }
+
+    private static async Task<Ok<SellerProfileView>> GetSellerProfileAsync(Guid id, HttpContext context, SellerService sellers, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await sellers.GetProfileAsync(id, context.HasPermission(ManageSuppliers), ct));
     }
 
     private static async Task<Created<SellerView>> CreateSellerAsync(SellerRequest request, SellerService sellers, CancellationToken ct) =>

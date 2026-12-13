@@ -9,3 +9,15 @@ public sealed record SellerView(Guid Id, string Kind, string Name, string Phone,
     string? Area, string? Source, string? Notes, DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, long RowVersion);
 
 public sealed record SellerSummary(Guid Id, string Kind, string Name, string Phone);
+
+public sealed record SellerQuery(string? Search = null, string? Kind = null, bool OwedOnly = false, int Page = 1, int PageSize = 25);
+
+public sealed record SellerListItem(Guid Id, string Kind, string Name, string Phone, string? Governorate, string? Area,
+    int PurchaseCount, decimal TotalPurchased, decimal TotalPaid, decimal TotalOwed, DateOnly? LastPurchaseDate, DateTimeOffset CreatedAtUtc);
+
+public sealed record SellerSummaryTotals(int TotalSellers, int OwedSellers, decimal TotalOwed);
+
+public sealed record SellerSummaryPage(IReadOnlyList<SellerListItem> Items, int Page, int PageSize, int Total, SellerSummaryTotals Summary);
+
+public sealed record SellerProfileView(SellerView Seller, int PurchaseCount, decimal TotalPurchased, decimal TotalPaid,
+    decimal TotalOwed, DateOnly? LastPurchaseDate, IReadOnlyList<PurchaseListItem> Purchases);

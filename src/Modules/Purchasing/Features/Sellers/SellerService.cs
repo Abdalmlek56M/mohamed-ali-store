@@ -1,4 +1,5 @@
 using HardwareStore.Common.Domain;
+using HardwareStore.Common.Domain.Paging;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Purchasing;
@@ -35,6 +36,106 @@ public sealed class SellerService(IDbContextFactory<PurchasingDbContext> context
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var seller = await db.Sellers.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw NotFound();
         return ToView(seller, includeNationalId);
+    }
+
+    /// <summary>Paginated supplier directory with per-seller received-purchase totals and global owed KPIs.</summary>
+    public async Task<SellerSummaryPage> ListSummaryAsync(SellerQuery query, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var (page, pageSize) = PageRequest.Of(query.Page, query.PageSize);
+
+        var totalSellers = await db.Sellers.AsNoTracking().CountAsync(cancellationToken);
+        var owedStats = await db.Purchases.AsNoTracking()
+            .Where(p => p.Status == PurchaseStatus.Received && p.Remaining > 0)
+            .GroupBy(p => p.SellerId)
+            .Select(g => new { Owed = g.Sum(p => p.Remaining) })
+            .ToListAsync(cancellationToken);
+        var summary = new SellerSummaryTotals(totalSellers, owedStats.Count, owedStats.Sum(x => x.Owed));
+
+        var sellers = db.Sellers.AsNoTracking();
+        if (!string.IsNullOrWhiteSpace(query.Kind))
+        {
+            var kind = query.Kind.Trim();
+            sellers = sellers.Where(s => s.Kind == kind);
+        }
+        if (!string.IsNullOrWhiteSpace(query.Search))
+        {
+            var namePattern = LikePattern.Contains(query.Search);
+            var digits = string.Concat(query.Search.Where(char.IsAsciiDigit));
+            sellers = sellers.Where(s => EF.Functions.ILike(s.Name, namePattern, LikePattern.Escape)
+                || (digits.Length >= 3 && s.Phone.Contains(digits)));
+        }
+
+        var projected = sellers.Select(s => new
+        {
+            s.Id,
+            s.Kind,
+            s.Name,
+            s.Phone,
+            s.Governorate,
+            s.Area,
+            s.CreatedAtUtc,
+            PurchaseCount = db.Purchases.Count(p => p.SellerId == s.Id && p.Status == PurchaseStatus.Received),
+            TotalPurchased = db.Purchases.Where(p => p.SellerId == s.Id && p.Status == PurchaseStatus.Received).Sum(p => (decimal?)p.Total) ?? 0m,
+            TotalPaid = db.Purchases.Where(p => p.SellerId == s.Id && p.Status == PurchaseStatus.Received).Sum(p => (decimal?)(p.PaidAmount + p.TradeInValue)) ?? 0m,
+            TotalOwed = db.Purchases.Where(p => p.SellerId == s.Id && p.Status == PurchaseStatus.Received).Sum(p => (decimal?)p.Remaining) ?? 0m,
+            LastPurchaseDate = db.Purchases.Where(p => p.SellerId == s.Id && p.Status == PurchaseStatus.Received).Max(p => (DateOnly?)p.PurchaseDate)
+        });
+
+        if (query.OwedOnly) projected = projected.Where(x => x.TotalOwed > 0);
+
+        var total = await projected.CountAsync(cancellationToken);
+        var rows = await projected
+            .OrderByDescending(x => x.TotalOwed)
+            .ThenByDescending(x => x.TotalPurchased)
+            .ThenBy(x => x.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var items = rows.Select(x => new SellerListItem(x.Id, x.Kind, x.Name, x.Phone, x.Governorate, x.Area,
+            x.PurchaseCount, x.TotalPurchased, x.TotalPaid, x.TotalOwed, x.LastPurchaseDate, x.CreatedAtUtc)).ToList();
+
+        return new SellerSummaryPage(items, page, pageSize, total, summary);
+    }
+
+    /// <summary>Full supplier profile: contact details, received-purchase financial totals, and purchase history (newest first).</summary>
+    public async Task<SellerProfileView> GetProfileAsync(Guid id, bool includeNationalId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var seller = await db.Sellers.AsNoTracking().SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw NotFound();
+        var sellerSummary = new SellerSummary(seller.Id, seller.Kind, seller.Name, seller.Phone);
+
+        var purchases = await db.Purchases.AsNoTracking()
+            .Where(p => p.SellerId == id)
+            .OrderByDescending(p => p.PurchaseDate)
+            .ThenByDescending(p => p.CreatedAtUtc)
+            .Select(p => new
+            {
+                p.Id,
+                p.Code,
+                p.Kind,
+                p.Status,
+                p.PurchaseDate,
+                p.Total,
+                p.PaidAmount,
+                p.TradeInValue,
+                p.Remaining,
+                LineCount = p.Lines.Count,
+                p.CreatedAtUtc
+            })
+            .ToListAsync(cancellationToken);
+
+        var received = purchases.Where(p => p.Status == PurchaseStatus.Received).ToList();
+        var totalPurchased = received.Sum(p => p.Total);
+        var totalPaid = received.Sum(p => p.PaidAmount + p.TradeInValue);
+        var totalOwed = received.Sum(p => p.Remaining);
+        DateOnly? lastDate = received.Count > 0 ? received.Max(p => p.PurchaseDate) : null;
+
+        var list = purchases.Select(p => new PurchaseListItem(p.Id, p.Code, sellerSummary, p.Kind, p.Status, p.PurchaseDate,
+            p.Total, p.Remaining, p.LineCount, p.CreatedAtUtc)).ToList();
+
+        return new SellerProfileView(ToView(seller, includeNationalId), received.Count, totalPurchased, totalPaid, totalOwed, lastDate, list);
     }
 
     public async Task<SellerView> CreateAsync(SellerRequest request, CancellationToken cancellationToken = default)

@@ -35,8 +35,10 @@ describe("areaFor", () => {
   });
   it("finds the stock import page, which only the receive-goods permission opens", () => {
     assert.equal(areaFor("/admin/stock/import")?.key, "stockImport");
+    assert.equal(areaFor("/admin/suppliers")?.key, "suppliers");
+    assert.equal(areaFor("/admin/suppliers/123")?.key, "suppliers");
     assert.deepEqual(visibleNav(["Purchasing.ReceiveGoods"]).flatMap((group) => group.areas.map((area) => area.key)), ["stockImport"]);
-    assert.deepEqual(visibleNav(["Purchasing.View"]).flatMap((group) => group.areas.map((area) => area.key)), ["purchases"]);
+    assert.deepEqual(visibleNav(["Purchasing.View"]).flatMap((group) => group.areas.map((area) => area.key)), ["purchases", "suppliers"]);
   });
   it("finds the policies page in the content group, opened by the store-settings permission", () => {
     assert.equal(areaFor("/admin/policies")?.key, "policies");

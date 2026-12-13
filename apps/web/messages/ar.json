@@ -1848,6 +1848,7 @@
         "inventory": "المخزون",
         "builds": "التجميعات",
         "purchases": "شراء واستلام",
+        "suppliers": "الموردون",
         "categories": "الأقسام",
         "partners": "الشركاء",
         "expenses": "المصاريف",
@@ -3592,6 +3593,45 @@
           "inactive": "{name} (موقوف)",
           "wholeShop": "{name} (نسبته على ربح المحل كله، لا يموّل قطعًا)"
         }
+      }
+    },
+    "suppliers": {
+      "title": "الموردون",
+      "profileTitle": "ملف المورد",
+      "add": "إضافة مورد",
+      "edit": "تعديل البيانات",
+      "newPurchase": "عملية شراء جديدة",
+      "backToList": "العودة لقائمة الموردين",
+      "loading": "جاري تحميل ملف المورد...",
+      "searchLabel": "بحث في الموردين",
+      "searchPlaceholder": "الاسم أو رقم الهاتف...",
+      "kindFilter": "النوع",
+      "allKinds": "كل الأنواع",
+      "owedOnly": "له مستحقات فقط",
+      "empty": "لا يوجد موردون مطابقون.",
+      "emptyPurchases": "لا توجد عمليات شراء مسجلة لهذا المورد بعد.",
+      "detailsTitle": "بيانات المورد",
+      "historyTitle": "سجل المشتريات والمدفوعات",
+      "location": "الموقع",
+      "stats": {
+        "total": "إجمالي الموردين",
+        "owedCount": "موردون لهم مستحقات",
+        "owedTotal": "إجمالي المستحقات"
+      },
+      "profileStats": {
+        "purchases": "عمليات الاستلام",
+        "totalPurchased": "إجمالي المشتريات",
+        "totalPaid": "إجمالي المدفوع",
+        "totalOwed": "المتبقي للمورد"
+      },
+      "columns": {
+        "name": "المورد",
+        "phone": "الهاتف",
+        "purchases": "المشتريات",
+        "totalPurchased": "الإجمالي",
+        "totalPaid": "المدفوع",
+        "owed": "المتبقي",
+        "lastPurchase": "آخر شراء"
       }
     },
     "purchases": {
