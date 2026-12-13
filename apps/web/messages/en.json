@@ -1920,6 +1920,12 @@
         "view": "View",
         "edit": "Edit",
         "viewEdit": "View and edit"
+      },
+      "table": {
+        "columns": "Columns",
+        "reset": "Show all",
+        "viewTable": "Table view",
+        "viewCards": "Cards view"
       }
     },
     "dashboard": {

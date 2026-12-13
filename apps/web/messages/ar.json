@@ -1920,6 +1920,12 @@
         "view": "عرض",
         "edit": "تعديل",
         "viewEdit": "عرض وتعديل"
+      },
+      "table": {
+        "columns": "الأعمدة",
+        "reset": "إظهار الكل",
+        "viewTable": "عرض جدول",
+        "viewCards": "عرض كروت"
       }
     },
     "dashboard": {
