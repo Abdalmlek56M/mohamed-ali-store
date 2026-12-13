@@ -9,9 +9,9 @@ import { DataTable, type Column } from "../kit/DataTable";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { SectionCard } from "./SectionCard";
-import { downloadBackup, fetchBackups, runBackup, verifyBackup, type BackupRun } from "./system-api";
+import { deleteBackup, downloadBackup, fetchBackups, runBackup, verifyBackup, type BackupRun } from "./system-api";
 import { backupStatusKey, backupSucceeded, backupTriggerKey, formatBytes } from "./system-rules.ts";
-import { DatabaseIcon, DownloadIcon, ShieldIcon } from "@/components/ui/icons";
+import { DatabaseIcon, DownloadIcon, ShieldIcon, TrashIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 
 /** Backups: the list, "run now", verify, and download (asks first, then the step-up code). */
@@ -21,6 +21,7 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
   const { state, reload } = useLoad(useCallback(() => fetchBackups(), []));
   const submit = useSubmit();
   const [downloading, setDownloading] = useState<BackupRun | null>(null);
+  const [deleting, setDeleting] = useState<BackupRun | null>(null);
 
   async function runNow() {
     await submit.run(async () => {
@@ -44,6 +45,15 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
     if (!run.id) return;
     const id = run.id;
     await submit.run((headers) => downloadBackup(id, run.fileName, headers), t("downloaded"));
+  }
+
+  async function remove(run: BackupRun) {
+    if (!run.id) return;
+    const id = run.id;
+    await submit.run(async (headers) => {
+      await deleteBackup(id, headers);
+      reload();
+    }, t("deleted"));
   }
 
   const verifiedCell = (run: BackupRun) => {
@@ -72,10 +82,17 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
     { key: "size", header: t("columns.size"), align: "end", cell: (run) => <span dir="ltr">{run.sizeBytes ? formatBytes(run.sizeBytes) : "—"}</span> },
     { key: "verified", header: t("columns.verified"), cell: verifiedCell },
     {
-      key: "actions", header: "", align: "end", cell: (run) => !backupSucceeded(run) ? null : (
+      key: "actions", header: "", align: "end", cell: (run) => (
         <div className="flex flex-wrap justify-end gap-2">
-          <Button icon={ShieldIcon} loading={submit.busy} onClick={() => void verify(run)}>{t("verify")}</Button>
-          {canDownload ? <Button icon={DownloadIcon} disabled={submit.busy} onClick={() => setDownloading(run)}>{t("download")}</Button> : null}
+          {backupSucceeded(run) ? (
+            <>
+              <Button icon={ShieldIcon} loading={submit.busy} onClick={() => void verify(run)}>{t("verify")}</Button>
+              {canDownload ? <Button icon={DownloadIcon} disabled={submit.busy} onClick={() => setDownloading(run)}>{t("download")}</Button> : null}
+            </>
+          ) : null}
+          {canDownload ? (
+            <Button variant="danger" icon={TrashIcon} disabled={submit.busy} onClick={() => setDeleting(run)}>{t("delete")}</Button>
+          ) : null}
         </div>
       )
     }
@@ -92,6 +109,10 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
       <ConfirmDialog
         open={downloading !== null} title={t("downloadTitle")} body={t("downloadBody")} confirmLabel={t("download")}
         onClose={() => setDownloading(null)} onConfirm={() => (downloading ? save(downloading) : Promise.resolve())}
+      />
+      <ConfirmDialog
+        open={deleting !== null} title={t("deleteTitle")} body={t("deleteBody")} confirmLabel={t("deleteConfirm")} danger
+        onClose={() => setDeleting(null)} onConfirm={() => (deleting ? remove(deleting) : Promise.resolve())}
       />
     </SectionCard>
   );

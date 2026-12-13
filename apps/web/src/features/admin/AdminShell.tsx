@@ -2,6 +2,7 @@
 
 import {
   Award,
+  Banknote,
   Boxes,
   Building2,
   ClipboardCheck,
@@ -77,6 +78,7 @@ const AREA_ICONS: Record<AdminAreaKey, LucideIcon> = {
   brands: Award,
   partners: Handshake,
   expenses: Receipt,
+  payroll: Banknote,
   accounts: Vault,
   requests: Inbox,
   banners: ImageIcon,

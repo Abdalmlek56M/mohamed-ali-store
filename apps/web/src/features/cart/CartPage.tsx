@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ds/EmptyState";
 import { OrderSummary } from "@/components/ds/OrderSummary";
 import { Skeleton } from "@/components/ds/Skeleton";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import type { PriceLabels } from "@/lib/categories";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useCart } from "./cart-context";
 import { CartLines } from "./CartLines";
@@ -21,10 +22,11 @@ interface CartPageProps {
   whatsAppNumber: string | null;
   freeShippingMinimum: number | null;
   warrantyVisible: boolean;
+  priceLabels?: PriceLabels | null;
 }
 
 /** The full cart: lines on one side, the sticky order summary with Checkout and "Order on WhatsApp" on the other. */
-export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible }: CartPageProps) {
+export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible, priceLabels }: CartPageProps) {
   const t = useTranslations("cart");
   const mounted = useMounted();
   const { lines, count, subtotal, refresh, removedNotice } = useCart();
@@ -54,7 +56,7 @@ export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible 
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
             {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
             <section aria-label={t("linesLabel")} className="rounded-md border border-border bg-surface px-4">
-              <CartLines warrantyVisible={warrantyVisible} />
+              <CartLines warrantyVisible={warrantyVisible} priceLabels={priceLabels} />
             </section>
             <FreeShipping minimum={freeShippingMinimum} total={subtotal} />
           </div>

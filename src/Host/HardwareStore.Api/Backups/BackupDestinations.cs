@@ -32,6 +32,28 @@ public sealed class BackupDestinations(BackupOptions options, ILogger<BackupDest
     public string? Find(string fileName) =>
         options.Destinations.Select(destination => Path.Combine(destination, fileName)).FirstOrDefault(File.Exists);
 
+    /// <summary>Removes one named archive from every configured destination; rejects path traversal.</summary>
+    public int DeleteFromAll(string? fileName)
+    {
+        if (string.IsNullOrWhiteSpace(fileName) || Path.GetFileName(fileName) != fileName) return 0;
+        var deleted = 0;
+        foreach (var destination in options.Destinations.Where(Directory.Exists))
+        {
+            var path = Path.Combine(destination, fileName);
+            if (!File.Exists(path)) continue;
+            try
+            {
+                File.Delete(path);
+                deleted++;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                logger.LogWarning(exception, "Could not delete backup {File} from {Destination}.", fileName, destination);
+            }
+        }
+        return deleted;
+    }
+
     /// <summary>Deletes archives (only names this app writes) older than the cutoff from every destination.</summary>
     public void ApplyRetention(DateTimeOffset cutoffUtc)
     {

@@ -222,18 +222,36 @@ export interface SalesForm {
   reservationHours: string;
   reservationAutoRelease: boolean;
   posMaxDiscountPercent: string;
+  priceAloneLabelAr: string;
+  priceAloneLabelEn: string;
+  priceWithBoardLabelAr: string;
+  priceWithBoardLabelEn: string;
+  priceInBuildLabelAr: string;
+  priceInBuildLabelEn: string;
 }
 
 export const salesForm = (value: SalesSettings): SalesForm => ({
   reservationHours: String(value.reservationHours ?? 24),
   reservationAutoRelease: value.reservationAutoRelease ?? false,
-  posMaxDiscountPercent: String(value.posMaxDiscountPercent ?? 10)
+  posMaxDiscountPercent: String(value.posMaxDiscountPercent ?? 10),
+  priceAloneLabelAr: value.priceAloneLabelAr ?? "",
+  priceAloneLabelEn: value.priceAloneLabelEn ?? "",
+  priceWithBoardLabelAr: value.priceWithBoardLabelAr ?? "",
+  priceWithBoardLabelEn: value.priceWithBoardLabelEn ?? "",
+  priceInBuildLabelAr: value.priceInBuildLabelAr ?? "",
+  priceInBuildLabelEn: value.priceInBuildLabelEn ?? ""
 });
 
 export const salesValue = (form: SalesForm): SalesSettings => ({
   reservationHours: numberValue(form.reservationHours),
   reservationAutoRelease: form.reservationAutoRelease,
-  posMaxDiscountPercent: numberValue(form.posMaxDiscountPercent)
+  posMaxDiscountPercent: numberValue(form.posMaxDiscountPercent),
+  priceAloneLabelAr: form.priceAloneLabelAr.trim() || null,
+  priceAloneLabelEn: form.priceAloneLabelEn.trim() || null,
+  priceWithBoardLabelAr: form.priceWithBoardLabelAr.trim() || null,
+  priceWithBoardLabelEn: form.priceWithBoardLabelEn.trim() || null,
+  priceInBuildLabelAr: form.priceInBuildLabelAr.trim() || null,
+  priceInBuildLabelEn: form.priceInBuildLabelEn.trim() || null
 });
 
 // —— Watermark ————————————————————————————————————————————————————————————————

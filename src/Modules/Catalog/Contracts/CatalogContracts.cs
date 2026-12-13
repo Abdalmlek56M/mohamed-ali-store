@@ -14,7 +14,8 @@ public sealed record CategoryInput(
     bool ShowInBuilder = false,
     string? NameEn = null,
     CategoryPriceOptions? PriceOptions = null,
-    string? IconKey = null);
+    string? IconKey = null,
+    CategoryPriceLabels? PriceLabels = null);
 
 /// <summary>Replaces a category's own spec definitions; children inherit them.</summary>
 public sealed record CategorySpecsInput(IReadOnlyList<SpecDefinition>? Specs, int? RowVersion);
@@ -75,7 +76,8 @@ public sealed record CategoryView(
     IReadOnlyList<CategoryView> Children,
     string? NameEn = null,
     CategoryPriceOptions? PriceOptions = null,
-    string? IconKey = null);
+    string? IconKey = null,
+    CategoryPriceLabels? PriceLabels = null);
 
 public sealed record BrandView(
     Guid Id,
@@ -183,4 +185,19 @@ public enum CatalogProductSort
 public sealed record CategoryPriceOptions(bool Alone = true, bool WithBoard = true, bool InBuild = true)
 {
     public bool Any => Alone || WithBoard || InBuild;
+}
+
+/// <summary>Optional custom labels for the three sale price tiers on a category (inherited by children when blank).</summary>
+public sealed record CategoryPriceLabels(
+    string? AloneAr = null,
+    string? AloneEn = null,
+    string? WithBoardAr = null,
+    string? WithBoardEn = null,
+    string? InBuildAr = null,
+    string? InBuildEn = null)
+{
+    public bool IsEmpty =>
+        string.IsNullOrWhiteSpace(AloneAr) && string.IsNullOrWhiteSpace(AloneEn) &&
+        string.IsNullOrWhiteSpace(WithBoardAr) && string.IsNullOrWhiteSpace(WithBoardEn) &&
+        string.IsNullOrWhiteSpace(InBuildAr) && string.IsNullOrWhiteSpace(InBuildEn);
 }

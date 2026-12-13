@@ -50,7 +50,7 @@ public static partial class RetailEndpoints
         var (label, months) = WarrantyChoice.Resolve(await WarrantyChoice.LoadOptionsAsync(settings, ct), request.WarrantyLabel);
         var update = new AssemblyUpdateRequest(request.Name, request.PublicTitleAr, request.PublicTitleEn, request.SalePrice,
             request.RowVersion, request.Usage, request.SellMode, label, months, request.Copies ?? 1, request.SuitableForAr, request.SuitableForEn,
-            request.PublishAtUtc, request.UnpublishAtUtc);
+            request.PublishAtUtc, request.UnpublishAtUtc, request.StockMode);
         return TypedResults.Ok(await assemblies.UpdateAssemblyAsync(id, update, context.HasPermission(ViewCosts), ct));
     }
 
@@ -146,7 +146,7 @@ public static partial class RetailEndpoints
 /// <summary>Build card edit; <paramref name="WarrantyLabel"/> is one of the settings warranty options (empty = per part).</summary>
 public sealed record AssemblyEditRequest(string? Name, string? PublicTitleAr, string? PublicTitleEn, decimal SalePrice, long RowVersion,
     string? Usage = null, string? SellMode = null, string? WarrantyLabel = null, int? Copies = null, string? SuitableForAr = null,
-    string? SuitableForEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
+    string? SuitableForEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null, string? StockMode = null);
 /// <summary>Per-part edit; an empty <paramref name="WarrantyLabel"/> means "use the build's warranty".</summary>
 public sealed record AssemblyPartBody(decimal PartPrice, string? WarrantyLabel, decimal? PartnerPercentOverride, Guid? PartnerId, long RowVersion);
 public sealed record AssemblyNewPartBody(string? ModelName, string? Condition, decimal AcquisitionCost, decimal Price, long RowVersion,

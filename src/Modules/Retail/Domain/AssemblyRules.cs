@@ -33,6 +33,24 @@ public static class AssemblySellMode
     };
 }
 
+/// <summary>
+/// "محجوزة ومخصومة منفصلة" (<see cref="Reserved"/>) vs "للعرض فقط من المخزون المتاح" (<see cref="DisplayOnly"/>).
+/// A Reserved build locks physical units in <see cref="AssemblyUnit"/>; a DisplayOnly build references stock models in
+/// <see cref="Assembly.PlannedParts"/> and claims available units only when an order is confirmed.
+/// </summary>
+public static class AssemblyStockMode
+{
+    public const string Reserved = "Reserved";
+    public const string DisplayOnly = "DisplayOnly";
+
+    public static string Parse(string? value) => value?.Trim() switch
+    {
+        null or "" or Reserved => Reserved,
+        DisplayOnly => DisplayOnly,
+        _ => throw new RetailException(400, "Stock mode must be Reserved or DisplayOnly.")
+    };
+}
+
 /// <summary>Build rules shared by every assembly use case.</summary>
 public static class AssemblyRules
 {
@@ -94,6 +112,15 @@ public static class AssemblyRules
     {
         if (assembly.PlannedParts.Count > 0)
             throw new RetailException(400, "The build still has typed parts that are not in stock; replace them with parts from stock first.");
+    }
+
+    /// <summary>A display-only build must list at least one part, and every part must be linked to a stock item.</summary>
+    public static void EnsureDisplayPartsLinked(Assembly assembly)
+    {
+        if (assembly.PlannedParts.Count == 0)
+            throw new RetailException(400, "Add at least one part from stock before publishing a display-only build.");
+        if (assembly.PlannedParts.Any(part => part.StockItemId is null))
+            throw new RetailException(400, "Every part in a display-only build must be linked to an item in stock before publishing.");
     }
 
     public static void ValidatePartPrice(decimal price)

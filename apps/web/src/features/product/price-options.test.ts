@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cardPrice, defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf } from "./price-options.ts";
+import { cardPrice, defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, resolvePriceLabels } from "./price-options.ts";
 
 const prices = { inBuild: 80, withBoard: 90, alone: 100 };
 const all = offeredOptions(["Alone", "WithBoard", "InBuild"]);
@@ -52,5 +52,33 @@ describe("card price", () => {
   });
   it("is the standalone price when the answer carries no list", () => {
     assert.equal(cardPrice({ prices }), 100);
+  });
+});
+
+describe("resolvePriceLabels", () => {
+  const defaults = { Alone: "Standalone", WithBoard: "With motherboard", InBuild: "Inside a build" };
+
+  it("prefers category label over store global label and falls back to defaults", () => {
+    assert.deepEqual(
+      resolvePriceLabels(
+        "en",
+        { withBoardEn: "With PSU" },
+        { aloneEn: "Single item", withBoardEn: "Bundle price" },
+        defaults
+      ),
+      { Alone: "Single item", WithBoard: "With PSU", InBuild: "Inside a build" }
+    );
+  });
+
+  it("selects Arabic labels on ar locale and falls back cleanly", () => {
+    assert.deepEqual(
+      resolvePriceLabels(
+        "ar",
+        { withBoardAr: "مع باور سبلاي" },
+        { inBuildAr: "مع تجميعة كاملة" },
+        { Alone: "القطعة وحدها", WithBoard: "مع لوحة أم", InBuild: "داخل تجميعة" }
+      ),
+      { Alone: "القطعة وحدها", WithBoard: "مع باور سبلاي", InBuild: "مع تجميعة كاملة" }
+    );
   });
 });

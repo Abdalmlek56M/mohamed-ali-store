@@ -16,6 +16,8 @@ export interface MenuItem {
   disabled?: boolean;
   /** Draws a divider above this item. */
   separatorBefore?: boolean;
+  /** Optional section heading rendered above this item (for grouped menus). */
+  groupLabel?: string;
 }
 
 export interface MenuTriggerProps {
@@ -69,9 +71,14 @@ export function DropdownMenu({ trigger, items, align = "start" }: DropdownMenuPr
             align === "start" ? "start-0" : "end-0"
           )}
         >
-          {items.map(({ id, label, icon: Icon, href, onSelect, tone = "default", disabled, separatorBefore }) => (
+          {items.map(({ id, label, icon: Icon, href, onSelect, tone = "default", disabled, separatorBefore, groupLabel }) => (
             <div key={id}>
               {separatorBefore ? <div role="separator" className="my-1 h-px bg-border" /> : null}
+              {groupLabel ? (
+                <div role="presentation" className="px-2 pt-1.5 pb-1 text-[11px] font-bold tracking-wide text-text-3">
+                  {groupLabel}
+                </div>
+              ) : null}
               <ActionElement
                 role="menuitem"
                 href={href}

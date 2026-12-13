@@ -22,7 +22,7 @@ public sealed class StoreSettingsService(
         var (row, _) = await LoadAsync(cancellationToken);
         return new StoreSettingsPublicView(row.StoreInfo, row.ContactLinks.Links.Where(link => link.ShowOnSite).ToArray(),
             row.Shipping, row.Payment, row.Controls, row.WhatsAppTemplates, row.Reviews, row.Language,
-            row.LeadSources.Sources, row.Logos.StoreLogoKey);
+            row.LeadSources.Sources, row.Logos.StoreLogoKey, row.Sales.ToPriceLabels());
     }
 
     public async Task<CheckoutQuoteView> QuoteCheckoutAsync(string? governorate, decimal subtotal, bool pickup,

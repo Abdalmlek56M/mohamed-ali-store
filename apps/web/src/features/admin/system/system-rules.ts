@@ -9,20 +9,27 @@ export function trashKindKey(kind: string): (typeof TRASH_KINDS)[number] | null 
   return TRASH_KINDS.find((known) => known === kind) ?? null;
 }
 
-export const RESET_SECTIONS = ["business", "content", "customers"] as const;
+export const RESET_SECTIONS = ["orders", "stock", "finance", "content", "customers"] as const;
 export type ResetSection = (typeof RESET_SECTIONS)[number];
 /** The word the API itself requires in the request (its own guard); the screen sends it once the owner typed one of `RESET_WORDS`. */
 export const RESET_CONFIRM = "RESET";
 /** What the owner may type in the last dialog: the Arabic word or "reset" in any letter case. */
 export const RESET_WORDS = ["تصفير", "reset"] as const;
 
-/** Ticks or unticks a section: customers needs business, so ticking customers ticks business and unticking business unticks customers. */
+const NEEDS_ORDERS: readonly ResetSection[] = ["stock", "customers"];
+
+/**
+ * Ticks or unticks a granular reset section:
+ * stock and customers depend on orders (orders & warranties reference stock units and customers),
+ * so ticking either automatically ticks orders, and unticking orders automatically unticks both.
+ * Audit logs are permanently protected and never appear in RESET_SECTIONS.
+ */
 export function toggleResetSection(selected: readonly ResetSection[], section: ResetSection): ResetSection[] {
   if (selected.includes(section)) {
-    return selected.filter((entry) => entry !== section && !(section === "business" && entry === "customers"));
+    return selected.filter((entry) => entry !== section && !(section === "orders" && NEEDS_ORDERS.includes(entry)));
   }
   const next = [...selected, section];
-  return section === "customers" && !next.includes("business") ? [...next, "business"] : next;
+  return NEEDS_ORDERS.includes(section) && !next.includes("orders") ? [...next, "orders"] : next;
 }
 
 /** The reset runs only for a real choice and a typed "تصفير" or "reset" (spaces around it and letter case do not matter). */

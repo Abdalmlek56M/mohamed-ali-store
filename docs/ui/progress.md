@@ -443,3 +443,21 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Batch 2.8 — Custom Pricing Tier Labels + Flexible Ready Builds:** Customizable per-category price tier labels (replacing hardcoded "With motherboard") + toggle ready build mode ("display only from available stock" vs "reserved/deducted separately").
 - **Batch 2.9 — Backups Management & Selective Data Reset:** Delete old backup (Owner + OTP step-up) while preventing Audit Log deletion + broader selective data reset options.
 - **Batch 2.10 — Staff HR & Salaries + Grouped Quick Actions (Optional):** Employee salaries linked to monthly expenses + grouped Quick Actions menu.
+
+## Batch 2.8 – 2.10 — ERP Completion (`feat/batch-2-erp-completion`)
+- **Branch:** `feat/batch-2-erp-completion`
+- **Done:**
+  - **Batch 2.8 — Custom Pricing Tier Labels + Flexible Ready Builds:**
+    - Added store-wide AR/EN pricing tier label fields to `SalesSettings` (JSONB) and exposed them in `StoreSettingsPublicView` + `loadStorefront()`, plus Admin Settings → Sales (`SalesForm.tsx`).
+    - Added per-category optional AR/EN pricing tier label overrides (`price_labels` JSONB via `M71_CategoryPriceLabels` in Catalog) with tree inheritance (`effectivePriceLabels`), Admin Category form inputs (`CategoryForm.tsx`), and `resolvePriceLabels()` resolution on Storefront PDP (`PurchaseBox.tsx`) and Cart (`CartLines.tsx`) with unit tests.
+    - Added `StockMode` (`Reserved` vs `DisplayOnly`) on `Assembly` (via `M71_FlexibleBuildsAndPayroll` in Retail): switching `Reserved → DisplayOnly` safely converts locked units into stock-linked `PlannedParts` and releases physical units back to `Available`; storefront queries compute live stock availability for `DisplayOnly` builds; `OrderStockAllocator` claims oldest available units via `FOR UPDATE SKIP LOCKED` on confirmation without locking the build; POS preview estimates costs from available units; Admin Builds UI (`BuildCardForm.tsx`, `BuildEditor.tsx`, `Builds.tsx`) adds mode toggle and badges.
+  - **Batch 2.9 — Backup Deletion + Granular Selective Data Reset:**
+    - Added `DELETE /api/v1/admin/system/backups/{id}` (Owner-only `System.BackupDownload` + Step-Up OTP) removing archive files from all destinations (`BackupDestinations.DeleteFromAll`), removing the `backup_runs` row, and recording `System.BackupDeleted` permanently in `security_audit_events`. Wired delete button + confirm dialog in `BackupsSection.tsx`.
+    - Upgraded `DataResetRules` and all module `IDataResetSource` implementations to 5 granular reset sections (`orders`, `stock`, `finance`, `content`, `customers`) with dependency enforcement (`stock` & `customers` require `orders`, backward-compatible `business` alias) and strict permanent protection for Audit Logs (`audit_entries`, `audit_days`, `security_audit_events`) plus protected-audit notice in `ResetSection.tsx`.
+  - **Batch 2.10 — Staff HR & Salaries + Grouped Quick Actions:**
+    - Added `staff_salaries` and `staff_payroll_payments` tables (`M71_FlexibleBuildsAndPayroll`), `StaffPayrollService` (with automatic `RecurringExpense` sync when `AutoPostMonthly` is enabled, and one-click monthly payroll disbursement posting directly to `RetailExpense` + `MoneyMovement`), and `/api/v1/admin/retail/payroll` endpoints.
+    - Built `/admin/payroll` (`PayrollScreen.tsx`, `payroll-api.ts`, `payroll-rules.ts` + tests), wired into `AdminShell` & sidebar under Finance.
+    - Upgraded `DropdownMenu.tsx` (grouped headings) and `QuickCreate.tsx` into a 4-group permission-aware Quick Actions menu (Sales, Stock, Finance & Payroll, Marketing & Storefront).
+- **Left:** (All planned Master Upgrade Plan batches 1 and 2.1–2.10 complete!)
+- **Needs owner:** (nothing)
+- **Needs backend:** (nothing)

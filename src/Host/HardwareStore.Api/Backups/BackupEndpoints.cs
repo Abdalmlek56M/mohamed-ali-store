@@ -20,6 +20,7 @@ public static class BackupEndpoints
         group.MapPost("/{id:guid}/verify", VerifyAsync).RequirePermission(Manage);
         group.MapGet("/{id:guid}/download", DownloadAsync).RequirePermission(Download).RequireStepUp()
             .Produces<Stream>(StatusCodes.Status200OK, "application/zip");
+        group.MapDelete("/{id:guid}", DeleteAsync).RequirePermission(Download).RequireStepUp();
         return endpoints;
     }
 
@@ -47,5 +48,12 @@ public static class BackupEndpoints
         var (content, fileName) = await backups.OpenDownloadAsync(id, actorId, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.File(content, "application/zip", fileName);
+    }
+
+    private static async Task<NoContent> DeleteAsync(Guid id, HttpContext context, BackupService backups, CancellationToken cancellationToken)
+    {
+        var actorId = context.RequireUserId();
+        await backups.DeleteAsync(id, actorId, cancellationToken);
+        return TypedResults.NoContent();
     }
 }

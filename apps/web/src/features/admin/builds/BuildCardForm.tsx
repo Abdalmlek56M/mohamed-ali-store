@@ -11,14 +11,14 @@ import { formMessage } from "../form-message";
 import { FormMessage } from "../kit/PageHeader";
 import { WarrantyField } from "../stock/WarrantyField";
 import { editBuild } from "./builds-api";
-import { cardValid, SELL_MODES, toCardForm, toEditRequest, type CardForm } from "./build-rules";
+import { cardValid, SELL_MODES, STOCK_MODES, toCardForm, toEditRequest, type CardForm, type StockMode } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
 import { SaveIcon } from "@/components/ui/icons";
 import { cardClass } from "@/components/ui/Card";
 import { Button } from "../kit/Button";
 
 /** The server field names this form shows next to their inputs; any other field error goes to the form message. */
-const SHOWN_FIELDS = ["name", "publicTitleAr", "publicTitleEn", "salePrice", "usage", "sellMode", "warrantyLabel", "copies", "suitableForAr", "suitableForEn"];
+const SHOWN_FIELDS = ["name", "publicTitleAr", "publicTitleEn", "salePrice", "usage", "sellMode", "stockMode", "warrantyLabel", "copies", "suitableForAr", "suitableForEn"];
 
 /** The build's card: name, public titles (each in its own direction), sale price, usage, sell mode, warranty, copies and "suitable for". */
 export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActionProps & { warrantyLabels: readonly string[] | null; canEdit: boolean }) {
@@ -59,15 +59,46 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
           <span>{t("partsTotal", { amount: formatEgp(build.partsTotal, locale) })}</span>
           <Button size="sm" variant="secondary" onClick={() => set({ salePrice: String(build.partsTotal) })}>{t("useTotal")}</Button>
         </div>
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3">
+          <legend className="px-1 text-[13px] font-bold">{t("stockMode.title")}</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {STOCK_MODES.map((mode) => {
+              const active = form.stockMode === mode;
+              return (
+                <label
+                  key={mode}
+                  className={`flex cursor-pointer flex-col gap-1 rounded-sm border p-3 transition-colors ${
+                    active ? "border-primary bg-primary-soft/40" : "border-border bg-surface hover:border-border-strong"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 text-sm font-bold text-text">
+                    <input
+                      type="radio"
+                      name="stockMode"
+                      value={mode}
+                      checked={active}
+                      onChange={() => set({ stockMode: mode as StockMode, ...(mode === "DisplayOnly" ? { sellMode: "Full" } : {}) })}
+                      className="size-4 accent-primary"
+                    />
+                    {t(`stockMode.${mode}.label`)}
+                  </span>
+                  <span className="text-xs text-ink-muted">{t(`stockMode.${mode}.hint`)}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
         <div className="grid gap-3 sm:grid-cols-2">
           <SelectField
             label={t("usage")} name="usage" value={form.usage} onChange={(next) => set({ usage: next })} error={error("usage")}
             options={[{ value: "", label: t("noUsage") }, ...USAGES.map((entry) => ({ value: entry, label: usage(entry) })), ...(form.usage && !USAGES.some((entry) => entry === form.usage) ? [{ value: form.usage, label: form.usage }] : [])]}
           />
-          <SelectField
-            label={t("sellMode")} name="sellMode" value={form.sellMode} onChange={(sellMode) => set({ sellMode })} error={error("sellMode")}
-            options={SELL_MODES.map((mode) => ({ value: mode, label: t(`sellModes.${mode}`) }))}
-          />
+          {form.stockMode === "Reserved" ? (
+            <SelectField
+              label={t("sellMode")} name="sellMode" value={form.sellMode} onChange={(sellMode) => set({ sellMode })} error={error("sellMode")}
+              options={SELL_MODES.map((mode) => ({ value: mode, label: t(`sellModes.${mode}`) }))}
+            />
+          ) : null}
         </div>
         <WarrantyField value={form.warrantyLabel} onChange={(warrantyLabel) => set({ warrantyLabel })} options={warrantyLabels} error={error("warrantyLabel")} emptyLabel={t("eachPartWarranty")} />
         <p className="m-0 text-xs text-ink-muted">{t("warrantyHint")}</p>

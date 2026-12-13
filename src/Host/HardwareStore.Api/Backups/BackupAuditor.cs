@@ -7,6 +7,7 @@ public sealed class BackupAuditor(ISecurityAuditWriter writer)
     public const string CreatedEvent = "System.BackupCreated";
     public const string VerifiedEvent = "System.BackupVerified";
     public const string DownloadedEvent = "System.BackupDownloaded";
+    public const string DeletedEvent = "System.BackupDeleted";
 
     public Task CreatedAsync(BackupRun run, Guid? actorId, CancellationToken cancellationToken) =>
         WriteAsync(CreatedEvent, run.Status, actorId,
@@ -18,6 +19,9 @@ public sealed class BackupAuditor(ISecurityAuditWriter writer)
 
     public Task DownloadedAsync(Guid runId, string fileName, Guid actorId, CancellationToken cancellationToken) =>
         WriteAsync(DownloadedEvent, "Succeeded", actorId, new { runId, file = fileName }, cancellationToken);
+
+    public Task DeletedAsync(Guid runId, string? fileName, int filesDeleted, Guid actorId, CancellationToken cancellationToken) =>
+        WriteAsync(DeletedEvent, "Succeeded", actorId, new { runId, file = fileName, filesDeleted }, cancellationToken);
 
     private Task WriteAsync(string eventType, string outcome, Guid? actorId, object metadata, CancellationToken cancellationToken) =>
         writer.WriteAsync(new SecurityAuditEntry(eventType, outcome, actorId is null ? "System" : "User", actorId,

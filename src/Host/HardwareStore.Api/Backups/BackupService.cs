@@ -101,6 +101,27 @@ public sealed class BackupService(
         return (new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read), run.FileName!);
     }
 
+    /// <summary>
+    /// Permanently deletes one backup archive from all destinations and removes its backup run row.
+    /// Owner-only with step-up OTP; the deletion itself is permanently recorded in the security audit log.
+    /// </summary>
+    public async Task DeleteAsync(Guid id, Guid actorId, CancellationToken cancellationToken)
+    {
+        if (!await gate.Semaphore.WaitAsync(0, cancellationToken))
+            throw new BackupException(409, "A backup or restore check is already running.");
+        try
+        {
+            var run = await store.FindAsync(id, cancellationToken) ?? throw new BackupException(404, "Backup not found.");
+            var filesDeleted = run.FileName is null ? 0 : destinations.DeleteFromAll(run.FileName);
+            await store.DeleteAsync(id, cancellationToken);
+            await audit.DeletedAsync(id, run.FileName, filesDeleted, actorId, cancellationToken);
+        }
+        finally
+        {
+            gate.Semaphore.Release();
+        }
+    }
+
     private void EnsureConfigured()
     {
         if (!options.IsConfigured)

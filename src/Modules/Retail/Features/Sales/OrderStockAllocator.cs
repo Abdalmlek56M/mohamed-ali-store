@@ -33,6 +33,11 @@ internal static class OrderStockAllocator
     private static async Task ClaimBuildAsync(RetailDbContext db, OrderItem item, CancellationToken cancellationToken)
     {
         var assembly = await LockBuildAsync(db, item.AssemblyId!.Value, cancellationToken);
+        if (assembly.StockMode == AssemblyStockMode.DisplayOnly)
+        {
+            await ClaimDisplayOnlyBuildAsync(db, assembly, item, cancellationToken);
+            return;
+        }
         if (assembly.Units.Count == 0 || !AllocationMath.SumsToHundred(assembly.Units.Select(link => link.AllocationPercent)))
             throw new RetailException(409, "The build allocation is incomplete.");
         var links = assembly.Units.OrderBy(link => link.UnitId).ToList();
@@ -42,6 +47,38 @@ internal static class OrderStockAllocator
         if (assembly.Copies > 1) await RefillCopyAsync(db, assembly, links, cancellationToken);
         else assembly.Status = AssemblyStatus.Sold;
         assembly.RowVersion++;
+    }
+
+    /// <summary>
+    /// Claims oldest available stock units for a DisplayOnly build without locking the assembly itself.
+    /// Units keep AssemblyId = null so cancellations return them directly to Available stock.
+    /// </summary>
+    private static async Task ClaimDisplayOnlyBuildAsync(RetailDbContext db, Assembly assembly, OrderItem item, CancellationToken cancellationToken)
+    {
+        if (assembly.PlannedParts.Count == 0 || assembly.PlannedParts.Any(p => p.StockItemId is null))
+            throw new RetailException(409, "The display-only build parts are not linked to stock.");
+        var claimedByStock = new Dictionary<Guid, Queue<InventoryUnit>>();
+        foreach (var group in assembly.PlannedParts.GroupBy(p => p.StockItemId!.Value))
+        {
+            var needed = group.Count();
+            var lockedIds = await db.Database.SqlQuery<Guid>(
+                    $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {group.Key} AND status = 'Available' ORDER BY received_at_utc LIMIT {needed} FOR UPDATE SKIP LOCKED")
+                .ToListAsync(cancellationToken);
+            var available = lockedIds.Count == needed
+                ? await db.Units.Include(u => u.StockItem).Where(u => lockedIds.Contains(u.Id) && u.Status == UnitStatus.Available).OrderBy(u => u.ReceivedAtUtc).ToListAsync(cancellationToken)
+                : [];
+            if (available.Count != needed)
+                throw new RetailException(409, "Not enough available stock for one or more parts in this build.");
+            claimedByStock[group.Key] = new Queue<InventoryUnit>(available);
+        }
+        var pairs = assembly.PlannedParts.Select(part => (Part: part, Unit: claimedByStock[part.StockItemId!.Value].Dequeue())).ToList();
+        var weights = pairs.Select(pair => pair.Part.Price is > 0 ? pair.Part.Price.Value : AssemblyEditing.AlonePrice(pair.Unit.StockItem)).ToList();
+        var percents = AllocationMath.DefaultAllocations(weights);
+        var warranties = pairs.Select(pair =>
+            assembly.WarrantyLabel is not null
+                ? (assembly.WarrantyLabel, assembly.WarrantyMonths)
+                : (pair.Unit.StockItem.WarrantyLabel, pair.Unit.StockItem.WarrantyMonths)).ToList();
+        AddComponents(item, pairs.Select(p => p.Unit).ToList(), percents, warranties);
     }
 
     /// <summary>

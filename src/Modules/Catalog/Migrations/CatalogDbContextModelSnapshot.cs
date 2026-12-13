@@ -177,6 +177,10 @@ namespace HardwareStore.Modules.Catalog.Migrations
                         .HasDefaultValue(true)
                         .HasColumnName("price_in_build");
 
+                    b.Property<string>("PriceLabels")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("price_labels");
+
                     b.Property<bool>("PriceWithBoard")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")

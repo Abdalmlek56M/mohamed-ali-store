@@ -116,7 +116,7 @@ describe("category form", () => {
     assert.deepEqual(toCategoryInput(form, null), {
       name: "Cards", nameEn: null, slug: "gpu", parentId: null, description: null, iconStorageKey: null, sortOrder: 4,
       isActive: true, rowVersion: null, code: "GPU", showInMenu: true, showInBuilder: false,
-      priceOptions: { alone: true, withBoard: true, inBuild: true }, iconKey: null
+      priceOptions: { alone: true, withBoard: true, inBuild: true }, priceLabels: null, iconKey: null
     });
   });
 

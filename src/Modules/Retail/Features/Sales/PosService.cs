@@ -159,16 +159,35 @@ public sealed class PosService(IDbContextFactory<RetailDbContext> contextFactory
 
     private sealed record PosUnit(decimal Cost, Guid? PartnerId, decimal? Percent);
 
-    /// <summary>The units the line would take: the build's parts, the chosen part, or the oldest available units.</summary>
+    /// <summary>The units the line would take: the build's parts (reserved or available stock for display-only), the chosen part, or the oldest available units.</summary>
     private static async Task<List<PosUnit>> UnitsOfAsync(RetailDbContext db, OrderItem item, CancellationToken cancellationToken)
     {
-        IQueryable<InventoryUnit> units;
-        if (item.UnitId is Guid unitId) units = db.Units.Where(unit => unit.Id == unitId);
-        else if (item.AssemblyId is Guid assemblyId) units = db.AssemblyUnits.Where(link => link.AssemblyId == assemblyId).Select(link => link.Unit);
-        else units = db.Units.Where(unit => unit.StockItemId == item.StockItemId && unit.Status == UnitStatus.Available)
-            .OrderBy(unit => unit.ReceivedAtUtc).Take(item.Quantity);
-        return await units.AsNoTracking().Select(unit => new PosUnit(unit.AcquisitionCost, unit.PartnerId, unit.PartnerPercentOverride))
-            .ToListAsync(cancellationToken);
+        if (item.UnitId is Guid unitId)
+            return await db.Units.AsNoTracking().Where(unit => unit.Id == unitId)
+                .Select(unit => new PosUnit(unit.AcquisitionCost, unit.PartnerId, unit.PartnerPercentOverride)).ToListAsync(cancellationToken);
+        if (item.AssemblyId is Guid assemblyId)
+        {
+            var assembly = await db.Assemblies.AsNoTracking().SingleOrDefaultAsync(a => a.Id == assemblyId, cancellationToken);
+            if (assembly?.StockMode == AssemblyStockMode.DisplayOnly)
+            {
+                var result = new List<PosUnit>();
+                foreach (var group in assembly.PlannedParts.Where(p => p.StockItemId is not null).GroupBy(p => p.StockItemId!.Value))
+                {
+                    var units = await db.Units.AsNoTracking()
+                        .Where(u => u.StockItemId == group.Key && u.Status == UnitStatus.Available)
+                        .OrderBy(u => u.ReceivedAtUtc).Take(group.Count())
+                        .Select(u => new PosUnit(u.AcquisitionCost, u.PartnerId, u.PartnerPercentOverride))
+                        .ToListAsync(cancellationToken);
+                    result.AddRange(units);
+                }
+                return result;
+            }
+            return await db.AssemblyUnits.AsNoTracking().Where(link => link.AssemblyId == assemblyId).Select(link => link.Unit)
+                .Select(unit => new PosUnit(unit.AcquisitionCost, unit.PartnerId, unit.PartnerPercentOverride)).ToListAsync(cancellationToken);
+        }
+        return await db.Units.AsNoTracking().Where(unit => unit.StockItemId == item.StockItemId && unit.Status == UnitStatus.Available)
+            .OrderBy(unit => unit.ReceivedAtUtc).Take(item.Quantity)
+            .Select(unit => new PosUnit(unit.AcquisitionCost, unit.PartnerId, unit.PartnerPercentOverride)).ToListAsync(cancellationToken);
     }
 
     /// <summary>Estimated share of each financing partner over the financed units of the sale (real shares post when the order completes).</summary>

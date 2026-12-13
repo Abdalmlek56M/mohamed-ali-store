@@ -1,4 +1,5 @@
 import type { PriceOption } from "../cart/cart-rules.ts";
+import type { PriceLabels } from "@/lib/categories.ts";
 
 export interface Prices {
   inBuild: number;
@@ -9,6 +10,46 @@ export interface Prices {
 export interface PriceChoice {
   option: PriceOption;
   price: number;
+}
+
+export interface ResolvedPriceLabels {
+  Alone: string;
+  WithBoard: string;
+  InBuild: string;
+}
+
+function pickLabel(
+  locale: string,
+  ar: string | null | undefined,
+  en: string | null | undefined
+): string | null {
+  const isAr = locale === "ar";
+  const primary = (isAr ? ar : en)?.trim();
+  if (primary) return primary;
+  const fallback = (isAr ? en : ar)?.trim();
+  return fallback || null;
+}
+
+/**
+ * Resolves display labels for Alone, WithBoard and InBuild in order of precedence:
+ * category override -> store global sales setting -> built-in locale translation.
+ */
+export function resolvePriceLabels(
+  locale: string,
+  categoryLabels: PriceLabels | null | undefined,
+  storeLabels: PriceLabels | null | undefined,
+  defaults: ResolvedPriceLabels
+): ResolvedPriceLabels {
+  const pick = (arKey: "aloneAr" | "withBoardAr" | "inBuildAr", enKey: "aloneEn" | "withBoardEn" | "inBuildEn", fallback: string) =>
+    pickLabel(locale, categoryLabels?.[arKey], categoryLabels?.[enKey])
+    ?? pickLabel(locale, storeLabels?.[arKey], storeLabels?.[enKey])
+    ?? fallback;
+
+  return {
+    Alone: pick("aloneAr", "aloneEn", defaults.Alone),
+    WithBoard: pick("withBoardAr", "withBoardEn", defaults.WithBoard),
+    InBuild: pick("inBuildAr", "inBuildEn", defaults.InBuild)
+  };
 }
 
 /** What to take it with: a full build, a board from us, or alone (the default, the standalone price). */

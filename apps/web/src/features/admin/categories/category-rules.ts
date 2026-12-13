@@ -140,6 +140,13 @@ export interface CategoryForm {
   priceAlone: boolean;
   priceWithBoard: boolean;
   priceInBuild: boolean;
+  /** Optional per-category custom tier labels (empty = inherit parent or global store wording). */
+  priceAloneLabelAr: string;
+  priceAloneLabelEn: string;
+  priceWithBoardLabelAr: string;
+  priceWithBoardLabelEn: string;
+  priceInBuildLabelAr: string;
+  priceInBuildLabelEn: string;
   /** A key of the ready icon set, or "" to let the storefront pick one from the slug. */
   iconKey: string;
 }
@@ -147,11 +154,14 @@ export interface CategoryForm {
 export function emptyCategoryForm(parentId: string | null, sortOrder = 0): CategoryForm {
   return {
     name: "", nameEn: "", slug: "", parentId: parentId ?? "", code: "", description: "", sortOrder: String(sortOrder),
-    isActive: true, showInMenu: true, showInBuilder: false, priceAlone: true, priceWithBoard: true, priceInBuild: true, iconKey: ""
+    isActive: true, showInMenu: true, showInBuilder: false, priceAlone: true, priceWithBoard: true, priceInBuild: true,
+    priceAloneLabelAr: "", priceAloneLabelEn: "", priceWithBoardLabelAr: "", priceWithBoardLabelEn: "", priceInBuildLabelAr: "", priceInBuildLabelEn: "",
+    iconKey: ""
   };
 }
 
 export function categoryForm(category: Category): CategoryForm {
+  const labels = category.priceLabels;
   return {
     name: category.name,
     nameEn: category.nameEn ?? "",
@@ -166,6 +176,12 @@ export function categoryForm(category: Category): CategoryForm {
     priceAlone: category.priceOptions?.alone ?? true,
     priceWithBoard: category.priceOptions?.withBoard ?? true,
     priceInBuild: category.priceOptions?.inBuild ?? true,
+    priceAloneLabelAr: labels?.aloneAr ?? "",
+    priceAloneLabelEn: labels?.aloneEn ?? "",
+    priceWithBoardLabelAr: labels?.withBoardAr ?? "",
+    priceWithBoardLabelEn: labels?.withBoardEn ?? "",
+    priceInBuildLabelAr: labels?.inBuildAr ?? "",
+    priceInBuildLabelEn: labels?.inBuildEn ?? "",
     iconKey: category.iconKey ?? ""
   };
 }
@@ -177,6 +193,15 @@ export function categoryFormValid(form: CategoryForm): boolean {
 /** The API body; the image key is carried over so saving the text never removes the picture. */
 export function toCategoryInput(form: CategoryForm, category: Category | null): CategoryInput {
   const sortOrder = Number.parseInt(form.sortOrder, 10);
+  const priceLabels = {
+    aloneAr: form.priceAloneLabelAr.trim() || null,
+    aloneEn: form.priceAloneLabelEn.trim() || null,
+    withBoardAr: form.priceWithBoardLabelAr.trim() || null,
+    withBoardEn: form.priceWithBoardLabelEn.trim() || null,
+    inBuildAr: form.priceInBuildLabelAr.trim() || null,
+    inBuildEn: form.priceInBuildLabelEn.trim() || null
+  };
+  const hasAnyLabel = Object.values(priceLabels).some((v) => v !== null);
   return {
     name: form.name.trim(),
     nameEn: form.nameEn.trim() === "" ? null : form.nameEn.trim(),
@@ -191,6 +216,7 @@ export function toCategoryInput(form: CategoryForm, category: Category | null): 
     showInMenu: form.showInMenu,
     showInBuilder: form.showInBuilder,
     priceOptions: { alone: form.priceAlone, withBoard: form.priceWithBoard, inBuild: form.priceInBuild },
+    priceLabels: hasAnyLabel ? priceLabels : null,
     iconKey: form.iconKey === "" ? null : form.iconKey
   };
 }

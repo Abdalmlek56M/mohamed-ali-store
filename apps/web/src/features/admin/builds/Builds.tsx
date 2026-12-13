@@ -3,6 +3,7 @@
 import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { Link } from "@/i18n/navigation";
 import { formatEgp } from "@/lib/format";
@@ -14,7 +15,7 @@ import { PageHeader } from "../kit/PageHeader";
 import { RowAction } from "../kit/RowAction";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
-import { BUILD_STATUSES, filterBuilds, isLocked } from "./build-rules";
+import { BUILD_STATUSES, filterBuilds, isLocked, stockModeKey } from "./build-rules";
 import { fetchBuilds, type Build } from "./builds-api";
 import { BuildStatusBadge } from "./BuildStatusBadge";
 import { NewBuildDialog } from "./NewBuildDialog";
@@ -52,8 +53,15 @@ export function Builds() {
         return known ? <span className="whitespace-nowrap">{usage(known)}</span> : none;
       }
     },
-    { key: "status", header: t("columns.status"), cell: (build) => <BuildStatusBadge status={build.status} /> },
-    { key: "parts", header: t("columns.parts"), align: "end", cell: (build) => <span className="font-price">{build.units.length}</span> },
+    { key: "status", header: t("columns.status"), cell: (build) => (
+      <span className="flex flex-wrap items-center gap-1.5">
+        <BuildStatusBadge status={build.status} />
+        {stockModeKey(build.stockMode) === "DisplayOnly" ? <Badge tone="brand">{t("stockModes.DisplayOnly")}</Badge> : null}
+      </span>
+    ) },
+    { key: "parts", header: t("columns.parts"), align: "end", cell: (build) => (
+      <span className="font-price">{stockModeKey(build.stockMode) === "DisplayOnly" ? build.plannedParts.length : build.units.length}</span>
+    ) },
     { key: "copies", header: t("columns.copies"), align: "end", cell: (build) => <span className="font-price">{build.copies}</span> },
     { key: "price", header: t("columns.price"), align: "end", cell: (build) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(build.salePrice, locale)}</span> },
     { key: "partsTotal", header: t("columns.partsTotal"), align: "end", cell: (build) => <span className="whitespace-nowrap font-price text-text-2">{formatEgp(build.partsTotal, locale)}</span> },

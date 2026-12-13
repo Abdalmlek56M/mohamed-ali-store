@@ -75,4 +75,11 @@ public sealed class BackupRunStore(IDbContextFactory<SecurityAuditDbContext> con
             .SetProperty(run => run.VerifyTables, tables).SetProperty(run => run.VerifyRows, rows)
             .SetProperty(run => run.VerifyError, error), cancellationToken);
     }
+
+    public async Task<bool> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var removed = await db.BackupRuns.Where(run => run.Id == id).ExecuteDeleteAsync(cancellationToken);
+        return removed > 0;
+    }
 }

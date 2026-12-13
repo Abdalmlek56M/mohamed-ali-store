@@ -52,6 +52,7 @@ public static class RetailRegistration
         services.AddScoped<ExpenseService>();
         services.AddScoped<ExpenseTypeService>();
         services.AddScoped<RecurringExpenseService>();
+        services.AddScoped<StaffPayrollService>();
         services.AddScoped<BusinessReportService>();
         services.AddScoped<DashboardService>();
         services.AddScoped<RetailExportService>();
