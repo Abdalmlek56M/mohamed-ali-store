@@ -35,6 +35,8 @@ describe("areaFor", () => {
   });
   it("finds the stock import page, which only the receive-goods permission opens", () => {
     assert.equal(areaFor("/admin/stock/import")?.key, "stockImport");
+    assert.equal(areaFor("/admin/stocktake")?.key, "stocktake");
+    assert.equal(areaFor("/admin/stocktake/abc")?.key, "stocktake");
     assert.equal(areaFor("/admin/suppliers")?.key, "suppliers");
     assert.equal(areaFor("/admin/suppliers/123")?.key, "suppliers");
     assert.deepEqual(visibleNav(["Purchasing.ReceiveGoods"]).flatMap((group) => group.areas.map((area) => area.key)), ["stockImport"]);

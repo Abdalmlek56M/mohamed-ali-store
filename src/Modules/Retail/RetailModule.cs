@@ -16,6 +16,7 @@ public static class RetailRegistration
         services.AddAuditedDbContextFactory<RetailDbContext>(connectionString);
         services.AddRetailAuditRestore();
         services.AddScoped<InventoryUnitService>();
+        services.AddScoped<StocktakeService>();
         services.AddScoped<StockItemAdminService>();
         services.AddScoped<StoreItemService>();
         services.AddScoped<StockModelLookupService>();

@@ -409,3 +409,13 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Added `ManualReturnDialog` trigger directly to `/cashier` header and `SupplierReturnDialog` trigger to `/admin/suppliers/[id]`.
   - Updated `OpenReturnDialog` with classification selection, added unit tests in `aftersales-rules.test.ts`, and added EN/AR copy.
 - **Verification:** `dotnet build` (0 warnings/errors), `typecheck` (0), `lint` (0/0), `npm test` (968/968), `next build` (111/111).
+
+
+## Batch 2.3 — Physical Inventory Stocktake & Pro PDF/Excel Reports (`feat/batch-2-stocktake-reports`)
+- **Backend (`Retail`, `Host`):**
+  - Added `StocktakeSession` & `StocktakeScan` entities (`M69_Stocktake` migration) and `StocktakeService` with live barcode/serial matching, duplicate/overage/unknown detection, missing units list, session completion/cancellation, and Excel/CSV variance export (`GET /api/v1/admin/retail/stocktakes/{id}/export?format=xlsx|csv`).
+  - Added `returns` and `supplier-returns` datasets to `ExportDatasets` / `RetailExportService`.
+- **Frontend (`apps/web`):**
+  - Added `/admin/stocktake` and `/admin/stocktake/[id]` with USB barcode scanner input, live KPIs & progress bar, Missing / Scanned / Discrepancies tabs, 1-click "Mark found", Excel/CSV download, and executive print/PDF letterhead layout.
+  - Added reusable `ReportPrintBar` (`Print / PDF`, `Excel`, `CSV`) to `/admin/orders`, `/admin/inventory`, and `/admin/stocktake/[id]`.
+- **Verification:** `dotnet build` (0 warnings/errors), `typecheck` (0), `lint` (0/0), `npm test` (971/971), `next build` (113/113).

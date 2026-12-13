@@ -11,6 +11,8 @@ import { DataTable } from "../kit/DataTable";
 import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
 import { Pager } from "../kit/Pager";
+import { ReportPrintBar } from "../kit/ReportPrintBar";
+import { datasetExportHref } from "../stocktake/stocktake-api";
 import { useToast } from "../kit/Toast";
 import { pageNumber } from "../kit/url-filters";
 import { useUrlFilters } from "../kit/use-url-filters";
@@ -118,6 +120,7 @@ export function Inventory() {
         title={t("title")}
         actions={
           <>
+            <ReportPrintBar excelHref={datasetExportHref("stock-items", "xlsx")} csvHref={datasetExportHref("stock-items", "csv")} />
             {has("Purchasing.CreateOrder") ? (
               <Button href="/admin/purchases/new" variant="outline" size="sm" iconStart={Plus}>
                 {t("newPurchase")}

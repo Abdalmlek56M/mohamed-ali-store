@@ -16567,6 +16567,237 @@
           }
         }
       }
+    },
+    "/api/v1/admin/retail/stocktakes": {
+      "get": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StocktakeSummaryView"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StocktakeCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StocktakeSummaryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/stocktakes/{id}": {
+      "get": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StocktakeDetailView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/stocktakes/{id}/scan": {
+      "post": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StocktakeScanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StocktakeScanResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/stocktakes/{id}/scans/{scanId}": {
+      "delete": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "scanId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/stocktakes/{id}/complete": {
+      "post": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StocktakeCompleteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StocktakeSummaryView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/retail/stocktakes/{id}/cancel": {
+      "post": {
+        "tags": [
+          "HardwareStore.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVersionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StocktakeSummaryView"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -33293,6 +33524,293 @@
               "null"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "StocktakeCreateRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        }
+      },
+      "StocktakeScanRequest": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "unitId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "StocktakeCompleteRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StocktakeSummaryView": {
+        "required": [
+          "id",
+          "code",
+          "title",
+          "status",
+          "notes",
+          "expectedCount",
+          "matchedCount",
+          "missingCount",
+          "extraCount",
+          "createdAtUtc",
+          "completedAtUtc",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "expectedCount": {
+            "type": "integer"
+          },
+          "matchedCount": {
+            "type": "integer"
+          },
+          "missingCount": {
+            "type": "integer"
+          },
+          "extraCount": {
+            "type": "integer"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "completedAtUtc": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StocktakeScanView": {
+        "required": [
+          "id",
+          "unitId",
+          "scannedCode",
+          "itemCode",
+          "itemName",
+          "serialNumber",
+          "condition",
+          "outcome",
+          "scannedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "scannedCode": {
+            "type": "string"
+          },
+          "itemCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "itemName": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "serialNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "scannedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StocktakeMissingUnitView": {
+        "required": [
+          "unitId",
+          "stockItemCode",
+          "name",
+          "condition",
+          "serialNumber",
+          "acquisitionCost"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stockItemCode": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "serialNumber": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "acquisitionCost": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      },
+      "StocktakeScanResult": {
+        "required": [
+          "scan",
+          "duplicate",
+          "message",
+          "expectedCount",
+          "matchedCount",
+          "missingCount",
+          "extraCount"
+        ],
+        "type": "object",
+        "properties": {
+          "scan": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StocktakeScanView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duplicate": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
+          },
+          "expectedCount": {
+            "type": "integer"
+          },
+          "matchedCount": {
+            "type": "integer"
+          },
+          "missingCount": {
+            "type": "integer"
+          },
+          "extraCount": {
+            "type": "integer"
+          }
+        }
+      },
+      "StocktakeDetailView": {
+        "required": [
+          "session",
+          "scans",
+          "missingUnits"
+        ],
+        "type": "object",
+        "properties": {
+          "session": {
+            "$ref": "#/components/schemas/StocktakeSummaryView"
+          },
+          "scans": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StocktakeScanView"
+            }
+          },
+          "missingUnits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StocktakeMissingUnitView"
+            }
           }
         }
       }

@@ -28,6 +28,14 @@ public static partial class RetailEndpoints
         admin.MapGet("/stock-import/template", GetStockImportTemplateAsync).RequirePermission(ReceiveGoods)
             .Produces<Stream>(StatusCodes.Status200OK, XlsxContentType);
         admin.MapPost("/stock-import", ImportStockAsync).RequirePermission(ReceiveGoods);
+        admin.MapGet("/stocktakes", ListStocktakesAsync).RequirePermission("Inventory.View");
+        admin.MapPost("/stocktakes", CreateStocktakeAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapGet("/stocktakes/{id:guid}", GetStocktakeDetailAsync).RequirePermission("Inventory.View");
+        admin.MapPost("/stocktakes/{id:guid}/scan", ScanStocktakeAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapDelete("/stocktakes/{id:guid}/scans/{scanId:guid}", RemoveStocktakeScanAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapPost("/stocktakes/{id:guid}/complete", CompleteStocktakeAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapPost("/stocktakes/{id:guid}/cancel", CancelStocktakeAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapGet("/stocktakes/{id:guid}/export", ExportStocktakeAsync).RequirePermission("Inventory.View");
         admin.MapGet("/models/suggest", SuggestModelsAsync).RequirePermission("Inventory.View");
         admin.MapGet("/assemblies", ListAssembliesAsync).RequirePermission("Catalog.ManageProducts");
         admin.MapGet("/assemblies/{id:guid}", GetAssemblyAsync).RequirePermission("Catalog.ManageProducts");

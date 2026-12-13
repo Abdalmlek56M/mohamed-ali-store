@@ -1,0 +1,349 @@
+using HardwareStore.Common.Domain;
+using Microsoft.EntityFrameworkCore;
+
+namespace HardwareStore.Modules.Retail;
+
+/// <summary>
+/// Physical inventory stocktake (barcode / serial counting): open a session, scan units against currently available stock,
+/// see live matched/missing/unexpected variance, close the session, and export the variance report.
+/// </summary>
+public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, TimeZoneInfo businessZone)
+{
+    public async Task<IReadOnlyList<StocktakeSummaryView>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var sessions = await db.StocktakeSessions.AsNoTracking()
+            .OrderByDescending(s => s.CreatedAtUtc)
+            .Take(100)
+            .ToListAsync(cancellationToken);
+
+        var openIds = sessions.Where(s => s.Status == StocktakeStatus.Open).Select(s => s.Id).ToList();
+        if (openIds.Count == 0) return sessions.Select(MapSummary).ToList();
+
+        var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, cancellationToken);
+        var scanStats = await db.StocktakeScans.AsNoTracking()
+            .Where(s => openIds.Contains(s.SessionId))
+            .GroupBy(s => s.SessionId)
+            .Select(g => new
+            {
+                SessionId = g.Key,
+                Matched = g.Count(x => x.Outcome == StocktakeScanOutcome.Matched),
+                Extra = g.Count(x => x.Outcome != StocktakeScanOutcome.Matched)
+            })
+            .ToDictionaryAsync(x => x.SessionId, cancellationToken);
+
+        return sessions.Select(s =>
+        {
+            if (s.Status != StocktakeStatus.Open) return MapSummary(s);
+            var stat = scanStats.GetValueOrDefault(s.Id);
+            var matched = stat?.Matched ?? 0;
+            var extra = stat?.Extra ?? 0;
+            return new StocktakeSummaryView(s.Id, s.Code, s.Title, s.Status, s.Notes,
+                availableCount, matched, Math.Max(0, availableCount - matched), extra,
+                s.CreatedAtUtc, s.CompletedAtUtc, s.RowVersion);
+        }).ToList();
+    }
+
+    public async Task<StocktakeSummaryView> CreateAsync(StocktakeCreateRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        var today = BusinessDay.Of(now, businessZone);
+        var prefix = $"STK-{today:yyyyMMdd}-";
+        var existingToday = await db.StocktakeSessions.AsNoTracking()
+            .CountAsync(s => s.Code.StartsWith(prefix), cancellationToken);
+        var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, cancellationToken);
+
+        var entity = new StocktakeSession
+        {
+            Id = Guid.CreateVersion7(),
+            Code = $"{prefix}{existingToday + 1:D3}",
+            Title = OrderRules.Optional(request.Title, 160, "Title"),
+            Status = StocktakeStatus.Open,
+            Notes = OrderRules.Optional(request.Notes, 500, "Notes"),
+            ExpectedCount = availableCount,
+            MatchedCount = 0,
+            MissingCount = availableCount,
+            ExtraCount = 0,
+            CreatedByUserAccountId = actorId,
+            CreatedAtUtc = now
+        };
+        db.StocktakeSessions.Add(entity);
+        await db.SaveChangesAsync(cancellationToken);
+        return MapSummary(entity);
+    }
+
+    public async Task<StocktakeDetailView> GetDetailAsync(Guid id, bool includeCosts, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var session = await db.StocktakeSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken)
+            ?? throw new RetailException(404, "Stocktake session was not found.");
+        var scans = await db.StocktakeScans.AsNoTracking()
+            .Where(s => s.SessionId == id)
+            .OrderByDescending(s => s.ScannedAtUtc)
+            .ToListAsync(cancellationToken);
+
+        var scannedUnitIds = scans.Where(s => s.UnitId.HasValue).Select(s => s.UnitId!.Value).ToHashSet();
+        var availableUnits = await db.Units.AsNoTracking().Include(u => u.StockItem)
+            .Where(u => u.Status == UnitStatus.Available)
+            .OrderBy(u => u.StockItem.Code).ThenBy(u => u.SerialNumber)
+            .ToListAsync(cancellationToken);
+
+        var missing = availableUnits
+            .Where(u => !scannedUnitIds.Contains(u.Id))
+            .Select(u => new StocktakeMissingUnitView(u.Id, u.StockItem.Code, u.Name, u.Condition, u.SerialNumber, includeCosts ? u.AcquisitionCost : null))
+            .ToList();
+
+        var summary = session.Status == StocktakeStatus.Open
+            ? BuildLiveSummary(session, availableUnits.Count, scans)
+            : MapSummary(session);
+
+        return new StocktakeDetailView(summary, scans.Select(MapScan).ToList(), missing);
+    }
+
+    /// <summary>Scans one barcode (item code MA-..., serial number, or direct unit id) into an open stocktake session.</summary>
+    public async Task<StocktakeScanResult> ScanAsync(Guid sessionId, StocktakeScanRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        var raw = request.Code?.Trim();
+        if (string.IsNullOrWhiteSpace(raw) && request.UnitId is null)
+            throw new RetailException(400, "Enter or scan an item code or serial number.");
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var session = await db.StocktakeSessions.SingleOrDefaultAsync(s => s.Id == sessionId, cancellationToken)
+            ?? throw new RetailException(404, "Stocktake session was not found.");
+        if (session.Status != StocktakeStatus.Open)
+            throw new RetailException(409, "Only an open stocktake session accepts scans.");
+
+        var existingScans = await db.StocktakeScans.AsNoTracking()
+            .Where(s => s.SessionId == sessionId)
+            .ToListAsync(cancellationToken);
+        var scannedUnitIds = existingScans.Where(s => s.UnitId.HasValue).Select(s => s.UnitId!.Value).ToHashSet();
+
+        InventoryUnit? matchedUnit = null;
+        string outcome = StocktakeScanOutcome.Unknown;
+        string scannedCode = raw ?? "";
+
+        if (request.UnitId is Guid directUnitId)
+        {
+            if (scannedUnitIds.Contains(directUnitId))
+            {
+                return await DuplicateResultAsync(db, session, existingScans, "This unit was already scanned in this session.", cancellationToken);
+            }
+            matchedUnit = await db.Units.AsNoTracking().Include(u => u.StockItem)
+                .SingleOrDefaultAsync(u => u.Id == directUnitId, cancellationToken)
+                ?? throw new RetailException(404, "The inventory unit was not found.");
+            scannedCode = matchedUnit.SerialNumber ?? matchedUnit.StockItem.Code;
+            outcome = matchedUnit.Status == UnitStatus.Available ? StocktakeScanOutcome.Matched : StocktakeScanOutcome.Unexpected;
+        }
+        else if (!string.IsNullOrWhiteSpace(raw))
+        {
+            // 1) Try exact serial number match first
+            var bySerial = await db.Units.AsNoTracking().Include(u => u.StockItem)
+                .Where(u => u.SerialNumber != null && EF.Functions.ILike(u.SerialNumber, raw))
+                .OrderByDescending(u => u.Status == UnitStatus.Available)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            if (bySerial is not null)
+            {
+                if (scannedUnitIds.Contains(bySerial.Id))
+                {
+                    return await DuplicateResultAsync(db, session, existingScans, $"Serial {bySerial.SerialNumber} was already scanned.", cancellationToken);
+                }
+                matchedUnit = bySerial;
+                outcome = bySerial.Status == UnitStatus.Available ? StocktakeScanOutcome.Matched : StocktakeScanOutcome.Unexpected;
+            }
+            else
+            {
+                // 2) Try stock item code match (pick next unscanned Available unit)
+                var stockItem = await db.StockItems.AsNoTracking()
+                    .SingleOrDefaultAsync(i => EF.Functions.ILike(i.Code, raw), cancellationToken);
+                if (stockItem is not null)
+                {
+                    var itemUnits = await db.Units.AsNoTracking().Include(u => u.StockItem)
+                        .Where(u => u.StockItemId == stockItem.Id && u.Status == UnitStatus.Available)
+                        .OrderBy(u => u.CreatedAtUtc)
+                        .ToListAsync(cancellationToken);
+                    var nextUnit = itemUnits.FirstOrDefault(u => !scannedUnitIds.Contains(u.Id));
+                    if (nextUnit is not null)
+                    {
+                        matchedUnit = nextUnit;
+                        outcome = StocktakeScanOutcome.Matched;
+                    }
+                    else
+                    {
+                        // All available units of this stock item were already scanned — record as Unexpected overage
+                        var overage = new StocktakeScan
+                        {
+                            Id = Guid.CreateVersion7(),
+                            SessionId = sessionId,
+                            UnitId = null,
+                            StockItemId = stockItem.Id,
+                            ScannedCode = raw,
+                            ItemCode = stockItem.Code,
+                            ItemName = stockItem.ModelName,
+                            SerialNumber = null,
+                            Condition = stockItem.Condition,
+                            Outcome = StocktakeScanOutcome.Unexpected,
+                            ScannedByUserAccountId = actorId,
+                            ScannedAtUtc = timeProvider.GetUtcNow().ToUniversalTime()
+                        };
+                        db.StocktakeScans.Add(overage);
+                        await db.SaveChangesAsync(cancellationToken);
+                        existingScans.Add(overage);
+                        return await BuildScanResultAsync(db, session, existingScans, overage, false, "Extra unit scanned beyond expected stock count.", cancellationToken);
+                    }
+                }
+            }
+        }
+
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        var scan = new StocktakeScan
+        {
+            Id = Guid.CreateVersion7(),
+            SessionId = sessionId,
+            UnitId = matchedUnit?.Id,
+            StockItemId = matchedUnit?.StockItemId,
+            ScannedCode = scannedCode,
+            ItemCode = matchedUnit?.StockItem.Code,
+            ItemName = matchedUnit?.Name,
+            SerialNumber = matchedUnit?.SerialNumber,
+            Condition = matchedUnit?.Condition,
+            Outcome = outcome,
+            ScannedByUserAccountId = actorId,
+            ScannedAtUtc = now
+        };
+        db.StocktakeScans.Add(scan);
+        await db.SaveChangesAsync(cancellationToken);
+        existingScans.Add(scan);
+
+        var msg = outcome switch
+        {
+            StocktakeScanOutcome.Matched => $"Matched: {scan.ItemName}",
+            StocktakeScanOutcome.Unexpected => $"Unexpected status ({matchedUnit?.Status}): {scan.ItemName}",
+            _ => $"Unknown code: {scannedCode}"
+        };
+        return await BuildScanResultAsync(db, session, existingScans, scan, false, msg, cancellationToken);
+    }
+
+    public async Task RemoveScanAsync(Guid sessionId, Guid scanId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var session = await db.StocktakeSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == sessionId, cancellationToken)
+            ?? throw new RetailException(404, "Stocktake session was not found.");
+        if (session.Status != StocktakeStatus.Open)
+            throw new RetailException(409, "Cannot edit scans on a closed stocktake session.");
+        var scan = await db.StocktakeScans.SingleOrDefaultAsync(s => s.Id == scanId && s.SessionId == sessionId, cancellationToken)
+            ?? throw new RetailException(404, "Scan was not found.");
+        db.StocktakeScans.Remove(scan);
+        await db.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<StocktakeSummaryView> CompleteAsync(Guid id, StocktakeCompleteRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var session = await db.StocktakeSessions.SingleOrDefaultAsync(s => s.Id == id, cancellationToken)
+            ?? throw new RetailException(404, "Stocktake session was not found.");
+        if (session.RowVersion != request.RowVersion) throw new RetailException(409, "This stocktake was changed by another user.");
+        if (session.Status != StocktakeStatus.Open) throw new RetailException(409, "Only an open stocktake can be completed.");
+
+        var scans = await db.StocktakeScans.AsNoTracking().Where(s => s.SessionId == id).ToListAsync(cancellationToken);
+        var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, cancellationToken);
+        var matched = scans.Count(s => s.Outcome == StocktakeScanOutcome.Matched);
+        var extra = scans.Count(s => s.Outcome != StocktakeScanOutcome.Matched);
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+
+        session.Status = StocktakeStatus.Completed;
+        session.Notes = OrderRules.Optional(request.Notes, 500, "Notes") ?? session.Notes;
+        session.ExpectedCount = availableCount;
+        session.MatchedCount = matched;
+        session.MissingCount = Math.Max(0, availableCount - matched);
+        session.ExtraCount = extra;
+        session.CompletedByUserAccountId = actorId;
+        session.CompletedAtUtc = now;
+        session.RowVersion++;
+        await db.SaveChangesAsync(cancellationToken);
+        return MapSummary(session);
+    }
+
+    public async Task<StocktakeSummaryView> CancelAsync(Guid id, long rowVersion, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var session = await db.StocktakeSessions.SingleOrDefaultAsync(s => s.Id == id, cancellationToken)
+            ?? throw new RetailException(404, "Stocktake session was not found.");
+        if (session.RowVersion != rowVersion) throw new RetailException(409, "This stocktake was changed by another user.");
+        if (session.Status != StocktakeStatus.Open) throw new RetailException(409, "Only an open stocktake can be cancelled.");
+        session.Status = StocktakeStatus.Cancelled;
+        session.RowVersion++;
+        await db.SaveChangesAsync(cancellationToken);
+        return MapSummary(session);
+    }
+
+    public async Task<(string Code, ExportTable Table)> ExportAsync(Guid id, bool includeCosts, CancellationToken cancellationToken = default)
+    {
+        var detail = await GetDetailAsync(id, includeCosts, cancellationToken);
+        List<string> columns = ["result", "code", "model", "condition", "serial", "scanned code", "scanned at"];
+        if (includeCosts) columns.Add("cost");
+
+        var rows = new List<IReadOnlyList<ExportCell>>();
+        foreach (var scan in detail.Scans)
+        {
+            List<ExportCell> cells =
+            [
+                ExportCell.Text(scan.Outcome),
+                ExportCell.Text(scan.ItemCode),
+                ExportCell.Text(scan.ItemName),
+                ExportCell.Text(scan.Condition),
+                ExportCell.Text(scan.SerialNumber),
+                ExportCell.Text(scan.ScannedCode),
+                ExportCell.Instant(scan.ScannedAtUtc, businessZone)
+            ];
+            if (includeCosts) cells.Add(ExportCell.Number(null));
+            rows.Add(cells);
+        }
+        foreach (var missing in detail.MissingUnits)
+        {
+            List<ExportCell> cells =
+            [
+                ExportCell.Text("Missing"),
+                ExportCell.Text(missing.StockItemCode),
+                ExportCell.Text(missing.Name),
+                ExportCell.Text(missing.Condition),
+                ExportCell.Text(missing.SerialNumber),
+                ExportCell.Text(null),
+                ExportCell.Text(null)
+            ];
+            if (includeCosts) cells.Add(ExportCell.Number(missing.AcquisitionCost));
+            rows.Add(cells);
+        }
+
+        return (detail.Session.Code, new ExportTable(columns, rows));
+    }
+
+    private async Task<StocktakeScanResult> DuplicateResultAsync(RetailDbContext db, StocktakeSession session,
+        IReadOnlyList<StocktakeScan> scans, string message, CancellationToken ct) =>
+        await BuildScanResultAsync(db, session, scans, null, true, message, ct);
+
+    private async Task<StocktakeScanResult> BuildScanResultAsync(RetailDbContext db, StocktakeSession session,
+        IReadOnlyList<StocktakeScan> scans, StocktakeScan? scan, bool duplicate, string message, CancellationToken ct)
+    {
+        var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, ct);
+        var live = BuildLiveSummary(session, availableCount, scans);
+        return new StocktakeScanResult(scan is null ? null : MapScan(scan), duplicate, message,
+            live.ExpectedCount, live.MatchedCount, live.MissingCount, live.ExtraCount);
+    }
+
+    private static StocktakeSummaryView BuildLiveSummary(StocktakeSession session, int availableCount, IReadOnlyList<StocktakeScan> scans)
+    {
+        var matched = scans.Count(s => s.Outcome == StocktakeScanOutcome.Matched);
+        var extra = scans.Count(s => s.Outcome != StocktakeScanOutcome.Matched);
+        return new StocktakeSummaryView(session.Id, session.Code, session.Title, session.Status, session.Notes,
+            availableCount, matched, Math.Max(0, availableCount - matched), extra,
+            session.CreatedAtUtc, session.CompletedAtUtc, session.RowVersion);
+    }
+
+    private static StocktakeSummaryView MapSummary(StocktakeSession s) => new(s.Id, s.Code, s.Title, s.Status, s.Notes,
+        s.ExpectedCount, s.MatchedCount, s.MissingCount, s.ExtraCount, s.CreatedAtUtc, s.CompletedAtUtc, s.RowVersion);
+
+    private static StocktakeScanView MapScan(StocktakeScan s) => new(s.Id, s.UnitId, s.ScannedCode, s.ItemCode,
+        s.ItemName, s.SerialNumber, s.Condition, s.Outcome, s.ScannedAtUtc);
+}
