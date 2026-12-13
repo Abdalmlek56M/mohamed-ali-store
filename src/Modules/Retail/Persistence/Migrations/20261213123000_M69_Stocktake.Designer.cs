@@ -2732,6 +2732,17 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("HardwareStore.Modules.Retail.StocktakeScan", b =>
+                {
+                    b.HasOne("HardwareStore.Modules.Retail.StocktakeSession", "Session")
+                        .WithMany("Scans")
+                        .HasForeignKey("SessionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Session");
+                });
+
             modelBuilder.Entity("HardwareStore.Modules.Retail.StoreOrder", b =>
                 {
                     b.HasOne("HardwareStore.Modules.Retail.Coupon", null)
@@ -2762,6 +2773,11 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
             modelBuilder.Entity("HardwareStore.Modules.Retail.StockItem", b =>
                 {
                     b.Navigation("Units");
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.StocktakeSession", b =>
+                {
+                    b.Navigation("Scans");
                 });
 
             modelBuilder.Entity("HardwareStore.Modules.Retail.StoreOrder", b =>
