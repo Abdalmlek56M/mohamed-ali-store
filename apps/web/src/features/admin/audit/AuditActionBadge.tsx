@@ -1,14 +1,19 @@
 "use client";
 
+import { Badge, type BadgeTone } from "@/components/ds/Badge";
 import { useAuditLabels } from "./use-audit-labels";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
 
-const ACTION_TONE: Readonly<Record<string, StatusTone>> = { Created: "success", Deleted: "danger", SoftDeleted: "danger" };
+const ACTION_TONE: Readonly<Record<string, BadgeTone>> = {
+  Created: "success",
+  Updated: "brand",
+  Restored: "warning",
+  Deleted: "danger",
+  SoftDeleted: "danger"
+};
 
-/** The action as a small coloured tag: additions green, deletions red, the rest neutral. */
+/** The action as a coloured ds Badge: additions green, updates blue, restores amber, deletions red. */
 export function AuditActionBadge({ action }: { action: string }) {
   const labels = useAuditLabels();
   const tone = (Object.hasOwn(ACTION_TONE, action) ? ACTION_TONE[action] : undefined) ?? "neutral";
-  return <StatusBadge tone={tone}>{labels.action(action)}</StatusBadge>;
+  return <Badge tone={tone}>{labels.action(action)}</Badge>;
 }

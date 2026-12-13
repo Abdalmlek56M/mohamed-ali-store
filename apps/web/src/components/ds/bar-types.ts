@@ -14,6 +14,9 @@ export interface NavLinkItem {
   label: string;
   href: string;
   active?: boolean;
+  icon?: LucideIcon;
+  /** Highlighted as a featured CTA card at the top of the mobile menu drawer. */
+  featured?: boolean;
 }
 
 /** A contact line: shown as a link when `href` is given. */

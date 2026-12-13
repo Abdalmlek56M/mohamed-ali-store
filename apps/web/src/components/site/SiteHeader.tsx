@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MessageCircle, Phone, User } from "lucide-react";
+import { Cpu, Heart, MessageCircle, Monitor, Phone, RefreshCw, Tag, User } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
@@ -53,10 +53,10 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
 
   const signedIn = session.status === "signedIn";
   const links: NavLinkItem[] = [
-    { label: t("nav.builds"), href: "/builds" },
-    { label: t("nav.builder"), href: "/builder" },
-    { label: t("nav.used"), href: "/products?condition=Used" },
-    ...(servicesEnabled ? [{ label: t("nav.sell"), href: "/services#sell" }] : [])
+    { label: t("nav.builds"), href: "/builds", icon: Monitor },
+    { label: t("nav.builder"), href: "/builder", icon: Cpu, featured: true },
+    { label: t("nav.used"), href: "/products?condition=Used", icon: RefreshCw },
+    ...(servicesEnabled ? [{ label: t("nav.sell"), href: "/services#sell", icon: Tag }] : [])
   ].map((link) => ({ ...link, active: isNavLinkActive(link.href, pathname, params) }));
 
   const navCategories: NavCategory[] = categories.map(({ iconKey, ...category }) => ({ ...category, icon: CATEGORY_LUCIDE[iconKey] }));

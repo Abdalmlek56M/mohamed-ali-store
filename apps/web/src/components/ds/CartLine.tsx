@@ -70,13 +70,25 @@ export function CartLine(props: CartLineProps) {
           <Price amount={line.unitPrice * line.quantity} className="shrink-0 items-end text-end" />
         </div>
         {props.readOnly ? (
-          <p className="text-small text-text-3">
-            {t("quantity")}: <span className="font-price tabular-nums">{line.quantity}</span>
-          </p>
+          <div className="flex items-center gap-2">
+            <span
+              dir="ltr"
+              aria-label={`${t("quantity")}: ${line.quantity}`}
+              className="inline-flex h-7 items-center rounded-xs border border-border bg-surface-2 px-2 font-price text-small font-bold tabular-nums text-text"
+            >
+              ×{line.quantity}
+            </span>
+          </div>
         ) : (
           <div className="flex items-center justify-between gap-3">
             {line.maxQuantity === 1 ? (
-              <span className="text-small text-text-3">{t("onePiece")}</span>
+              <span
+                dir="ltr"
+                aria-label={t("onePiece")}
+                className="inline-flex h-8 items-center rounded-xs border border-border bg-surface-2 px-2.5 font-price text-small font-bold tabular-nums text-text"
+              >
+                ×{line.quantity}
+              </span>
             ) : (
               <QuantityStepper size="sm" value={line.quantity} min={1} max={line.maxQuantity} onChange={(next) => props.onQuantityChange(line.id, next)} />
             )}
