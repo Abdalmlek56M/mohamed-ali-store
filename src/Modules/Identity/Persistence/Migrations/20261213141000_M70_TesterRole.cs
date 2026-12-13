@@ -12,6 +12,11 @@ namespace HardwareStore.Modules.Identity.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.InsertData(
+                table: "permissions",
+                column: "code",
+                value: "Storefront.PreviewMaintenance");
+
             // Built-in Tester role: previews storefront during maintenance & inspects scheduled/staging items read-only (never costs, writes, or finances).
             // Also grants Storefront.PreviewMaintenance to Owner.
             migrationBuilder.Sql($"""
@@ -43,6 +48,11 @@ namespace HardwareStore.Modules.Identity.Persistence.Migrations
                 DELETE FROM role_permissions WHERE role_id = '{TesterRoleId}';
                 DELETE FROM roles WHERE id = '{TesterRoleId}';
                 """);
+
+            migrationBuilder.DeleteData(
+                table: "permissions",
+                keyColumn: "code",
+                keyValue: "Storefront.PreviewMaintenance");
         }
     }
 }

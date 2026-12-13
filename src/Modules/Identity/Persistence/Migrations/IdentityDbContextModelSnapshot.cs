@@ -748,6 +748,10 @@ namespace HardwareStore.Modules.Identity.Persistence.Migrations
                         },
                         new
                         {
+                            Code = "Storefront.PreviewMaintenance"
+                        },
+                        new
+                        {
                             Code = "System.BackupDownload"
                         },
                         new
