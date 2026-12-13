@@ -235,7 +235,26 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
           <div className="flex flex-wrap items-center gap-2 print:hidden">
             <ReportPrintBar
               excelHref={stocktakeExportHref(session.id, "xlsx")}
+              xmlHref={stocktakeExportHref(session.id, "xml")}
               csvHref={stocktakeExportHref(session.id, "csv")}
+              buildPdf={() => ({
+                title: `${t("printSubtitle", { code: session.code })}${session.title ? ` · ${session.title}` : ""}`,
+                range: formatDateTime(session.createdAtUtc, locale),
+                defaultOrientation: "landscape",
+                kpis: [
+                  { label: t("stats.expected"), value: String(session.expectedCount), tone: "default" },
+                  { label: t("stats.matched"), value: `${session.matchedCount} (${pct}%)`, tone: "success" },
+                  { label: t("stats.missing"), value: String(session.missingCount), tone: session.missingCount > 0 ? "danger" : "success" },
+                  { label: t("stats.extra"), value: String(session.extraCount), tone: session.extraCount > 0 ? "warning" : "default" }
+                ],
+                sheet: {
+                  columns: [t("columns.outcome"), t("columns.itemCode"), t("columns.itemName"), t("columns.serial"), t("columns.condition")],
+                  rows: [
+                    ...missingUnits.map((u) => ["Missing", u.stockItemCode, u.name, u.serialNumber || "—", u.condition]),
+                    ...scans.map((s) => [s.outcome, s.itemCode || s.scannedCode, s.itemName || "—", s.scannedCode, "—"])
+                  ]
+                }
+              })}
             />
             {isOpen && canAdjust ? (
               <>

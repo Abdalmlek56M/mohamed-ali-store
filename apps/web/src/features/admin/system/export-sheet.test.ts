@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { columnKey, displayCell, isNumeric, parseCsv } from "./export-sheet.ts";
+import { columnKey, computeSheetTotals, displayCell, isNumeric, isSummableColumn, parseCsv, statusBadgeTone } from "./export-sheet.ts";
 
 describe("parseCsv", () => {
   it("reads the server's CSV: byte-order mark, quotes, commas and line breaks inside cells", () => {
@@ -49,5 +49,31 @@ describe("isNumeric", () => {
     assert.equal(isNumeric("-20"), true);
     assert.equal(isNumeric("MA-1"), false);
     assert.equal(isNumeric(""), false);
+  });
+});
+
+describe("computeSheetTotals & statusBadgeTone", () => {
+  it("sums money and quantity columns while ignoring IDs and phones", () => {
+    const totals = computeSheetTotals({
+      columns: ["code", "phone", "total", "quantity"],
+      rows: [
+        ["ORD-1", "01012345678", "1500.5", "2"],
+        ["ORD-2", "01099998888", "499.5", "3"]
+      ]
+    });
+    assert.equal(isSummableColumn("phone"), false);
+    assert.equal(isSummableColumn("total"), true);
+    assert.deepEqual(totals, [
+      { columnIndex: 2, column: "total", sum: 2000, count: 2, isMoney: true },
+      { columnIndex: 3, column: "quantity", sum: 5, count: 2, isMoney: false }
+    ]);
+  });
+
+  it("assigns tones to known workflow statuses", () => {
+    assert.equal(statusBadgeTone("Completed"), "success");
+    assert.equal(statusBadgeTone("Pending"), "warning");
+    assert.equal(statusBadgeTone("Missing"), "danger");
+    assert.equal(statusBadgeTone("New"), "info");
+    assert.equal(statusBadgeTone("Ryzen 7"), null);
   });
 });

@@ -20,6 +20,11 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     public static void Write(StoreSettings settings, StoreControlSettings value) => settings.Controls = value;
 
     public bool MaintenanceMode { get; init; }
+    public string? MaintenanceTitleAr { get; init; }
+    public string? MaintenanceTitleEn { get; init; }
+    public string? MaintenanceMessageAr { get; init; }
+    public string? MaintenanceMessageEn { get; init; }
+    public DateTimeOffset? MaintenanceEndsAtUtc { get; init; }
     public string? AnnouncementText { get; init; }
     public bool ShowSoldOut { get; init; } = true;
     public bool ShowOfferCountdown { get; init; } = true;
@@ -51,6 +56,11 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
                 $"Homepage sections must list each of these once: {string.Join(", ", HomepageSectionKey.All)}.");
         return this with
         {
+            MaintenanceTitleAr = ContentText.Optional(MaintenanceTitleAr, 160, "Arabic maintenance title"),
+            MaintenanceTitleEn = ContentText.Optional(MaintenanceTitleEn, 160, "English maintenance title"),
+            MaintenanceMessageAr = ContentText.Optional(MaintenanceMessageAr, 500, "Arabic maintenance message"),
+            MaintenanceMessageEn = ContentText.Optional(MaintenanceMessageEn, 500, "English maintenance message"),
+            MaintenanceEndsAtUtc = MaintenanceEndsAtUtc?.ToUniversalTime(),
             AnnouncementText = ContentText.Optional(AnnouncementText, 200, "Announcement"),
             MinimumOrderAmount = SettingsValues.Money(MinimumOrderAmount, "Minimum order amount"),
             HomepageSections = sections

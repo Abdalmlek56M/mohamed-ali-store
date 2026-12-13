@@ -73,6 +73,14 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
         <p className="m-0 text-xs text-ink-muted">{t("warrantyHint")}</p>
         <TextAreaField label={t("suitableAr")} name="suitableForAr" dir="rtl" value={form.suitableForAr} onChange={(suitableForAr) => set({ suitableForAr })} rows={2} error={error("suitableForAr")} />
         <TextAreaField label={t("suitableEn")} name="suitableForEn" dir="ltr" value={form.suitableForEn} onChange={(suitableForEn) => set({ suitableForEn })} rows={2} error={error("suitableForEn")} />
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3">
+          <legend className="px-1 text-[13px] font-bold">{t("schedule.title")}</legend>
+          <p className="m-0 text-xs text-ink-muted">{t("schedule.hint")}</p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField label={t("schedule.publishAt")} name="publishAt" type="datetime-local" ltr value={form.publishAt ?? ""} onChange={(publishAt) => set({ publishAt })} />
+            <TextField label={t("schedule.unpublishAt")} name="unpublishAt" type="datetime-local" ltr value={form.unpublishAt ?? ""} onChange={(unpublishAt) => set({ unpublishAt })} />
+          </div>
+        </fieldset>
         <FormMessage message={formMessage(submit.errors, SHOWN_FIELDS)} />
         {canEdit ? <Button type="submit" variant="primary" icon={SaveIcon} className="self-start" loading={submit.busy} disabled={!cardValid(form)}>{t("save")}</Button> : null}
       </fieldset>

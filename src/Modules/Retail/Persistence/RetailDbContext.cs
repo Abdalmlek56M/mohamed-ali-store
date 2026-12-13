@@ -127,6 +127,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Copies).HasColumnName("copies").HasDefaultValue(1);
             e.Property(x => x.SuitableForAr).HasColumnName("suitable_for_ar").HasMaxLength(AssemblyRules.MaxSuitableForLength);
             e.Property(x => x.SuitableForEn).HasColumnName("suitable_for_en").HasMaxLength(AssemblyRules.MaxSuitableForLength);
+            e.Property(x => x.PublishAtUtc).HasColumnName("publish_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.UnpublishAtUtc).HasColumnName("unpublish_at_utc").HasColumnType("timestamp with time zone");
             StockItemConfiguration.Document(e.Property(x => x.Photos).HasColumnName("photos"), "'[]'::jsonb");
             StockItemConfiguration.Document(e.Property(x => x.PlannedParts).HasColumnName("planned_parts"), "'[]'::jsonb");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");

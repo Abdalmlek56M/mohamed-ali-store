@@ -8,11 +8,15 @@ import {
   auditGroup,
   auditValue,
   auditView,
+  computeNumericDelta,
   dayWhen,
   defaultOpenMonth,
   deviceOf,
   diffRows,
+  diffStructuredData,
+  diffWords,
   entryTitle,
+  isMoneyField,
   monthOfDate,
   groupByKind,
   shortId
@@ -173,5 +177,39 @@ describe("audit device", () => {
     assert.deepEqual(deviceOf(ua.firefoxMac), { browser: "Firefox", os: "Mac" });
     assert.deepEqual(deviceOf("curl/8.4.0"), null);
     assert.equal(deviceOf(null), null);
+  });
+});
+
+
+describe("pro audit content diffs", () => {
+  it("detects money fields and computes exact numeric deltas", () => {
+    assert.equal(isMoneyField("SalePrice"), true);
+    assert.equal(isMoneyField("ModelName"), false);
+    assert.equal(computeNumericDelta({ kind: "text", text: "32000" }, { kind: "text", text: "30500" }), -1500);
+    assert.equal(computeNumericDelta({ kind: "text", text: "abc" }, { kind: "text", text: "100" }), null);
+  });
+
+  it("diffs structured JSON objects into added, removed, and changed sub-keys", () => {
+    const entries = diffStructuredData(
+      { Socket: "AM4", Tdp: "65W", RemovedKey: "old" },
+      { Socket: "AM5", Tdp: "65W", Boost: "5.0GHz" }
+    );
+    assert.deepEqual(entries, [
+      { key: "Socket", status: "changed", before: "AM4", after: "AM5" },
+      { key: "RemovedKey", status: "removed", before: "old", after: null },
+      { key: "Boost", status: "added", before: null, after: "5.0GHz" }
+    ]);
+  });
+
+  it("computes word-level in-place diff spans for prose", () => {
+    const spans = diffWords("RTX 4070 with 1 year warranty", "RTX 4070 Super with 3 year warranty");
+    assert.deepEqual(spans, [
+      { kind: "same", text: "RTX 4070" },
+      { kind: "added", text: "Super" },
+      { kind: "same", text: "with" },
+      { kind: "removed", text: "1" },
+      { kind: "added", text: "3" },
+      { kind: "same", text: "year warranty" }
+    ]);
   });
 });

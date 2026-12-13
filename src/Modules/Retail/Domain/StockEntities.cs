@@ -36,6 +36,8 @@ public sealed class StockItem
     /// <summary>The owner left this item's cost out of the stock value (it stays in stock and sellable); see <see cref="StockValueRules"/>.</summary>
     public bool ExcludedFromStockValue { get; set; }
     public bool IsHidden { get; set; }
+    public DateTimeOffset? PublishAtUtc { get; set; }
+    public DateTimeOffset? UnpublishAtUtc { get; set; }
     public string? InternalNote { get; set; }
     public Dictionary<string, string> Specs { get; set; } = [];
     /// <summary>What the owner wrote about this item for its store page (Arabic), if anything.</summary>

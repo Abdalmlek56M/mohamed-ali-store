@@ -47,7 +47,54 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
         dialog={submit.dialog}
         onSubmit={submitForm}
       >
-        <CheckField label={t("maintenance")} hint={t("maintenanceHint")} checked={form.maintenanceMode} onChange={(maintenanceMode) => set({ maintenanceMode })} />
+        <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-4">
+          <CheckField label={t("maintenance")} hint={t("maintenanceHint")} checked={form.maintenanceMode} onChange={(maintenanceMode) => set({ maintenanceMode })} />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <TextField
+              label={t("maintenanceTitleAr")}
+              name="maintenanceTitleAr"
+              dir="rtl"
+              maxLength={160}
+              value={form.maintenanceTitleAr}
+              onChange={(event) => set({ maintenanceTitleAr: event.target.value })}
+            />
+            <TextField
+              label={t("maintenanceTitleEn")}
+              name="maintenanceTitleEn"
+              dir="ltr"
+              maxLength={160}
+              value={form.maintenanceTitleEn}
+              onChange={(event) => set({ maintenanceTitleEn: event.target.value })}
+            />
+            <Textarea
+              label={t("maintenanceMessageAr")}
+              name="maintenanceMessageAr"
+              dir="rtl"
+              rows={2}
+              maxLength={500}
+              value={form.maintenanceMessageAr}
+              onChange={(event) => set({ maintenanceMessageAr: event.target.value })}
+            />
+            <Textarea
+              label={t("maintenanceMessageEn")}
+              name="maintenanceMessageEn"
+              dir="ltr"
+              rows={2}
+              maxLength={500}
+              value={form.maintenanceMessageEn}
+              onChange={(event) => set({ maintenanceMessageEn: event.target.value })}
+            />
+            <TextField
+              label={t("maintenanceEndsAt")}
+              name="maintenanceEndsAt"
+              type="datetime-local"
+              dir="ltr"
+              value={form.maintenanceEndsAt}
+              onChange={(event) => set({ maintenanceEndsAt: event.target.value })}
+              helper={t("maintenanceEndsAtHint")}
+            />
+          </div>
+        </div>
         <Textarea
           label={t("announcement")}
           name="announcementText"

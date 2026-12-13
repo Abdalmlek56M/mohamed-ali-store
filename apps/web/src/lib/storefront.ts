@@ -48,9 +48,19 @@ export interface CheckoutSettings {
   freeShippingMinimum: number | null;
 }
 
+export interface MaintenanceSettings {
+  enabled: boolean;
+  titleAr: string | null;
+  titleEn: string | null;
+  messageAr: string | null;
+  messageEn: string | null;
+  endsAtUtc: string | null;
+}
+
 export interface StorefrontData {
   storeName: string;
   announcementText: string | null;
+  maintenance: MaintenanceSettings;
   englishEnabled: boolean;
   contactLinks: ContactLink[];
   email: string | null;
@@ -78,6 +88,7 @@ export interface StorefrontData {
 const FALLBACK: StorefrontData = {
   storeName: "Mohamed Ali",
   announcementText: null,
+  maintenance: { enabled: false, titleAr: null, titleEn: null, messageAr: null, messageEn: null, endsAtUtc: null },
   englishEnabled: true,
   contactLinks: [],
   email: null,
@@ -151,6 +162,14 @@ export async function loadStorefront(): Promise<StorefrontData> {
     return {
       storeName: info.name || FALLBACK.storeName,
       announcementText: settings.controls.announcementText?.trim() || null,
+      maintenance: {
+        enabled: settings.controls.maintenanceMode ?? false,
+        titleAr: settings.controls.maintenanceTitleAr?.trim() || null,
+        titleEn: settings.controls.maintenanceTitleEn?.trim() || null,
+        messageAr: settings.controls.maintenanceMessageAr?.trim() || null,
+        messageEn: settings.controls.maintenanceMessageEn?.trim() || null,
+        endsAtUtc: settings.controls.maintenanceEndsAtUtc ?? null
+      },
       englishEnabled: settings.language.englishEnabled ?? true,
       contactLinks: toContactLinks(settings.contactLinks),
       email: info.email?.trim() || null,

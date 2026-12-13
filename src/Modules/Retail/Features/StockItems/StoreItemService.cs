@@ -6,16 +6,26 @@ using Microsoft.EntityFrameworkCore;
 namespace HardwareStore.Modules.Retail;
 
 /// <summary>Public storefront view of stock items: only published items, never cost, serial or internal notes.</summary>
-public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextFactory, IPriceOptionSource? priceOptions = null)
+public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextFactory, IPriceOptionSource? priceOptions = null, TimeProvider? timeProvider = null)
 {
+    private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private const string SortPriceAscending = "price_asc";
     private const string SortPriceDescending = "price_desc";
     private const int MaxPageSize = 60;
 
-    public async Task<StoreItemPage> ListAsync(StoreItemQuery query, CancellationToken cancellationToken = default)
+    private IQueryable<StockItem> VisibleItems(RetailDbContext db, bool includeScheduled)
+    {
+        var query = db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter);
+        if (includeScheduled) return query;
+        var now = _clock.GetUtcNow().ToUniversalTime();
+        return query.Where(item => (item.PublishAtUtc == null || item.PublishAtUtc <= now) &&
+                                   (item.UnpublishAtUtc == null || item.UnpublishAtUtc > now));
+    }
+
+    public async Task<StoreItemPage> ListAsync(StoreItemQuery query, CancellationToken cancellationToken = default, bool includeScheduled = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var items = db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter).Matching(query.Search, includeSerials: false);
+        var items = VisibleItems(db, includeScheduled).Matching(query.Search, includeSerials: false);
         if (query.CategoryIds is { Count: > 0 } categoryIds)
             items = items.Where(item => item.CategoryId != null && categoryIds.Contains(item.CategoryId.Value));
         if (query.BrandId is Guid brandId) items = items.Where(item => item.BrandId == brandId);
@@ -51,10 +61,10 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
     /// A published item by its slug, a slug it had before a rename, or its old <c>MA-</c> code. The response carries the
     /// current slug; the web app redirects every other key to it.
     /// </summary>
-    public async Task<StoreItemDetail> GetAsync(string key, CancellationToken cancellationToken = default)
+    public async Task<StoreItemDetail> GetAsync(string key, CancellationToken cancellationToken = default, bool includeScheduled = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var items = db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter);
+        var items = VisibleItems(db, includeScheduled);
         var slug = key.Trim().ToLowerInvariant();
         // A model written like a code ("MA 6600") has the slug ma-6600, so a key that reads as a code is also tried as a slug; the code wins.
         var isCode = PublicCode.TryNormalize(key, PublicCode.StockItem, out var code);

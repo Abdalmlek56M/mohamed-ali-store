@@ -224,6 +224,7 @@ app.MapConnectionsEndpoints();
 app.MapDataResetEndpoints();
 app.MapContentEndpoints();
 app.MapOfferEndpoints();
+app.MapBannerEndpoints();
 app.MapContentMediaEndpoints();
 app.MapReviewEndpoints();
 app.MapBuilderEndpoints();

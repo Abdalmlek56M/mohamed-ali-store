@@ -1138,19 +1138,32 @@ dialog[data-sheet][open]::backdrop {
     width: auto !important;
   }
 
-  @page export {
+  @page export-landscape {
     size: A4 landscape;
-    margin: 10mm;
+    margin: 8mm;
+  }
+
+  @page export-portrait {
+    size: A4 portrait;
+    margin: 8mm;
   }
 
   [data-print-export] {
-    page: export;
+    page: export-landscape;
     print-color-adjust: exact;
   }
 
-  body:has([data-print-document], [data-print-invoice], [data-print-export]) > :not(main):not(:has(main)),
-  body:has([data-print-document], [data-print-invoice], [data-print-export]) :has(> main) > :not(main),
-  body:has([data-print-document], [data-print-invoice], [data-print-export]) aside {
+  [data-print-export][data-print-orientation="portrait"] {
+    page: export-portrait;
+  }
+
+  body:has([data-print-export]) > :not([data-print-export]) {
+    display: none !important;
+  }
+
+  body:has([data-print-document], [data-print-invoice]) > :not(main):not(:has(main)),
+  body:has([data-print-document], [data-print-invoice]) :has(> main) > :not(main),
+  body:has([data-print-document], [data-print-invoice]) aside {
     display: none !important;
   }
 }

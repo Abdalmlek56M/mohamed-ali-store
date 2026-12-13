@@ -7,12 +7,23 @@ export type OfferInput = Schemas["OfferInput"];
 export type OfferUpdateRequest = Schemas["OfferUpdateRequest"];
 export type OfferItemView = Schemas["OfferItemView"];
 export type ProductSummary = Schemas["ProductSummaryView"];
+export type OfferStockItem = Schemas["StockItemAdminView"];
+export type OfferAssembly = Schemas["AssemblyView"];
 
 const api = () => browserApi();
 
 export const fetchOffers = () => required(unwrap(api().GET("/api/v1/admin/content/offers")));
 
 export const fetchProducts = () => required(unwrap(api().GET("/api/v1/admin/catalog/products")));
+
+export const fetchOfferStockItems = async (): Promise<OfferStockItem[]> => {
+  const page = await unwrap(api().GET("/api/v1/admin/retail/stock-items", { params: { query: { page: 1, pageSize: 200 } } }));
+  return page?.items ?? [];
+};
+
+export const fetchOfferAssemblies = async (): Promise<OfferAssembly[]> => {
+  return (await unwrap(api().GET("/api/v1/admin/retail/assemblies"))) ?? [];
+};
 
 export const createOffer = (input: OfferInput) =>
   required(unwrap(api().POST("/api/v1/admin/content/offers", { body: input })));

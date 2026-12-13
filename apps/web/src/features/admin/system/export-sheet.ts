@@ -1,5 +1,6 @@
 /**
- * The PDF export (4.10b C): the server's CSV of a dataset becomes a printable Arabic table, saved as PDF from the print dialog.
+ * Executive PDF & spreadsheet report helpers: CSV parser, column label mapping,
+ * numeric total aggregation, status badge tone recognition, and locale formatting.
  * Pure, so it is tested.
  */
 import { listSeparator } from "../../../lib/format.ts";
@@ -8,6 +9,16 @@ export interface ExportSheet {
   columns: string[];
   rows: string[][];
 }
+
+export interface SheetTotal {
+  columnIndex: number;
+  column: string;
+  sum: number;
+  count: number;
+  isMoney: boolean;
+}
+
+export type PrintStatusTone = "success" | "warning" | "danger" | "info" | "neutral";
 
 /** RFC 4180 CSV as the server writes it (UTF-8 with a byte-order mark, quoted cells, CRLF rows); the first row is the header. */
 export function parseCsv(text: string): ExportSheet {
@@ -72,4 +83,69 @@ export function displayCell(value: string, locale: string, words: { yes: string;
 /** Numbers line up at the end of their column. */
 export function isNumeric(value: string): boolean {
   return /^-?\d+(\.\d+)?$/.test(value);
+}
+
+const NON_SUMMABLE = /(^|\b)(id|code|phone|serial|percent|rate|months|version|sku|reference|index)(\b|$)/i;
+const MONEY_COL = /(total|amount|price|cost|subtotal|fee|discount|deposit|paid|due|balance|profit|revenue|refund|value)/i;
+const COUNT_COL = /(qty|quantity|available|sold|reserved|count|expected|scanned|matched|missing|extra|variance|pieces|units)/i;
+
+/** Whether a column represents a meaningful summable total (money or quantity, not IDs/codes/phones). */
+export function isSummableColumn(column: string): boolean {
+  const clean = column.trim().toLowerCase();
+  if (NON_SUMMABLE.test(clean)) return false;
+  return MONEY_COL.test(clean) || COUNT_COL.test(clean);
+}
+
+/** Whether a summable column holds an EGP monetary amount rather than a unit count. */
+export function isMoneyColumn(column: string): boolean {
+  return MONEY_COL.test(column.trim().toLowerCase());
+}
+
+/** Computes column totals across all rows for every summable numeric column in a sheet. */
+export function computeSheetTotals(sheet: ExportSheet): SheetTotal[] {
+  const totals: SheetTotal[] = [];
+  for (let colIndex = 0; colIndex < sheet.columns.length; colIndex += 1) {
+    const column = sheet.columns[colIndex] ?? "";
+    if (!isSummableColumn(column)) continue;
+    let sum = 0;
+    let count = 0;
+    for (const row of sheet.rows) {
+      const raw = (row[colIndex] ?? "").trim();
+      if (!isNumeric(raw)) continue;
+      sum += Number(raw);
+      count += 1;
+    }
+    if (count > 0) {
+      totals.push({
+        columnIndex: colIndex,
+        column,
+        sum: Math.round(sum * 100) / 100,
+        count,
+        isMoney: isMoneyColumn(column)
+      });
+    }
+  }
+  return totals;
+}
+
+const SUCCESS_STATUSES = new Set([
+  "Completed", "Delivered", "Paid", "Approved", "Matched", "Published", "Active", "Succeeded", "Confirmed", "Resolved", "Closed"
+]);
+const WARNING_STATUSES = new Set([
+  "Pending", "Open", "Partial", "PartiallyPaid", "Processing", "Preparing", "Shipped", "InProgress", "Unexpected", "Draft", "Scheduled"
+]);
+const DANGER_STATUSES = new Set([
+  "Cancelled", "Rejected", "Failed", "Void", "Missing", "Unknown", "Damaged", "Refunded", "Expired", "Blocked"
+]);
+const INFO_STATUSES = new Set(["New", "Used", "Online", "Store", "Pickup", "Delivery", "Warranty"]);
+
+/** Maps known status / enum cell values to a subtle print badge tone (null for regular text). */
+export function statusBadgeTone(raw: string): PrintStatusTone | null {
+  const value = raw.trim();
+  if (!value) return null;
+  if (SUCCESS_STATUSES.has(value)) return "success";
+  if (WARNING_STATUSES.has(value)) return "warning";
+  if (DANGER_STATUSES.has(value)) return "danger";
+  if (INFO_STATUSES.has(value)) return "info";
+  return null;
 }

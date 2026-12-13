@@ -120,7 +120,13 @@ export function Inventory() {
         title={t("title")}
         actions={
           <>
-            <ReportPrintBar excelHref={datasetExportHref("stock-items", "xlsx")} csvHref={datasetExportHref("stock-items", "csv")} />
+            <ReportPrintBar
+              dataset="stock-items"
+              pdfTitle={t("title")}
+              excelHref={datasetExportHref("stock-items", "xlsx")}
+              xmlHref={datasetExportHref("stock-items", "xml")}
+              csvHref={datasetExportHref("stock-items", "csv")}
+            />
             {has("Purchasing.CreateOrder") ? (
               <Button href="/admin/purchases/new" variant="outline" size="sm" iconStart={Plus}>
                 {t("newPurchase")}

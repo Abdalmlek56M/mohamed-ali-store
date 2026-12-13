@@ -18,11 +18,13 @@ export interface OfferSource {
 export interface OfferLineSource {
   productId: string;
   productName: string;
+  productSlug?: string;
   basePrice: number;
   offerPrice: number;
   thumbnailStorageKey: string | null;
   categorySlug: string | null;
   sortOrder: number;
+  itemKind?: string;
 }
 
 const byOrder = (a: OfferLineSource, b: OfferLineSource) => a.sortOrder - b.sortOrder;
@@ -37,8 +39,10 @@ export function runningOffers(offers: readonly OfferSource[], now: Date): OfferS
   return offers.filter((offer) => offer.items.length > 0 && (offer.endsAtUtc === null || new Date(offer.endsAtUtc) > now));
 }
 
-/** Where an offer line leads: the catalog narrowed to the product's name (offers name catalog products, not stock items). */
-export function offerLineHref(line: Pick<OfferLineSource, "productName">): string {
+/** Where an offer line leads: ready build page for assemblies, item page for stock items, else catalog search. */
+export function offerLineHref(line: Pick<OfferLineSource, "productName" | "productSlug" | "itemKind">): string {
+  if (line.itemKind === "Assembly" && line.productSlug) return `/builds/${encodeURIComponent(line.productSlug)}`;
+  if (line.itemKind === "StockItem" && line.productSlug) return `/p/${encodeURIComponent(line.productSlug)}`;
   return catalogHref(EMPTY_CATALOG, { search: line.productName });
 }
 

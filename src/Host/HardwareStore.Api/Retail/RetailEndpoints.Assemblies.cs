@@ -24,14 +24,16 @@ public static partial class RetailEndpoints
     private static async Task<Ok<IReadOnlyList<AssemblyPublicView>>> ListPublishedAssembliesAsync(HttpContext context, AssemblyService assemblies, CancellationToken ct,
         string? usage = null, decimal? minPrice = null, decimal? maxPrice = null)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
-        return TypedResults.Ok(await assemblies.ListPublishedAssembliesAsync(new AssemblyStoreQuery(usage, minPrice, maxPrice), ct));
+        var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
+        context.Response.Headers.CacheControl = canPreview ? "no-store" : "public, max-age=60";
+        return TypedResults.Ok(await assemblies.ListPublishedAssembliesAsync(new AssemblyStoreQuery(usage, minPrice, maxPrice), ct, includeScheduled: canPreview));
     }
 
     private static async Task<Ok<AssemblyPublicView>> GetPublishedAssemblyAsync(string code, HttpContext context, AssemblyService assemblies, CancellationToken ct)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
-        return TypedResults.Ok(await assemblies.GetPublishedAssemblyAsync(code, ct));
+        var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
+        context.Response.Headers.CacheControl = canPreview ? "no-store" : "public, max-age=60";
+        return TypedResults.Ok(await assemblies.GetPublishedAssemblyAsync(code, ct, includeScheduled: canPreview));
     }
 
     private static async Task<Ok<AssemblyView>> CreateAssemblyAsync(AssemblyCreateRequest request, HttpContext context, AssemblyService assemblies, CancellationToken ct) =>
@@ -47,7 +49,8 @@ public static partial class RetailEndpoints
     {
         var (label, months) = WarrantyChoice.Resolve(await WarrantyChoice.LoadOptionsAsync(settings, ct), request.WarrantyLabel);
         var update = new AssemblyUpdateRequest(request.Name, request.PublicTitleAr, request.PublicTitleEn, request.SalePrice,
-            request.RowVersion, request.Usage, request.SellMode, label, months, request.Copies ?? 1, request.SuitableForAr, request.SuitableForEn);
+            request.RowVersion, request.Usage, request.SellMode, label, months, request.Copies ?? 1, request.SuitableForAr, request.SuitableForEn,
+            request.PublishAtUtc, request.UnpublishAtUtc);
         return TypedResults.Ok(await assemblies.UpdateAssemblyAsync(id, update, context.HasPermission(ViewCosts), ct));
     }
 
@@ -143,7 +146,7 @@ public static partial class RetailEndpoints
 /// <summary>Build card edit; <paramref name="WarrantyLabel"/> is one of the settings warranty options (empty = per part).</summary>
 public sealed record AssemblyEditRequest(string? Name, string? PublicTitleAr, string? PublicTitleEn, decimal SalePrice, long RowVersion,
     string? Usage = null, string? SellMode = null, string? WarrantyLabel = null, int? Copies = null, string? SuitableForAr = null,
-    string? SuitableForEn = null);
+    string? SuitableForEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
 /// <summary>Per-part edit; an empty <paramref name="WarrantyLabel"/> means "use the build's warranty".</summary>
 public sealed record AssemblyPartBody(decimal PartPrice, string? WarrantyLabel, decimal? PartnerPercentOverride, Guid? PartnerId, long RowVersion);
 public sealed record AssemblyNewPartBody(string? ModelName, string? Condition, decimal AcquisitionCost, decimal Price, long RowVersion,

@@ -30,6 +30,31 @@ public sealed class WishlistProductImageReference
     public bool IsPrimary { get; set; }
 }
 
+public sealed class OfferStockItemReference
+{
+    public Guid Id { get; set; }
+    public required string Code { get; set; }
+    public required string ModelName { get; set; }
+    public required string Slug { get; set; }
+    public Guid? CategoryId { get; set; }
+    public decimal Price { get; set; }
+    public bool IsHidden { get; set; }
+    public string? PhotosJson { get; set; }
+}
+
+public sealed class OfferAssemblyReference
+{
+    public Guid Id { get; set; }
+    public required string Code { get; set; }
+    public required string Name { get; set; }
+    public string? PublicTitleAr { get; set; }
+    public string? PublicTitleEn { get; set; }
+    public decimal SalePrice { get; set; }
+    public string Status { get; set; } = "Draft";
+    public int Copies { get; set; }
+    public string? PhotosJson { get; set; }
+}
+
 public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> options) : DbContext(options)
 {
     public DbSet<StoreSettings> StoreSettings => Set<StoreSettings>();
@@ -38,6 +63,8 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
     public DbSet<WishlistProductReference> WishlistProducts => Set<WishlistProductReference>();
     public DbSet<WishlistProductImageReference> WishlistProductImages => Set<WishlistProductImageReference>();
     public DbSet<WishlistCategoryReference> WishlistCategories => Set<WishlistCategoryReference>();
+    public DbSet<OfferStockItemReference> OfferStockItems => Set<OfferStockItemReference>();
+    public DbSet<OfferAssemblyReference> OfferAssemblies => Set<OfferAssemblyReference>();
     public DbSet<ContentArticle> ContentArticles => Set<ContentArticle>();
     public DbSet<ContentArticleRevision> ContentArticleRevisions => Set<ContentArticleRevision>();
     public DbSet<ContentFaq> ContentFaqs => Set<ContentFaq>();
@@ -45,6 +72,7 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
     public DbSet<ContentBrandReference> ContentBrands => Set<ContentBrandReference>();
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferItem> OfferItems => Set<OfferItem>();
+    public DbSet<StoreBanner> StoreBanners => Set<StoreBanner>();
     public DbSet<CustomerRequest> CustomerRequests => Set<CustomerRequest>();
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -83,9 +111,39 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
             entity.Property(category => category.Slug).HasColumnName("slug");
         });
 
+        model.Entity<OfferStockItemReference>(entity =>
+        {
+            entity.ToTable("stock_items", table => table.ExcludeFromMigrations());
+            entity.HasKey(item => item.Id);
+            entity.Property(item => item.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(item => item.Code).HasColumnName("code");
+            entity.Property(item => item.ModelName).HasColumnName("model_name");
+            entity.Property(item => item.Slug).HasColumnName("slug");
+            entity.Property(item => item.CategoryId).HasColumnName("category_id");
+            entity.Property(item => item.Price).HasColumnName("price");
+            entity.Property(item => item.IsHidden).HasColumnName("is_hidden");
+            entity.Property(item => item.PhotosJson).HasColumnName("photos").HasColumnType("jsonb");
+        });
+
+        model.Entity<OfferAssemblyReference>(entity =>
+        {
+            entity.ToTable("assemblies", table => table.ExcludeFromMigrations());
+            entity.HasKey(a => a.Id);
+            entity.Property(a => a.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(a => a.Code).HasColumnName("code");
+            entity.Property(a => a.Name).HasColumnName("name");
+            entity.Property(a => a.PublicTitleAr).HasColumnName("public_title_ar");
+            entity.Property(a => a.PublicTitleEn).HasColumnName("public_title_en");
+            entity.Property(a => a.SalePrice).HasColumnName("sale_price");
+            entity.Property(a => a.Status).HasColumnName("status");
+            entity.Property(a => a.Copies).HasColumnName("copies");
+            entity.Property(a => a.PhotosJson).HasColumnName("photos").HasColumnType("jsonb");
+        });
+
         StoreSettingsConfiguration.Configure(model);
         ContentModelConfiguration.Configure(model);
         OfferModelConfiguration.Configure(model);
+        BannerModelConfiguration.Configure(model);
         model.ExcludeFromAudit(typeof(Favourite), typeof(CustomerNotification), typeof(ContentArticleRevision));
         model.ApplySoftDelete();
     }

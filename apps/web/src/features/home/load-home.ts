@@ -16,6 +16,15 @@ export async function loadOffers(): Promise<Schemas["PublicOfferView"][]> {
   }
 }
 
+/** Active scheduled storefront banners; an API failure just means none. */
+export async function loadBanners(): Promise<Schemas["StoreBannerView"][]> {
+  try {
+    return await required(unwrap(createServerApi().GET("/api/v1/content/banners")));
+  } catch {
+    return [];
+  }
+}
+
 /** The published ready builds, as the builds page lists them (no filter); none when the API does not answer. */
 export async function loadHomeBuilds(): Promise<Schemas["AssemblyPublicView"][]> {
   return (await loadBuilds(parseBuildsParams({}))) ?? [];

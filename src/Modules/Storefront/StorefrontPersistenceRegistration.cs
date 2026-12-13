@@ -27,6 +27,7 @@ public static class StorefrontPersistenceRegistration
         services.AddScoped<IDataResetSource, StorefrontDataReset>();
         services.AddScoped<ContentPolicyService>();
         services.AddScoped<OfferService>();
+        services.AddScoped<BannerService>();
         services.AddScoped<CustomerRequestService>();
         services.AddScoped<RequestPhotoService>();
         services.AddScoped<RequestFollowUpService>();

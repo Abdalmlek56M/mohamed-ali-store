@@ -17,6 +17,7 @@ public static class PermissionCatalog
         "System.ManageUsers", "System.ViewAuditLogs", "System.ViewErrorLogs", "System.ExecuteAllowlistedAction",
         "System.ManageBackups", "System.StoreSettings", "System.Trash", "System.Purge",
         "System.BackupDownload", "System.ResetData", "Audit.Restore",
+        "Storefront.PreviewMaintenance",
         "Requests.View", "Requests.Manage",
         "Customers.View", "Customers.Manage"
     }.ToFrozenSet(StringComparer.Ordinal);

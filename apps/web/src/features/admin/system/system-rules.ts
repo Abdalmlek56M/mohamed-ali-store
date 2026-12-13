@@ -37,6 +37,8 @@ export const EXPORT_DATASETS = [
   { name: "expenses", permission: "Finance.ViewReports" },
   { name: "purchases", permission: "Purchasing.View" },
   { name: "money-movements", permission: "Finance.ViewVaults" },
+  { name: "returns", permission: "Sales.ViewOrders" },
+  { name: "supplier-returns", permission: "Purchasing.View" },
   { name: "audit", permission: "System.ViewAuditLogs" },
   { name: "customers", permission: "Customers.View" }
 ] as const;

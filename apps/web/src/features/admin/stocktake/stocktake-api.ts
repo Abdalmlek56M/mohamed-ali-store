@@ -32,8 +32,8 @@ export const completeStocktake = (id: string, notes: string | null, rowVersion: 
 export const cancelStocktake = (id: string, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/retail/stocktakes/{id}/cancel", { ...path(id), body: { rowVersion } })));
 
-export const stocktakeExportHref = (id: string, format: "xlsx" | "csv") =>
+export const stocktakeExportHref = (id: string, format: "xlsx" | "csv" | "xml") =>
   `/api/v1/admin/retail/stocktakes/${id}/export?format=${format}`;
 
-export const datasetExportHref = (dataset: string, format: "xlsx" | "csv") =>
+export const datasetExportHref = (dataset: string, format: "xlsx" | "csv" | "xml") =>
   `/api/v1/admin/system/export/${dataset}?format=${format}`;

@@ -83,6 +83,12 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         assembly.Copies = request.Copies;
         assembly.SuitableForAr = suitableForAr;
         assembly.SuitableForEn = suitableForEn;
+        var publishAt = request.PublishAtUtc?.ToUniversalTime();
+        var unpublishAt = request.UnpublishAtUtc?.ToUniversalTime();
+        if (publishAt is not null && unpublishAt is not null && unpublishAt <= publishAt)
+            throw new RetailException(400, "Unpublish time must be after publish time.");
+        assembly.PublishAtUtc = publishAt;
+        assembly.UnpublishAtUtc = unpublishAt;
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
         return AssemblyMapping.ToView(assembly, includeCosts);
@@ -201,14 +207,20 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         return photo;
     }
 
-    /// <summary>Published builds for the storefront, filtered by usage and budget (sale price range).</summary>
+    /// <summary>Published builds for the storefront, filtered by usage, budget and active schedule window.</summary>
     public async Task<IReadOnlyList<AssemblyPublicView>> ListPublishedAssembliesAsync(AssemblyStoreQuery? query = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool includeScheduled = false)
     {
         query ??= new AssemblyStoreQuery();
         var usage = AssemblyUsage.Parse(query.Usage);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var builds = db.Assemblies.AsNoTracking().WithUnits().Where(a => a.Status == AssemblyStatus.Published);
+        if (!includeScheduled)
+        {
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            builds = builds.Where(a => (a.PublishAtUtc == null || a.PublishAtUtc <= now) &&
+                                       (a.UnpublishAtUtc == null || a.UnpublishAtUtc > now));
+        }
         if (usage is not null) builds = builds.Where(a => a.Usage == usage);
         if (query.MinPrice is decimal min) builds = builds.Where(a => a.SalePrice >= min);
         if (query.MaxPrice is decimal max) builds = builds.Where(a => a.SalePrice <= max);
@@ -217,12 +229,19 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
     }
 
     /// <summary>One published build by its public code (<c>BLD-07</c>); unknown, draft or sold builds are 404.</summary>
-    public async Task<AssemblyPublicView> GetPublishedAssemblyAsync(string code, CancellationToken cancellationToken = default)
+    public async Task<AssemblyPublicView> GetPublishedAssemblyAsync(string code, CancellationToken cancellationToken = default, bool includeScheduled = false)
     {
         if (!PublicCode.TryNormalize(code, PublicCode.Build, out var normalized)) throw BuildNotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var build = await db.Assemblies.AsNoTracking().WithUnits().AsSplitQuery()
-            .SingleOrDefaultAsync(a => a.Status == AssemblyStatus.Published && a.Code == normalized, cancellationToken) ?? throw BuildNotFound();
+        var query = db.Assemblies.AsNoTracking().WithUnits().AsSplitQuery()
+            .Where(a => a.Status == AssemblyStatus.Published && a.Code == normalized);
+        if (!includeScheduled)
+        {
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            query = query.Where(a => (a.PublishAtUtc == null || a.PublishAtUtc <= now) &&
+                                     (a.UnpublishAtUtc == null || a.UnpublishAtUtc > now));
+        }
+        var build = await query.SingleOrDefaultAsync(cancellationToken) ?? throw BuildNotFound();
         return AssemblyMapping.ToPublicView(build);
     }
 
