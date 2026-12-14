@@ -98,8 +98,8 @@ export function AdminUserMenu({ user, onSignOut, onNavigate }: AdminUserMenuProp
         className="flex h-10 items-center gap-2 rounded-sm px-2 text-start transition-colors duration-120 ease-standard hover:bg-surface-3"
       >
         <Avatar name={name} size="sm" />
-        <span className="hidden min-w-0 flex-col text-start sm:flex">
-          <span dir="auto" className="max-w-44 truncate text-small font-semibold leading-tight text-text">{name}</span>
+        <span className="hidden min-w-0 flex-col text-start lg:flex">
+          <span dir="auto" className="max-w-36 truncate text-small font-semibold leading-tight text-text">{name}</span>
           <span className="truncate text-caption text-text-3">{roleLabel}</span>
         </span>
         <ChevronDown

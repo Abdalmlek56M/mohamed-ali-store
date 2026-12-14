@@ -109,7 +109,7 @@ export function StockItemPage({ id }: { id: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <PhotoGallery
-            photos={item.photos} name={item.modelName} canManage={canEdit} onChanged={refresh}
+            photos={item.photos} name={item.modelName} canManage={canEdit} minPhotos={3} onChanged={refresh}
             upload={(file) => uploadStockPhoto(item.id, file)} remove={(storageKey) => deleteStockPhoto(item.id, storageKey)}
             reorder={(keys) => reorderStockPhotos(item.id, keys)}
           />

@@ -85,7 +85,8 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const context: CardContext = {
     tree: storefront.categoryTree,
     brandNames: Object.fromEntries(storefront.brands.map((entry) => [entry.id, entry.name])),
-    warrantyEnabled: storefront.warrantyEnabled
+    warrantyEnabled: storefront.warrantyEnabled,
+    locale
   };
   const models = (result?.items ?? []).flatMap((item) => toItemCard(item, context) ?? []);
   const total = result?.total ?? 0;

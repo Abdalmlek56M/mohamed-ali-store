@@ -22,6 +22,7 @@ export function Select({ label, hideLabel, helper, error, size = "md", wrapperCl
         <select
           {...rest}
           id={id}
+          data-ds-select=""
           required={required}
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescribedBy(id, helper, error)}

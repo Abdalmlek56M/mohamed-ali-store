@@ -111,7 +111,8 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const context: CardContext = {
     tree: storefront.categoryTree,
     brandNames: Object.fromEntries(storefront.brands.map((brand) => [brand.id, brand.name])),
-    warrantyEnabled: storefront.warrantyEnabled
+    warrantyEnabled: storefront.warrantyEnabled,
+    locale
   };
   const running = runningOffers(offers, new Date());
   const payments = enabledPaymentMethods(storefront.payment);

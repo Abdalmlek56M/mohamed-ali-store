@@ -2370,7 +2370,7 @@
         }
       },
       "blacklist": {
-        "title": "القائمة السودا",
+        "title": "القائمة السوداء",
         "note": "يُعرَفون برقم الهاتف أو البريد الإلكتروني أو العنوان. تصل طلباتهم كالمعتاد لكن بعلامة، ولا تُؤكد إلا بعد دفع المقدم كاملًا.",
         "empty": "القائمة فارغة.",
         "failed": "تعذّر تحميل القائمة.",
@@ -2938,8 +2938,8 @@
         "titleEn": "اسم العرض (إنجليزي)",
         "descriptionAr": "الوصف (عربي) (اختياري)",
         "descriptionEn": "الوصف (إنجليزي) (اختياري)",
-        "startDate": "من",
-        "endDate": "إلى (اختياري)",
+        "startDate": "تاريخ البداية",
+        "endDate": "تاريخ النهاية (اختياري)",
         "priority": "الأولوية"
       },
       "items": {
@@ -4440,7 +4440,7 @@
           "account_restrictions": "قيود الحساب",
           "assemblies": "التجميعات",
           "assembly_units": "قطع التجميعة",
-          "blacklist_entries": "القائمة السودا",
+          "blacklist_entries": "القائمة السوداء",
           "brands": "البراندات",
           "categories": "الأقسام",
           "content_article_revisions": "نسخ المقالات",
@@ -4495,7 +4495,13 @@
           "warranties": "الضمانات",
           "warranty_extensions": "مد الضمان",
           "wishlist_items": "المفضلة",
-          "brand_categories": "ترشيح ماركة لقسم"
+          "brand_categories": "ترشيح ماركة لقسم",
+          "supplier_returns": "مرتجعات الموردين",
+          "stocktake_sessions": "جلسات الجرد",
+          "stocktake_scans": "مسح الجرد",
+          "store_banners": "البانرز والإعلانات",
+          "staff_salaries": "رواتب الموظفين",
+          "staff_payroll_payments": "صرف الرواتب"
         },
         "fields": {
           "AccessToken": "رمز الدخول",
@@ -4544,7 +4550,7 @@
           "CategorySlug": "رابط القسم",
           "Channel": "القناة",
           "City": "المدينة",
-          "Classification": "التصنيف",
+          "Classification": "تصنيف المرتجع",
           "ClosedAtUtc": "أُغلق في",
           "Code": "الكود",
           "Condition": "الحالة",
@@ -4861,7 +4867,101 @@
           "WithBoardExtra": "زيادة البيع مع البوردة",
           "Year": "السنة",
           "YearMonth": "الشهر",
-          "YouTubeId": "فيديو يوتيوب"
+          "YouTubeId": "فيديو يوتيوب",
+          "ExcludedFromStockValue": "مستبعدة من قيمة المخزون",
+          "DiscountType": "نوع الخصم",
+          "ItemKind": "نوع الصنف",
+          "ActorUserAccountId": "المنفّذ",
+          "StockMode": "نظام المخزون",
+          "PublishAtUtc": "موعد النشر المجدول",
+          "UnpublishAtUtc": "موعد الإخفاء المجدول",
+          "SettlementMethod": "طريقة التسوية",
+          "Placement": "موضع العرض",
+          "LinkType": "نوع الرابط",
+          "LinkTarget": "وجهة الرابط",
+          "IsManual": "مرتجع يدوي",
+          "warrantyEnabled": "الضمان للعملاء",
+          "servicesEnabled": "الخدمات والبيع للمتجر",
+          "buildSharingEnabled": "مشاركة تجميعات العملاء",
+          "guestCheckoutEnabled": "الشراء بدون حساب",
+          "showSoldOut": "عرض القطع غير المتوفرة",
+          "maintenanceEnabled": "وضع الصيانة",
+          "maintenanceTitleAr": "عنوان الصيانة (عربي)",
+          "maintenanceTitleEn": "عنوان الصيانة (إنجليزي)",
+          "maintenanceMessageAr": "رسالة الصيانة (عربي)",
+          "maintenanceMessageEn": "رسالة الصيانة (إنجليزي)",
+          "maintenanceEndsAtUtc": "موعد انتهاء الصيانة",
+          "priceLabels": "مسميات شروط التسعير",
+          "PriceLabels": "مسميات شروط التسعير",
+          "BaseMonthlySalary": "الراتب الشهري الأساسي",
+          "PayDayOfMonth": "يوم الصرف الشهري",
+          "AutoPostMonthly": "تسجيل تلقائي شهرياً",
+          "PayrollMonth": "شهر الراتب",
+          "BonusAmount": "مكافأة",
+          "DeductionAmount": "خصم",
+          "NetAmount": "صافي الراتب"
+        },
+        "values": {
+          "ReturnStatus": {
+            "PendingInspection": "بانتظار الفحص",
+            "Inspected": "تم الفحص والاسترداد",
+            "Rejected": "مرفوض",
+            "Completed": "مكتمل"
+          },
+          "UnitStatus": {
+            "Available": "متاح",
+            "Reserved": "محجوز",
+            "InAssembly": "في تجميعة",
+            "Sold": "مباع",
+            "Returned": "مرتجع",
+            "Scrapped": "تالف / خردة"
+          },
+          "WarrantyStatus": {
+            "Active": "ساري",
+            "Expired": "منتهي",
+            "Void": "ملغي",
+            "Voided": "ملغي",
+            "Returned": "مرتجع"
+          },
+          "PurchaseStatus": {
+            "Draft": "مسودة",
+            "Received": "تم الاستلام",
+            "Cancelled": "ملغي"
+          },
+          "StocktakeStatus": {
+            "Open": "مفتوحة",
+            "Completed": "مكتملة",
+            "Cancelled": "ملغية"
+          },
+          "Classification": {
+            "Warranty": "ضمان",
+            "Damaged": "تالف",
+            "NotReceived": "لم يُستلم",
+            "Other": "أخرى"
+          },
+          "DiscountType": {
+            "Percent": "نسبة مئوية (%)",
+            "FixedAmount": "مبلغ خصم ثابت",
+            "FixedPrice": "سعر عرض ثابت"
+          },
+          "ItemKind": {
+            "StockItem": "قطعة مخزون",
+            "Assembly": "تجميعة جاهزة",
+            "Product": "منتج كتالوج"
+          },
+          "StockMode": {
+            "Reserved": "محجوزة ومخصومة منفصلة",
+            "DisplayOnly": "عرض فقط من المخزون المتاح"
+          },
+          "SettlementMethod": {
+            "RefundToAccount": "استرداد إلى حساب مالي",
+            "DeductFromOwed": "خصم من رصيد المورد",
+            "CreditNote": "إشعار دائن"
+          },
+          "Placement": {
+            "hero": "البانر الرئيسي",
+            "strip": "شريط إعلاني"
+          }
         }
       },
       "day": {
@@ -5982,9 +6082,9 @@
           "OpenBox": "علبة مفتوحة",
           "Scrap": "تالف"
         },
-        "stockHint": "القطعة هترجع المخزون بالحالة دي.",
-        "scrapHint": "القطعة هتتشطب ومش هترجع المخزون.",
-        "account": "ادفع المبلغ من",
+        "stockHint": "تُعاد القطعة للمخزون بهذه الحالة.",
+        "scrapHint": "تُشطب القطعة كخردة ولا تُعاد للمخزون.",
+        "account": "حساب الصرف",
         "defaultAccount": "الافتراضي (الخزنة)",
         "notes": "ملاحظات (اختياري)",
         "cancel": "إلغاء",
@@ -6198,8 +6298,8 @@
         "inactive": "موقوف"
       },
       "placements": {
-        "hero": "الشريط الرئيسي (Hero)",
-        "strip": "شريط إعلاني وسط الصفحة"
+        "hero": "البانر الرئيسي",
+        "strip": "شريط إعلاني"
       },
       "tones": {
         "navy": "كحلي داكن",

@@ -166,7 +166,12 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
 
   async function confirmHandOver(target: Order) {
     try {
-      await setOrderStatus(target.id, "Delivered", null, target.rowVersion);
+      let version = target.rowVersion;
+      if (target.status === "Confirmed") {
+        const preparing = await setOrderStatus(target.id, "Preparing", null, version);
+        version = preparing.rowVersion;
+      }
+      await setOrderStatus(target.id, "Delivered", null, version);
       toast(t("pickup.handedOver", { reference: target.reference }));
       await loadOrders(true);
     } catch {

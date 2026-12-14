@@ -128,10 +128,12 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       {photo}
       <div className="absolute start-2 top-2 flex flex-wrap gap-1">
         {product.condition ? (
-          <Badge tone={product.condition === "new" ? "brand" : "neutral"}>{product.condition === "new" ? t("new") : t("used")}</Badge>
+          <Badge tone={product.condition === "new" ? "brand" : "neutral"} appearance="solid" className="shadow-xs">
+            {product.condition === "new" ? t("new") : t("used")}
+          </Badge>
         ) : null}
         {discount > 0 && !soldOut ? (
-          <Badge tone="sale" appearance="solid">
+          <Badge tone="sale" appearance="solid" className="shadow-xs">
             <bdi className="font-price">-{discount}%</bdi>
           </Badge>
         ) : null}

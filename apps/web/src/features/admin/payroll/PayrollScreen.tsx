@@ -43,6 +43,19 @@ import {
   type SalaryFormState
 } from "./payroll-rules";
 
+const ROLE_LABELS_AR: Readonly<Record<string, string>> = {
+  Owner: "المالك",
+  Admin: "مدير",
+  Cashier: "كاشير",
+  Tester: "مُختبر النظام",
+  Customer: "عميل"
+};
+
+function formatRoleCodes(codes: readonly string[], locale: string): string {
+  if (locale !== "ar") return codes.join(" · ");
+  return codes.map((c) => ROLE_LABELS_AR[c] ?? c).join(" · ");
+}
+
 function KpiCard({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-md border border-border bg-surface p-4">
@@ -110,7 +123,7 @@ export function PayrollScreen() {
           ) : (
             <span className="font-bold text-text">{row.fullName}</span>
           )}
-          <span className="text-xs text-text-3">{row.salary?.jobTitle || row.roleCodes.join(" · ")}</span>
+          <span className="text-xs text-text-3">{row.salary?.jobTitle || formatRoleCodes(row.roleCodes, locale)}</span>
         </div>
       )
     },

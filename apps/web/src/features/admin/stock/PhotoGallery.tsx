@@ -2,8 +2,9 @@
 
 import { ChevronLeft, ChevronRight, Eye, ImagePlus, Star, Trash2 } from "lucide-react";
 import { useRef, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import type { Schemas } from "@mas/api-client";
+import { Alert } from "@/components/ds/Alert";
 import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { IconButton } from "@/components/ds/IconButton";
@@ -25,11 +26,13 @@ type Photo = Schemas["StockItemPhoto"];
  * Modern admin media manager for a stock item or build: clean framed photo cards with a dedicated
  * footer action bar (never covering the image), primary ribbon badge, drag-to-reorder, upload tile, and preview.
  */
-export function PhotoGallery({ photos, name, canManage, upload: uploadPhoto, remove, reorder, onChanged }: {
+export function PhotoGallery({ photos, name, canManage, minPhotos, upload: uploadPhoto, remove, reorder, onChanged }: {
   photos: readonly Photo[];
   /** What the photos show (the model or build name), for the image description. */
   name: string;
   canManage: boolean;
+  /** Optional minimum number of photos required before the item is eligible for storefront publishing. */
+  minPhotos?: number;
   upload: (file: File) => Promise<unknown>;
   remove: (storageKey: string) => Promise<unknown>;
   /** Saves the photos in this order (every key once); without it the order is not editable. */
@@ -38,6 +41,8 @@ export function PhotoGallery({ photos, name, canManage, upload: uploadPhoto, rem
 }) {
   const t = useTranslations("admin.inventory.photos");
   const tPaste = useTranslations("admin.kit.paste");
+  const locale = useLocale();
+  const isAr = locale === "ar";
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -89,6 +94,14 @@ export function PhotoGallery({ photos, name, canManage, upload: uploadPhoto, rem
         </div>
       </div>
 
+      {minPhotos !== undefined && photos.length < minPhotos ? (
+        <Alert tone="warning">
+          {isAr
+            ? `تحتاج القطعة إلى ${minPhotos} صور على الأقل لتظهر في المتجر (المرفوع حالياً ${photos.length} من ${minPhotos}).`
+            : `At least ${minPhotos} photos are required for this item to appear in the store (${photos.length} of ${minPhotos} uploaded).`}
+        </Alert>
+      ) : null}
+
       <DragSort onMove={(active, over) => void saveOrder(dropOn(keys, active, over))}>
         <ul className="m-0 grid list-none grid-cols-2 gap-3 p-0 sm:grid-cols-3 lg:grid-cols-4">
           {photos.map((photo, index) => (
@@ -107,12 +120,12 @@ export function PhotoGallery({ photos, name, canManage, upload: uploadPhoto, rem
                   alt={t("alt", { model: name })}
                   className="h-full w-full object-contain p-2 transition-transform duration-200 group-hover:scale-105"
                 />
-                <div className="pointer-events-none absolute inset-x-2 top-2 flex items-center justify-between gap-1">
-                  <span dir="ltr" className="inline-flex h-5 min-w-5 items-center justify-center rounded-xs bg-bar/85 px-1.5 font-price text-[11px] font-bold text-on-bar">
+                <div className="pointer-events-none absolute inset-x-1.5 top-1.5 flex items-center justify-between gap-1">
+                  <span dir="ltr" className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-xs bg-bar/85 px-1.5 font-price text-[11px] font-bold text-on-bar">
                     {index + 1}
                   </span>
                   {index === 0 ? (
-                    <Badge tone="brand">{t("main")}</Badge>
+                    <Badge tone="brand" appearance="solid" className="max-w-[calc(100%-2rem)] truncate shadow-xs">{t("main")}</Badge>
                   ) : null}
                 </div>
               </div>

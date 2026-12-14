@@ -4495,7 +4495,13 @@
           "warranties": "Warranties",
           "warranty_extensions": "Warranty extensions",
           "wishlist_items": "Wishlist",
-          "brand_categories": "Brand suggested for a category"
+          "brand_categories": "Brand suggested for a category",
+          "supplier_returns": "Supplier returns",
+          "stocktake_sessions": "Stocktake sessions",
+          "stocktake_scans": "Stocktake scans",
+          "store_banners": "Banners",
+          "staff_salaries": "Staff salaries",
+          "staff_payroll_payments": "Payroll payouts"
         },
         "fields": {
           "AccessToken": "Access token",
@@ -4544,7 +4550,7 @@
           "CategorySlug": "Category slug",
           "Channel": "Channel",
           "City": "City",
-          "Classification": "Classification",
+          "Classification": "Return category",
           "ClosedAtUtc": "Closed at",
           "Code": "Code",
           "Condition": "Condition",
@@ -4861,7 +4867,101 @@
           "WithBoardExtra": "With board extra",
           "Year": "Year",
           "YearMonth": "Year month",
-          "YouTubeId": "You tube id"
+          "YouTubeId": "You tube id",
+          "ExcludedFromStockValue": "Excluded from stock value",
+          "DiscountType": "Discount type",
+          "ItemKind": "Item kind",
+          "ActorUserAccountId": "Actor",
+          "StockMode": "Stock mode",
+          "PublishAtUtc": "Scheduled publish time",
+          "UnpublishAtUtc": "Scheduled unpublish time",
+          "SettlementMethod": "Settlement method",
+          "Placement": "Placement",
+          "LinkType": "Link type",
+          "LinkTarget": "Link target",
+          "IsManual": "Manual return",
+          "warrantyEnabled": "Customer warranty",
+          "servicesEnabled": "Store services",
+          "buildSharingEnabled": "Customer build sharing",
+          "guestCheckoutEnabled": "Guest checkout",
+          "showSoldOut": "Show sold-out items",
+          "maintenanceEnabled": "Maintenance mode",
+          "maintenanceTitleAr": "Maintenance title (AR)",
+          "maintenanceTitleEn": "Maintenance title (EN)",
+          "maintenanceMessageAr": "Maintenance message (AR)",
+          "maintenanceMessageEn": "Maintenance message (EN)",
+          "maintenanceEndsAtUtc": "Maintenance ends at",
+          "priceLabels": "Pricing tier labels",
+          "PriceLabels": "Pricing tier labels",
+          "BaseMonthlySalary": "Base monthly salary",
+          "PayDayOfMonth": "Pay day of month",
+          "AutoPostMonthly": "Auto-post monthly",
+          "PayrollMonth": "Payroll month",
+          "BonusAmount": "Bonus",
+          "DeductionAmount": "Deduction",
+          "NetAmount": "Net amount"
+        },
+        "values": {
+          "ReturnStatus": {
+            "PendingInspection": "Pending inspection",
+            "Inspected": "Inspected & refunded",
+            "Rejected": "Rejected",
+            "Completed": "Completed"
+          },
+          "UnitStatus": {
+            "Available": "Available",
+            "Reserved": "Reserved",
+            "InAssembly": "In build",
+            "Sold": "Sold",
+            "Returned": "Returned",
+            "Scrapped": "Scrapped"
+          },
+          "WarrantyStatus": {
+            "Active": "Active",
+            "Expired": "Expired",
+            "Void": "Void",
+            "Voided": "Void",
+            "Returned": "Returned"
+          },
+          "PurchaseStatus": {
+            "Draft": "Draft",
+            "Received": "Received",
+            "Cancelled": "Cancelled"
+          },
+          "StocktakeStatus": {
+            "Open": "Open",
+            "Completed": "Completed",
+            "Cancelled": "Cancelled"
+          },
+          "Classification": {
+            "Warranty": "Warranty",
+            "Damaged": "Damaged",
+            "NotReceived": "Not received",
+            "Other": "Other"
+          },
+          "DiscountType": {
+            "Percent": "Percent (%)",
+            "FixedAmount": "Fixed amount off",
+            "FixedPrice": "Fixed offer price"
+          },
+          "ItemKind": {
+            "StockItem": "Stock item",
+            "Assembly": "Ready build",
+            "Product": "Catalog product"
+          },
+          "StockMode": {
+            "Reserved": "Reserved separately",
+            "DisplayOnly": "Display only (live stock)"
+          },
+          "SettlementMethod": {
+            "RefundToAccount": "Refund to money account",
+            "DeductFromOwed": "Deduct from supplier balance",
+            "CreditNote": "Credit note"
+          },
+          "Placement": {
+            "hero": "Hero Banner",
+            "strip": "Promo Strip"
+          }
         }
       },
       "day": {
@@ -6198,7 +6298,7 @@
         "inactive": "Inactive"
       },
       "placements": {
-        "hero": "Hero Slider",
+        "hero": "Hero Banner",
         "strip": "Promo Strip"
       },
       "tones": {

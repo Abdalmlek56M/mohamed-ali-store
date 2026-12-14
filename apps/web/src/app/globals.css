@@ -142,7 +142,7 @@
   --focus: var(--brand-400);
   --whatsapp: #14803f;
   --whatsapp-soft: rgba(31, 168, 85, 0.14);
-  --photo: #f4f6f9;
+  --photo: #0f1d30;
   --on-status: #03080f;
 
   /* Dark theme: borders carry the elevation; only overlays get a real shadow. */
@@ -652,6 +652,22 @@ html:has(dialog[open]:modal) {
 :lang(ar) *:not(:lang(en)) {
   letter-spacing: 0 !important;
   text-transform: none !important;
+}
+
+/* Guarantee custom-chevron DS selects never show a second native browser indicator. */
+select[data-ds-select] {
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  appearance: none !important;
+  background-image: none !important;
+}
+
+select[data-ds-select]::-ms-expand {
+  display: none !important;
+}
+
+select[data-ds-select]::picker-icon {
+  display: none !important;
 }
 
 @utility shell {

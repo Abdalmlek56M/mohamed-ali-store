@@ -51,6 +51,8 @@ export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onCl
 
   const entry = state.data;
   const rows = diffRows(entry.changes);
+  const discountTypeChange = entry.changes.find((c) => c.field === "DiscountType");
+  const entryDiscountType = String(discountTypeChange?.after ?? discountTypeChange?.before ?? "");
   const title = entryTitle(entry.changes);
   const actor = entry.actorName ?? labels.actor(entry.actorKind);
   const entityLabel = labels.entity(entry.entity);
@@ -141,7 +143,7 @@ export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onCl
         ) : (
           <ul className="m-0 flex list-none flex-col gap-3 p-0">
             {rows.map((row) => (
-              <DiffItem key={row.field} entity={entry.entity} row={row} linkedNames={linkedNames} />
+              <DiffItem key={row.field} entity={entry.entity} row={row} linkedNames={linkedNames} discountType={entryDiscountType} />
             ))}
           </ul>
         )}
@@ -181,7 +183,7 @@ const STATUS_TONE: Record<DiffStatus, BadgeTone> = {
 };
 
 /** One field diff card: smart in-place word diff for prose, structured sub-key diff for JSON objects/lists, and currency deltas for money. */
-function DiffItem({ entity, row, linkedNames }: { entity: string; row: DiffRow; linkedNames: ReadonlyMap<string, string> }) {
+function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: string; row: DiffRow; linkedNames: ReadonlyMap<string, string>; discountType?: string }) {
   const t = useTranslations("admin.audit");
   const labels = useAuditLabels();
   const locale = useLocale();
@@ -190,7 +192,8 @@ function DiffItem({ entity, row, linkedNames }: { entity: string; row: DiffRow; 
   const linkSwap = row.status === "changed" && row.before.kind === "linked" && row.after.kind === "linked"
     && !(isNamed(row.before, linkedNames) && isNamed(row.after, linkedNames));
 
-  const money = isMoneyField(row.field);
+  const isPercent = row.field === "DiscountValue" && discountType === "Percent";
+  const money = !isPercent && row.field !== "DiscountType" && isMoneyField(row.field);
   const delta = row.status === "changed" ? computeNumericDelta(row.before, row.after) : null;
   const structured = (row.before.kind === "data" || row.after.kind === "data")
     ? diffStructuredData(row.rawBefore, row.rawAfter)
@@ -210,7 +213,7 @@ function DiffItem({ entity, row, linkedNames }: { entity: string; row: DiffRow; 
           {delta !== null ? (
             <Badge tone={delta > 0 ? "success" : "danger"}>
               <span dir="ltr" className="font-price tabular-nums">
-                {delta > 0 ? "+" : ""}{money ? formatEgp(delta, locale) : delta}
+                {delta > 0 ? "+" : ""}{isPercent ? `${delta}%` : money ? formatEgp(delta, locale) : delta}
               </span>
             </Badge>
           ) : null}
@@ -280,25 +283,25 @@ function DiffItem({ entity, row, linkedNames }: { entity: string; row: DiffRow; 
               </p>
             </div>
             <div className="grid items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr]">
-              <DiffBox kind="before" label={t("changes.before")} value={row.before} name={name} linkedNames={linkedNames} money={money} />
+              <DiffBox kind="before" label={t("changes.before")} value={row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
               <div aria-hidden="true" className="hidden items-center justify-center text-text-3 sm:flex">
                 <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={ICON_STROKE} />
               </div>
-              <DiffBox kind="after" label={t("changes.after")} value={row.after} name={name} linkedNames={linkedNames} money={money} />
+              <DiffBox kind="after" label={t("changes.after")} value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
             </div>
           </div>
         ) : row.status === "changed" ? (
           <div className="grid items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr]">
-            <DiffBox kind="before" label={t("changes.before")} value={row.before} name={name} linkedNames={linkedNames} money={money} />
+            <DiffBox kind="before" label={t("changes.before")} value={row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
             <div aria-hidden="true" className="hidden items-center justify-center text-text-3 sm:flex">
               <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={ICON_STROKE} />
             </div>
-            <DiffBox kind="after" label={t("changes.after")} value={row.after} name={name} linkedNames={linkedNames} money={money} />
+            <DiffBox kind="after" label={t("changes.after")} value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
           </div>
         ) : row.status === "added" ? (
-          <DiffBox kind="after" label={t("diff.added")} value={row.after} name={name} linkedNames={linkedNames} money={money} />
+          <DiffBox kind="after" label={t("diff.added")} value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
         ) : (
-          <DiffBox kind="before" label={t("diff.removed")} value={row.before} name={name} linkedNames={linkedNames} money={money} />
+          <DiffBox kind="before" label={t("diff.removed")} value={row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
         )}
       </div>
     </li>
@@ -313,7 +316,8 @@ function DiffBox({
   value,
   name,
   linkedNames,
-  money = false
+  money = false,
+  isPercent = false
 }: {
   kind: "before" | "after";
   label: string;
@@ -321,6 +325,7 @@ function DiffBox({
   name: (text: string) => string;
   linkedNames: ReadonlyMap<string, string>;
   money?: boolean;
+  isPercent?: boolean;
 }) {
   const isBefore = kind === "before";
   const Icon = isBefore ? Minus : Plus;
@@ -336,7 +341,7 @@ function DiffBox({
         <Icon className="size-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
         <span>{label}</span>
       </span>
-      <ValueText value={value} name={name} linkedNames={linkedNames} struck={isBefore} money={money} />
+      <ValueText value={value} name={name} linkedNames={linkedNames} struck={isBefore} money={money} isPercent={isPercent} />
     </div>
   );
 }
@@ -346,13 +351,15 @@ function ValueText({
   name,
   linkedNames,
   struck = false,
-  money = false
+  money = false,
+  isPercent = false
 }: {
   value: AuditValue;
   name: (text: string) => string;
   linkedNames: ReadonlyMap<string, string>;
   struck?: boolean;
   money?: boolean;
+  isPercent?: boolean;
 }) {
   const t = useTranslations("admin.audit.diff");
   const locale = useLocale();
@@ -365,6 +372,9 @@ function ValueText({
         </pre>
       );
     case "text": {
+      if (isPercent && /^-?\d+(\.\d+)?$/.test(value.text)) {
+        return <span dir="ltr" className={`font-price text-small tabular-nums ${tone}`}>{value.text}%</span>;
+      }
       if (money && /^-?\d+(\.\d+)?$/.test(value.text)) {
         return <span dir="ltr" className={`font-price text-small tabular-nums ${tone}`}>{formatEgp(Number(value.text), locale)}</span>;
       }
