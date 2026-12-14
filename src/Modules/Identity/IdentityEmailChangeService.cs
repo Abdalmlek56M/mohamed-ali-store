@@ -28,7 +28,8 @@ public sealed class IdentityEmailChangeService(
     public async Task<EmailChangeResult> RequestAsync(
         Guid accountId,
         EmailChangeRequestInput input,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? language = null)
     {
         var newEmail = NormalizeEmail(input.NewEmail);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -74,7 +75,7 @@ public sealed class IdentityEmailChangeService(
                 Fragment = $"token={Uri.EscapeDataString(token)}"
             }.Uri;
             outboxWriter.Enqueue(db, IdentityEmailOutboxWriter.EmailChangeKind, accountId,
-                new OutboxEmailChangePayload(requestRow.NewEmail, account.Person.FullName, url.ToString()));
+                new OutboxEmailChangePayload(requestRow.NewEmail, account.Person.FullName, url.ToString(), language));
             await db.SaveChangesAsync(cancellationToken);
             await WriteAuditAsync(db, transaction, accountId, "Identity.EmailChange.Requested",
                 new { requestId = requestRow.Id }, cancellationToken);

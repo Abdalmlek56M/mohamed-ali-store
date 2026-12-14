@@ -42,10 +42,14 @@ public static partial class RetailEndpoints
         var stage = order.Status switch
         {
             OrderStatus.Confirmed => OrderEmailMessage.Confirmed,
+            OrderStatus.Preparing when order.FulfillmentMethod == OrderFulfillment.Pickup => OrderEmailMessage.ReadyForPickup,
             OrderStatus.Shipped => OrderEmailMessage.Shipped,
+            OrderStatus.Cancelled => OrderEmailMessage.Cancelled,
             _ => null
         };
-        if (stage is not null) await OrderEmails.QueueAsync(outbox, links, order, stage, ct);
+        if (stage is not null)
+            await OrderEmails.QueueAsync(outbox, links, order, stage, ct,
+                cancellationReason: order.Status == OrderStatus.Cancelled ? request.Notes : null);
         return TypedResults.Ok(order);
     }
 
@@ -187,16 +191,22 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await returns.CreateManualReturnAsync(request, actorId, ct));
     }
 
-    private static async Task<Ok<ReturnView>> InspectReturnAsync(Guid id, ReturnInspectRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    private static async Task<Ok<ReturnView>> InspectReturnAsync(Guid id, ReturnInspectRequest request, HttpContext context,
+        ReturnService returns, OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await returns.InspectReturnAsync(id, request, actorId, ct));
+        var result = await returns.InspectReturnAsync(id, request, actorId, ct);
+        await OrderEmails.QueueReturnAsync(outbox, links, orders, result, ReturnEmailMessage.Approved, ct);
+        return TypedResults.Ok(result);
     }
 
-    private static async Task<Ok<ReturnView>> RejectReturnAsync(Guid id, ReturnRejectRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    private static async Task<Ok<ReturnView>> RejectReturnAsync(Guid id, ReturnRejectRequest request, HttpContext context,
+        ReturnService returns, OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await returns.RejectReturnAsync(id, request, actorId, ct));
+        var result = await returns.RejectReturnAsync(id, request, actorId, ct);
+        await OrderEmails.QueueReturnAsync(outbox, links, orders, result, ReturnEmailMessage.Rejected, ct);
+        return TypedResults.Ok(result);
     }
 
     private static async Task<Ok<IReadOnlyList<SupplierReturnView>>> ListSupplierReturnsAsync(HttpContext context, SupplierReturnService returns, CancellationToken ct, Guid? sellerId = null, string? category = null)
@@ -253,7 +263,8 @@ public static partial class RetailEndpoints
             (subtotal, fee) => store.Payment.UpfrontFor(subtotal, fee, pickup: false).Total, methods, store.Controls.MinimumOrderAmount,
             await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor, await priceOptions.LoadAsync(ct));
         var placed = await orders.CreateOnlineAsync(request, policy, ct);
-        await OrderEmails.QueueReceivedAsync(outbox, links, placed.Order, store.Payment, ct);
+        await OrderEmails.QueueReceivedAsync(outbox, links, placed.Order, store.Payment, ct, OrderEmails.RequestLanguage(context));
+        await OrderEmails.QueueAdminOrderAlertAsync(outbox, links, store.StoreInfo, placed.Order, ct);
         return TypedResults.Ok(placed.Customer);
     }
 

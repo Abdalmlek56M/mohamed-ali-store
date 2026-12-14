@@ -13,7 +13,7 @@ public sealed class SmtpEmailOptions
     public int Port { get; init; } = 587;
     public bool EnableSsl { get; init; } = true;
     public string? FromAddress { get; init; }
-    public string FromName { get; init; } = "Mohamed Ali";
+    public string FromName { get; init; } = "Mohamed Ali Computer Store";
     public string? UserName { get; init; }
     public string? Password { get; init; }
     public int TimeoutSeconds { get; init; } = 15;
@@ -41,33 +41,53 @@ public sealed class SmtpEmailOptions
 /// Configuration-only SMTP integration. Provider credentials are injected by the deployment
 /// environment and are never stored in source or configuration committed to the repository.
 /// </summary>
-public sealed class SmtpEmailProvider(SmtpEmailOptions options) : IEmailProvider
+public sealed class SmtpEmailProvider(
+    SmtpEmailOptions options,
+    IEmailBrandingProvider? brandingProvider = null,
+    TimeZoneInfo? businessZone = null) : IEmailProvider
 {
-    public Task SendEmailCodeAsync(
+    public async Task SendEmailCodeAsync(
         EmailCodeMessage message,
         CancellationToken cancellationToken = default) =>
-        SendAsync(message.Email, message.FullName, EmailLayout.Code(message), cancellationToken);
+        await SendAsync(message.Email, message.FullName,
+            EmailLayout.Code(message, branding: await ResolveBrandingAsync(cancellationToken)), cancellationToken);
 
-    public Task SendStaffInvitationAsync(
+    public async Task SendStaffInvitationAsync(
         StaffInvitationMessage message,
         CancellationToken cancellationToken = default) =>
-        SendAsync(message.Email, message.FullName, EmailLayout.Invitation(message), cancellationToken);
+        await SendAsync(message.Email, message.FullName,
+            EmailLayout.Invitation(message, await ResolveBrandingAsync(cancellationToken)), cancellationToken);
 
-    public Task SendEmailChangeVerificationAsync(
+    public async Task SendEmailChangeVerificationAsync(
         EmailChangeMessage message,
         CancellationToken cancellationToken = default) =>
-        SendAsync(message.NewEmail, message.FullName, EmailLayout.EmailChange(message), cancellationToken);
+        await SendAsync(message.NewEmail, message.FullName,
+            EmailLayout.EmailChange(message, await ResolveBrandingAsync(cancellationToken)), cancellationToken);
 
-    public Task SendNewDeviceSignInAsync(
+    public async Task SendNewDeviceSignInAsync(
         NewDeviceSignInMessage message,
         CancellationToken cancellationToken = default) =>
-        SendAsync(message.Email, message.FullName, EmailLayout.NewDevice(message), cancellationToken);
+        await SendAsync(message.Email, message.FullName,
+            EmailLayout.NewDevice(message, await ResolveBrandingAsync(cancellationToken), businessZone), cancellationToken);
 
-    public Task SendOrderUpdateAsync(OrderEmailMessage message, CancellationToken cancellationToken = default) =>
-        SendAsync(message.Email, message.FullName, EmailLayout.Order(message), cancellationToken);
+    public async Task SendOrderUpdateAsync(OrderEmailMessage message, CancellationToken cancellationToken = default) =>
+        await SendAsync(message.Email, message.FullName,
+            EmailLayout.Order(message, await ResolveBrandingAsync(cancellationToken)), cancellationToken);
 
-    public Task SendBackInStockAsync(BackInStockEmailMessage message, CancellationToken cancellationToken = default) =>
-        SendAsync(message.Email, message.FullName, EmailLayout.BackInStock(message), cancellationToken);
+    public async Task SendBackInStockAsync(BackInStockEmailMessage message, CancellationToken cancellationToken = default) =>
+        await SendAsync(message.Email, message.FullName,
+            EmailLayout.BackInStock(message, await ResolveBrandingAsync(cancellationToken)), cancellationToken);
+
+    public async Task SendReturnUpdateAsync(ReturnEmailMessage message, CancellationToken cancellationToken = default) =>
+        await SendAsync(message.Email, message.FullName,
+            EmailLayout.ReturnUpdate(message, await ResolveBrandingAsync(cancellationToken)), cancellationToken);
+
+    public async Task SendAdminOrderAlertAsync(AdminOrderAlertMessage message, CancellationToken cancellationToken = default) =>
+        await SendAsync(message.Email, options.FromName,
+            EmailLayout.AdminOrderAlert(message, await ResolveBrandingAsync(cancellationToken)), cancellationToken);
+
+    private Task<EmailBranding> ResolveBrandingAsync(CancellationToken cancellationToken) =>
+        brandingProvider is not null ? brandingProvider.GetAsync(cancellationToken) : Task.FromResult(EmailBranding.Default);
 
     private async Task SendAsync(
         string recipient,

@@ -18,10 +18,10 @@ public interface IIdentityEmailDispatcher
         CancellationToken cancellationToken = default);
 }
 
-public sealed record OutboxEmailCodePayload(string Email, string FullName, string Code, DateTimeOffset ExpiresAtUtc, string Purpose);
-public sealed record OutboxStaffInvitationPayload(string Email, string FullName, IReadOnlyList<string> Roles, string SignInUrl);
-public sealed record OutboxEmailChangePayload(string NewEmail, string FullName, string VerificationUrl);
-public sealed record OutboxNewDeviceSignInPayload(string Email, string FullName, string Device, string Browser, DateTimeOffset SignedInAtUtc);
+public sealed record OutboxEmailCodePayload(string Email, string FullName, string Code, DateTimeOffset ExpiresAtUtc, string Purpose, string? Language = null);
+public sealed record OutboxStaffInvitationPayload(string Email, string FullName, IReadOnlyList<string> Roles, string SignInUrl, string? Language = null);
+public sealed record OutboxEmailChangePayload(string NewEmail, string FullName, string VerificationUrl, string? Language = null);
+public sealed record OutboxNewDeviceSignInPayload(string Email, string FullName, string Device, string Browser, DateTimeOffset SignedInAtUtc, string? Language = null);
 
 /// <summary>
 /// Durable, encrypted identity email queue. Codes and action URLs never appear
@@ -38,6 +38,8 @@ public sealed class IdentityEmailOutboxWriter(
     public const string NewDeviceSignInKind = "NewDeviceSignIn";
     public const string OrderUpdateKind = "OrderUpdate";
     public const string BackInStockKind = "BackInStock";
+    public const string ReturnUpdateKind = "ReturnUpdate";
+    public const string AdminOrderAlertKind = "AdminOrderAlert";
 
     private readonly IDataProtector _protector =
         dataProtectionProvider.CreateProtector("HardwareStore.IdentityEmailOutbox.v1");
@@ -91,7 +93,7 @@ public sealed class IdentityEmailOutboxDispatcher(IdentityEmailOutboxWriter writ
         new(writer.EnqueueAsync(
             IdentityEmailOutboxWriter.StaffInvitationKind,
             userAccountId,
-            new OutboxStaffInvitationPayload(message.Email, message.FullName, message.Roles, message.SignInUrl.ToString()),
+            new OutboxStaffInvitationPayload(message.Email, message.FullName, message.Roles, message.SignInUrl.ToString(), message.Language),
             cancellationToken));
 }
 
@@ -217,6 +219,10 @@ public sealed class IdentityEmailOutboxProcessor(
                 writer.Unprotect<OrderEmailMessage>(row.ProtectedPayload), cancellationToken),
             IdentityEmailOutboxWriter.BackInStockKind => emailProvider.SendBackInStockAsync(
                 writer.Unprotect<BackInStockEmailMessage>(row.ProtectedPayload), cancellationToken),
+            IdentityEmailOutboxWriter.ReturnUpdateKind => emailProvider.SendReturnUpdateAsync(
+                writer.Unprotect<ReturnEmailMessage>(row.ProtectedPayload), cancellationToken),
+            IdentityEmailOutboxWriter.AdminOrderAlertKind => emailProvider.SendAdminOrderAlertAsync(
+                writer.Unprotect<AdminOrderAlertMessage>(row.ProtectedPayload), cancellationToken),
             _ => throw new InvalidOperationException("Unknown identity email outbox kind.")
         };
 
@@ -224,7 +230,7 @@ public sealed class IdentityEmailOutboxProcessor(
     {
         var payload = writer.Unprotect<OutboxEmailCodePayload>(row.ProtectedPayload);
         return emailProvider.SendEmailCodeAsync(
-            new EmailCodeMessage(payload.Email, payload.FullName, payload.Code, payload.ExpiresAtUtc, payload.Purpose),
+            new EmailCodeMessage(payload.Email, payload.FullName, payload.Code, payload.ExpiresAtUtc, payload.Purpose, payload.Language),
             cancellationToken);
     }
 
@@ -232,7 +238,7 @@ public sealed class IdentityEmailOutboxProcessor(
     {
         var payload = writer.Unprotect<OutboxStaffInvitationPayload>(row.ProtectedPayload);
         return emailProvider.SendStaffInvitationAsync(
-            new StaffInvitationMessage(payload.Email, payload.FullName, payload.Roles, new Uri(payload.SignInUrl)),
+            new StaffInvitationMessage(payload.Email, payload.FullName, payload.Roles, new Uri(payload.SignInUrl), payload.Language),
             cancellationToken);
     }
 
@@ -240,7 +246,7 @@ public sealed class IdentityEmailOutboxProcessor(
     {
         var payload = writer.Unprotect<OutboxEmailChangePayload>(row.ProtectedPayload);
         return emailProvider.SendEmailChangeVerificationAsync(
-            new EmailChangeMessage(payload.NewEmail, payload.FullName, new Uri(payload.VerificationUrl)),
+            new EmailChangeMessage(payload.NewEmail, payload.FullName, new Uri(payload.VerificationUrl), payload.Language),
             cancellationToken);
     }
 
@@ -248,7 +254,7 @@ public sealed class IdentityEmailOutboxProcessor(
     {
         var payload = writer.Unprotect<OutboxNewDeviceSignInPayload>(row.ProtectedPayload);
         return emailProvider.SendNewDeviceSignInAsync(
-            new NewDeviceSignInMessage(payload.Email, payload.FullName, payload.Device, payload.Browser, payload.SignedInAtUtc),
+            new NewDeviceSignInMessage(payload.Email, payload.FullName, payload.Device, payload.Browser, payload.SignedInAtUtc, payload.Language),
             cancellationToken);
     }
 

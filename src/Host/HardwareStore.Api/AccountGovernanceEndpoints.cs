@@ -39,7 +39,7 @@ public static class AccountGovernanceEndpoints
         CancellationToken cancellationToken)
     {
         var accountId = context.RequireUserId();
-        return TypedResults.Ok(await service.RequestAsync(accountId, request, cancellationToken));
+        return TypedResults.Ok(await service.RequestAsync(accountId, request, cancellationToken, OrderEmails.RequestLanguage(context)));
     }
 
     private static async Task<Ok<EmailChangeConfirmResponse>> ConfirmEmailChangeAsync(

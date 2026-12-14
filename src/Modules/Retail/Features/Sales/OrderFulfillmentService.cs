@@ -52,7 +52,14 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
     /// Ends due reservations: an order set to auto-release is cancelled and its stock returns; any other order is only
     /// flagged (<c>ReservationExpiredAtUtc</c>) so the admin sees it. Returns how many orders were handled.
     /// </summary>
-    public async Task<int> ProcessExpiredReservationsAsync(CancellationToken cancellationToken = default)
+    public async Task<int> ProcessExpiredReservationsAsync(CancellationToken cancellationToken = default) =>
+        (await ExpireDueReservationsAsync(cancellationToken)).Handled;
+
+    /// <summary>
+    /// Ends due reservations and returns both the count handled and the orders that were auto-cancelled,
+    /// so the background job can email and notify the affected customers.
+    /// </summary>
+    public async Task<(int Handled, IReadOnlyList<OrderView> AutoCancelled)> ExpireDueReservationsAsync(CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -60,11 +67,16 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
             .Where(order => order.ReservedUntilUtc != null && order.ReservedUntilUtc <= now && order.ReservationExpiredAtUtc == null &&
                 (order.Status == OrderStatus.Confirmed || order.Status == OrderStatus.Preparing))
             .OrderBy(order => order.ReservedUntilUtc).Select(order => order.Id).Take(50).ToListAsync(cancellationToken);
-        foreach (var id in dueIds) await ExpireAsync(id, now, cancellationToken);
-        return dueIds.Count;
+        var cancelled = new List<OrderView>();
+        foreach (var id in dueIds)
+        {
+            var released = await ExpireAsync(id, now, cancellationToken);
+            if (released is not null) cancelled.Add(released);
+        }
+        return (dueIds.Count, cancelled);
     }
 
-    private async Task ExpireAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
+    private async Task<OrderView?> ExpireAsync(Guid id, DateTimeOffset now, CancellationToken cancellationToken)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -72,13 +84,15 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
         {
             await db.LockOrderAsync(id, cancellationToken);
             var order = await db.Orders.WithDetails().SingleAsync(item => item.Id == id, cancellationToken);
-            if (!OrderRules.HoldsReservation(order.Status) || order.ReservedUntilUtc is null || order.ReservedUntilUtc > now) return;
+            if (!OrderRules.HoldsReservation(order.Status) || order.ReservedUntilUtc is null || order.ReservedUntilUtc > now) return null;
+            var autoReleased = false;
             if (order.ReservationAutoRelease)
             {
                 await OrderStockAllocator.ReleaseAsync(db, order, cancellationToken);
                 order.Status = OrderStatus.Cancelled;
                 order.ReservedUntilUtc = null;
                 order.Events.Add(OrderMapping.Event("ReservationExpired:Released", null, null, now));
+                autoReleased = true;
             }
             else
             {
@@ -88,6 +102,7 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
             order.UpdatedAtUtc = now; order.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            return autoReleased ? OrderMapping.ToView(order) : null;
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

@@ -241,6 +241,8 @@ public sealed class IdentityEmailOutboxPostgreSqlTests(OwnerBootstrapPostgreSqlF
         public List<NewDeviceSignInMessage> NewDeviceSignIns { get; } = [];
         public List<OrderEmailMessage> OrderUpdates { get; } = [];
         public List<BackInStockEmailMessage> BackInStock { get; } = [];
+        public List<ReturnEmailMessage> ReturnUpdates { get; } = [];
+        public List<AdminOrderAlertMessage> AdminOrderAlerts { get; } = [];
 
         public Task SendEmailChangeVerificationAsync(EmailChangeMessage message, CancellationToken cancellationToken = default) =>
             Capture(EmailChanges, message);
@@ -259,6 +261,12 @@ public sealed class IdentityEmailOutboxPostgreSqlTests(OwnerBootstrapPostgreSqlF
 
         public Task SendBackInStockAsync(BackInStockEmailMessage message, CancellationToken cancellationToken = default) =>
             Capture(BackInStock, message);
+
+        public Task SendReturnUpdateAsync(ReturnEmailMessage message, CancellationToken cancellationToken = default) =>
+            Capture(ReturnUpdates, message);
+
+        public Task SendAdminOrderAlertAsync(AdminOrderAlertMessage message, CancellationToken cancellationToken = default) =>
+            Capture(AdminOrderAlerts, message);
 
         private Task Capture<T>(List<T> sink, T message)
         {

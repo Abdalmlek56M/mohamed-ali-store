@@ -28,7 +28,7 @@ public static class EmailCodeSignInEndpoints
         CancellationToken cancellationToken)
     {
         IdentityHttp.NoStore(context);
-        var ticket = await signIn.RequestAsync(request.Email, cancellationToken);
+        var ticket = await signIn.RequestAsync(request.Email, cancellationToken, OrderEmails.RequestLanguage(context));
         return TypedResults.Accepted((string?)null, EmailCodeTicketView.From(ticket, timeProvider));
     }
 
@@ -107,7 +107,7 @@ public static class IdentitySignIn
             SafeMetadata: JsonSerializer.Serialize(new { method, rememberDevice, sessionScope = "Full" })),
             cancellationToken);
         await context.RequestServices.GetRequiredService<NewDeviceSignInAlerts>()
-            .NotifyIfNewDeviceAsync(accountId, context.Request.Headers.UserAgent.ToString(), cancellationToken);
+            .NotifyIfNewDeviceAsync(accountId, context.Request.Headers.UserAgent.ToString(), cancellationToken, OrderEmails.RequestLanguage(context));
         await context.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal,
             new AuthenticationProperties { IsPersistent = rememberDevice });
     }

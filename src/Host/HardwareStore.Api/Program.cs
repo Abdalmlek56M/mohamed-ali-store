@@ -64,6 +64,7 @@ builder.Services.AddPcBuilderModule(builder.Configuration);
 builder.Services.AddRetailModule(builder.Configuration);
 builder.Services.AddScoped<HardwareStore.Modules.Retail.IWarrantyPolicy, StoreWarrantyPolicy>();
 builder.Services.AddSingleton(OrderLinks.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton<IEmailBrandingProvider, StoreEmailBrandingProvider>();
 builder.Services.AddHostedService<ReservationExpiryJob>();
 builder.Services.AddHostedService<RecurringExpenseJob>();
 builder.Services.AddHostedService<BackInStockJob>();

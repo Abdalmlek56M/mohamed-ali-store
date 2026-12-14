@@ -37,7 +37,7 @@ public sealed class EmailCodeSignInService(
     /// Sends a code to any well-formed address. Deactivated accounts get no email, but the response is
     /// the same, so the endpoint never reveals whether an address is registered.
     /// </summary>
-    public async Task<EmailCodeTicket> RequestAsync(string? email, CancellationToken cancellationToken = default)
+    public async Task<EmailCodeTicket> RequestAsync(string? email, CancellationToken cancellationToken = default, string? language = null)
     {
         var address = NormalizeEmail(email);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -54,7 +54,7 @@ public sealed class EmailCodeSignInService(
         var recipient = account is null
             ? new EmailCodeRecipient(address.Original, address.Normalized, address.Original, null)
             : new EmailCodeRecipient(account.Email, address.Normalized, account.FullName, account.Id);
-        return await codes.IssueAsync(db, recipient, EmailCodePurpose.SignIn, cancellationToken);
+        return await codes.IssueAsync(db, recipient, EmailCodePurpose.SignIn, cancellationToken, language);
     }
 
     public async Task<EmailCodeSignInResult> VerifyAsync(
