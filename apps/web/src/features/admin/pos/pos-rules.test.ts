@@ -64,7 +64,7 @@ describe("search results", () => {
   it("sells a public build whole only (its parts are not known)", () => {
     const pick = toBuildPick({
       id: "a1", code: "BLD-07", titleAr: "تجميعة", titleEn: null, salePrice: 30000, usage: null, sellMode: "FullOrSplit",
-      copies: 1, warrantyLabel: null, suitableForAr: null, suitableForEn: null, photos: [], units: []
+      copies: 1, warrantyLabel: null, suitableForAr: null, suitableForEn: null, photos: [], units: [], stockMode: "Reserved"
     });
     assert.equal(pick.splittable, false);
     assert.equal(pick.parts, null);

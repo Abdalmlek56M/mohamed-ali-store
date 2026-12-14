@@ -39,7 +39,7 @@ public sealed class OfferStockItemReference
     public Guid? CategoryId { get; set; }
     public Guid? ProductId { get; set; }
     public decimal Price { get; set; }
-    public decimal AloneExtra { get; set; }
+    public decimal? AloneExtra { get; set; }
     public bool IsHidden { get; set; }
     public string? PhotosJson { get; set; }
 }

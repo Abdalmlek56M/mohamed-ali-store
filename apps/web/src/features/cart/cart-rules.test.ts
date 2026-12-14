@@ -121,6 +121,14 @@ describe("reconcile builds", () => {
     assert.deepEqual([result.lines[0]?.unitPrice, result.lines[0]?.quantity], [18000, 1]);
     assert.equal(reconcile([build()], new Map([["BLD-01", null]])).lines.length, 0);
   });
+  it("applies a lower offerPrice when refreshing both item and build lines", () => {
+    const fresh = new Map<string, FreshItem | null>([
+      ["MA-0001", { available: 5, prices: { alone: 100, withBoard: 90, inBuild: 80 }, offerPrice: 75 }],
+      ["BLD-01", buildFreshness({ salePrice: 20000, offerPrice: 17500, copies: 2 })]
+    ]);
+    const result = reconcile([line({ priceOption: "Alone" }), build()], fresh);
+    assert.deepEqual(result.lines.map((l) => [l.code, l.unitPrice]), [["MA-0001", 75], ["BLD-01", 17500]]);
+  });
 });
 
 describe("parseStoredLines", () => {

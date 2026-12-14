@@ -150,6 +150,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
 
                 if (linkedComponent is not null)
                 {
+                    await db.LockOrderAsync(linkedComponent.OrderItem.OrderId, cancellationToken);
                     var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.Components)
                         .SingleOrDefaultAsync(o => o.Id == linkedComponent.OrderItem.OrderId, cancellationToken);
                     if (order is not null && order.Status is (OrderStatus.Delivered or OrderStatus.Completed))

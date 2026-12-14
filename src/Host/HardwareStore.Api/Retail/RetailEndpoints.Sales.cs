@@ -169,7 +169,7 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await returns.ListReturnsAsync(status, category, ct));
     }
 
-    private static async Task<IResult> LookupReturnUnitsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? q = null)
+    private static async Task<Results<Ok<IReadOnlyList<ReturnLookupCandidate>>, ForbidHttpResult>> LookupReturnUnitsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? q = null)
     {
         if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
             return TypedResults.Forbid();
@@ -183,7 +183,7 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await returns.CreateReturnAsync(request, actorId, ct));
     }
 
-    private static async Task<IResult> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    private static async Task<Results<Ok<ReturnView>, ForbidHttpResult>> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
     {
         if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
             return TypedResults.Forbid();

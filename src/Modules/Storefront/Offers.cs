@@ -575,7 +575,7 @@ public sealed class OfferService(
                     stock.ModelName,
                     stock.Slug,
                     stock.Code,
-                    stock.Price + stock.AloneExtra,
+                    stock.Price + (stock.AloneExtra ?? 0m),
                     item.OfferPrice,
                     FirstThumbFromJson(stock.PhotosJson),
                     stock.CategoryId.HasValue ? categories.GetValueOrDefault(stock.CategoryId.Value) : null,
@@ -670,7 +670,7 @@ public sealed class OfferService(
                 if (!stockItems.TryGetValue(item.ProductId, out var stock))
                     throw new StorefrontException(400, "An offer item references a stock item that does not exist.");
                 resolvedKind = OfferItemKind.StockItem;
-                basePrice = stock.Price + stock.AloneExtra;
+                basePrice = stock.Price + (stock.AloneExtra ?? 0m);
             }
             else
             {

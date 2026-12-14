@@ -35,7 +35,9 @@ public static partial class RetailEndpoints
         admin.MapDelete("/stocktakes/{id:guid}/scans/{scanId:guid}", RemoveStocktakeScanAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/stocktakes/{id:guid}/complete", CompleteStocktakeAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/stocktakes/{id:guid}/cancel", CancelStocktakeAsync).RequirePermission("Inventory.StockAdjust");
-        admin.MapGet("/stocktakes/{id:guid}/export", ExportStocktakeAsync).RequirePermission("Inventory.View");
+        admin.MapGet("/stocktakes/{id:guid}/export", ExportStocktakeAsync)
+            .RequirePermission("Inventory.View")
+            .Produces<Stream>(StatusCodes.Status200OK, "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/xml");
         admin.MapGet("/models/suggest", SuggestModelsAsync).RequirePermission("Inventory.View");
         admin.MapGet("/assemblies", ListAssembliesAsync).RequirePermission("Catalog.ManageProducts");
         admin.MapGet("/assemblies/{id:guid}", GetAssemblyAsync).RequirePermission("Catalog.ManageProducts");

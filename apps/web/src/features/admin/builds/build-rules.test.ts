@@ -13,7 +13,7 @@ const part = (patch: Partial<BuildPart> = {}): BuildPart => ({
 });
 
 const build = (patch: Partial<Build> = {}): Build => ({
-  plannedParts: [], id: "b1", code: "BLD-01", name: "تجميعة ألعاب", publicTitleAr: "ألعاب", publicTitleEn: "Gaming PC", salePrice: 5000, status: "Draft", usage: "Gaming",
+  plannedParts: [], stockMode: "Reserved", id: "b1", code: "BLD-01", name: "تجميعة ألعاب", publicTitleAr: "ألعاب", publicTitleEn: "Gaming PC", salePrice: 5000, status: "Draft", usage: "Gaming",
   sellMode: "FullOrSplit", warrantyLabel: null, warrantyMonths: null, copies: 1, suitableForAr: null, suitableForEn: null, photos: [], units: [part()],
   componentCost: 4000, partsTotal: 4800, allocatedTotal: 5000, rowVersion: 3, ...patch
 });

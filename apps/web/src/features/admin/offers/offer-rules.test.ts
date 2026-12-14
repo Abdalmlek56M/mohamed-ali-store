@@ -50,7 +50,7 @@ describe("offer form", () => {
       id: "o1", titleAr: "عرض", titleEn: "Offer", descriptionAr: null, descriptionEn: null,
       startsAtUtc: "2026-11-19T22:00:00Z", endsAtUtc: "2026-11-20T21:59:59.999Z", status: "Draft", priority: 2,
       createdAtUtc: "2026-11-01T00:00:00Z", updatedAtUtc: "2026-11-01T00:00:00Z", rowVersion: 3,
-      items: [{ productId: "p1", productName: "Card", productSlug: "card", productSku: "C1", basePrice: 100, offerPrice: 90, thumbnailStorageKey: null, categorySlug: null, sortOrder: 0 }]
+      items: [{ productId: "p1", productName: "Card", productSlug: "card", productSku: "C1", basePrice: 100, offerPrice: 90, thumbnailStorageKey: null, categorySlug: null, sortOrder: 0, itemKind: "Product", discountType: "FixedPrice", discountValue: 90 }]
     });
     assert.deepEqual([form.startDate, form.endDate, form.priority, form.items[0]?.offerPrice], ["2026-11-20", "2026-11-20", "2", "90"]);
     const input = toOfferInput({ ...form, titleAr: " عرض ", priority: "4" });
