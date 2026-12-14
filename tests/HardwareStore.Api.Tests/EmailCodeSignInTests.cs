@@ -103,7 +103,7 @@ public sealed class EmailCodeSignInTests(OwnerBootstrapPostgreSqlFixture fixture
     }
 
     [Fact]
-    public async Task Remember_this_device_keeps_a_customer_signed_in_for_30_days_otherwise_12_hours()
+    public async Task Remember_this_device_keeps_a_customer_signed_in_for_60_days_otherwise_12_hours()
     {
         var database = await fixture.CreateDatabaseAsync();
         await using var factory = new IdentityLoginApiFactory(database.ConnectionString);
@@ -114,7 +114,7 @@ public sealed class EmailCodeSignInTests(OwnerBootstrapPostgreSqlFixture fixture
         await TestSignIn.SignInAsync(rememberClient, factory.Services, "remember@example.test", rememberDevice: true);
 
         Assert.InRange(await SessionLifetimeAsync(database, "once@example.test"), TimeSpan.FromHours(11.9), TimeSpan.FromHours(12));
-        Assert.InRange(await SessionLifetimeAsync(database, "remember@example.test"), TimeSpan.FromDays(29.9), TimeSpan.FromDays(30));
+        Assert.InRange(await SessionLifetimeAsync(database, "remember@example.test"), TimeSpan.FromDays(59.9), TimeSpan.FromDays(60));
     }
 
     [Fact]

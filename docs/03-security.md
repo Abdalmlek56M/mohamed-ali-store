@@ -1,7 +1,7 @@
 # Mohamed Ali — Security
 
 ## Already in place (verified in code/tests)
-- Cookie auth: HttpOnly, `__Host-` prefix, `Secure` outside Development, `SameSite=Lax`, server-side ticket store, revocable sessions. Browser session capped at 12h unless "remember this device" (persistent cookie).
+- Cookie auth: HttpOnly, `__Host-` prefix, `Secure` outside Development, `SameSite=Lax`, server-side ticket store (`DatabaseTicketStore`), revocable sessions. With "remember this device" (default on): customers stay signed in up to 60 days (30 days idle) and staff up to 14 days (7 days idle). Without "remember this device": 12 hours max. Sensitive actions still require a fresh email step-up code.
 - CSRF middleware on all unsafe methods (`X-CSRF-TOKEN`).
 - Permission checks per admin route (`RequirePermission`), covered by tests.
 - Rate limits: email code request, email code verify (also Google sign-in), email change + confirm, customer requests (`customer-request`, 5 / 10 min per IP, replaces contact), search suggestions.
