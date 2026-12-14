@@ -109,7 +109,8 @@ public sealed class IdentityEmailChangeService(
         {
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var request = await db.EmailChangeRequests
-                .SingleOrDefaultAsync(item => item.TokenHash == hash, cancellationToken)
+                .FromSqlInterpolated($"SELECT * FROM identity_email_change_requests WHERE token_hash = {hash} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new IdentityException(400, "The verification token is invalid.");
             if (request.ConsumedAtUtc is not null || request.RevokedAtUtc is not null)
                 throw new IdentityException(400, "The verification token was already used.");

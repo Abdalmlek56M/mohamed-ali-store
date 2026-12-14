@@ -19,6 +19,8 @@ public static class IdentityRateLimitPolicies
     public const string BuilderSave = "builder-save";
     public const string BuilderReaction = "builder-reaction";
     public const string BuilderView = "builder-view";
+    public const string BuilderCompute = "builder-compute";
+    public const string ReviewWrite = "review-write";
     public const string ArticleView = "article-view";
 }
 
@@ -43,6 +45,8 @@ public static class IdentityRateLimiting
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.BuilderSave, 20, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.BuilderReaction, 60, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.BuilderView, 120, TimeSpan.FromMinutes(10));
+            AddFixedWindowPolicy(options, IdentityRateLimitPolicies.BuilderCompute, 120, TimeSpan.FromMinutes(1));
+            AddFixedWindowPolicy(options, IdentityRateLimitPolicies.ReviewWrite, 15, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.ArticleView, 60, TimeSpan.FromMinutes(10));
 
             options.OnRejected = async (rejection, cancellationToken) =>
@@ -95,10 +99,10 @@ public static class IdentityRateLimiting
     private static string RetryAfterSeconds(string policyName) => policyName switch
     {
         IdentityRateLimitPolicies.EmailChangeConfirm or IdentityRateLimitPolicies.EmailCodeVerify => "600",
-        IdentityRateLimitPolicies.CatalogSuggest or IdentityRateLimitPolicies.OrderTracking => "60",
+        IdentityRateLimitPolicies.CatalogSuggest or IdentityRateLimitPolicies.OrderTracking or IdentityRateLimitPolicies.BuilderCompute => "60",
         IdentityRateLimitPolicies.Checkout or IdentityRateLimitPolicies.WarrantyLookup or IdentityRateLimitPolicies.CouponCheck
             or IdentityRateLimitPolicies.BuilderSave or IdentityRateLimitPolicies.BuilderReaction or IdentityRateLimitPolicies.BuilderView
-            or IdentityRateLimitPolicies.ArticleView or IdentityRateLimitPolicies.RequestPhoto => "600",
+            or IdentityRateLimitPolicies.ReviewWrite or IdentityRateLimitPolicies.ArticleView or IdentityRateLimitPolicies.RequestPhoto => "600",
         _ => "3600"
     };
 
@@ -117,6 +121,8 @@ public static class IdentityRateLimiting
         IdentityRateLimitPolicies.BuilderSave => "Builder.Save.RateLimited",
         IdentityRateLimitPolicies.BuilderReaction => "Builder.Reaction.RateLimited",
         IdentityRateLimitPolicies.BuilderView => "Builder.View.RateLimited",
+        IdentityRateLimitPolicies.BuilderCompute => "Builder.Compute.RateLimited",
+        IdentityRateLimitPolicies.ReviewWrite => "Review.Write.RateLimited",
         IdentityRateLimitPolicies.ArticleView => "Content.ArticleView.RateLimited",
         IdentityRateLimitPolicies.OrderTracking => "Sales.Tracking.RateLimited",
         _ => "Identity.RateLimited"

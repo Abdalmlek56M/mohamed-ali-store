@@ -13,18 +13,27 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
         return ToView(await FindAsync(db, token, tracked: false, cancellationToken), timeProvider.GetUtcNow());
     }
 
-    /// <summary>One rating (1–5) per order, once it is delivered.</summary>
+    /// <summary>One rating (1–5) per order, once it is delivered. Locked inside a transaction so concurrent submits cannot race.</summary>
     public async Task<TrackingView> RateAsync(string token, OrderRatingRequest request, CancellationToken cancellationToken = default)
     {
         OrderRules.ValidateRating(request.Score);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var order = await FindAsync(db, token, tracked: true, cancellationToken);
-        if (!CanRate(order)) throw new RetailException(409, "The order can be rated once, after it is delivered.");
-        order.SatisfactionScore = request.Score;
-        order.SatisfactionComment = OrderRules.Optional(request.Comment, 500, "Comment");
-        order.RatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
-        await db.SaveChangesAsync(cancellationToken);
-        return ToView(order, timeProvider.GetUtcNow());
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var existing = await FindAsync(db, token, tracked: false, cancellationToken);
+            await db.LockOrderAsync(existing.Id, cancellationToken);
+            var order = await FindAsync(db, token, tracked: true, cancellationToken);
+            if (!CanRate(order)) throw new RetailException(409, "The order can be rated once, after it is delivered.");
+            order.SatisfactionScore = request.Score;
+            order.SatisfactionComment = OrderRules.Optional(request.Comment, 500, "Comment");
+            order.RatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
+            order.RowVersion++;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return ToView(order, timeProvider.GetUtcNow());
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     private static async Task<StoreOrder> FindAsync(RetailDbContext db, string token, bool tracked, CancellationToken cancellationToken)

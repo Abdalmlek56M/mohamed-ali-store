@@ -14,10 +14,10 @@ public static class BuilderEndpoints
     {
         var builder = endpoints.MapGroup("/api/v1/builder").AllowAnonymous();
         builder.MapGet("/slots", SlotsAsync);
-        builder.MapPost("/options", OptionsAsync);
-        builder.MapPost("/check", CheckAsync);
+        builder.MapPost("/options", OptionsAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderCompute);
+        builder.MapPost("/check", CheckAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderCompute);
         builder.MapGet("/from-build/{code}", FromBuildAsync);
-        builder.MapPost("/quote", QuoteAsync);
+        builder.MapPost("/quote", QuoteAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderCompute);
         builder.MapPost("/saved", SaveAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderSave).RequireBuildSharing();
         builder.MapGet("/saved/{token}", GetSavedAsync).RequireBuildSharing();
         builder.MapPost("/saved/{token}/views", RecordViewAsync).RequireRateLimiting(IdentityRateLimitPolicies.BuilderView).RequireBuildSharing();

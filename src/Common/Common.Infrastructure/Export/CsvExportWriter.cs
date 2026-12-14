@@ -23,7 +23,13 @@ public static class CsvExportWriter
     private static string Cell(ExportCell cell) =>
         cell is ExportCell.TextCell { Value: { Length: > 0 } value } ? Neutralize(value) : cell.AsText();
 
-    private static string Neutralize(string value) => value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' ? "'" + value : value;
+    private static string Neutralize(string value)
+    {
+        if (value[0] is '=' or '+' or '-' or '@' or '\t' or '\r' or '\n')
+            return "'" + value;
+        var trimmed = value.TrimStart();
+        return trimmed.Length > 0 && trimmed[0] is '=' or '+' or '-' or '@' ? "'" + value : value;
+    }
 
     private static string Quote(string value) =>
         value.IndexOfAny([',', '"', '\r', '\n']) >= 0 ? $"\"{value.Replace("\"", "\"\"")}\"" : value;

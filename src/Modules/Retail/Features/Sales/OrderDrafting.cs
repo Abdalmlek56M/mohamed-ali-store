@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using HardwareStore.Common.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -176,7 +177,7 @@ internal static class OrderDrafting
         var order = new StoreOrder
         {
             Id = Guid.CreateVersion7(),
-            Reference = $"MAS-{now:yyyyMMdd}-{Random.Shared.Next(100000, 999999)}",
+            Reference = $"MAS-{now:yyyyMMdd}-{RandomNumberGenerator.GetInt32(100000, 1000000)}",
             TrackingToken = OrderRules.NewTrackingToken(),
             Channel = channel,
             CustomerName = OrderRules.Required(customer?.Name, 200, "Customer name"),
