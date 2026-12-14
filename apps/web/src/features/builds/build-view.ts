@@ -6,6 +6,8 @@ export interface BuildView {
   titleAr: string | null;
   titleEn: string | null;
   salePrice: number;
+  offerPrice?: number | null;
+  offerEndsAtUtc?: string | null;
   sellMode: string;
   copies: number;
   warrantyLabel: string | null;
@@ -36,6 +38,10 @@ export function showPartPrices(build: Pick<BuildView, "sellMode">): boolean {
   return build.sellMode === FULL_OR_SPLIT;
 }
 
+export function buildEffectivePrice(build: Pick<BuildView, "salePrice" | "offerPrice">): number {
+  return build.offerPrice != null && build.offerPrice > 0 && build.offerPrice < build.salePrice ? build.offerPrice : build.salePrice;
+}
+
 /** The cart line of a build; its warranty label travels with it only while the shop shows warranty to customers. */
 export function buildCartLine(build: BuildView, locale: string, warrantyVisible: boolean, quantity = 1): CartLine {
   return buildLine(
@@ -44,7 +50,7 @@ export function buildCartLine(build: BuildView, locale: string, warrantyVisible:
       title: buildTitle(build, locale),
       warrantyLabel: warrantyVisible ? build.warrantyLabel : null,
       thumbnailStorageKey: build.photos[0]?.thumbnailStorageKey ?? null,
-      salePrice: build.salePrice,
+      salePrice: buildEffectivePrice(build),
       copies: build.copies
     },
     quantity

@@ -138,6 +138,7 @@ public static partial class RetailEndpoints
         endpoints.MapGet("/api/v1/orders/mine", ListMyOrdersAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/orders/mine/coupons", ListMyCouponUsesAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/orders/mine/{id:guid}", GetMyOrderAsync).RequireAuthorization();
+        endpoints.MapPost("/api/v1/orders/mine/{id:guid}/cancel", CancelMyOrderAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/warranty/lookup", LookupWarrantyAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.WarrantyLookup);
         endpoints.MapGet("/api/v1/warranties/mine", ListMyWarrantiesAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/invoices/mine", ListMyInvoicesAsync).RequireAuthorization();

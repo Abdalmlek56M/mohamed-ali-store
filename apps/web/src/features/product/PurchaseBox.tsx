@@ -30,6 +30,8 @@ export interface PurchaseItem {
   prices: Prices;
   /** The sale prices the category offers, in order; the buyer sees and buys only these. */
   priceOptions: readonly string[];
+  offerPrice?: number | null;
+  offerEndsAtUtc?: string | null;
 }
 
 interface PurchaseBoxProps {
@@ -61,7 +63,9 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   });
 
   const choices = priceChoices(item.prices, offered);
-  const unitPrice = priceOf(item.prices, option);
+  const rawUnitPrice = priceOf(item.prices, option);
+  const hasOffer = item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < rawUnitPrice;
+  const unitPrice = hasOffer ? item.offerPrice! : rawUnitPrice;
   const soldOut = item.available <= 0;
   const buildOnly = isBuildOnly(offered);
   const mode = purchaseMode(soldOut, buildOnly);
@@ -69,6 +73,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   const count = clampQuantity({ condition: item.condition, maxQuantity }, quantity);
   const line = itemLine(item, option, unitPrice, count);
   const currency = td("currency");
+  const prevTotal = hasOffer ? rawUnitPrice * count : previousTotal(item.prices.alone, unitPrice, count);
 
   const message =
     fillTemplate(whatsApp.template, { item: item.modelName, code: item.code, price: formatEgp(unitPrice, locale), link: pageUrl }) ||
@@ -78,8 +83,18 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
+        {hasOffer ? (
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <Badge tone="sale">{t("offer.badge")}</Badge>
+            {item.offerEndsAtUtc ? (
+              <span className="text-caption text-text-3">
+                {t("offer.endsOn", { date: new Intl.DateTimeFormat(locale === "ar" ? "ar-EG" : "en-US", { dateStyle: "medium" }).format(new Date(item.offerEndsAtUtc)) })}
+              </span>
+            ) : null}
+          </div>
+        ) : null}
         {count > 1 ? <span className="text-small text-text-3">{t("price.total")}</span> : null}
-        <Price amount={unitPrice * count} previousAmount={previousTotal(item.prices.alone, unitPrice, count)} size="xl" showSaving soldOut={soldOut} />
+        <Price amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
       </div>
 
       {choices.length > 0 ? (

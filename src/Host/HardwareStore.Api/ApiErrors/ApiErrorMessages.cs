@@ -75,6 +75,7 @@ public static class ApiErrorMessages
         ["An expense is paid from an account or from a partner, not both."] = "يُدفع المصروف من حساب أو من شريك، وليس منهما معًا.",
         ["An expense type with this name already exists."] = "يوجد نوع مصروف بهذا الاسم بالفعل.",
         ["An item in the order is no longer available."] = "أحد عناصر الطلب لم يعد متاحًا.",
+        ["Only orders awaiting confirmation can be cancelled."] = "يمكن إلغاء الطلبات التي لا تزال بانتظار التأكيد فقط.",
         ["An offer cannot contain the same product twice."] = "لا يمكن أن يحتوي العرض على المنتج نفسه مرتين.",
         ["An offer item references a product that does not exist."] = "أحد عناصر العرض يشير إلى منتج غير موجود.",
         ["An offer needs between 1 and 100 products."] = "يجب أن يضم العرض بين 1 و100 منتج.",

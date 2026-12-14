@@ -17,7 +17,7 @@ import { productStock } from "@/features/product/product-rules";
 import { Link } from "@/i18n/navigation";
 import { mediaUrl } from "@/lib/media";
 import { parseUsage } from "@/lib/usage";
-import { buildCartLine, buildTitle } from "./build-view";
+import { buildCartLine, buildEffectivePrice, buildTitle } from "./build-view";
 import { buildCondition, KEY_PARTS_SHOWN } from "./builds-list-rules";
 
 /** `next/image` sizes of a card photo: 1 / 2 / 3 / 4 columns. */
@@ -46,6 +46,8 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
   const condition = buildCondition(build.units);
   const stock = productStock(build.copies, condition);
   const soldOut = build.copies <= 0;
+  const effectivePrice = buildEffectivePrice(build);
+  const hasOffer = effectivePrice < build.salePrice;
   const photo = build.photos[0];
   const parts = build.units.slice(0, KEY_PARTS_SHOWN);
 
@@ -113,7 +115,7 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
         </ul>
         <div className="mt-auto flex flex-col gap-3 border-t border-border pt-3">
           <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
-            <Price amount={build.salePrice} soldOut={soldOut} />
+            <Price amount={effectivePrice} previousAmount={hasOffer ? build.salePrice : undefined} showSaving={hasOffer} soldOut={soldOut} />
             <StockLine status={stock.status} count={stock.count} />
           </div>
           <div className="grid grid-cols-2 gap-2">

@@ -20,6 +20,8 @@ export interface CardItem {
   priceOptions: readonly string[];
   specs: Readonly<Record<string, string>>;
   brandId?: string | null;
+  offerPrice?: number | null;
+  offerEndsAtUtc?: string | null;
 }
 
 export interface CardContext {
@@ -64,7 +66,9 @@ export function toItemCard(item: CardItem, context: CardContext): ItemCardModel 
   if (!condition) return null;
   const offered = offeredOptions(item.priceOptions);
   const option = defaultOption(offered);
-  const price = priceOf(item.prices, option);
+  const regularPrice = priceOf(item.prices, option);
+  const hasOffer = item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < regularPrice;
+  const price = hasOffer ? item.offerPrice! : regularPrice;
   const soldOut = item.available <= 0;
   const buildOnly = isBuildOnly(offered);
   const builderHref = `/builder?parts=${encodeURIComponent(item.code)}`;
@@ -81,6 +85,7 @@ export function toItemCard(item: CardItem, context: CardContext): ItemCardModel 
     ...(brand ? { brand } : {}),
     ...(spec ? { spec } : {}),
     price,
+    ...(hasOffer ? { previousPrice: regularPrice } : {}),
     condition: condition === "New" ? "new" : "used",
     ...stockOf(item.available, item.condition === "Used")
   };

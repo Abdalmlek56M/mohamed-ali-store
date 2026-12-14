@@ -232,7 +232,7 @@ public static partial class RetailEndpoints
     /// guest checkout is on; fee, upfront part, enabled methods and the minimum come from the store settings.
     /// </summary>
     private static async Task<Ok<CustomerOrderView>> CreateCustomerOrderAsync(CheckoutRequest request, HttpContext context, OrderService orders,
-        StoreSettingsService settings, ContentPolicyService policies, IdentityEmailOutboxWriter outbox, OrderLinks links,
+        StoreSettingsService settings, ContentPolicyService policies, OfferService offers, IdentityEmailOutboxWriter outbox, OrderLinks links,
         BuilderCatalogLoader builderCatalogs, IPriceOptionSource priceOptions, CancellationToken ct)
     {
         var signedIn = context.TryGetUserId(out var accountId);
@@ -258,10 +258,13 @@ public static partial class RetailEndpoints
         if (store.Payment.CashOnDeliveryEnabled) methods.Add(OrderPaymentMethod.CashOnDelivery);
         if (store.Payment.InstaPayEnabled) methods.Add(OrderPaymentMethod.InstaPay);
         if (store.Payment.WalletEnabled) methods.Add(OrderPaymentMethod.Wallet);
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
         var policy = new CheckoutPolicy(signedIn ? accountId : null, termsVersion,
             subtotal => baseRate with { Fee = store.Shipping.FeeFor(baseRate.Fee, subtotal) },
             (subtotal, fee) => store.Payment.UpfrontFor(subtotal, fee, pickup: false).Total, methods, store.Controls.MinimumOrderAmount,
-            await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor, await priceOptions.LoadAsync(ct));
+            await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor, await priceOptions.LoadAsync(ct),
+            OfferPriceForStockItem: (stockItemId, productId) => activeOffers.FindStockItem(stockItemId, productId)?.OfferPrice,
+            OfferPriceForAssembly: assemblyId => activeOffers.FindAssembly(assemblyId)?.OfferPrice);
         var placed = await orders.CreateOnlineAsync(request, policy, ct);
         await OrderEmails.QueueReceivedAsync(outbox, links, placed.Order, store.Payment, ct, OrderEmails.RequestLanguage(context));
         await OrderEmails.QueueAdminOrderAlertAsync(outbox, links, store.StoreInfo, placed.Order, ct);
@@ -296,5 +299,16 @@ public static partial class RetailEndpoints
         var accountId = context.RequireUserId();
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(await orders.GetMyOrderAsync(id, accountId, ct));
+    }
+
+    private static async Task<Ok<CustomerOrderView>> CancelMyOrderAsync(Guid id, CustomerCancelOrderRequest? request, HttpContext context,
+        OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CustomerNotificationService notifications, CancellationToken ct)
+    {
+        var accountId = context.RequireUserId();
+        var cancelled = await orders.CancelMyOrderAsync(id, accountId, request?.Reason, ct);
+        await OrderNotifications.AddAsync(notifications, cancelled.Order, ct);
+        await OrderEmails.QueueAsync(outbox, links, cancelled.Order, OrderEmailMessage.Cancelled, ct,
+            cancellationReason: request?.Reason, language: OrderEmails.RequestLanguage(context));
+        return TypedResults.Ok(cancelled.Customer);
     }
 }

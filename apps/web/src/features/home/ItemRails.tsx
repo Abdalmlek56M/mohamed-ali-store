@@ -18,6 +18,7 @@ export function OffersRail({ title, viewLabel, products }: { title: string; view
   return (
     <ProductRail
       title={title}
+      href="/offers"
       items={products.map((product) => (
         <ProductCard
           key={product.id}

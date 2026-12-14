@@ -30,11 +30,13 @@ public sealed record RestockRequest(int Quantity, decimal UnitCost, string? Sour
 // Storefront (public). Never cost, serial, partner, internal note, or hidden items.
 public sealed record StoreItemCard(string Code, string Slug, string ModelName, string Condition, Guid? CategoryId, string? WarrantyLabel,
     StockItemPrices Prices, int Available, string? ThumbnailStorageKey, string? SecondThumbnailStorageKey, DateTimeOffset ListedAtUtc,
-    IReadOnlyList<string> PriceOptions, IReadOnlyDictionary<string, string> Specs, Guid? BrandId = null);
+    IReadOnlyList<string> PriceOptions, IReadOnlyDictionary<string, string> Specs, Guid? BrandId = null,
+    decimal? OfferPrice = null, DateTimeOffset? OfferEndsAtUtc = null);
 public sealed record StoreItemDetail(string Code, string Slug, string ModelName, string Condition, Guid? CategoryId, Guid? BrandId, string? WarrantyLabel,
     int? WarrantyMonths, bool HasBox, StockItemPrices Prices, int Available, IReadOnlyList<StockItemPhoto> Photos,
     IReadOnlyDictionary<string, string> Specs,
-    IReadOnlyList<string> PriceOptions, string? Description = null, string? DescriptionEn = null);
+    IReadOnlyList<string> PriceOptions, string? Description = null, string? DescriptionEn = null,
+    decimal? OfferPrice = null, DateTimeOffset? OfferEndsAtUtc = null);
 /// <summary>
 /// <paramref name="CategoryIds"/> is the chosen category plus its descendants (resolved from Catalog by the caller).
 /// <paramref name="Specs"/> are exact spec values an item must all have (spelled as stored); <paramref name="BrandId"/> is a Catalog brand.

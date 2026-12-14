@@ -21,19 +21,33 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await assemblies.GetAsync(id, context.HasPermission(ViewCosts), ct));
     }
 
-    private static async Task<Ok<IReadOnlyList<AssemblyPublicView>>> ListPublishedAssembliesAsync(HttpContext context, AssemblyService assemblies, CancellationToken ct,
+    private static async Task<Ok<IReadOnlyList<AssemblyPublicView>>> ListPublishedAssembliesAsync(HttpContext context, AssemblyService assemblies, OfferService offers, CancellationToken ct,
         string? usage = null, decimal? minPrice = null, decimal? maxPrice = null)
     {
         var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
         context.Response.Headers.CacheControl = canPreview ? "no-store" : "public, max-age=60";
-        return TypedResults.Ok(await assemblies.ListPublishedAssembliesAsync(new AssemblyStoreQuery(usage, minPrice, maxPrice), ct, includeScheduled: canPreview));
+        var list = await assemblies.ListPublishedAssembliesAsync(new AssemblyStoreQuery(usage, minPrice, maxPrice), ct, includeScheduled: canPreview);
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+        if (activeOffers.ByAssemblyId.Count == 0) return TypedResults.Ok(list);
+        return TypedResults.Ok<IReadOnlyList<AssemblyPublicView>>(list.Select(build =>
+        {
+            var match = activeOffers.FindAssembly(build.Id) ?? activeOffers.FindAssemblyByCode(build.Code);
+            return match is not null && match.OfferPrice < build.SalePrice
+                ? build with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc }
+                : build;
+        }).ToList());
     }
 
-    private static async Task<Ok<AssemblyPublicView>> GetPublishedAssemblyAsync(string code, HttpContext context, AssemblyService assemblies, CancellationToken ct)
+    private static async Task<Ok<AssemblyPublicView>> GetPublishedAssemblyAsync(string code, HttpContext context, AssemblyService assemblies, OfferService offers, CancellationToken ct)
     {
         var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
         context.Response.Headers.CacheControl = canPreview ? "no-store" : "public, max-age=60";
-        return TypedResults.Ok(await assemblies.GetPublishedAssemblyAsync(code, ct, includeScheduled: canPreview));
+        var build = await assemblies.GetPublishedAssemblyAsync(code, ct, includeScheduled: canPreview);
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+        var match = activeOffers.FindAssembly(build.Id) ?? activeOffers.FindAssemblyByCode(build.Code);
+        if (match is not null && match.OfferPrice < build.SalePrice)
+            build = build with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc };
+        return TypedResults.Ok(build);
     }
 
     private static async Task<Ok<AssemblyView>> CreateAssemblyAsync(AssemblyCreateRequest request, HttpContext context, AssemblyService assemblies, CancellationToken ct) =>

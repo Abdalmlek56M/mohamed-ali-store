@@ -57,6 +57,17 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
         return await ToCardsAsync(db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter).Where(item => wanted.Contains(item.Code)), cancellationToken);
     }
 
+    /// <summary>Counts visible stock items that have at least one available unit, grouped by category.</summary>
+    public async Task<IReadOnlyDictionary<Guid, int>> GetAvailableCountsByCategoryAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await VisibleItems(db, includeScheduled: false)
+            .Where(item => item.CategoryId != null && item.Units.Any(unit => unit.Status == UnitStatus.Available))
+            .GroupBy(item => item.CategoryId!.Value)
+            .Select(group => new { CategoryId = group.Key, Count = group.Count() })
+            .ToDictionaryAsync(entry => entry.CategoryId, entry => entry.Count, cancellationToken);
+    }
+
     /// <summary>
     /// A published item by its slug, a slug it had before a rename, or its old <c>MA-</c> code. The response carries the
     /// current slug; the web app redirects every other key to it.

@@ -122,6 +122,42 @@ public sealed record OfferUpdateRequest(
     IReadOnlyList<OfferItemInput>? Items,
     long RowVersion);
 
+public sealed record ActiveOfferMatch(
+    Guid OfferId,
+    string TitleAr,
+    string TitleEn,
+    decimal OfferPrice,
+    DateTimeOffset? EndsAtUtc);
+
+public sealed record ActiveOfferMap(
+    IReadOnlyDictionary<Guid, ActiveOfferMatch> ByStockItemId,
+    IReadOnlyDictionary<string, ActiveOfferMatch> ByStockItemCode,
+    IReadOnlyDictionary<Guid, ActiveOfferMatch> ByProductId,
+    IReadOnlyDictionary<Guid, ActiveOfferMatch> ByAssemblyId,
+    IReadOnlyDictionary<string, ActiveOfferMatch> ByAssemblyCode)
+{
+    public static readonly ActiveOfferMap Empty = new(
+        new Dictionary<Guid, ActiveOfferMatch>(),
+        new Dictionary<string, ActiveOfferMatch>(StringComparer.OrdinalIgnoreCase),
+        new Dictionary<Guid, ActiveOfferMatch>(),
+        new Dictionary<Guid, ActiveOfferMatch>(),
+        new Dictionary<string, ActiveOfferMatch>(StringComparer.OrdinalIgnoreCase));
+
+    public ActiveOfferMatch? FindStockItem(Guid stockItemId, Guid? productId) =>
+        ByStockItemId.TryGetValue(stockItemId, out var direct) ? direct
+        : productId is Guid pid && ByProductId.TryGetValue(pid, out var byProduct) ? byProduct
+        : null;
+
+    public ActiveOfferMatch? FindStockItemByCode(string code) =>
+        ByStockItemCode.TryGetValue(code, out var match) ? match : null;
+
+    public ActiveOfferMatch? FindAssembly(Guid assemblyId) =>
+        ByAssemblyId.TryGetValue(assemblyId, out var match) ? match : null;
+
+    public ActiveOfferMatch? FindAssemblyByCode(string code) =>
+        ByAssemblyCode.TryGetValue(code, out var match) ? match : null;
+}
+
 public sealed record PublicOfferView(
     Guid Id,
     string TitleAr,
@@ -212,6 +248,75 @@ public sealed class OfferService(
                     offer.StartsAtUtc, offer.EndsAtUtc, items));
         }
         return views;
+    }
+
+    /// <summary>Fast lookup map of active published offer prices keyed by target ID and public code (highest priority wins).</summary>
+    public async Task<ActiveOfferMap> GetActiveOfferMapAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        var offers = await db.Offers.AsNoTracking()
+            .Include(offer => offer.Items)
+            .Where(offer => offer.Status == OfferStatus.Published &&
+                            offer.StartsAtUtc <= now &&
+                            (offer.EndsAtUtc == null || offer.EndsAtUtc >= now))
+            .OrderByDescending(offer => offer.Priority)
+            .ThenByDescending(offer => offer.StartsAtUtc)
+            .ToListAsync(cancellationToken);
+        if (offers.Count == 0) return ActiveOfferMap.Empty;
+
+        var stockIds = offers.SelectMany(o => o.Items).Where(i => i.ItemKind == OfferItemKind.StockItem).Select(i => i.ProductId).Distinct().ToArray();
+        var assemblyIds = offers.SelectMany(o => o.Items).Where(i => i.ItemKind == OfferItemKind.Assembly).Select(i => i.ProductId).Distinct().ToArray();
+        var productIds = offers.SelectMany(o => o.Items).Where(i => i.ItemKind == OfferItemKind.Product).Select(i => i.ProductId).Distinct().ToArray();
+
+        var stockCodes = stockIds.Length == 0
+            ? new Dictionary<Guid, string>()
+            : await db.OfferStockItems.AsNoTracking().Where(s => stockIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Code, cancellationToken);
+        var assemblyCodes = assemblyIds.Length == 0
+            ? new Dictionary<Guid, string>()
+            : await db.OfferAssemblies.AsNoTracking().Where(a => assemblyIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Code, cancellationToken);
+        var productStockCodes = productIds.Length == 0
+            ? new Dictionary<Guid, List<string>>()
+            : (await db.OfferStockItems.AsNoTracking()
+                .Where(s => s.ProductId != null && productIds.Contains(s.ProductId.Value) && !s.IsHidden)
+                .Select(s => new { ProductId = s.ProductId!.Value, s.Code })
+                .ToListAsync(cancellationToken))
+                .GroupBy(x => x.ProductId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.Code).ToList());
+
+        var byStockId = new Dictionary<Guid, ActiveOfferMatch>();
+        var byStockCode = new Dictionary<string, ActiveOfferMatch>(StringComparer.OrdinalIgnoreCase);
+        var byProductId = new Dictionary<Guid, ActiveOfferMatch>();
+        var byAssemblyId = new Dictionary<Guid, ActiveOfferMatch>();
+        var byAssemblyCode = new Dictionary<string, ActiveOfferMatch>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var offer in offers)
+        {
+            foreach (var item in offer.Items)
+            {
+                var match = new ActiveOfferMatch(offer.Id, offer.TitleAr, offer.TitleEn, item.OfferPrice, offer.EndsAtUtc);
+                if (item.ItemKind == OfferItemKind.StockItem)
+                {
+                    byStockId.TryAdd(item.ProductId, match);
+                    if (stockCodes.TryGetValue(item.ProductId, out var code))
+                        byStockCode.TryAdd(code, match);
+                }
+                else if (item.ItemKind == OfferItemKind.Assembly)
+                {
+                    byAssemblyId.TryAdd(item.ProductId, match);
+                    if (assemblyCodes.TryGetValue(item.ProductId, out var code))
+                        byAssemblyCode.TryAdd(code, match);
+                }
+                else
+                {
+                    byProductId.TryAdd(item.ProductId, match);
+                    if (productStockCodes.TryGetValue(item.ProductId, out var codes))
+                        foreach (var code in codes) byStockCode.TryAdd(code, match);
+                }
+            }
+        }
+
+        return new ActiveOfferMap(byStockId, byStockCode, byProductId, byAssemblyId, byAssemblyCode);
     }
 
     public async Task<IReadOnlyList<OfferView>> ListAdminAsync(

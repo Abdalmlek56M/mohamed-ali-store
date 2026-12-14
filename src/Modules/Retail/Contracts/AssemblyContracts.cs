@@ -35,7 +35,8 @@ public sealed record AssemblyStoreQuery(string? Usage = null, decimal? MinPrice 
 // Storefront (public): no cost, partner, serial or internal data.
 public sealed record AssemblyPublicView(Guid Id, string Code, string? TitleAr, string? TitleEn, decimal SalePrice, string? Usage,
     string SellMode, int Copies, string? WarrantyLabel, string? SuitableForAr, string? SuitableForEn, IReadOnlyList<StockItemPhoto> Photos,
-    IReadOnlyList<PublicUnitView> Units, string StockMode = AssemblyStockMode.Reserved);
+    IReadOnlyList<PublicUnitView> Units, string StockMode = AssemblyStockMode.Reserved,
+    decimal? OfferPrice = null, DateTimeOffset? OfferEndsAtUtc = null);
 /// <summary><paramref name="PartPrice"/> is shown only when the build may be sold part by part.</summary>
 public sealed record PublicUnitView(Guid? ProductId, Guid? CategoryId, string Name, string StockItemCode, string Condition,
     string? WarrantyLabel, decimal? PartPrice);
