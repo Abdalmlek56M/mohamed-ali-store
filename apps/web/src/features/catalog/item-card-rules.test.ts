@@ -81,4 +81,20 @@ describe("toItemCard", () => {
   it("gives no card to an unknown condition", () => {
     assert.equal(toItemCard(item({ condition: "Refurbished" }), context), null);
   });
+
+  it("applies an active lower offerPrice and shows the regular price as previousPrice", () => {
+    const model = toItemCard(item({ offerPrice: 17500 }), context);
+    assert.ok(model);
+    assert.equal(model.card.price, 17500);
+    assert.equal(model.card.previousPrice, 20000);
+    assert.ok(model.action.kind === "cart");
+    assert.equal(model.action.line.unitPrice, 17500);
+  });
+
+  it("ignores an offerPrice that is not lower than the regular price", () => {
+    const model = toItemCard(item({ offerPrice: 22000 }), context);
+    assert.ok(model);
+    assert.equal(model.card.price, 20000);
+    assert.equal(model.card.previousPrice, undefined);
+  });
 });

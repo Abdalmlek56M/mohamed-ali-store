@@ -3,11 +3,9 @@
 One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done, left, needs owner, needs backend.
 
 ## Needs backend (Optional future enhancements)
-- `availableCount` في `CategoryView`: عدد القطع المتاحة في القسم والأقسام اللي تحته (اختياري).
-- تطبيق خصم العروض النشطة داخل صفحة المنتج (`/p/[slug]`) والسلة والـ Checkout + صفحة `/offers` مجمّعة لكل العروض (اختياري).
-- إلغاء الطلب من حساب العميل + ترقيم صفحات `/orders/mine` (اختياري).
+- ترقيم صفحات `/orders/mine` (اختياري).
 
-*(Completed from previous list: `mapUrl` / Google Maps links, Admin Banners with images, Custom pricing tier labels, Flexible Ready Builds, Suppliers, Comprehensive Returns, Stocktake, Payroll, Maintenance & Tester role, Pro Audit diffs, and Homepage Section Ordering & Visibility.)*
+*(Completed from previous list: `availableCount` in `CategoryView`, active offer discounts across Product Cards/PDP/Builds/Cart/Checkout + `/offers` page, customer-initiated order cancellation for `New` orders, `mapUrl` / Google Maps links, Admin Banners with images, Custom pricing tier labels, Flexible Ready Builds, Suppliers, Comprehensive Returns, Stocktake, Payroll, Maintenance & Tester role, Pro Audit diffs, and Homepage Section Ordering & Visibility.)*
 
 ## Needs owner
 (nothing yet)
@@ -472,3 +470,11 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Homepage Section Ordering & Visibility (`StoreControlSettings.cs`, `StoreSettingsService.cs`, `controls-rules.ts`, `ControlsForm.tsx`, `ListEditor.tsx`, `storefront.ts`, `(store)/page.tsx`, `en.json`/`ar.json`):** Upgraded `HomepageSectionKey.All` to all 10 live storefront sections (`hero`, `features`, `categories`, `stripBanners`, `offers`, `categoryRails`, `latest`, `readyBuilds`, `brands`, `faq`) with automatic backward-compatible reconciliation (`HomepageSectionKey.Resolve`), added numbered section badges + explicit Up/Down touch buttons + 1-click "Reset default order" in Admin Settings → Store Controls, and wired `HomePage` to render sections dynamically in the owner's configured order and visibility.
 - **Dead-Code Cleanup:** Removed 17 verified zero-caller legacy files (`components/store/FilterBar.tsx` + empty `components/store/` dir, 10 unused `components/ui/*` primitives, `components/layout/theme-script*` & `use-theme.ts` re-exports, `features/home/BudgetBands.tsx`, `features/admin/nav-collapse.ts`, `features/auth/AccountLink.tsx`).
 - **Full Documentation Sync:** Synchronized `README.md`, `apps/web/README.md`, `docs/01-business.md`, `docs/02-architecture.md`, `docs/03-security.md`, `docs/05-roadmap.md`, `docs/06-operations.md`, `docs/11-launch-runbook.md`, `docs/ui/design-system.md`, `docs/ui/handover.md`, and `docs/ui/progress.md` to eliminate all contradictions and retired items.
+
+## Email Suite v2, Storefront Offers & Self-Service, and Full AppSec Hardening (`feat/email-suite-v2`)
+- **Email Suite v2 (`IdentityEmails.cs`, `EmailLayout.cs`, `SmtpEmailProvider.cs`, `IdentityEmailOutbox.cs`, `StoreEmailBrandingProvider.cs`, `OrderEmails.cs`, `RetailEndpoints.Sales.cs`, `ReservationExpiryJob.cs`):** Rebuilt all transactional emails in bilingual AR/EN HTML + plain-text with dark-mode CSS (`prefers-color-scheme: dark`), 4-step order progress stepper, status pills, pickup location + Google Maps box, invoice warranty box, Cairo local time + Manage Active Devices button on new-device alerts, fixed `BankTransfer` instructions, dynamic store branding footer (`Mohamed Ali Computer Store`), and added `ReadyForPickup`, `Cancelled` (including auto-expiry), `ReturnUpdate`, and `AdminOrderAlert` emails.
+- **Storefront Offers, `/offers`, Customer Cancellation & Category Counts:**
+  - Server-authoritative active Offer discounts applied across `StoreItemCard`, `StoreItemDetail`, `AssemblyPublicView`, Cart refresh (`cart-rules.ts`, `refresh-lines.ts`), and Online Checkout (`OrderDrafting.cs`); added dedicated `/[locale]/offers` page + `Offers` nav link (`SiteHeader.tsx`, `ItemRails.tsx`).
+  - Added customer-initiated order cancellation (`POST /api/v1/orders/mine/{id}/cancel`, `New` orders only) with DS `Dialog` + reason input in `OrderDetail.tsx`.
+  - Rolled up recursive category `availableCount` in `CatalogEndpoints.Public.cs` and wired counts into `CategoryShelf.tsx`.
+- **Comprehensive AppSec Audit & Hardening (`docs/security-audit-report.md`):** Remediated all 9 findings (`SEC-01`–`SEC-09`): PostgreSQL `FOR UPDATE` row locks on payments/waivers, returns, email-change confirmation, and order ratings; removed duplicate DataProtection registration; whitespace-safe CSV formula neutralization; CSPRNG order references; added rate limits on builder compute, review writes, and customer cancel; hardened Kestrel, Next.js (`poweredByHeader: false`), Docker (`no-new-privileges`, `cap_drop: [ALL]`, memory/PID limits), and Nginx config; added `SecurityHardeningTests.cs` (unit + RBAC/IDOR + 4 PostgreSQL concurrency stress tests).

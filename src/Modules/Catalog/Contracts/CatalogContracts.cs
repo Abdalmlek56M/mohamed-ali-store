@@ -77,7 +77,8 @@ public sealed record CategoryView(
     string? NameEn = null,
     CategoryPriceOptions? PriceOptions = null,
     string? IconKey = null,
-    CategoryPriceLabels? PriceLabels = null);
+    CategoryPriceLabels? PriceLabels = null,
+    int? AvailableCount = null);
 
 public sealed record BrandView(
     Guid Id,

@@ -41,7 +41,10 @@ public sealed record BuildPriceRule(IReadOnlySet<Guid> CpuCategoryIds, IReadOnly
 /// </summary>
 public sealed record CheckoutPolicy(Guid? UserAccountId, string TermsPolicyVersion, Func<decimal, ShippingRate> ShippingFor,
     Func<decimal, decimal, decimal> UpfrontFor, IReadOnlyCollection<string> PaymentMethods, decimal MinimumOrder, BuildPriceRule? BuildPrice = null,
-    Func<decimal, decimal>? DepositFor = null, PriceOptionRule? PriceOptions = null);
+    Func<decimal, decimal>? DepositFor = null, PriceOptionRule? PriceOptions = null,
+    Func<Guid, Guid?, decimal?>? OfferPriceForStockItem = null, Func<Guid, decimal?>? OfferPriceForAssembly = null);
+
+public sealed record CustomerCancelOrderRequest(string? Reason = null);
 
 /// <summary>Reservation defaults from the store settings, applied when an order is confirmed.</summary>
 public sealed record ReservationPolicy(int Hours, bool AutoRelease);

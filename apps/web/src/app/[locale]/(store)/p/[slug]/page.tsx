@@ -102,7 +102,8 @@ export default async function ProductPage({ params }: Props) {
   const cards = (items: typeof related) => items.flatMap((entry) => toItemCard(entry, context) ?? []);
   const structuredData = [
     productJsonLd({
-      name: item.modelName, url, images: item.photos.map((photo) => absoluteUrl(mediaUrl(photo.storageKey))), price: cardPrice(item),
+      name: item.modelName, url, images: item.photos.map((photo) => absoluteUrl(mediaUrl(photo.storageKey))),
+      price: item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < cardPrice(item) ? item.offerPrice : cardPrice(item),
       available: !soldOut, condition, sku: item.code, category: trail.at(-1) ? localizedName(trail.at(-1)!, locale) : undefined, brand: brand?.name,
       description: description ? metaDescription(description, 5000) : undefined,
       organizationId: organizationId(), returnPolicyUrl: absoluteUrl(localizedPath(locale, "/policies/returns"))
@@ -173,7 +174,9 @@ export default async function ProductPage({ params }: Props) {
               thumbnailStorageKey: item.photos[0]?.thumbnailStorageKey ?? null,
               available: item.available,
               prices: item.prices,
-              priceOptions: item.priceOptions
+              priceOptions: item.priceOptions,
+              offerPrice: item.offerPrice ?? null,
+              offerEndsAtUtc: item.offerEndsAtUtc ?? null
             }}
             whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.product }}
             pageUrl={siteUrl(storefront.domain, productPath(item.slug))}

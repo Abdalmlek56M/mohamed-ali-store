@@ -18,7 +18,8 @@ const build = (code: string, usage: string | null): Build => ({
   suitableForAr: null,
   suitableForEn: null,
   photos: [],
-  units: []
+  units: [],
+  stockMode: "Reserved"
 } as Build);
 
 describe("pickRelatedBuilds", () => {

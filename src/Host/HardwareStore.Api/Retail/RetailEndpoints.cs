@@ -35,7 +35,9 @@ public static partial class RetailEndpoints
         admin.MapDelete("/stocktakes/{id:guid}/scans/{scanId:guid}", RemoveStocktakeScanAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/stocktakes/{id:guid}/complete", CompleteStocktakeAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/stocktakes/{id:guid}/cancel", CancelStocktakeAsync).RequirePermission("Inventory.StockAdjust");
-        admin.MapGet("/stocktakes/{id:guid}/export", ExportStocktakeAsync).RequirePermission("Inventory.View");
+        admin.MapGet("/stocktakes/{id:guid}/export", ExportStocktakeAsync)
+            .RequirePermission("Inventory.View")
+            .Produces<Stream>(StatusCodes.Status200OK, "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "application/xml");
         admin.MapGet("/models/suggest", SuggestModelsAsync).RequirePermission("Inventory.View");
         admin.MapGet("/assemblies", ListAssembliesAsync).RequirePermission("Catalog.ManageProducts");
         admin.MapGet("/assemblies/{id:guid}", GetAssemblyAsync).RequirePermission("Catalog.ManageProducts");
@@ -138,6 +140,7 @@ public static partial class RetailEndpoints
         endpoints.MapGet("/api/v1/orders/mine", ListMyOrdersAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/orders/mine/coupons", ListMyCouponUsesAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/orders/mine/{id:guid}", GetMyOrderAsync).RequireAuthorization();
+        endpoints.MapPost("/api/v1/orders/mine/{id:guid}/cancel", CancelMyOrderAsync).RequireAuthorization().RequireRateLimiting(IdentityRateLimitPolicies.Checkout);
         endpoints.MapGet("/api/v1/warranty/lookup", LookupWarrantyAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.WarrantyLookup);
         endpoints.MapGet("/api/v1/warranties/mine", ListMyWarrantiesAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/invoices/mine", ListMyInvoicesAsync).RequireAuthorization();

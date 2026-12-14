@@ -10,6 +10,10 @@ The backend (catalog, inventory, purchases, suppliers, flexible ready builds, PC
    - Cashier & Roles upgrades (pickup order preview modal, auto-refresh, segmented Lookup tabs, staff badges per role, language switcher, manual returns).
    - Suppliers directory & financial profile (`/admin/suppliers`), comprehensive returns (sales + manual + supplier returns with classifications), physical barcode stocktake (`/admin/stocktake`), executive PDF/Excel/XML export rebuild, admin banners (`/admin/banners`), upgraded offers & publish scheduling, maintenance mode & `Tester` role, pro audit log diffs, custom pricing tier labels, flexible ready builds (`Reserved` / `DisplayOnly`), backup deletion (Owner + step-up), 5-section granular data reset (with permanent audit-log protection), staff payroll (`/admin/payroll`), and grouped Quick Actions.
 4. [x] **End-to-end human QA & bugfix sprint**: live visual and transactional verification across Storefront, Cashier POS, Admin ERP, Warranty, Returns, and Audit Log (details in `docs/ui/progress.md`).
+5. [x] **Email Suite v2, Storefront Offers & Customer Self-Service, and Full AppSec Hardening**:
+   - **Email Suite v2**: Bilingual AR/EN HTML + plain-text layouts, dark mode (`prefers-color-scheme: dark`), 4-step order progress stepper, pickup location + Google Maps box, invoice warranty box, Cairo local time + Manage Active Devices button on new-device alerts, `BankTransfer` instructions, dynamic store branding footer, and full lifecycle templates (`ReadyForPickup`, `Cancelled`, `ReturnUpdate`, `AdminOrderAlert`, plus reservation auto-expiry emails).
+   - **Storefront Offers & Self-Service**: Server-authoritative active Offer discounts across Product Cards, PDP, Ready Builds, Cart refresh, and Online Checkout; dedicated `/offers` page + header navigation link; customer-initiated cancellation for `New` orders (`POST /api/v1/orders/mine/{id}/cancel`) with Account dialog UI; recursive category `availableCount` badges on `CategoryShelf`.
+   - **White-Box Security Audit & Hardening**: Audited all 10 AppSec pillars (`docs/security-audit-report.md`), patched `SEC-01`–`SEC-09` (PostgreSQL `FOR UPDATE` row locks on payments/returns/ratings/email-change, single certificate-protected DataProtection config, whitespace-safe CSV formula neutralization, CSPRNG order references, builder/review/cancel rate limits, Kestrel/Next.js/Docker/Nginx hardening), and added permanent security + concurrency stress tests (`SecurityHardeningTests.cs`).
 
 ## Phase 2 — Production Launch (Owner Operations)
 - [x] **Staging / Live VPS stack**: Docker Compose stack (`mas`) on shared VPS behind host nginx + Cloudflare TLS (`https://mohamedalistore.rigxhardware.com`), automated `migrate` gate, healthy `api` / `web` / `postgres`.
@@ -20,6 +24,4 @@ The backend (catalog, inventory, purchases, suppliers, flexible ready builds, PC
 
 ## Future Enhancements (Optional)
 - Online card payments through a payment gateway (Paymob or Fawry, designed in `docs/06-operations.md`).
-- Applying active offer discounts directly inside the Product Detail Page, Cart, and Checkout (in addition to Hero & Offers rail), plus a dedicated `/offers` index page.
-- Category available-item counts (`availableCount`) in `CategoryView` and customer-initiated order cancellation.
 - Customer tiers, reviews, and marketing campaigns (switches exist in settings; activate when owner decides).

@@ -25,13 +25,13 @@ x-api-environment: &api-environment
   Identity__Email__Smtp__Port: ${SMTP_PORT:-587}
   Identity__Email__Smtp__EnableSsl: "true"
   Identity__Email__Smtp__FromAddress: ${SMTP_FROM:-${SMTP_USERNAME:?Set SMTP_USERNAME}}
-  Identity__Email__Smtp__FromName: Mohamed Ali
+  Identity__Email__Smtp__FromName: Mohamed Ali Computer Store
   Identity__Email__Smtp__UserName: ${SMTP_USERNAME}
   Identity__Email__Smtp__Password: ${SMTP_APP_PASSWORD:?Set SMTP_APP_PASSWORD}
   Sales__TrackingBaseUrl: ${SITE_URL}/t/
   Sales__InvoiceBaseUrl: ${SITE_URL}/i/
   Sales__WarrantyLookupUrl: ${SITE_URL}/warranty
-  Sales__ItemBaseUrl: ${SITE_URL}/products/
+  Sales__ItemBaseUrl: ${SITE_URL}/p/
   System__Backup__Destinations__0: /backups
   Sentry__Dsn: ${SENTRY_DSN_API:-}
   Sentry__Environment: production
@@ -50,6 +50,10 @@ services:
   postgres:
     image: postgres:17-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    pids_limit: 256
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-mas}
       POSTGRES_USER: ${POSTGRES_USER:-mas}
@@ -82,6 +86,12 @@ services:
     image: mas-api:latest
     build: *api-build
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    pids_limit: 256
     environment: *api-environment
     volumes: *api-volumes
     ports:
@@ -103,6 +113,12 @@ services:
         NEXT_PUBLIC_GA_ID: ${GA_ID:-}
         NEXT_PUBLIC_META_PIXEL_ID: ${META_PIXEL_ID:-}
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    mem_limit: 1g
+    pids_limit: 256
     environment:
       MAS_API_ORIGIN: http://api:8080
       SENTRY_DSN: ${SENTRY_DSN_WEB:-}

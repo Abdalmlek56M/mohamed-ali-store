@@ -1,12 +1,15 @@
 "use client";
 
-import { Banknote, MapPin, PackageSearch, Truck } from "lucide-react";
-import { useCallback, type ReactNode } from "react";
+import { Banknote, MapPin, PackageSearch, Truck, XCircle } from "lucide-react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Alert } from "@/components/ds/Alert";
 import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { CartLine, type CartLineData } from "@/components/ds/CartLine";
+import { Dialog } from "@/components/ds/Dialog";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { TextField } from "@/components/ds/TextField";
 import { OrderSummary } from "@/components/ds/OrderSummary";
 import { Price } from "@/components/ds/Price";
 import { PaymentMarkChips } from "@/features/home/PaymentMarkChips";
@@ -17,7 +20,7 @@ import { orderStatusKey } from "@/features/tracking/tracking-steps";
 import { formatDate, joinValues } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { mediaUrl } from "@/lib/media";
-import { fetchOrder, type Order } from "./account-api";
+import { cancelOrder, fetchOrder, type Order } from "./account-api";
 import { LoadBoundary } from "./LoadBoundary";
 import { OrderInvoiceLink } from "./OrderInvoiceLink";
 import { isOpenOrder, onReceipt, orderBadgeTone, paymentMark, pieceCount } from "./order-view-rules";
@@ -102,12 +105,31 @@ function Payment({ order }: { order: Order }) {
   );
 }
 
-function OrderBody({ order, whatsApp, pickupAddress }: { order: Order; whatsApp: OrderWhatsApp; pickupAddress: string | null }) {
+function OrderBody({ order, whatsApp, pickupAddress, onCancelled }: { order: Order; whatsApp: OrderWhatsApp; pickupAddress: string | null; onCancelled: () => void }) {
   const t = useTranslations("account.order");
   const tStatus = useTranslations("orderStatus");
   const locale = useLocale();
   const delivery = order.fulfillmentMethod === "Delivery";
   const open = isOpenOrder(order.status);
+  const canCancel = order.status === "New";
+  const [confirmOpen, setConfirmOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+
+  async function handleCancel() {
+    setBusy(true);
+    setCancelError(null);
+    try {
+      await cancelOrder(order.id, reason);
+      setConfirmOpen(false);
+      onCancelled();
+    } catch (error) {
+      setCancelError(error instanceof Error ? error.message : t("cancel.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -145,11 +167,50 @@ function OrderBody({ order, whatsApp, pickupAddress }: { order: Order; whatsApp:
                 <Button href={`/t/${order.trackingToken}`} variant="outline" iconStart={Truck} fullWidth>
                   {t("track")}
                 </Button>
+                {canCancel ? (
+                  <Button
+                    variant="outline"
+                    iconStart={XCircle}
+                    fullWidth
+                    className="border-danger/40 text-danger hover:bg-danger-soft"
+                    onClick={() => { setCancelError(null); setConfirmOpen(true); }}
+                  >
+                    {t("cancel.button")}
+                  </Button>
+                ) : null}
               </div>
             }
           />
         </div>
       </div>
+      <Dialog
+        open={confirmOpen}
+        onClose={() => !busy && setConfirmOpen(false)}
+        title={t("cancel.title")}
+        description={t("cancel.description")}
+        size="sm"
+        footer={
+          <>
+            <Button variant="outline" disabled={busy} onClick={() => setConfirmOpen(false)}>
+              {t("cancel.keep")}
+            </Button>
+            <Button variant="danger" loading={busy} onClick={() => void handleCancel()}>
+              {t("cancel.confirm")}
+            </Button>
+          </>
+        }
+      >
+        <div className="flex flex-col gap-3">
+          {cancelError ? <Alert tone="danger">{cancelError}</Alert> : null}
+          <TextField
+            label={t("cancel.reasonLabel")}
+            placeholder={t("cancel.reasonPlaceholder")}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            maxLength={400}
+          />
+        </div>
+      </Dialog>
     </div>
   );
 }
@@ -164,7 +225,7 @@ export function OrderDetail({ id, whatsApp, pickupAddress }: { id: string; whats
     <LoadBoundary state={state} reload={reload}>
       {(order) =>
         order ? (
-          <OrderBody order={order} whatsApp={whatsApp} pickupAddress={pickupAddress} />
+          <OrderBody order={order} whatsApp={whatsApp} pickupAddress={pickupAddress} onCancelled={reload} />
         ) : (
           <EmptyState
             className="rounded-md border border-border bg-surface"

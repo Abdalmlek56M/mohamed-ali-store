@@ -4,6 +4,7 @@ import { Cpu, MessageCircle, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Schemas } from "@mas/api-client";
+import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { Price } from "@/components/ds/Price";
 import { QuantityStepper } from "@/components/ds/QuantityStepper";
@@ -13,7 +14,7 @@ import { clampQuantity } from "@/features/cart/cart-rules";
 import { useStickyBar } from "@/features/product/use-sticky-bar";
 import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 import { formatEgp } from "@/lib/format";
-import { buildCartLine, buildTitle } from "./build-view";
+import { buildCartLine, buildEffectivePrice, buildTitle } from "./build-view";
 
 interface BuildPurchaseBoxProps {
   build: Schemas["AssemblyPublicView"];
@@ -34,11 +35,13 @@ export function BuildPurchaseBox({ build, warrantyVisible, whatsApp, pageUrl }: 
   const [quantity, setQuantity] = useState(1);
   const { mainAction, showBar } = useStickyBar();
   const soldOut = build.copies <= 0;
+  const effectivePrice = buildEffectivePrice(build);
+  const hasOffer = effectivePrice < build.salePrice;
   const count = clampQuantity({ condition: null, maxQuantity: build.copies }, quantity);
   const line = buildCartLine(build, locale, warrantyVisible, count);
   const title = buildTitle(build, locale);
   const message =
-    fillTemplate(whatsApp.template, { item: title, code: build.code, price: formatEgp(build.salePrice, locale), link: pageUrl }) ||
+    fillTemplate(whatsApp.template, { item: title, code: build.code, price: formatEgp(effectivePrice, locale), link: pageUrl }) ||
     t("whatsApp", { item: title, code: build.code });
   const whatsAppHref = whatsApp.number ? whatsAppUrl(whatsApp.number, message) : null;
 
@@ -51,8 +54,13 @@ export function BuildPurchaseBox({ build, warrantyVisible, whatsApp, pageUrl }: 
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-col gap-1">
+        {hasOffer ? (
+          <div className="mb-1 flex flex-wrap items-center gap-2">
+            <Badge tone="sale">{t("offerBadge")}</Badge>
+          </div>
+        ) : null}
         {count > 1 ? <span className="text-small text-text-3">{t("total")}</span> : null}
-        <Price amount={build.salePrice * count} size="xl" soldOut={soldOut} />
+        <Price amount={effectivePrice * count} previousAmount={hasOffer ? build.salePrice * count : undefined} showSaving={hasOffer} size="xl" soldOut={soldOut} />
       </div>
       <div className="flex flex-col gap-3 border-t border-border pt-4">
         {!soldOut && build.copies > 1 ? (
@@ -80,7 +88,7 @@ export function BuildPurchaseBox({ build, warrantyVisible, whatsApp, pageUrl }: 
           showBar ? "translate-y-0" : "translate-y-full"
         )}
       >
-        <Price amount={build.salePrice * count} size="md" soldOut={soldOut} className="min-w-0 shrink-0" />
+        <Price amount={effectivePrice * count} size="md" soldOut={soldOut} className="min-w-0 shrink-0" />
         {cartButton("min-w-0 flex-1")}
       </div>
     </div>

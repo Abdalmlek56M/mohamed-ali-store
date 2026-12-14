@@ -4,7 +4,7 @@
 - Cookie auth: HttpOnly, `__Host-` prefix, `Secure` outside Development, `SameSite=Lax`, server-side ticket store (`DatabaseTicketStore`), revocable sessions. With "remember this device" (default on): customers have a 6-hour idle timeout (up to 60 days absolute), while staff/admin/cashier have no short idle timeout (up to 14 days). Without "remember this device": 12 hours max. Sensitive actions still require a fresh email step-up code.
 - CSRF middleware on all unsafe methods (`X-CSRF-TOKEN`).
 - Permission checks per admin route (`RequirePermission`), covered by tests.
-- Rate limits: email code request, email code verify (also Google sign-in), email change + confirm, customer requests (`customer-request`, 5 / 10 min per IP, replaces contact), search suggestions.
+- Rate limits: email code request, email code verify (also Google sign-in), email change + confirm, customer requests (`customer-request`, 5 / 10 min per IP), search suggestions, PC builder compute (`builder-compute`, 120 / min per IP), review writes (`review-write`, 15 / 10 min per IP), customer order cancel, warranty lookup, and order tracking.
 - Email sign-in code: 6 digits, 5 min, 5 attempts, single use, stored protected (encrypted), resend timer, attempts left returned. Code sign-in creates a customer on first use. No passwords, no SMS.
 - Google sign-in (ID-token flow): server validates signature, issuer, audience (`Identity:Google:ClientId`) and lifetime; no client secret stored. First use links to the account with the same Google-verified email or creates a customer; one Google link per account. Without `ClientId` the Google endpoints return 404.
 - New-device alert email: sent when the account has earlier sessions but none from the same user agent. First sign-in never alerts. On/off per account (default on).
@@ -12,7 +12,8 @@
 - Data-protection key ring must be certificate-protected outside Development.
 - Forwarded headers trusted only from configured proxies.
 - Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
-- Double-sale prevention: row locks at order confirmation (PostgreSQL concurrency tests).
+- Double-sale, double-payment, double-refund, and coupon-race prevention: PostgreSQL `FOR UPDATE` / `FOR UPDATE SKIP LOCKED` row locks across order confirmation, order payments/waivers, customer cancellation, returns inspection/rejection, ratings, email-change confirmation, and coupon redemption (verified by `SecurityHardeningTests.cs` concurrency stress tests).
+- Server & container hardening: Kestrel `AddServerHeader = false`, 15 MB global `MaxRequestBodySize`, Next.js `poweredByHeader: false`, Docker `no-new-privileges:true`, `cap_drop: [ALL]`, memory & PID limits, and Nginx `server_tokens off` + HSTS `includeSubDomains` + dotfile blocking. Full audit report in `docs/security-audit-report.md`.
 - Public DTOs exclude cost/supplier/serial/partner/private data, except the invoice link (below).
 - Warranty lookup: anonymous, rate-limited 20 / 10 min per IP (`warranty-lookup`); phone masked to last 3 digits; no name, serial or prices.
 - Shared builds: `GET /api/v1/builder/saved/{token}` is open to anyone with the link, except a **private** build, which is a 404 to everyone but its signed-in owner (the web page forwards the visitor's cookie for that). Only a signed-in creator can save a build as private or public; a public build is listed (`GET /api/v1/builder/community`) only after an admin approves it (`/api/v1/admin/customer-builds`, `Catalog.ManageProducts`, every decision audited with who made it); a change to a public build's name, usage or parts sends it back to the queue. Hearts and likes `PUT|DELETE /api/v1/builder/saved/{token}/reactions/{Heart|Like}`: signed-in only, idempotent, rate-limited `builder-reaction` 60 / 10 min per IP, only on a build the account can open.
@@ -54,6 +55,7 @@
 | ~~Content-Security-Policy~~ | Closed in 4.8: static allowlist CSP on the web (no nonce, decision 45) and `default-src 'none'` on the API | 4 |
 | ~~Off-host encrypted backups + restore drill~~ | Closed in 4.8: daily rclone **crypt** copy to Google Drive (`deploy/offsite-backup.sh`, 30 days); restore drill from 2.10 | 2/5 |
 | ~~Migration runner outside dev-only "preview" mode~~ | Closed: `--migrate` (1.2) runs as the one-shot `migrate` service before the API in production (4.8) | 0/1 |
-| External penetration test before launch | High | 5 |
+| ~~White-box AppSec audit + concurrency stress suite + container hardening~~ | Closed (14 Dec 2026): all 9 findings (`SEC-01`–`SEC-09`) remediated and covered by `SecurityHardeningTests.cs` (`docs/security-audit-report.md`) | 5 |
+| External third-party penetration test before public launch (optional) | Normal | 5 |
 | ~~Rate limits for notify-me submissions~~ | Closed in 2.12: notify-me goes through the rate-limited requests endpoint | 2 |
-| Rate limits for new public endpoints (warranty lookup, tracking): partly closed | Normal | 2 |
+| ~~Rate limits for public & compute endpoints (warranty lookup, tracking, builder compute, reviews, order cancel)~~ | Closed (14 Dec 2026) | 2/5 |

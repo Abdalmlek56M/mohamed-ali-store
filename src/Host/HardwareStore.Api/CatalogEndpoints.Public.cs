@@ -1,5 +1,6 @@
 using HardwareStore.Common.Domain.Paging;
 using HardwareStore.Modules.Catalog;
+using HardwareStore.Modules.Retail;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.RateLimiting;
@@ -19,10 +20,22 @@ public static partial class CatalogEndpoints
         publicCatalog.MapGet("/media/{**storageKey}", GetMediaAsync).Produces<Stream>(StatusCodes.Status200OK, "image/webp");
     }
 
-    private static Task<IReadOnlyList<CategoryView>> GetPublicCategoriesAsync(
+    private static async Task<IReadOnlyList<CategoryView>> GetPublicCategoriesAsync(
         TaxonomyService catalog,
-        CancellationToken cancellationToken) =>
-        catalog.GetCategoryTreeAsync(cancellationToken);
+        StoreItemService storeItems,
+        CancellationToken cancellationToken)
+    {
+        var tree = await catalog.GetCategoryTreeAsync(cancellationToken);
+        var counts = await storeItems.GetAvailableCountsByCategoryAsync(cancellationToken);
+        return [.. tree.Select(node => AttachAvailableCounts(node, counts))];
+    }
+
+    private static CategoryView AttachAvailableCounts(CategoryView node, IReadOnlyDictionary<Guid, int> directCounts)
+    {
+        var children = node.Children.Select(child => AttachAvailableCounts(child, directCounts)).ToList();
+        var total = directCounts.GetValueOrDefault(node.Id) + children.Sum(child => child.AvailableCount ?? 0);
+        return node with { Children = children, AvailableCount = total };
+    }
 
     private static Task<IReadOnlyList<BrandView>> GetPublicBrandsAsync(
         TaxonomyService catalog,

@@ -42,10 +42,14 @@ public static partial class RetailEndpoints
         var stage = order.Status switch
         {
             OrderStatus.Confirmed => OrderEmailMessage.Confirmed,
+            OrderStatus.Preparing when order.FulfillmentMethod == OrderFulfillment.Pickup => OrderEmailMessage.ReadyForPickup,
             OrderStatus.Shipped => OrderEmailMessage.Shipped,
+            OrderStatus.Cancelled => OrderEmailMessage.Cancelled,
             _ => null
         };
-        if (stage is not null) await OrderEmails.QueueAsync(outbox, links, order, stage, ct);
+        if (stage is not null)
+            await OrderEmails.QueueAsync(outbox, links, order, stage, ct,
+                cancellationReason: order.Status == OrderStatus.Cancelled ? request.Notes : null);
         return TypedResults.Ok(order);
     }
 
@@ -165,7 +169,7 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await returns.ListReturnsAsync(status, category, ct));
     }
 
-    private static async Task<IResult> LookupReturnUnitsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? q = null)
+    private static async Task<Results<Ok<IReadOnlyList<ReturnLookupCandidate>>, ForbidHttpResult>> LookupReturnUnitsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? q = null)
     {
         if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
             return TypedResults.Forbid();
@@ -179,7 +183,7 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await returns.CreateReturnAsync(request, actorId, ct));
     }
 
-    private static async Task<IResult> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    private static async Task<Results<Ok<ReturnView>, ForbidHttpResult>> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
     {
         if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
             return TypedResults.Forbid();
@@ -187,16 +191,22 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await returns.CreateManualReturnAsync(request, actorId, ct));
     }
 
-    private static async Task<Ok<ReturnView>> InspectReturnAsync(Guid id, ReturnInspectRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    private static async Task<Ok<ReturnView>> InspectReturnAsync(Guid id, ReturnInspectRequest request, HttpContext context,
+        ReturnService returns, OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await returns.InspectReturnAsync(id, request, actorId, ct));
+        var result = await returns.InspectReturnAsync(id, request, actorId, ct);
+        await OrderEmails.QueueReturnAsync(outbox, links, orders, result, ReturnEmailMessage.Approved, ct);
+        return TypedResults.Ok(result);
     }
 
-    private static async Task<Ok<ReturnView>> RejectReturnAsync(Guid id, ReturnRejectRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
+    private static async Task<Ok<ReturnView>> RejectReturnAsync(Guid id, ReturnRejectRequest request, HttpContext context,
+        ReturnService returns, OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await returns.RejectReturnAsync(id, request, actorId, ct));
+        var result = await returns.RejectReturnAsync(id, request, actorId, ct);
+        await OrderEmails.QueueReturnAsync(outbox, links, orders, result, ReturnEmailMessage.Rejected, ct);
+        return TypedResults.Ok(result);
     }
 
     private static async Task<Ok<IReadOnlyList<SupplierReturnView>>> ListSupplierReturnsAsync(HttpContext context, SupplierReturnService returns, CancellationToken ct, Guid? sellerId = null, string? category = null)
@@ -222,7 +232,7 @@ public static partial class RetailEndpoints
     /// guest checkout is on; fee, upfront part, enabled methods and the minimum come from the store settings.
     /// </summary>
     private static async Task<Ok<CustomerOrderView>> CreateCustomerOrderAsync(CheckoutRequest request, HttpContext context, OrderService orders,
-        StoreSettingsService settings, ContentPolicyService policies, IdentityEmailOutboxWriter outbox, OrderLinks links,
+        StoreSettingsService settings, ContentPolicyService policies, OfferService offers, IdentityEmailOutboxWriter outbox, OrderLinks links,
         BuilderCatalogLoader builderCatalogs, IPriceOptionSource priceOptions, CancellationToken ct)
     {
         var signedIn = context.TryGetUserId(out var accountId);
@@ -248,12 +258,16 @@ public static partial class RetailEndpoints
         if (store.Payment.CashOnDeliveryEnabled) methods.Add(OrderPaymentMethod.CashOnDelivery);
         if (store.Payment.InstaPayEnabled) methods.Add(OrderPaymentMethod.InstaPay);
         if (store.Payment.WalletEnabled) methods.Add(OrderPaymentMethod.Wallet);
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
         var policy = new CheckoutPolicy(signedIn ? accountId : null, termsVersion,
             subtotal => baseRate with { Fee = store.Shipping.FeeFor(baseRate.Fee, subtotal) },
             (subtotal, fee) => store.Payment.UpfrontFor(subtotal, fee, pickup: false).Total, methods, store.Controls.MinimumOrderAmount,
-            await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor, await priceOptions.LoadAsync(ct));
+            await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor, await priceOptions.LoadAsync(ct),
+            OfferPriceForStockItem: (stockItemId, productId) => activeOffers.FindStockItem(stockItemId, productId)?.OfferPrice,
+            OfferPriceForAssembly: assemblyId => activeOffers.FindAssembly(assemblyId)?.OfferPrice);
         var placed = await orders.CreateOnlineAsync(request, policy, ct);
-        await OrderEmails.QueueReceivedAsync(outbox, links, placed.Order, store.Payment, ct);
+        await OrderEmails.QueueReceivedAsync(outbox, links, placed.Order, store.Payment, ct, OrderEmails.RequestLanguage(context));
+        await OrderEmails.QueueAdminOrderAlertAsync(outbox, links, store.StoreInfo, placed.Order, ct);
         return TypedResults.Ok(placed.Customer);
     }
 
@@ -285,5 +299,16 @@ public static partial class RetailEndpoints
         var accountId = context.RequireUserId();
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(await orders.GetMyOrderAsync(id, accountId, ct));
+    }
+
+    private static async Task<Ok<CustomerOrderView>> CancelMyOrderAsync(Guid id, CustomerCancelOrderRequest? request, HttpContext context,
+        OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CustomerNotificationService notifications, CancellationToken ct)
+    {
+        var accountId = context.RequireUserId();
+        var cancelled = await orders.CancelMyOrderAsync(id, accountId, request?.Reason, ct);
+        await OrderNotifications.AddAsync(notifications, cancelled.Order, ct);
+        await OrderEmails.QueueAsync(outbox, links, cancelled.Order, OrderEmailMessage.Cancelled, ct,
+            cancellationReason: request?.Reason, language: OrderEmails.RequestLanguage(context));
+        return TypedResults.Ok(cancelled.Customer);
     }
 }

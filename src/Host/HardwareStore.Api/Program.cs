@@ -20,6 +20,11 @@ using Serilog;
 using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.WebHost.ConfigureKestrel(kestrel =>
+{
+    kestrel.AddServerHeader = false;
+    kestrel.Limits.MaxRequestBodySize = 15 * 1024 * 1024;
+});
 // Error tracking (Sentry) only when a DSN is configured (production compose); options come from the "Sentry" section.
 if (!string.IsNullOrWhiteSpace(builder.Configuration["Sentry:Dsn"]))
     builder.WebHost.UseSentry(options =>
@@ -43,15 +48,6 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IAuditActor, HttpAuditActor>();
 builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
 builder.Services.AddValidation();
-var dataProtectionKeyRingPath = builder.Configuration["DataProtection:KeyRingPath"];
-if (!string.IsNullOrWhiteSpace(dataProtectionKeyRingPath))
-{
-    var keyRingDirectory = new DirectoryInfo(dataProtectionKeyRingPath);
-    keyRingDirectory.Create();
-    builder.Services.AddDataProtection()
-        .SetApplicationName("HardwareStore")
-        .PersistKeysToFileSystem(keyRingDirectory);
-}
 builder.Services.AddPermissionAuthorization();
 builder.Services.AddIdentityPersistence(builder.Configuration);
 builder.Services.AddIdentityAuthentication(builder.Configuration, builder.Environment);
@@ -64,6 +60,7 @@ builder.Services.AddPcBuilderModule(builder.Configuration);
 builder.Services.AddRetailModule(builder.Configuration);
 builder.Services.AddScoped<HardwareStore.Modules.Retail.IWarrantyPolicy, StoreWarrantyPolicy>();
 builder.Services.AddSingleton(OrderLinks.FromConfiguration(builder.Configuration));
+builder.Services.AddSingleton<IEmailBrandingProvider, StoreEmailBrandingProvider>();
 builder.Services.AddHostedService<ReservationExpiryJob>();
 builder.Services.AddHostedService<RecurringExpenseJob>();
 builder.Services.AddHostedService<BackInStockJob>();

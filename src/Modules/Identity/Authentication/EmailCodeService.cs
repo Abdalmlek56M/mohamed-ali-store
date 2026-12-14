@@ -47,7 +47,8 @@ public sealed class EmailCodeService(
         IdentityDbContext db,
         EmailCodeRecipient recipient,
         string purpose,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? language = null)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -85,7 +86,7 @@ public sealed class EmailCodeService(
         };
         db.EmailCodes.Add(entity);
         outboxWriter.Enqueue(db, IdentityEmailOutboxWriter.EmailCodeKind, recipient.AccountId,
-            new OutboxEmailCodePayload(recipient.Email, recipient.DisplayName, plainCode, entity.ExpiresAtUtc, purpose));
+            new OutboxEmailCodePayload(recipient.Email, recipient.DisplayName, plainCode, entity.ExpiresAtUtc, purpose, language));
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
         return new EmailCodeTicket(entity.ExpiresAtUtc, now.Add(ResendCooldown));

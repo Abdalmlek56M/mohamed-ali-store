@@ -7,6 +7,7 @@ const apiOrigin = process.env.MAS_API_ORIGIN ?? "http://localhost:8180";
 const production = process.env.NODE_ENV === "production";
 
 const config: NextConfig = {
+  poweredByHeader: false,
   transpilePackages: ["@mas/api-client"],
   images: { unoptimized: true },
   // Production image (apps/web/Dockerfile): a self-contained server that also traces the workspace packages.

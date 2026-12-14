@@ -2,6 +2,7 @@ using HardwareStore.Common.Domain;
 using HardwareStore.Modules.Identity.Authentication;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 
 namespace HardwareStore.Modules.Identity;
@@ -31,6 +32,8 @@ public static class IdentityAccountsRegistration
         services.AddScoped<CustomerMergeService>();
         services.AddScoped<StaffCustomerLinkService>();
         services.AddScoped<IDataResetSource, CustomerDataReset>();
+
+        services.TryAddSingleton<IEmailBrandingProvider, DefaultEmailBrandingProvider>();
 
         if (environment.IsDevelopment() || environment.IsEnvironment("Testing"))
         {

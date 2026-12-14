@@ -18,6 +18,10 @@ export async function fetchOrder(id: string): Promise<Order | null> {
   }
 }
 
+export async function cancelOrder(id: string, reason?: string): Promise<Order> {
+  return required(unwrap(api().POST("/api/v1/orders/mine/{id}/cancel", { params: { path: { id } }, body: { reason: reason?.trim() || null } })));
+}
+
 export const fetchCouponUses = () => required(unwrap(api().GET("/api/v1/orders/mine/coupons")));
 export const fetchWarranties = () => required(unwrap(api().GET("/api/v1/warranties/mine")));
 export const fetchInvoices = () => required(unwrap(api().GET("/api/v1/invoices/mine")));

@@ -26,6 +26,7 @@ export interface FreshItem {
   prices: { alone: number; withBoard: number; inBuild: number };
   /** The sale prices the item's category offers now; without it (builds) every option is offered. */
   priceOptions?: readonly string[];
+  offerPrice?: number | null;
 }
 
 const CONDITIONS: readonly string[] = ["New", "Used"];
@@ -104,13 +105,13 @@ export function subtotal(lines: CartLine[]): number {
 }
 
 export function priceFor(item: FreshItem, option: PriceOption): number {
-  if (option === "Alone") return item.prices.alone;
-  return option === "WithBoard" ? item.prices.withBoard : item.prices.inBuild;
+  const base = option === "Alone" ? item.prices.alone : option === "WithBoard" ? item.prices.withBoard : item.prices.inBuild;
+  return item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < base ? item.offerPrice : base;
 }
 
 /** Fresh data for a build, in the shape `reconcile` expects. */
-export function buildFreshness(build: { salePrice: number; copies: number }): FreshItem {
-  const price = build.salePrice;
+export function buildFreshness(build: { salePrice: number; copies: number; offerPrice?: number | null }): FreshItem {
+  const price = build.offerPrice != null && build.offerPrice > 0 && build.offerPrice < build.salePrice ? build.offerPrice : build.salePrice;
   return { available: build.copies, prices: { alone: price, withBoard: price, inBuild: price } };
 }
 

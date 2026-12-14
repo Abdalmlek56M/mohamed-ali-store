@@ -1,6 +1,8 @@
+using HardwareStore.Modules.Identity;
 using HardwareStore.Modules.Retail;
+using HardwareStore.Modules.Storefront;
 
-/// <summary>Every minute, ends due order reservations (release or flag, per order) — see <see cref="OrderFulfillmentService"/>.</summary>
+/// <summary>Every minute, ends due order reservations (release or flag, per order) and notifies auto-cancelled customers.</summary>
 public sealed class ReservationExpiryJob(IServiceScopeFactory scopeFactory, ILogger<ReservationExpiryJob> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
@@ -13,7 +15,19 @@ public sealed class ReservationExpiryJob(IServiceScopeFactory scopeFactory, ILog
             try
             {
                 using var scope = scopeFactory.CreateScope();
-                await scope.ServiceProvider.GetRequiredService<OrderFulfillmentService>().ProcessExpiredReservationsAsync(stoppingToken);
+                var fulfillment = scope.ServiceProvider.GetRequiredService<OrderFulfillmentService>();
+                var (_, autoCancelled) = await fulfillment.ExpireDueReservationsAsync(stoppingToken);
+                if (autoCancelled.Count == 0) continue;
+
+                var outbox = scope.ServiceProvider.GetRequiredService<IdentityEmailOutboxWriter>();
+                var links = scope.ServiceProvider.GetRequiredService<OrderLinks>();
+                var notifications = scope.ServiceProvider.GetRequiredService<CustomerNotificationService>();
+                foreach (var order in autoCancelled)
+                {
+                    await OrderNotifications.AddAsync(notifications, order, stoppingToken);
+                    await OrderEmails.QueueAsync(outbox, links, order, OrderEmailMessage.Cancelled, stoppingToken,
+                        cancellationReason: "انتهت مدة حجز الطلب تلقائياً");
+                }
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception exception) { logger.LogError(exception, "Order reservation expiry failed."); }

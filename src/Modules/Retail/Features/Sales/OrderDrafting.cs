@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using HardwareStore.Common.Domain;
 using Microsoft.EntityFrameworkCore;
 
@@ -12,7 +13,8 @@ internal static class OrderDrafting
     /// (below the shown price it is recorded as the line discount) and split build sales.
     /// </summary>
     public static async Task<List<OrderItem>> PriceLinesAsync(RetailDbContext db, IReadOnlyList<OrderLineRequest>? lines, string channel,
-        BuildPriceRule? buildPrice, CancellationToken cancellationToken, PriceOptionRule? priceOptions = null)
+        BuildPriceRule? buildPrice, CancellationToken cancellationToken, PriceOptionRule? priceOptions = null,
+        Func<Guid, Guid?, decimal?>? offerPriceForStockItem = null, Func<Guid, decimal?>? offerPriceForAssembly = null)
     {
         if (lines is null || lines.Count is < 1 or > OrderRules.MaxLines)
             throw new RetailException(400, $"An order needs between 1 and {OrderRules.MaxLines} lines.");
@@ -24,8 +26,8 @@ internal static class OrderDrafting
             var line = await ResolveCodeAsync(db, requested, cancellationToken);
             if ((line.StockItemId is null) == (line.AssemblyId is null))
                 throw new RetailException(400, "Each order line needs either a stock item or a build.");
-            if (line.AssemblyId is Guid assemblyId) items.AddRange(await PriceBuildAsync(db, assemblyId, line, store, cancellationToken));
-            else items.Add(await PriceStockItemAsync(db, line.StockItemId!.Value, line, store, inBuildCategories, priceOptions, cancellationToken));
+            if (line.AssemblyId is Guid assemblyId) items.AddRange(await PriceBuildAsync(db, assemblyId, line, store, offerPriceForAssembly, cancellationToken));
+            else items.Add(await PriceStockItemAsync(db, line.StockItemId!.Value, line, store, inBuildCategories, priceOptions, offerPriceForStockItem, cancellationToken));
         }
         if (!store && inBuildCategories.Count > 0) OrderRules.EnsureBuildPrice(inBuildCategories, buildPrice);
         if (items.Where(item => item.UnitId is not null).GroupBy(item => item.UnitId).Any(group => group.Count() > 1))
@@ -55,7 +57,7 @@ internal static class OrderDrafting
     private static RetailException Unavailable() => new(409, "An item in the order is no longer available.");
 
     private static async Task<OrderItem> PriceStockItemAsync(RetailDbContext db, Guid stockItemId, OrderLineRequest line, bool store,
-        List<Guid?> inBuildCategories, PriceOptionRule? priceOptions, CancellationToken cancellationToken)
+        List<Guid?> inBuildCategories, PriceOptionRule? priceOptions, Func<Guid, Guid?, decimal?>? offerPriceForStockItem, CancellationToken cancellationToken)
     {
         if (line.Quantity is < 1 or > OrderRules.MaxLines) throw new RetailException(400, "Line quantity must be between 1 and 50.");
         var query = db.StockItems.AsNoTracking().Where(item => item.Id == stockItemId);
@@ -83,12 +85,15 @@ internal static class OrderDrafting
         if (option != OrderPriceOption.InBuild && !offered.Allows(option))
             throw new RetailException(400, "This price option is not offered for the item.");
         if (option == OrderPriceOption.InBuild) inBuildCategories.Add(row.Item.CategoryId);
+        decimal? effectiveSalePrice = store ? line.SalePrice : null;
+        if (!store && offerPriceForStockItem?.Invoke(stockItemId, row.Item.ProductId) is decimal offerPrice && offerPrice > 0m && offerPrice < shown)
+            effectiveSalePrice = offerPrice;
         return Line(row.Item.ModelName, row.Item.Code, row.Item.Photos.FirstOrDefault()?.ThumbnailStorageKey, line.Quantity, shown,
-            store ? line.SalePrice : null, stockItemId, null, null);
+            effectiveSalePrice, stockItemId, null, null);
     }
 
     private static async Task<IEnumerable<OrderItem>> PriceBuildAsync(RetailDbContext db, Guid assemblyId, OrderLineRequest line, bool store,
-        CancellationToken cancellationToken)
+        Func<Guid, decimal?>? offerPriceForAssembly, CancellationToken cancellationToken)
     {
         if (line.Quantity != 1) throw new RetailException(400, "A build line sells one build.");
         var assembly = await db.Assemblies.AsNoTracking().WithUnits().SingleOrDefaultAsync(a => a.Id == assemblyId, cancellationToken);
@@ -109,15 +114,21 @@ internal static class OrderDrafting
                 .ToDictionaryAsync(x => x.StockItemId, x => x.Count, cancellationToken);
             if (AssemblyService.ComputeDisplayAvailableCopies(assembly, counts) < 1)
                 throw new RetailException(409, "One or more parts in this build are currently out of stock.");
+            decimal? displaySale = store ? line.SalePrice : null;
+            if (!store && offerPriceForAssembly?.Invoke(assemblyId) is decimal displayOffer && displayOffer > 0m && displayOffer < assembly.SalePrice)
+                displaySale = displayOffer;
             return [Line(assembly.PublicTitleAr ?? assembly.PublicTitleEn ?? assembly.Name, assembly.Code, photo, 1, assembly.SalePrice,
-                store ? line.SalePrice : null, null, assemblyId, null)];
+                displaySale, null, assemblyId, null)];
         }
         if (assembly.Units.Count == 0) throw new RetailException(409, "The selected build is no longer available.");
         if (line.Parts is not { Count: > 0 } parts)
         {
             AssemblyRules.EnsureNoPlannedParts(assembly);
+            decimal? buildSale = store ? line.SalePrice : null;
+            if (!store && offerPriceForAssembly?.Invoke(assemblyId) is decimal buildOffer && buildOffer > 0m && buildOffer < assembly.SalePrice)
+                buildSale = buildOffer;
             return [Line(assembly.PublicTitleAr ?? assembly.PublicTitleEn ?? assembly.Name, assembly.Code, photo, 1, assembly.SalePrice,
-                store ? line.SalePrice : null, null, assemblyId, null)];
+                buildSale, null, assemblyId, null)];
         }
         if (!store) throw new RetailException(400, "Parts of a build are sold one by one at the store only.");
         if (assembly.SellMode != AssemblySellMode.FullOrSplit) throw new RetailException(409, "This build is sold as a whole only.");
@@ -166,7 +177,7 @@ internal static class OrderDrafting
         var order = new StoreOrder
         {
             Id = Guid.CreateVersion7(),
-            Reference = $"MAS-{now:yyyyMMdd}-{Random.Shared.Next(100000, 999999)}",
+            Reference = $"MAS-{now:yyyyMMdd}-{RandomNumberGenerator.GetInt32(100000, 1000000)}",
             TrackingToken = OrderRules.NewTrackingToken(),
             Channel = channel,
             CustomerName = OrderRules.Required(customer?.Name, 200, "Customer name"),

@@ -85,15 +85,25 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(suggestions);
     }
 
-    private static async Task<Ok<StoreItemPage>> ListStoreItemsAsync(HttpContext context, StoreItemService items, TaxonomyService taxonomy, CancellationToken ct,
+    private static async Task<Ok<StoreItemPage>> ListStoreItemsAsync(HttpContext context, StoreItemService items, TaxonomyService taxonomy, OfferService offers, CancellationToken ct,
         string? search = null, Guid? categoryId = null, Guid? brandId = null, string? condition = null, bool? inStock = null,
         decimal? minPrice = null, decimal? maxPrice = null, string? sort = null, int page = 1, int pageSize = 24)
     {
         var categoryIds = categoryId is Guid category ? await taxonomy.GetCategoryWithDescendantIdsAsync(category, ct) : null;
         var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
-        return TypedResults.Ok(await items.ListAsync(
+        var result = await items.ListAsync(
             new StoreItemQuery(search, categoryIds, condition, inStock, minPrice, maxPrice, sort, page, pageSize,
-                SpecFilters(context.Request.Query), brandId), ct, includeScheduled: canPreview));
+                SpecFilters(context.Request.Query), brandId), ct, includeScheduled: canPreview);
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+        if (activeOffers.ByStockItemCode.Count == 0) return TypedResults.Ok(result);
+        var enriched = result.Items.Select(card =>
+        {
+            var match = activeOffers.FindStockItemByCode(card.Code);
+            return match is not null && match.OfferPrice < card.Prices.Alone
+                ? card with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc }
+                : card;
+        }).ToList();
+        return TypedResults.Ok(result with { Items = enriched });
     }
 
     /// <summary>Reads <c>spec.&lt;key&gt;=value</c> query parameters (valid keys only, at most <see cref="MaxSpecFilters"/>).</summary>
@@ -111,8 +121,15 @@ public static partial class RetailEndpoints
         return filters;
     }
 
-    private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, HttpContext context, StoreItemService items, CancellationToken ct) =>
-        TypedResults.Ok(await items.GetAsync(key, ct, includeScheduled: context.HasPermission("Storefront.PreviewMaintenance")));
+    private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, HttpContext context, StoreItemService items, OfferService offers, CancellationToken ct)
+    {
+        var detail = await items.GetAsync(key, ct, includeScheduled: context.HasPermission("Storefront.PreviewMaintenance"));
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+        var match = activeOffers.FindStockItemByCode(detail.Code);
+        if (match is not null && match.OfferPrice < detail.Prices.Alone)
+            detail = detail with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc };
+        return TypedResults.Ok(detail);
+    }
 }
 
 public sealed record StockItemUpdateRequest(string? ModelName, Guid? CategoryId, Guid? BrandId, Guid? ProductId, decimal Price, decimal? WithBoardExtra,

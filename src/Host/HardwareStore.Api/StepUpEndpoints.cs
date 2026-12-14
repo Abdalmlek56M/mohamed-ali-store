@@ -33,7 +33,7 @@ public static class StepUpEndpoints
     {
         IdentityHttp.NoStore(context);
         var accountId = context.RequireUserId();
-        var ticket = await stepUp.RequestAsync(accountId, cancellationToken);
+        var ticket = await stepUp.RequestAsync(accountId, cancellationToken, OrderEmails.RequestLanguage(context));
         return TypedResults.Accepted((string?)null, EmailCodeTicketView.From(ticket, timeProvider));
     }
 }

@@ -23,6 +23,7 @@ export async function CategoryShelf({ categories }: { categories: readonly MenuC
           name={localizedName(category, locale)}
           href={categoryCatalogHref(category.slug)}
           icon={CATEGORY_LUCIDE[categoryIconKey(category.slug, category.icon)]}
+          count={category.availableCount && category.availableCount > 0 ? category.availableCount : undefined}
           className="h-full"
         />
       ))}

@@ -631,6 +631,10 @@
       "save": "Save {amount}",
       "total": "Total"
     },
+    "offer": {
+      "badge": "Special Offer",
+      "endsOn": "Ends {date}"
+    },
     "quantity": {
       "label": "Quantity",
       "decrease": "Decrease quantity",
@@ -704,6 +708,7 @@
   "build": {
     "home": "Home",
     "builds": "Ready Builds",
+    "offerBadge": "Special Offer",
     "total": "Total",
     "quantity": "Quantity",
     "askWhatsApp": "Ask on WhatsApp",
@@ -1350,7 +1355,17 @@
       "placedOn": "Placed on {date}",
       "method": "Method",
       "invoice": "View Invoice",
-      "couponUsed": "Coupon {code} applied"
+      "couponUsed": "Coupon {code} applied",
+      "cancel": {
+        "button": "Cancel Order",
+        "title": "Cancel this order?",
+        "description": "You can cancel an order while it is awaiting confirmation. This action cannot be undone.",
+        "reasonLabel": "Reason (optional)",
+        "reasonPlaceholder": "Changed my mind, ordered by mistake...",
+        "keep": "Keep Order",
+        "confirm": "Confirm Cancellation",
+        "failed": "Could not cancel the order. Please try again."
+      }
     },
     "warranties": {
       "title": "My warranties",
@@ -6570,6 +6585,7 @@
       "builder": "Build Your PC",
       "new": "New",
       "used": "Used",
+      "offers": "Offers",
       "sell": "Sell Your Device",
       "newIn": "New {name}",
       "usedIn": "Used {name}"
@@ -6667,5 +6683,20 @@
     "onePiece": "One piece",
     "dueNow": "Due now",
     "cancel": "Cancel"
+  },
+  "offers": {
+    "home": "Home",
+    "eyebrow": "Active Discounts",
+    "title": "Current Offers",
+    "description": "Active discounts on PC parts and ready builds at Mohamed Ali Computer Store.",
+    "subtitle": "Limited-time offers automatically applied when you add an item to your cart.",
+    "itemCount": "{count, plural, =1 {1 item} other {# items}}",
+    "endsOn": "Ends {date}",
+    "viewItem": "View Details",
+    "empty": {
+      "title": "No active offers right now",
+      "body": "Check back soon or browse our full catalog of new and used PC parts.",
+      "browse": "Browse All Products"
+    }
   }
 }

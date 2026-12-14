@@ -76,6 +76,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await db.LockOrderAsync(request.OrderId, cancellationToken);
             var order = await db.Orders.Include(item => item.Items).ThenInclude(item => item.Components)
                 .SingleOrDefaultAsync(item => item.Id == request.OrderId, cancellationToken)
                 ?? throw new RetailException(404, "Order was not found.");
@@ -149,6 +150,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
 
                 if (linkedComponent is not null)
                 {
+                    await db.LockOrderAsync(linkedComponent.OrderItem.OrderId, cancellationToken);
                     var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.Components)
                         .SingleOrDefaultAsync(o => o.Id == linkedComponent.OrderItem.OrderId, cancellationToken);
                     if (order is not null && order.Status is (OrderStatus.Delivered or OrderStatus.Completed))
@@ -217,6 +219,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM order_returns WHERE id = {id} FOR UPDATE", cancellationToken);
             var entity = await db.OrderReturns.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
                 ?? throw new RetailException(404, "Return was not found.");
             if (entity.RowVersion != request.RowVersion) throw new RetailException(409, "The return was changed by another user.");
@@ -228,6 +231,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
 
             if (entity.OrderId is Guid orderId && entity.OrderItemId is Guid orderItemId && entity.UnitId is Guid unitId)
             {
+                await db.LockOrderAsync(orderId, cancellationToken);
                 var order = await db.Orders.WithDetails().SingleAsync(item => item.Id == orderId, cancellationToken);
                 var item = order.Items.Single(entry => entry.Id == orderItemId);
                 var unit = await db.Units.SingleAsync(entry => entry.Id == unitId, cancellationToken);
@@ -275,6 +279,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM order_returns WHERE id = {id} FOR UPDATE", cancellationToken);
             var entity = await db.OrderReturns.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
                 ?? throw new RetailException(404, "Return was not found.");
             if (entity.RowVersion != request.RowVersion) throw new RetailException(409, "The return was changed by another user.");
@@ -289,6 +294,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             entity.InspectedByUserAccountId = actorId; entity.InspectedAtUtc = now; entity.RowVersion++;
             if (entity.OrderId is Guid orderId)
             {
+                await db.LockOrderAsync(orderId, cancellationToken);
                 var order = await db.Orders.Include(item => item.Events).SingleAsync(item => item.Id == orderId, cancellationToken);
                 order.Events.Add(new OrderEvent { Id = Guid.CreateVersion7(), EventType = "Return:Rejected", Notes = request.Notes?.Trim(), ActorUserAccountId = actorId, CreatedAtUtc = now });
                 order.UpdatedAtUtc = now; order.RowVersion++;

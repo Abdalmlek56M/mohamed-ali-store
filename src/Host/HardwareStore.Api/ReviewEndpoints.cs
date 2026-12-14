@@ -15,10 +15,10 @@ public static class ReviewEndpoints
 
         var mine = endpoints.MapGroup("/api/v1/reviews").RequireAuthorization();
         mine.MapGet("/mine", GetMineAsync);
-        mine.MapPut("/products/{productId:guid}", UpsertProductAsync);
-        mine.MapDelete("/products/{productId:guid}", DeleteProductAsync);
-        mine.MapPut("/store", UpsertStoreAsync);
-        mine.MapDelete("/store", DeleteStoreAsync);
+        mine.MapPut("/products/{productId:guid}", UpsertProductAsync).RequireRateLimiting(IdentityRateLimitPolicies.ReviewWrite);
+        mine.MapDelete("/products/{productId:guid}", DeleteProductAsync).RequireRateLimiting(IdentityRateLimitPolicies.ReviewWrite);
+        mine.MapPut("/store", UpsertStoreAsync).RequireRateLimiting(IdentityRateLimitPolicies.ReviewWrite);
+        mine.MapDelete("/store", DeleteStoreAsync).RequireRateLimiting(IdentityRateLimitPolicies.ReviewWrite);
 
         var admin = endpoints.MapGroup("/api/v1/admin/reviews");
         admin.MapGet("", ListAdminAsync).RequirePermission("Catalog.ManageProducts");

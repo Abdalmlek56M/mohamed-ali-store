@@ -61,7 +61,7 @@ public sealed class EmailLayoutTests
         Assert.Contains("direction:rtl;text-align:right;", content.Html);
         Assert.Equal("rtl", EmailLayout.Direction(EmailLayout.EmailLanguage.Arabic));
         Assert.Equal("ltr", EmailLayout.Direction(EmailLayout.EmailLanguage.English));
-        Assert.Contains("<div dir=\"ltr\" style=\"display:block;direction:ltr;text-align:center;", content.Html);
+        Assert.Contains("<div dir=\"ltr\" class=\"mas-code\" style=\"display:block;direction:ltr;text-align:center;", content.Html);
     }
 
     [Fact]
@@ -114,7 +114,8 @@ public sealed class EmailLayoutTests
 
     private static readonly string[] OrderStages =
     [
-        OrderEmailMessage.Received, OrderEmailMessage.Confirmed, OrderEmailMessage.Shipped, OrderEmailMessage.Invoiced, OrderEmailMessage.Unreachable
+        OrderEmailMessage.Received, OrderEmailMessage.Confirmed, OrderEmailMessage.ReadyForPickup,
+        OrderEmailMessage.Shipped, OrderEmailMessage.Invoiced, OrderEmailMessage.Cancelled, OrderEmailMessage.Unreachable
     ];
 
     private static readonly OrderEmailSummary Summary = new(
@@ -162,6 +163,7 @@ public sealed class EmailLayoutTests
         var payment = new PaymentSettings { TransferInstructions = "حوّل إلى 010" };
         Assert.Equal("حوّل إلى 010", OrderEmails.PaymentInstructionsFor(OrderPaymentMethod.InstaPay, payment));
         Assert.Equal("حوّل إلى 010", OrderEmails.PaymentInstructionsFor(OrderPaymentMethod.Wallet, payment));
+        Assert.Equal("حوّل إلى 010", OrderEmails.PaymentInstructionsFor(OrderPaymentMethod.BankTransfer, payment));
         Assert.Null(OrderEmails.PaymentInstructionsFor(OrderPaymentMethod.CashOnDelivery, payment));
         Assert.Null(OrderEmails.PaymentInstructionsFor(OrderPaymentMethod.InstaPay, new PaymentSettings()));
     }
@@ -215,5 +217,61 @@ public sealed class EmailLayoutTests
 
         yield return EmailLayout.BackInStock(new BackInStockEmailMessage(
             "to@example.com", "سارة", "كرت شاشة", "https://mohamedalistore.com/p/card"));
+        yield return EmailLayout.ReturnUpdate(new ReturnEmailMessage(
+            "to@example.com", "سارة", "MA-1001", "RTX 4070", ReturnEmailMessage.Approved, 15000m, "سليمة", "https://mohamedalistore.com/t/token"));
+        yield return EmailLayout.AdminOrderAlert(new AdminOrderAlertMessage(
+            "admin@mohamedalistore.com", "MA-1001", "سارة", "01012345678", 2, 2809.5m, "Delivery", "CashOnDelivery",
+            "https://mohamedalistore.com/admin/orders/1"));
+    }
+
+    [Fact]
+    public void Email_suite_v2_supports_english_dark_mode_cairo_time_branding_pickup_warranty_and_returns()
+    {
+        var branding = new EmailBranding(
+            SiteUrl: "https://mohamedalistore.rigxhardware.com",
+            WhatsAppNumber: "201289186840",
+            PhoneNumber: "201289186840",
+            PickupAddress: "Smouha, Alexandria",
+            PickupHours: "12 PM - 10 PM",
+            ManageDevicesUrl: "https://mohamedalistore.rigxhardware.com/account/profile");
+
+        var codeEn = EmailLayout.Code(
+            new EmailCodeMessage("to@example.com", "Sara", "654321", Now.AddMinutes(5), EmailCodePurpose.SignIn, "en"), Now, branding);
+        Assert.Contains("dir=\"ltr\" lang=\"en\"", codeEn.Html);
+        Assert.Contains("Hello Sara,", codeEn.Html);
+        Assert.Contains("prefers-color-scheme: dark", codeEn.Html);
+        Assert.Contains("https://wa.me/201289186840", codeEn.Html);
+        Assert.Contains("https://mohamedalistore.rigxhardware.com", codeEn.Html);
+
+        var newDevice = EmailLayout.NewDevice(
+            new NewDeviceSignInMessage("to@example.com", "Sara", "Windows PC", "Chrome", Now, "en"), branding);
+        Assert.Contains("Cairo time", newDevice.Html);
+        Assert.Contains("https://mohamedalistore.rigxhardware.com/account/profile", newDevice.Html);
+
+        var pickup = EmailLayout.Order(new OrderEmailMessage(
+            "to@example.com", "Sara", "MA-2001", OrderEmailMessage.ReadyForPickup, "https://mohamedalistore.rigxhardware.com/t/abc",
+            null, null, Summary: Summary, IsPickup: true, Language: "en"), branding);
+        Assert.Contains("ready for pickup", pickup.Subject, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("google.com/maps/search", pickup.Html);
+        Assert.Contains("Smouha, Alexandria", pickup.Html);
+
+        var invoiced = EmailLayout.Order(new OrderEmailMessage(
+            "to@example.com", "Sara", "MA-2001", OrderEmailMessage.Invoiced, "https://mohamedalistore.rigxhardware.com/t/abc",
+            null, null, "INV-99", "https://mohamedalistore.rigxhardware.com/i/xyz", Summary,
+            WarrantyEnabled: true, WarrantyLookupUrl: "https://mohamedalistore.rigxhardware.com/warranty?q=INV-99", Language: "en"), branding);
+        Assert.Contains("INV-99", invoiced.Html);
+        Assert.Contains("warranty?q=INV-99", invoiced.Html);
+
+        var cancelled = EmailLayout.Order(new OrderEmailMessage(
+            "to@example.com", "Sara", "MA-2001", OrderEmailMessage.Cancelled, "https://mohamedalistore.rigxhardware.com/t/abc",
+            null, null, CancellationReason: "Out of stock", Language: "en"), branding);
+        Assert.Contains("cancelled", cancelled.Subject, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("Out of stock", cancelled.Html);
+
+        var retApproved = EmailLayout.ReturnUpdate(new ReturnEmailMessage(
+            "to@example.com", "Sara", "MA-2001", "RTX 4070", ReturnEmailMessage.Approved, 12000m, "Tested OK",
+            "https://mohamedalistore.rigxhardware.com/t/abc", "en"), branding);
+        Assert.Contains("12,000 EGP", retApproved.Html);
+        Assert.Contains("Tested OK", retApproved.Html);
     }
 }

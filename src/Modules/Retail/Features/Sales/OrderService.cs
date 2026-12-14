@@ -30,7 +30,8 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
         var (usage, usageNote) = OrderUsage.Parse(request.Usage, request.UsageNote);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        var items = await OrderDrafting.PriceLinesAsync(db, request.Items, OrderChannel.Online, policy.BuildPrice, cancellationToken, policy.PriceOptions);
+        var items = await OrderDrafting.PriceLinesAsync(db, request.Items, OrderChannel.Online, policy.BuildPrice, cancellationToken,
+            policy.PriceOptions, policy.OfferPriceForStockItem, policy.OfferPriceForAssembly);
         var itemsTotal = items.Sum(item => item.LineTotal - item.DiscountAmount);
         if (itemsTotal < policy.MinimumOrder) throw new RetailException(400, $"The minimum order is {policy.MinimumOrder:0.##} EGP.");
         var now = timeProvider.GetUtcNow().ToUniversalTime();
@@ -93,6 +94,32 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
             .SingleOrDefaultAsync(item => item.Id == id && item.UserAccountId == userAccountId, cancellationToken)
             ?? throw new RetailException(404, "Order was not found.");
         return OrderMapping.ToCustomerView(order);
+    }
+
+    /// <summary>Customer-initiated cancellation: allowed only for the owner of the order while it is still New (before confirmation/reservation).</summary>
+    public async Task<PlacedOrder> CancelMyOrderAsync(Guid id, Guid userAccountId, string? reason, CancellationToken cancellationToken = default)
+    {
+        var cleanReason = OrderRules.Optional(reason, 400, "Cancellation reason");
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.LockOrderAsync(id, cancellationToken);
+            var order = await db.Orders.WithDetails()
+                .SingleOrDefaultAsync(item => item.Id == id && item.UserAccountId == userAccountId, cancellationToken)
+                ?? throw new RetailException(404, "Order was not found.");
+            if (order.Status != OrderStatus.New)
+                throw new RetailException(409, "Only orders awaiting confirmation can be cancelled.");
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            order.Status = OrderStatus.Cancelled;
+            order.UpdatedAtUtc = now;
+            order.RowVersion++;
+            order.Events.Add(OrderMapping.Event("CustomerCancelled", cleanReason, userAccountId, now));
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return new PlacedOrder(OrderMapping.ToView(order), OrderMapping.ToCustomerView(order));
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     public async Task<AdminOrderDetailView> GetAdminOrderDetailAsync(Guid id, bool includeSerials,

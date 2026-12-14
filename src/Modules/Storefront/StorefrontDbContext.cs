@@ -37,8 +37,9 @@ public sealed class OfferStockItemReference
     public required string ModelName { get; set; }
     public required string Slug { get; set; }
     public Guid? CategoryId { get; set; }
+    public Guid? ProductId { get; set; }
     public decimal Price { get; set; }
-    public decimal AloneExtra { get; set; }
+    public decimal? AloneExtra { get; set; }
     public bool IsHidden { get; set; }
     public string? PhotosJson { get; set; }
 }
@@ -121,6 +122,7 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
             entity.Property(item => item.ModelName).HasColumnName("model_name");
             entity.Property(item => item.Slug).HasColumnName("slug");
             entity.Property(item => item.CategoryId).HasColumnName("category_id");
+            entity.Property(item => item.ProductId).HasColumnName("product_id");
             entity.Property(item => item.Price).HasColumnName("price");
             entity.Property(item => item.AloneExtra).HasColumnName("alone_extra");
             entity.Property(item => item.IsHidden).HasColumnName("is_hidden");

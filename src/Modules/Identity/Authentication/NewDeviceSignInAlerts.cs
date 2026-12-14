@@ -33,7 +33,7 @@ public sealed class NewDeviceSignInAlerts(
     }
 
     /// <summary>Call before the new session is stored, so it does not count as an earlier one.</summary>
-    public async Task NotifyIfNewDeviceAsync(Guid accountId, string? userAgent, CancellationToken cancellationToken = default)
+    public async Task NotifyIfNewDeviceAsync(Guid accountId, string? userAgent, CancellationToken cancellationToken = default, string? language = null)
     {
         userAgent = DatabaseTicketStore.NormalizeUserAgent(userAgent);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -54,7 +54,8 @@ public sealed class NewDeviceSignInAlerts(
             account.FullName,
             IdentitySessionService.DeviceLabel(userAgent),
             IdentitySessionService.BrowserLabel(userAgent),
-            timeProvider.GetUtcNow().ToUniversalTime()));
+            timeProvider.GetUtcNow().ToUniversalTime(),
+            language));
         await db.SaveChangesAsync(cancellationToken);
     }
 }

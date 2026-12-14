@@ -25,13 +25,13 @@ public sealed class StepUpService(
     public const string HeaderName = "X-Step-Up-Code";
     public const string CodeField = "stepUpCode";
 
-    public async Task<EmailCodeTicket> RequestAsync(Guid accountId, CancellationToken cancellationToken = default)
+    public async Task<EmailCodeTicket> RequestAsync(Guid accountId, CancellationToken cancellationToken = default, string? language = null)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var account = await FindActiveAsync(db, accountId, cancellationToken);
         return await codes.IssueAsync(db,
             new EmailCodeRecipient(account.Email, account.NormalizedEmail, account.FullName, account.Id),
-            EmailCodePurpose.StepUp, cancellationToken);
+            EmailCodePurpose.StepUp, cancellationToken, language);
     }
 
     /// <summary>Consumes the code or throws <see cref="StepUpRequiredException"/>.</summary>

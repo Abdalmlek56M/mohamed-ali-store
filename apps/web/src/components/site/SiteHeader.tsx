@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Cpu, Heart, MessageCircle, Monitor, Phone, RefreshCw, Tag, User } from "lucide-react";
+import { BadgeCheck, Cpu, Heart, MessageCircle, Monitor, Percent, Phone, RefreshCw, Tag, User } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
@@ -57,6 +57,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
     { label: t("nav.builder"), href: "/builder", icon: Cpu, featured: true },
     { label: t("nav.new"), href: "/products?condition=New", icon: BadgeCheck },
     { label: t("nav.used"), href: "/products?condition=Used", icon: RefreshCw },
+    { label: t("nav.offers"), href: "/offers", icon: Percent },
     ...(servicesEnabled ? [{ label: t("nav.sell"), href: "/services#sell", icon: Tag }] : [])
   ].map((link) => ({ ...link, active: isNavLinkActive(link.href, pathname, params) }));
 
