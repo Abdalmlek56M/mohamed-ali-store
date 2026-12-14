@@ -2,14 +2,12 @@
 
 One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done, left, needs owner, needs backend.
 
-## Needs backend
-- `availableCount` في `CategoryView`: عدد القطع المتاحة في القسم والأقسام اللي تحته.
-- `mapUrl` في `StoreInfoSettings` (أو منصة `Map` في `contactLinks`): رابط موقع المحل على الخريطة لعرضه في الفوتر الجديد.
+## Needs backend (Optional future enhancements)
+- `availableCount` في `CategoryView`: عدد القطع المتاحة في القسم والأقسام اللي تحته (اختياري).
+- تطبيق خصم العروض النشطة داخل صفحة المنتج (`/p/[slug]`) والسلة والـ Checkout + صفحة `/offers` مجمّعة لكل العروض (اختياري).
+- إلغاء الطلب من حساب العميل + ترقيم صفحات `/orders/mine` (اختياري).
 
-- لافتات الرئيسية بصور تُدار من الإدارة (home banners with images managed in admin): الواجهة لا ترجع صور للافتات، فتظهر أيقونة كبيرة بدل الصورة.
-- عدد القطع في كل قسم (category item counts): `CategoryTile` يدعم العدد لكن الـ API لا يرجعه، فلا يظهر عدد.
-- عرض العرض: العرض يشير لمنتج في الكتالوج (`productSlug` لا يطابق رابط قطعة المخزن)، فالروابط تذهب للبحث في الكتالوج باسم المنتج. صفحة منتج لكل عرض تحتاج `itemSlug` أو رابط من الـ API.
-- صفحة عروض (`/offers`) لزر "View All" في صف العروض: غير موجودة، فالزر غير ظاهر.
+*(Completed from previous list: `mapUrl` / Google Maps links, Admin Banners with images, Custom pricing tier labels, Flexible Ready Builds, Suppliers, Comprehensive Returns, Stocktake, Payroll, Maintenance & Tester role, Pro Audit diffs, and Homepage Section Ordering & Visibility.)*
 
 ## Needs owner
 (nothing yet)
@@ -439,11 +437,6 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Upgraded `audit-rules.ts` (+ unit tests), `AuditEntryDetail.tsx`, and `AuditEntryRow.tsx` with plain-language AR/EN narrative summaries, in-place word-level prose diff highlights, structured JSON/object/array sub-key diffs (Added/Removed/Changed), and currency delta badges (`+/- EGP`).
 - **Verification:** `dotnet build` (0 warnings/errors), `typecheck` (0), `lint` (0/0), `npm test` (980/980), `next build` (115/115).
 
-## Remaining Roadmap
-- **Batch 2.8 — Custom Pricing Tier Labels + Flexible Ready Builds:** Customizable per-category price tier labels (replacing hardcoded "With motherboard") + toggle ready build mode ("display only from available stock" vs "reserved/deducted separately").
-- **Batch 2.9 — Backups Management & Selective Data Reset:** Delete old backup (Owner + OTP step-up) while preventing Audit Log deletion + broader selective data reset options.
-- **Batch 2.10 — Staff HR & Salaries + Grouped Quick Actions (Optional):** Employee salaries linked to monthly expenses + grouped Quick Actions menu.
-
 ## Batch 2.8 – 2.10 — ERP Completion (`feat/batch-2-erp-completion`)
 - **Branch:** `feat/batch-2-erp-completion`
 - **Done:**
@@ -474,3 +467,8 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - Replaced dark-mode `--photo` white surface with `#0f1d30` and upgraded `ProductCard` condition badges to high-contrast `appearance="solid"`.
   - Made `DropdownMenu` (Quick Actions) immediately opaque (`bg-surface border-border-strong shadow-lg`), eliminated Admin top-bar clipping at `721px`–`1024px`, raised `BackToTop` above footer credit, fixed `PhotoGallery` primary badge clipping, fixed `PosSold` RTL value alignment, fixed `InvoiceBlock` short-email wrapping, fixed `Orders` reservation column clipping & `"القائمة السوداء"` typo, aligned `PurchaseLineCard` top grid (`items-start`), localized `PayrollScreen` role badges, localized cooling spec values (`Air`/`Liquid` ↔ `هواء`/`مائي`), and completed Arabic/English Audit Log field/enum/percent formatting (`use-audit-labels.ts`, `AuditEntryDetail.tsx`, `ar.json`, `en.json`).
 - **Checked:** `dotnet build` (0 warnings, 0 errors), `typecheck` (0 errors), `lint` (0 errors/0 warnings), `npm test` (986/986 passed), `next build`.
+
+## Homepage Layout Control, Dead-Code Cleanup & Full Docs Sync (`feat/home-layout-cleanup-docs-sync`)
+- **Homepage Section Ordering & Visibility (`StoreControlSettings.cs`, `StoreSettingsService.cs`, `controls-rules.ts`, `ControlsForm.tsx`, `ListEditor.tsx`, `storefront.ts`, `(store)/page.tsx`, `en.json`/`ar.json`):** Upgraded `HomepageSectionKey.All` to all 10 live storefront sections (`hero`, `features`, `categories`, `stripBanners`, `offers`, `categoryRails`, `latest`, `readyBuilds`, `brands`, `faq`) with automatic backward-compatible reconciliation (`HomepageSectionKey.Resolve`), added numbered section badges + explicit Up/Down touch buttons + 1-click "Reset default order" in Admin Settings → Store Controls, and wired `HomePage` to render sections dynamically in the owner's configured order and visibility.
+- **Dead-Code Cleanup:** Removed 17 verified zero-caller legacy files (`components/store/FilterBar.tsx` + empty `components/store/` dir, 10 unused `components/ui/*` primitives, `components/layout/theme-script*` & `use-theme.ts` re-exports, `features/home/BudgetBands.tsx`, `features/admin/nav-collapse.ts`, `features/auth/AccountLink.tsx`).
+- **Full Documentation Sync:** Synchronized `README.md`, `apps/web/README.md`, `docs/01-business.md`, `docs/02-architecture.md`, `docs/03-security.md`, `docs/05-roadmap.md`, `docs/06-operations.md`, `docs/11-launch-runbook.md`, `docs/ui/design-system.md`, `docs/ui/handover.md`, and `docs/ui/progress.md` to eliminate all contradictions and retired items.

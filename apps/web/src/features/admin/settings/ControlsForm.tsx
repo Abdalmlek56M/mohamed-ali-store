@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { RotateCcw } from "lucide-react";
+import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { Textarea } from "@/components/ds/Textarea";
 import { TextField } from "@/components/ds/TextField";
 import { CheckField } from "./CheckField";
-import { controlsForm, controlsValue, HOMEPAGE_SECTION_KEYS } from "./controls-rules";
+import { controlsForm, controlsValue, defaultHomepageSections, HOMEPAGE_SECTION_KEYS } from "./controls-rules";
 import { FieldGrid, FieldNote, SubSection } from "./FieldGrid";
 import { ListEditor } from "./ListEditor";
 import { SectionForm, useSectionSave } from "./SectionForm";
@@ -130,20 +132,40 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
         </SubSection>
 
         <SubSection title={t("homepageTitle")}>
-          <FieldNote>{t("homepageHint")}</FieldNote>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <FieldNote>{t("homepageHint")}</FieldNote>
+            <Button
+              type="button"
+              size="sm"
+              variant="secondary"
+              onClick={() => set({ homepageSections: defaultHomepageSections() })}
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.75} />
+              {t("homepageReset")}
+            </Button>
+          </div>
           <ListEditor
             fixed
+            showStepButtons
             label={t("homepageLabel")}
             items={form.homepageSections}
             onChange={(homepageSections) => set({ homepageSections })}
             renderItem={(section, update) => {
               const known = HOMEPAGE_SECTION_KEYS.find((key) => key === section.key);
+              const idx = form.homepageSections.findIndex((s) => s.key === section.key);
               return (
-                <CheckField
-                  label={known ? t(`homepage.${known}`) : section.key}
-                  checked={section.visible}
-                  onChange={(visible) => update({ ...section, visible })}
-                />
+                <div className="flex items-center gap-2.5">
+                  <span className="font-price inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-sm bg-surface-2 text-xs font-bold text-text-2">
+                    {idx + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <CheckField
+                      label={known ? t(`homepage.${known}`) : section.key}
+                      checked={section.visible}
+                      onChange={(visible) => update({ ...section, visible })}
+                    />
+                  </div>
+                </div>
               );
             }}
           />

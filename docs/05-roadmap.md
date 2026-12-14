@@ -1,19 +1,25 @@
 # Mohamed Ali Computer Store — Roadmap
 
-The backend (catalog, inventory, purchases, builds, PC builder, orders, POS, warranty, invoices, coupons, offers, partners, expenses, audit log, backups) and a working web app exist and are tested.
+The backend (catalog, inventory, purchases, suppliers, flexible ready builds, PC builder, orders, POS, warranties, comprehensive sales/manual/supplier returns, physical barcode stocktake, invoices, coupons, scheduled offers & banners, partners, expenses, staff payroll, audit log, backups, granular reset, maintenance mode & Tester role) and the full Next.js 16 web app (Storefront, Account, Cashier POS, Admin ERP) are complete, verified, and deployed live.
 
-## Phase 1 — New identity and UI
-1. [x] **Base**: own repository, all names, domain, codes (`MA-` items), packages, deploy names and ports set for this store; logo files in `brand/`; UI rules for the UI agent (`GEMINI.md`, `docs/ui/brief.md`).
-2. [x] **UI phases 0–6** from `docs/ui/brief.md`, then the redesign passes 1–7 (cashier, admin, after-sales, storefront hero, purchases summary). Progress and what each pass changed: `docs/ui/progress.md`. Still open: review of the remaining storefront pages at 360 / 1440 px, a customers summary (needs a cross-module aggregate in the API).
+## Phase 1 — New identity, UI rebuild & ERP completion
+1. [x] **Base**: own repository (`Abdalmlek56M/mohamed-ali-store`), all names, domain, codes (`MA-` items), packages, deploy names and ports set for this store; logo files in `brand/`; UI design system (`docs/ui/design-system.md`).
+2. [x] **UI phases 0–8 & redesign passes 1–18**: full storefront, account, dedicated `/cashier` workspace, admin ERP, A4 print invoice & price quote, Playwright E2E suite, and dead-code cleanup.
+3. [x] **Master Upgrade Plan (Batch 1 + Batches 2.1–2.10)**:
+   - Storefront upgrades (New link, drag-to-scroll rails, dark gallery lightbox, FAQ animations, Google Maps links, customizable homepage section order & visibility).
+   - Cashier & Roles upgrades (pickup order preview modal, auto-refresh, segmented Lookup tabs, staff badges per role, language switcher, manual returns).
+   - Suppliers directory & financial profile (`/admin/suppliers`), comprehensive returns (sales + manual + supplier returns with classifications), physical barcode stocktake (`/admin/stocktake`), executive PDF/Excel/XML export rebuild, admin banners (`/admin/banners`), upgraded offers & publish scheduling, maintenance mode & `Tester` role, pro audit log diffs, custom pricing tier labels, flexible ready builds (`Reserved` / `DisplayOnly`), backup deletion (Owner + step-up), 5-section granular data reset (with permanent audit-log protection), staff payroll (`/admin/payroll`), and grouped Quick Actions.
+4. [x] **End-to-end human QA & bugfix sprint**: live visual and transactional verification across Storefront, Cashier POS, Admin ERP, Warranty, Returns, and Audit Log (details in `docs/ui/progress.md`).
 
-## Phase 2 — Launch
-- [ ] Server: compose stack beside the existing one on the shared VPS (own names and ports), host nginx block, TLS, domain `mohamedalistore.com`.
-- [ ] Accounts: Google sign-in client, sending email (domain), Search Console, analytics, Meta pixel — all new, nothing shared with any other site.
-- [ ] Data: categories, brands, settings (store name, address, WhatsApp number, social links, payment methods), policies written by the owner (warranty included), stock import.
-- [ ] Off-site backups, uptime check, error tracking.
-- [ ] Soft launch with real customers, then public launch.
+## Phase 2 — Production Launch (Owner Operations)
+- [x] **Staging / Live VPS stack**: Docker Compose stack (`mas`) on shared VPS behind host nginx + Cloudflare TLS (`https://mohamedalistore.rigxhardware.com`), automated `migrate` gate, healthy `api` / `web` / `postgres`.
+- [ ] **Final domain & accounts**: switch/add final apex domain (`mohamedalistore.com`) when ready, configure Google Sign-In (`GOOGLE_CLIENT_ID`), sending email (domain), Sentry, Search Console, GA4, Meta pixel.
+- [ ] **Shop data**: real product/build photos, homepage banners, store settings, 6 owner-written policies (shipping, returns, exchange, warranty, terms, privacy), and real stock import.
+- [ ] **Off-site backups**: configure encrypted Google Drive sync (`deploy/offsite-backup.sh`) and run monthly restore drills.
+- [ ] **Soft launch** with real customers, then public launch.
 
-## Later
-- Returns screen in the admin (API exists: `GET /admin/retail/returns`).
-- Customer tiers, reviews, campaigns (decisions needed from the owner when the step arrives).
-- Payments online: bank transfer as a checkout method (like InstaPay / wallet: settings switch + account details shown at checkout), then cards through a payment gateway (Paymob or another, the owner picks). The shop already takes every method in person (POS).
+## Future Enhancements (Optional)
+- Online card payments through a payment gateway (Paymob or Fawry, designed in `docs/06-operations.md`).
+- Applying active offer discounts directly inside the Product Detail Page, Cart, and Checkout (in addition to Hero & Offers rail), plus a dedicated `/offers` index page.
+- Category available-item counts (`availableCount`) in `CategoryView` and customer-initiated order cancellation.
+- Customer tiers, reviews, and marketing campaigns (switches exist in settings; activate when owner decides).

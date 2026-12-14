@@ -80,11 +80,11 @@ sudo chmod 600 /etc/ssl/mas/origin.key
 ssh-keygen -t ed25519 -f ~/.ssh/mas_deploy -N "" -C "mas-vps"
 cat ~/.ssh/mas_deploy.pub
 ```
-انسخ السطر اللي ظهر ← github.com/Abdalmlek56M/mas ← **Settings** ← **Deploy keys** ← **Add deploy key** ← Title `VPS` ← الصق ← **سيب "Allow write access" مقفول** ← Add key.
+انسخ السطر اللي ظهر ← github.com/Abdalmlek56M/mohamed-ali-store ← **Settings** ← **Deploy keys** ← **Add deploy key** ← Title `VPS` ← الصق ← **سيب "Allow write access" مقفول** ← Add key.
 ```bash
 printf "Host github-mas\n  HostName github.com\n  User git\n  IdentityFile ~/.ssh/mas_deploy\n  IdentitiesOnly yes\n" >> ~/.ssh/config
 sudo mkdir -p /srv/mas && sudo chown "$USER" /srv/mas
-git clone git@github-mas:Abdalmlek56M/mas.git /srv/mas/app
+git clone git@github-mas:Abdalmlek56M/mohamed-ali-store.git /srv/mas/app
 cd /srv/mas/app
 bash deploy/init-server.sh
 ```

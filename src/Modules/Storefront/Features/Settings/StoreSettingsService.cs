@@ -21,7 +21,7 @@ public sealed class StoreSettingsService(
     {
         var (row, _) = await LoadAsync(cancellationToken);
         return new StoreSettingsPublicView(row.StoreInfo, row.ContactLinks.Links.Where(link => link.ShowOnSite).ToArray(),
-            row.Shipping, row.Payment, row.Controls, row.WhatsAppTemplates, row.Reviews, row.Language,
+            row.Shipping, row.Payment, row.Controls.WithResolvedSections(), row.WhatsAppTemplates, row.Reviews, row.Language,
             row.LeadSources.Sources, row.Logos.StoreLogoKey, row.Sales.ToPriceLabels());
     }
 
@@ -123,7 +123,7 @@ public sealed class StoreSettingsService(
     }
 
     private static StoreSettingsAdminView AdminView(StoreSettings row, long rowVersion) =>
-        new(row.StoreInfo, row.ContactLinks, row.Shipping, row.Payment, row.Watermark, row.Controls,
+        new(row.StoreInfo, row.ContactLinks, row.Shipping, row.Payment, row.Watermark, row.Controls.WithResolvedSections(),
             row.WhatsAppTemplates, row.Reviews, row.Language, row.Invoice, row.LeadSources, row.WarrantyOptions,
             row.Sales, row.Logos, row.Backup, rowVersion);
 
