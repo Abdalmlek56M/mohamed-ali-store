@@ -1,6 +1,7 @@
-# UI rebuild: handover (27 Nov 2026)
+# UI rebuild: handover (Historical archive — completed Dec 2026)
 
-> Status update (Dec 2026): phases 0 to 6 and the redesign passes 1 to 7 are merged and deployed (cashier, admin, warranties and returns, purchases summary, brand-colour hero). `docs/ui/progress.md` is the up-to-date record; the table and "where it stopped" below describe the state on 27 Nov.
+> **Status (Dec 2026 — COMPLETED):** All UI phases (0–8), redesign passes (1–18), Master Upgrade Plan batches (Batch 1 + 2.1–2.10), dead-code cleanup, and end-to-end human QA are **100% completed, merged to `main`, and deployed live**.
+> For the current architecture, roadmap, and detailed change log, read `docs/02-architecture.md`, `docs/05-roadmap.md`, and `docs/ui/progress.md`. The sections below are preserved as historical context from 27 Nov 2026.
 
 Read this first if you are an AI (or a person) picking up the storefront and admin rebuild. It records where the work stopped, the rules the owner set, how the work is done, and what comes next. Read it together with `docs/ui/design-system.md` (the rules for every screen) and `docs/ui/progress.md` (what each phase built, deleted and decided).
 

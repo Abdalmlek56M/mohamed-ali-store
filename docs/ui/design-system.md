@@ -1,6 +1,6 @@
 # Design system — Mohamed Ali Computer Store
 
-**Version 1.0 · 26 Nov 2026 · waiting for the owner's approval.** Live reference: `/kit` (English) and `/ar/kit` (Arabic) on any running build. Code: `apps/web/src/components/ds/`, tokens: `apps/web/src/app/globals.css`.
+**Version 1.1 · Dec 2026 · Approved & live.** Live reference: `/kit` (English) and `/ar/kit` (Arabic) on any running build. Code: `apps/web/src/components/ds/`, tokens: `apps/web/src/app/globals.css`.
 
 Owner decision, 26 Nov 2026: the presentation layer is rebuilt from scratch on this system. Every page, bar and
 component is built only from the tokens and components below. **This file wins over `brief.md §2` and `§4.1`** wherever
@@ -61,7 +61,7 @@ Semantic roles (components use **only these**, never raw scale values):
 | `--price` | gray-900 | #FFFFFF | current price |
 | `--focus` | brand-500 | brand-400 | focus ring |
 | `--whatsapp` | #14803F | #14803F | WhatsApp actions only (darker than the WhatsApp logo green so white text passes AA) |
-| `--photo` | #FFFFFF | #F4F6F9 | product photo tiles, in both themes (white-background shots never show as boxes) |
+| `--photo` | #FFFFFF | #0F1D30 | product photo tiles (white in light mode, deep navy surface in dark mode with solid condition badges) |
 
 Contrast: every text/background pair is AA (4.5:1 body, 3:1 large and icons). White on `--primary` (#0A74E0) is 4.6:1.
 

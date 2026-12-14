@@ -2,6 +2,7 @@ import "server-only";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { createServerApi } from "./api/server";
 import { freeShippingMinimum } from "@/features/cart/free-shipping";
+import { defaultHomepageSections, resolveHomepageSections, type HomepageSectionForm } from "@/features/admin/settings/controls-rules";
 import type { CategoryNode, PriceLabels } from "./categories";
 
 export interface ContactLink {
@@ -80,6 +81,8 @@ export interface StorefrontData {
   buildSharingEnabled: boolean;
   /** Global custom wording for Alone / WithBoard / InBuild price tiers; null fields fall back to built-in translations. */
   priceLabels: PriceLabels | null;
+  /** Ordered storefront homepage sections with visibility flags from store controls. */
+  homepageSections: HomepageSectionForm[];
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -109,6 +112,7 @@ const FALLBACK: StorefrontData = {
   servicesEnabled: false,
   buildSharingEnabled: false,
   priceLabels: null,
+  homepageSections: defaultHomepageSections(),
   categories: [],
   categoryTree: [],
   brands: []
@@ -210,6 +214,7 @@ export async function loadStorefront(): Promise<StorefrontData> {
       servicesEnabled: settings.controls.servicesEnabled ?? false,
       buildSharingEnabled: settings.controls.buildSharingEnabled ?? false,
       priceLabels: settings.priceLabels ?? null,
+      homepageSections: resolveHomepageSections(settings.controls.homepageSections),
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

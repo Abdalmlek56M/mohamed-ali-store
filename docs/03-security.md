@@ -8,7 +8,7 @@
 - Email sign-in code: 6 digits, 5 min, 5 attempts, single use, stored protected (encrypted), resend timer, attempts left returned. Code sign-in creates a customer on first use. No passwords, no SMS.
 - Google sign-in (ID-token flow): server validates signature, issuer, audience (`Identity:Google:ClientId`) and lifetime; no client secret stored. First use links to the account with the same Google-verified email or creates a customer; one Google link per account. Without `ClientId` the Google endpoints return 404.
 - New-device alert email: sent when the account has earlier sessions but none from the same user agent. First sign-in never alerts. On/off per account (default on).
-- Step-up (fresh email code in header `X-Step-Up-Code`, `RequireStepUp` filter) on: create role, change role permissions, change user roles, restrictions, admin Google unlink, linking Google, email change, reset data, purge, customer data export.
+- Step-up (fresh email code in header `X-Step-Up-Code`, `RequireStepUp` filter) on: create role, change role permissions, change user roles, restrictions, admin Google unlink, linking Google, email change, reset data, purge, customer data export, backup download, backup deletion, audit value restore.
 - Data-protection key ring must be certificate-protected outside Development.
 - Forwarded headers trusted only from configured proxies.
 - Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
@@ -25,8 +25,9 @@
 - Dependency audit (12 Nov 2026): 0 known vulnerable NuGet packages.
 - Trash purge: owner-only + step-up (`System.Purge`); restore needs `System.Trash`.
 - Exports: audited (`System.Exported`), permission per dataset, cost and contact columns only with their permission, customers export needs step-up, CSV formula neutralization, 50,000-row cap.
-- Backup download: owner-only (`System.BackupDownload`) + step-up, `no-store`. Backup, verify and download are audited.
-- Data reset: owner-only (`System.ResetData`) + step-up; a successful BeforeReset backup first, else nothing is deleted. Audited, also on failure.
+- Backup download & deletion: owner-only (`System.BackupDownload`) + step-up, `no-store`. Backup, verify, download and deletion (`DELETE /api/v1/admin/system/backups/{id}`) are permanently audited (`System.BackupDeleted` in `security_audit_events`).
+- Data reset: owner-only (`System.ResetData`) + step-up; a successful BeforeReset backup first, else nothing is deleted. Supports 5 granular sections (`orders`, `stock`, `finance`, `content`, `customers`) with dependency validation (`stock` and `customers` require `orders`). Audit logs (`audit_entries`, `audit_days`, `security_audit_events`) are permanently excluded and never resettable. Audited, also on failure.
+- Maintenance mode & `Tester` role: `Storefront.PreviewMaintenance` allows staff and the built-in read-only `Tester` role to preview the storefront and scheduled items/builds while maintenance mode is active, without write permissions.
 - Owner-only permissions (`System.Purge`, `System.BackupDownload`, `System.ResetData`) cannot be granted to custom roles.
 - Business audit log is append-only: a database trigger rejects UPDATE, DELETE and TRUNCATE on `audit_entries` (M47), and the app role lost those grants. Viewing needs `System.ViewAuditLogs`.
 - Audit log masks secrets as `"***"`: seller national ID, order tracking token, invoice access token, request photo token hash, and every byte[] field.

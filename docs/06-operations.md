@@ -110,7 +110,7 @@ With no destination, backups are off and the backup and reset endpoints answer 4
 
 **Schedule.** Store settings, section `backup` (`PUT /api/v1/admin/storefront/settings/backup`): `enabled` (default on), `hourCairo` 0-23 (default 3), `retentionDays` 3-90 (default 14). The hourly job runs a backup once the Cairo hour is reached if no scheduled backup succeeded today (Cairo date), then deletes archives older than the retention from each destination (only files named like a backup; the age comes from the name).
 
-**Pages / API** (`/api/v1/admin/system/backups`): list and run now (`System.ManageBackups`), restore drill `POST /{id}/verify` (`System.ManageBackups`), download `GET /{id}/download` (owner-only `System.BackupDownload` + email code; the zip holds all customer data). Run a drill after the first deployment and then now and then: it checks the SHA-256 against the manifest, restores into a temporary database `mas_restore_check_*` (always dropped), counts tables and rows, and records the result on the run.
+**Pages / API** (`/api/v1/admin/system/backups`): list and run now (`System.ManageBackups`), restore drill `POST /{id}/verify` (`System.ManageBackups`), download `GET /{id}/download` (owner-only `System.BackupDownload` + email code; the zip holds all customer data), delete old backup `DELETE /{id}` (owner-only `System.BackupDownload` + email code; removes archive from all destinations and records `System.BackupDeleted` permanently in `security_audit_events`). Run a drill after the first deployment and then now and then: it checks the SHA-256 against the manifest, restores into a temporary database `mas_restore_check_*` (always dropped), counts tables and rows, and records the result on the run.
 
 **Real restore (manual, never from the web).** The app cannot overwrite the live database on purpose.
 1. Take the newest good archive (a run with a passed drill) from a destination; unzip it somewhere safe.
@@ -120,11 +120,13 @@ With no destination, backups are off and the backup and reset endpoints answer 4
 5. Start the API and check `/health/ready` and a sign-in.
 
 ## Data reset
-`POST /api/v1/admin/system/reset` with `{ "sections": ["business", "content", "customers"], "confirm": "RESET" }`; owner-only (`System.ResetData`) with a fresh email code. A successful backup (trigger `BeforeReset`) is taken first; if backups are off or the backup fails, the answer is 409 and nothing is deleted.
-- `business`: stock items and units, builds, purchases and sellers, orders (lines, payments, returns, reservations), invoices and their counters, warranties and extensions, money movements (accounts kept; balances fall back to the opening balance), expenses and recurring templates, partner earnings/payouts/capital/month closes, customer requests, saved builds, wishlists, and the private photos (request photos, receipts).
-- `content`: articles with revisions, FAQ entries, the media library (assets, usages, image files).
-- `customers` (needs `business` in the same call): accounts holding only the Customer role, with sessions, addresses, notifications, restrictions, Google links and pending codes.
-- Never reset: staff and owner accounts, roles and permissions, store settings and logos, categories/brands/spec schemas, catalog products, audit logs (their link to a deleted customer becomes empty), backup runs, person-code counters and the database sequences behind public codes. Each module clears its own explicit table list in one transaction.
+`POST /api/v1/admin/system/reset` with `{ "sections": ["orders", "stock", "finance", "content", "customers"], "confirm": "RESET" }` (legacy `"business"` alias also expands to `orders + stock + finance`); owner-only (`System.ResetData`) with a fresh email code. A successful backup (trigger `BeforeReset`) is taken first; if backups are off or the backup fails, the answer is 409 and nothing is deleted.
+- `orders`: orders (lines, payments, sales returns, reservations), invoices and their counters, warranties and extensions, order-linked money movements.
+- `stock` (requires `orders`): stock items and units, builds, purchases, supplier returns, stocktakes, sellers, saved builds, favourites, stock/build media.
+- `finance`: money movements (accounts kept; balances fall back to the opening balance), expenses, recurring templates, staff payroll records, partner earnings/payouts/capital/month closes, and expense receipts.
+- `content`: articles with revisions, FAQ entries, banners, offers, customer requests, and content media library.
+- `customers` (requires `orders`): accounts holding only the Customer role, with sessions, addresses, notifications, restrictions, Google links and pending codes.
+- **Never reset (permanently protected):** staff and owner accounts, roles and permissions, store settings and logos, categories/brands/spec schemas, catalog products, **all audit logs (`audit_entries`, `audit_days`, `security_audit_events`)**, backup runs, person-code counters and the database sequences behind public codes. Each module clears its own explicit table list in one transaction.
 
 ## Production (owner VPS, roadmap 4.8)
 Owner facts (18 Nov 2026):

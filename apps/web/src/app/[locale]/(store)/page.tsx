@@ -118,15 +118,17 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const payments = enabledPaymentMethods(storefront.payment);
   const facts = featureFacts(storefront, shipping?.governorates.length ?? 0, payments.length);
 
-  return (
-    <>
-      <JsonLd data={[organization(storefront, locale, t("description")), websiteJsonLd({ name: BRAND_NAME, alternateName: BRAND_NAME_AR, url: absoluteUrl(localizedPath(locale, "/")) })]} />
-      <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 py-6 md:gap-12 md:py-8")}>
-        <HomeHero slides={toOfferSlides(running, locale)} banners={heroBanners} />
-        <FeatureStrip facts={facts} />
-        <CategoryShelf categories={storefront.categories} />
-        {stripBanners.length > 0 ? (
-          <section className={cx("grid gap-4", stripBanners.length > 1 ? "md:grid-cols-2" : "grid-cols-1")}>
+  const sectionNode = (key: string) => {
+    switch (key) {
+      case "hero":
+        return <HomeHero key="hero" slides={toOfferSlides(running, locale)} banners={heroBanners} />;
+      case "features":
+        return <FeatureStrip key="features" facts={facts} />;
+      case "categories":
+        return <CategoryShelf key="categories" categories={storefront.categories} />;
+      case "stripBanners":
+        return stripBanners.length > 0 ? (
+          <section key="stripBanners" className={cx("grid gap-4", stripBanners.length > 1 ? "md:grid-cols-2" : "grid-cols-1")}>
             {stripBanners.map((b) => (
               <PromoBanner
                 key={b.id}
@@ -141,15 +143,35 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               />
             ))}
           </section>
-        ) : null}
-        <OffersRail title={th("offers.title")} viewLabel={th("offers.view")} products={toOfferProducts(running)} />
-        {rails.map(({ category, items }) => (
-          <ItemRail key={category.id} title={localizedName(category, locale)} href={categoryCatalogHref(category.slug)} models={cardsFor(items, context)} />
-        ))}
-        <NewArrivals all={cardsFor(latest, context)} fresh={cardsFor(latestNew, context)} used={cardsFor(latestUsed, context)} />
-        <ReadyBuilds builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} showPromo={running.length > 0} />
-        <BrandsRail brands={storefront.brands} />
-        <HomeFaq entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />
+        ) : null;
+      case "offers":
+        return <OffersRail key="offers" title={th("offers.title")} viewLabel={th("offers.view")} products={toOfferProducts(running)} />;
+      case "categoryRails":
+        return rails.length > 0 ? (
+          <div key="categoryRails" className="flex flex-col gap-8 md:gap-12">
+            {rails.map(({ category, items }) => (
+              <ItemRail key={category.id} title={localizedName(category, locale)} href={categoryCatalogHref(category.slug)} models={cardsFor(items, context)} />
+            ))}
+          </div>
+        ) : null;
+      case "latest":
+        return <NewArrivals key="latest" all={cardsFor(latest, context)} fresh={cardsFor(latestNew, context)} used={cardsFor(latestUsed, context)} />;
+      case "readyBuilds":
+        return <ReadyBuilds key="readyBuilds" builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} showPromo={running.length > 0} />;
+      case "brands":
+        return <BrandsRail key="brands" brands={storefront.brands} />;
+      case "faq":
+        return <HomeFaq key="faq" entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />;
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <>
+      <JsonLd data={[organization(storefront, locale, t("description")), websiteJsonLd({ name: BRAND_NAME, alternateName: BRAND_NAME_AR, url: absoluteUrl(localizedPath(locale, "/")) })]} />
+      <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 py-6 md:gap-12 md:py-8")}>
+        {storefront.homepageSections.filter((s) => s.visible).map((s) => sectionNode(s.key))}
       </div>
     </>
   );

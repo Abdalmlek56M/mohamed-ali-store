@@ -5477,7 +5477,9 @@
       "list": {
         "remove": "Remove",
         "drag": "Drag to reorder, or press the up and down arrows",
-        "details": "Details"
+        "details": "Details",
+        "moveUp": "Move up",
+        "moveDown": "Move down"
       },
       "sections": {
         "store-info": "Store data",
@@ -5628,17 +5630,20 @@
         "buildSharingHint": "Customers can save, share and publish builds, and the customer-builds page shows. Off: hidden for customers; the admin review list stays.",
         "minimumOrder": "Minimum order amount",
         "homepageTitle": "Homepage section order",
-        "homepageHint": "Drag each section by its grip to change the order, or focus the grip and press the up and down arrows, and choose what shows.",
+        "homepageHint": "Drag each section or use the up and down arrows to change the homepage order, and toggle what appears.",
         "homepageLabel": "Homepage sections",
+        "homepageReset": "Reset default order",
         "homepage": {
-          "hero": "Hero",
-          "categories": "Categories",
-          "brands": "Brands",
-          "offers": "Offers",
-          "discovery": "Discover",
-          "guide": "Guide",
+          "hero": "Hero banner & main slider",
+          "features": "Feature strip",
+          "categories": "Shop by category",
+          "stripBanners": "Promo strip banners",
+          "offers": "Current offers",
+          "categoryRails": "Featured category shelves",
           "latest": "New arrivals",
-          "closing": "Before the footer"
+          "readyBuilds": "Ready builds",
+          "brands": "Brands",
+          "faq": "Frequently asked questions"
         },
         "risk": {
           "title": "Confirm the risky changes",

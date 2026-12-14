@@ -27,7 +27,7 @@ import {
 import { contactLinkIsNumber, contactLinksForm, contactLinksValue } from "./contact-rules.ts";
 import { paymentForm, paymentValue } from "./payment-rules.ts";
 import { shippingForm, shippingValue, toggleGovernorate, type ShippingGroupForm } from "./shipping-rules.ts";
-import { controlsForm, controlsValue } from "./controls-rules.ts";
+import { controlsForm, controlsValue, defaultHomepageSections, HOMEPAGE_SECTION_KEYS, resolveHomepageSections } from "./controls-rules.ts";
 
 describe("settings sections", () => {
   it("opens the store data and falls back for unknown sections", () => {
@@ -202,18 +202,27 @@ describe("shipping", () => {
 });
 
 describe("controls", () => {
-  it("keeps the homepage order and trims the announcement", () => {
+  it("keeps the homepage order, reconciles missing/legacy keys, and trims the announcement", () => {
     const form = controlsForm({
       maintenanceMode: true,
       announcementText: null,
       minimumOrderAmount: 500,
-      homepageSections: [{ key: "offers", visible: false }, { key: "hero", visible: true }]
+      homepageSections: [
+        { key: "offers", visible: false },
+        { key: "discovery", visible: true },
+        { key: "hero", visible: true }
+      ]
     });
-    assert.deepEqual(form.homepageSections, [{ key: "offers", visible: false }, { key: "hero", visible: true }]);
+    assert.equal(form.homepageSections.length, HOMEPAGE_SECTION_KEYS.length);
+    assert.equal(form.homepageSections.find((s) => s.key === "offers")?.visible, false);
+    assert.equal(form.homepageSections.some((s) => s.key === "discovery"), false);
+    assert.ok(form.homepageSections.findIndex((s) => s.key === "offers") < form.homepageSections.findIndex((s) => s.key === "hero"));
+
     const value = controlsValue({ ...form, announcementText: "  خصم  ", minimumOrderAmount: "" });
     assert.equal(value.announcementText, "خصم");
     assert.equal(value.minimumOrderAmount, 0);
-    assert.deepEqual(value.homepageSections, [{ key: "offers", visible: false }, { key: "hero", visible: true }]);
+    assert.equal(value.homepageSections?.length, HOMEPAGE_SECTION_KEYS.length);
+    assert.deepEqual(resolveHomepageSections([]), defaultHomepageSections());
   });
 
   it("sends the warranty, services and build-sharing switches back as they were (a save never turns them off by leaving them out)", () => {

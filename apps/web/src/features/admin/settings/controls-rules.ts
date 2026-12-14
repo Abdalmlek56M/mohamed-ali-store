@@ -4,12 +4,63 @@ import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/ban
 
 export type StoreControlSettings = Schemas["StoreControlSettings"];
 
-/** The keys the server accepts, in the board's order; each must appear exactly once. */
-export const HOMEPAGE_SECTION_KEYS = ["hero", "categories", "brands", "offers", "discovery", "guide", "latest", "closing"] as const;
+/** The canonical homepage sections in default order; each must appear exactly once when saved. */
+export const HOMEPAGE_SECTION_KEYS = [
+  "hero",
+  "features",
+  "categories",
+  "stripBanners",
+  "offers",
+  "categoryRails",
+  "latest",
+  "readyBuilds",
+  "brands",
+  "faq"
+] as const;
+
+export type HomepageSectionKey = (typeof HOMEPAGE_SECTION_KEYS)[number];
 
 export interface HomepageSectionForm {
   key: string;
   visible: boolean;
+}
+
+export function defaultHomepageSections(): HomepageSectionForm[] {
+  return HOMEPAGE_SECTION_KEYS.map((key) => ({ key, visible: true }));
+}
+
+/** Reconciles saved/legacy section lists with the current canonical keys while preserving saved order & visibility. */
+export function resolveHomepageSections(stored: readonly { key?: string | null; visible?: boolean | null }[] | null | undefined): HomepageSectionForm[] {
+  const known = new Set<string>(HOMEPAGE_SECTION_KEYS);
+  const result: HomepageSectionForm[] = [];
+  const seen = new Set<string>();
+
+  for (const item of stored ?? []) {
+    const key = item.key ?? "";
+    if (known.has(key) && !seen.has(key)) {
+      result.push({ key, visible: item.visible ?? true });
+      seen.add(key);
+    }
+  }
+
+  if (result.length === HOMEPAGE_SECTION_KEYS.length) return result;
+
+  for (let i = 0; i < HOMEPAGE_SECTION_KEYS.length; i++) {
+    const key = HOMEPAGE_SECTION_KEYS[i]!;
+    if (seen.has(key)) continue;
+    let insertAt = 0;
+    for (let prev = i - 1; prev >= 0; prev--) {
+      const prevIndex = result.findIndex((s) => s.key === HOMEPAGE_SECTION_KEYS[prev]);
+      if (prevIndex >= 0) {
+        insertAt = prevIndex + 1;
+        break;
+      }
+    }
+    result.splice(insertAt, 0, { key, visible: true });
+    seen.add(key);
+  }
+
+  return result;
 }
 
 export interface ControlsForm {
@@ -48,7 +99,7 @@ export const controlsForm = (value: StoreControlSettings): ControlsForm => ({
   servicesEnabled: value.servicesEnabled ?? false,
   buildSharingEnabled: value.buildSharingEnabled ?? false,
   minimumOrderAmount: String(value.minimumOrderAmount ?? 0),
-  homepageSections: (value.homepageSections ?? []).map((section) => ({ key: section.key ?? "", visible: section.visible ?? true }))
+  homepageSections: resolveHomepageSections(value.homepageSections)
 });
 
 export const controlsValue = (form: ControlsForm): StoreControlSettings => ({

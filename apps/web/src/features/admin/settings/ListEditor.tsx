@@ -2,6 +2,8 @@
 
 import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { IconButton as DsIconButton } from "@/components/ds/IconButton";
 import { ChevronDownIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
 import { DragItem, DragSort } from "../kit/DragSort";
 import { Button, IconButton } from "../kit/Button";
@@ -42,6 +44,8 @@ interface ListEditorProps<T> {
   addLabel?: string;
   /** Order only: no add or remove (the homepage sections). */
   fixed?: boolean;
+  /** Show explicit Up/Down buttons for quick touch/click reordering alongside drag-and-drop. */
+  showStepButtons?: boolean;
   max?: number;
 }
 
@@ -50,7 +54,7 @@ interface ListEditorProps<T> {
  * grip to drag it (the up and down arrows on the focused grip are the keyboard way), its fields on one line, an optional chevron for the
  * details and a bin. The section form draws only the fields, so the stored data does not change.
  */
-export function ListEditor<T>({ label, items, onChange, renderItem, renderDetails, columns, create, addLabel, fixed = false, max }: ListEditorProps<T>) {
+export function ListEditor<T>({ label, items, onChange, renderItem, renderDetails, columns, create, addLabel, fixed = false, showStepButtons = false, max }: ListEditorProps<T>) {
   const t = useTranslations("admin.settings.list");
   const [keys, setKeys] = useState<Keys>(() => keysFor(items.length, { list: [], next: 0 }));
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
@@ -79,7 +83,7 @@ export function ListEditor<T>({ label, items, onChange, renderItem, renderDetail
   return (
     <div className="flex min-w-0 flex-col gap-2">
       {columns ? (
-        <div aria-hidden="true" className="hidden items-center gap-2 px-2 text-xs font-bold text-ink-muted md:flex">
+        <div aria-hidden="true" className="hidden items-center gap-2 px-2 text-xs font-bold text-text-2 md:flex">
           <span style={{ width: GRIP }} className="shrink-0" />
           <span className={`grid min-w-0 flex-1 gap-2 ${columns.className}`}>
             {columns.labels.map((name) => <span key={name} className="truncate">{name}</span>)}
@@ -96,9 +100,29 @@ export function ListEditor<T>({ label, items, onChange, renderItem, renderDetail
             return (
               <DragItem
                 key={key} id={key} handle label={t("drag")} onStep={(direction) => step(index, direction)}
-                className="flex min-w-0 flex-wrap items-center gap-2 rounded-control border border-line bg-paper p-2"
+                className="flex min-w-0 flex-wrap items-center gap-2 rounded-md border border-border bg-surface p-2.5"
               >
                 <div className="min-w-0 flex-1">{renderItem(item, update)}</div>
+                {showStepButtons ? (
+                  <div className="flex shrink-0 items-center gap-1">
+                    <DsIconButton
+                      size="sm"
+                      variant="ghost"
+                      label={t("moveUp")}
+                      disabled={index === 0}
+                      icon={ArrowUp}
+                      onClick={() => step(index, -1)}
+                    />
+                    <DsIconButton
+                      size="sm"
+                      variant="ghost"
+                      label={t("moveDown")}
+                      disabled={index === items.length - 1}
+                      icon={ArrowDown}
+                      onClick={() => step(index, 1)}
+                    />
+                  </div>
+                ) : null}
                 {renderDetails ? (
                   <IconButton
                     icon={ChevronDownIcon} label={t("details")} variant="ghost" size="sm" aria-expanded={expanded}
@@ -112,7 +136,7 @@ export function ListEditor<T>({ label, items, onChange, renderItem, renderDetail
                   />
                 )}
                 {renderDetails && expanded ? (
-                  <div className="min-w-0 basis-full border-t border-line pt-2">{renderDetails(item, update)}</div>
+                  <div className="min-w-0 basis-full border-t border-border pt-2">{renderDetails(item, update)}</div>
                 ) : null}
               </DragItem>
             );

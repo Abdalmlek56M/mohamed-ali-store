@@ -3,7 +3,52 @@ namespace HardwareStore.Modules.Storefront;
 public static class HomepageSectionKey
 {
     public static readonly IReadOnlyList<string> All =
-        ["hero", "categories", "brands", "offers", "discovery", "guide", "latest", "closing"];
+        ["hero", "features", "categories", "stripBanners", "offers", "categoryRails", "latest", "readyBuilds", "brands", "faq"];
+
+    /// <summary>
+    /// Reconciles stored sections (including legacy rows with retired keys) against the current canonical list:
+    /// preserves the saved order and visibility of known keys, drops retired keys, and inserts missing new keys
+    /// in their natural default positions (visible by default).
+    /// </summary>
+    public static IReadOnlyList<HomepageSection> Resolve(IReadOnlyList<HomepageSection>? stored)
+    {
+        var known = new HashSet<string>(All, StringComparer.Ordinal);
+        var result = new List<HomepageSection>(All.Count);
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+
+        if (stored is not null)
+        {
+            foreach (var item in stored)
+            {
+                if (known.Contains(item.Key) && seen.Add(item.Key))
+                    result.Add(item);
+            }
+        }
+
+        if (result.Count == All.Count)
+            return result;
+
+        for (var i = 0; i < All.Count; i++)
+        {
+            var key = All[i];
+            if (seen.Contains(key))
+                continue;
+            var insertAt = 0;
+            for (var prev = i - 1; prev >= 0; prev--)
+            {
+                var prevIndex = result.FindIndex(s => string.Equals(s.Key, All[prev], StringComparison.Ordinal));
+                if (prevIndex >= 0)
+                {
+                    insertAt = prevIndex + 1;
+                    break;
+                }
+            }
+            result.Insert(insertAt, new HomepageSection { Key = key, Visible = true });
+            seen.Add(key);
+        }
+
+        return result;
+    }
 }
 
 public sealed record HomepageSection
@@ -45,6 +90,9 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     public decimal MinimumOrderAmount { get; init; }
     public IReadOnlyList<HomepageSection> HomepageSections { get; init; } =
         HomepageSectionKey.All.Select(key => new HomepageSection { Key = key }).ToArray();
+
+    public StoreControlSettings WithResolvedSections() =>
+        this with { HomepageSections = HomepageSectionKey.Resolve(HomepageSections) };
 
     public StoreControlSettings Normalize()
     {
