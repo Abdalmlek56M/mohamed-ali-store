@@ -279,19 +279,20 @@ public sealed class DatabaseTicketStore(
             : throw new InvalidOperationException($"Authentication ticket has no valid {claimType} claim.");
 
     /// <summary>
-    /// Customers stay signed in up to 30 days on a remembered device; staff sessions end after 2 idle hours and within 8 hours.
-    /// Without "remember this device" a session also ends within <see cref="UnrememberedMaxLifetime"/>.
+    /// Customers stay signed in up to 60 days (30 days idle) on a remembered device; staff sessions stay signed in up to
+    /// 14 days (7 days idle) on a remembered device (sensitive actions still require a fresh email step-up code).
+    /// Without "remember this device" any session ends within <see cref="UnrememberedMaxLifetime"/> (12 hours).
     /// </summary>
     private static (TimeSpan Idle, TimeSpan Absolute) GetSessionPolicy(AuthenticationTicket ticket)
     {
         var principal = ticket.Principal;
         var customerOnly = principal.IsInRole("Customer") && principal.FindAll(ClaimTypes.Role).Count() == 1;
         var (idle, absolute) = customerOnly
-            ? (TimeSpan.FromDays(14), TimeSpan.FromDays(30))
-            : (TimeSpan.FromHours(2), TimeSpan.FromHours(8));
+            ? (TimeSpan.FromDays(30), TimeSpan.FromDays(60))
+            : (TimeSpan.FromDays(7), TimeSpan.FromDays(14));
         return ticket.Properties.IsPersistent || absolute <= UnrememberedMaxLifetime
             ? (idle, absolute)
-            : (idle, UnrememberedMaxLifetime);
+            : (idle <= UnrememberedMaxLifetime ? idle : UnrememberedMaxLifetime, UnrememberedMaxLifetime);
     }
 
     private static readonly TimeSpan UnrememberedMaxLifetime = TimeSpan.FromHours(12);

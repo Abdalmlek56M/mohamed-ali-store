@@ -70,7 +70,7 @@ public static class IdentityAuthenticationRegistration
                 options.Cookie.SameSite = SameSiteMode.Lax;
                 options.Cookie.Path = "/";
                 options.Cookie.IsEssential = true;
-                options.ExpireTimeSpan = TimeSpan.FromDays(30);
+                options.ExpireTimeSpan = TimeSpan.FromDays(60);
                 options.SlidingExpiration = true;
                 options.Events.OnRedirectToLogin = context =>
                 {
