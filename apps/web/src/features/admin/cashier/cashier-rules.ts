@@ -47,14 +47,27 @@ export function matchesOrderQuery(order: Pick<CashierOrderLike, "reference" | "c
   );
 }
 
-/** Counts and totals today's non-cancelled POS sales (`todayIso` is YYYY-MM-DD in Cairo time). */
+const CAIRO_DAY = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Africa/Cairo",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit"
+});
+
+function toCairoDay(iso: string): string {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime()) ? iso.slice(0, 10) : CAIRO_DAY.format(date);
+}
+
+/** Counts and totals today's non-cancelled in-store / POS sales (`todayIso` is YYYY-MM-DD in Cairo time). */
 export function todayPosSummary(orders: readonly Pick<CashierOrderLike, "channel" | "status" | "total" | "createdAtUtc">[], todayIso: string): { count: number; total: number } {
   let count = 0;
   let total = 0;
   for (const order of orders) {
-    if (order.channel.toLowerCase() !== "pos") continue;
+    const ch = order.channel.toLowerCase();
+    if (ch !== "pos" && ch !== "store") continue;
     if (order.status === "Cancelled") continue;
-    if (!order.createdAtUtc.startsWith(todayIso)) continue;
+    if (toCairoDay(order.createdAtUtc) !== todayIso) continue;
     count += 1;
     total += order.total;
   }

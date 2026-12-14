@@ -92,7 +92,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
       >
         <div className="min-h-0 overflow-hidden">
           <div className="flex flex-col gap-3 pt-3">
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid items-start gap-3 sm:grid-cols-2 xl:grid-cols-3">
               <CategorySelect tree={tree} name={field("categoryId")} value={line.categoryId} onChange={(categoryId) => set({ categoryId })} error={errorFor("categoryId")} />
               <ModelInput
                 name={field("modelName")} value={line.modelName} categoryId={line.categoryId} error={errorFor("modelName")}

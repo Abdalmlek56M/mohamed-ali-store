@@ -37,15 +37,16 @@ describe("matchesOrderQuery", () => {
 });
 
 describe("todayPosSummary", () => {
-  it("sums only today's non-cancelled POS sales", () => {
+  it("sums only today's non-cancelled Store/POS sales in Cairo time", () => {
     const orders = [
       sample({ channel: "POS", status: "Completed", total: 3000, createdAtUtc: "2026-11-27T08:00:00Z" }),
-      sample({ channel: "POS", status: "Delivered", total: 4500, createdAtUtc: "2026-11-27T10:00:00Z" }),
+      sample({ channel: "Store", status: "Delivered", total: 4500, createdAtUtc: "2026-11-27T10:00:00Z" }),
+      sample({ channel: "Store", status: "Delivered", total: 2000, createdAtUtc: "2026-11-26T22:15:00Z" }),
       sample({ channel: "POS", status: "Cancelled", total: 9000, createdAtUtc: "2026-11-27T11:00:00Z" }),
       sample({ channel: "Online", status: "Completed", total: 2000, createdAtUtc: "2026-11-27T11:00:00Z" }),
-      sample({ channel: "POS", status: "Completed", total: 1000, createdAtUtc: "2026-11-26T15:00:00Z" })
+      sample({ channel: "Store", status: "Completed", total: 1000, createdAtUtc: "2026-11-26T15:00:00Z" })
     ];
-    assert.deepEqual(todayPosSummary(orders, "2026-11-27"), { count: 2, total: 7500 });
+    assert.deepEqual(todayPosSummary(orders, "2026-11-27"), { count: 3, total: 9500 });
   });
 });
 

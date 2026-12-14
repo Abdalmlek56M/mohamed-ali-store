@@ -28,6 +28,17 @@ export function cairoTime(iso: string): string {
   return local.length >= 16 ? local.slice(11, 16) : "00:00";
 }
 
+/** Current Cairo calendar date (`YYYY-MM-DD`) and `HH:mm` clock time. */
+export function cairoNowParts(now: Date = new Date()): { date: string; time: string } {
+  const iso = now.toISOString();
+  return { date: cairoDate(iso), time: cairoTime(iso) };
+}
+
+/** Public standalone selling price of a stock item (`price + aloneExtra`). */
+export function stockItemOfferBasePrice(stock: Pick<OfferStockItem, "price" | "aloneExtra">): number {
+  return stock.price + (stock.aloneExtra ?? 0);
+}
+
 /** The Cairo UTC offset at a date's local midnight (Egypt has DST again since 2023). */
 function cairoOffsetMs(date: string): number {
   const utc = new Date(`${date}T00:00:00Z`);
@@ -283,6 +294,7 @@ export function addOfferItem(items: readonly OfferItemForm[], product: ProductSu
 
 export function addOfferStockItem(items: readonly OfferItemForm[], stock: OfferStockItem): OfferItemForm[] {
   if (items.some((item) => item.productId === stock.id)) return [...items];
+  const basePrice = stockItemOfferBasePrice(stock);
   return [
     ...items,
     {
@@ -290,10 +302,10 @@ export function addOfferStockItem(items: readonly OfferItemForm[], stock: OfferS
       itemKind: "StockItem",
       name: stock.modelName,
       sku: stock.code,
-      basePrice: stock.price,
+      basePrice,
       discountType: "Percent",
       discountValue: "10",
-      offerPrice: (stock.price * 0.9).toFixed(2)
+      offerPrice: (basePrice * 0.9).toFixed(2)
     }
   ];
 }

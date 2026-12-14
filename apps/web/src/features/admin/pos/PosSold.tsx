@@ -22,7 +22,9 @@ function Figure({ label, value, mono = false }: { label: string; value: string; 
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-caption text-text-2">{label}</dt>
-      <dd dir={mono ? "ltr" : undefined} className={`m-0 text-start font-bold ${mono ? "font-price" : ""}`}>{value}</dd>
+      <dd className={`m-0 text-start font-bold ${mono ? "font-price" : ""}`}>
+        {mono ? <span dir="ltr" className="inline-block [unicode-bidi:isolate]">{value}</span> : value}
+      </dd>
     </div>
   );
 }

@@ -461,3 +461,16 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Left:** (All planned Master Upgrade Plan batches 1 and 2.1–2.10 complete!)
 - **Needs owner:** (nothing)
 - **Needs backend:** (nothing)
+
+## Human QA Audit & Critical Bugfix Sprint (`fix/human-qa-findings`)
+- **Full Live End-to-End Visual & Transactional Human Test:** Audited all Storefront routes (EN/AR, Light/Dark, 1440px/360px), all 16 Admin & Cashier ERP screens, and executed a full live transactional lifecycle (Warranty toggle → Purchase receive `MA-0064` → PhotoManager upload → Restock → Offer create/publish → Storefront cart & authenticated Checkout stepper → Admin order accept → Cashier pickup hand-over → Cashier POS sale & A4 Invoice → Warranty lookup → Manual Return + Inspection/Refund → Audit Log verification → Cleanup).
+- **Critical Functional Fixes:**
+  - **Cashier Pickup Hand-over 409 Fix (`CashierScreen.tsx`):** `confirmHandOver` now transitions `Confirmed → Preparing → Delivered` cleanly instead of calling `Delivered` directly on `Confirmed` pickup orders.
+  - **Cashier Today's POS Counter Fix (`cashier-rules.ts` + tests):** Matched backend `"Store"` channel alongside `"POS"` and converted `createdAtUtc` to `Africa/Cairo` calendar date so midnight-boundary sales count accurately.
+  - **Offer Standalone Pricing & Instant Flash Presets (`StorefrontDbContext.cs`, `Offers.cs`, `offer-rules.ts`, `OfferForm.tsx`, `OfferItems.tsx`):** Stock-item offers now discount off full standalone price (`price + alone_extra`), quick duration presets start from current Cairo time when creating a new offer, and new offers include a 1-click **"Save & publish"** button alongside "Save as draft".
+  - **Stock Item 3-Photo Publishing Notice (`PhotoGallery.tsx`, `StockItemPage.tsx`):** Displays an inline warning banner showing upload progress whenever fewer than 3 photos are uploaded.
+- **Visual, Dark Mode & i18n Fixes:**
+  - Enforced single-chevron styling on DS `<Select>` (`data-ds-select` + `appearance: none !important` + `::picker-icon { display: none !important }`).
+  - Replaced dark-mode `--photo` white surface with `#0f1d30` and upgraded `ProductCard` condition badges to high-contrast `appearance="solid"`.
+  - Made `DropdownMenu` (Quick Actions) immediately opaque (`bg-surface border-border-strong shadow-lg`), eliminated Admin top-bar clipping at `721px`–`1024px`, raised `BackToTop` above footer credit, fixed `PhotoGallery` primary badge clipping, fixed `PosSold` RTL value alignment, fixed `InvoiceBlock` short-email wrapping, fixed `Orders` reservation column clipping & `"القائمة السوداء"` typo, aligned `PurchaseLineCard` top grid (`items-start`), localized `PayrollScreen` role badges, localized cooling spec values (`Air`/`Liquid` ↔ `هواء`/`مائي`), and completed Arabic/English Audit Log field/enum/percent formatting (`use-audit-labels.ts`, `AuditEntryDetail.tsx`, `ar.json`, `en.json`).
+- **Checked:** `dotnet build` (0 warnings, 0 errors), `typecheck` (0 errors), `lint` (0 errors/0 warnings), `npm test` (986/986 passed), `next build`.

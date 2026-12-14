@@ -90,13 +90,14 @@ export default async function ProductPage({ params }: Props) {
   const soldOut = item.available <= 0;
   const url = absoluteUrl(localizedPath(locale, productPath(item.slug)));
   const description = productDescription(item, locale);
-  const rows = specRows(item.specs, defs, { yes: t("specValue.yes"), no: t("specValue.no") });
-  const keySpecs = cardSpecs(item.specs, defs, 4);
+  const rows = specRows(item.specs, defs, { yes: t("specValue.yes"), no: t("specValue.no") }, locale);
+  const keySpecs = cardSpecs(item.specs, defs, 4, locale);
   const stock = productStock(item.available, condition);
   const context: CardContext = {
     tree: storefront.categoryTree,
     brandNames: Object.fromEntries(storefront.brands.map((entry) => [entry.id, entry.name])),
-    warrantyEnabled: storefront.warrantyEnabled
+    warrantyEnabled: storefront.warrantyEnabled,
+    locale
   };
   const cards = (items: typeof related) => items.flatMap((entry) => toItemCard(entry, context) ?? []);
   const structuredData = [

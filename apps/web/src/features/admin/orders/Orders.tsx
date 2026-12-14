@@ -31,8 +31,8 @@ const LIST_LIMIT = 300;
 function ReservationCell({ order }: { order: Order }) {
   const t = useTranslations("admin.orders");
   const state = reservationState(order, new Date());
-  if (state.kind === "held") return <span className="whitespace-nowrap text-small text-text">{t("reservation.held", { hours: state.hoursLeft })}</span>;
-  if (state.kind === "expired") return <span className="whitespace-nowrap text-small font-semibold text-danger">{t("reservation.expired")}</span>;
+  if (state.kind === "held") return <span className="inline-block min-w-24 whitespace-nowrap text-small text-text">{t("reservation.held", { hours: state.hoursLeft })}</span>;
+  if (state.kind === "expired") return <span className="inline-block min-w-24 whitespace-nowrap text-small font-semibold text-danger">{t("reservation.expired")}</span>;
   return <span className="text-text-3">{t("none")}</span>;
 }
 

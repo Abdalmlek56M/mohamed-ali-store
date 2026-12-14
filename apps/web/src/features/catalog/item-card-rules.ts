@@ -27,6 +27,7 @@ export interface CardContext {
   brandNames: Readonly<Record<string, string>>;
   /** Customer-side warranty switch: while off, the warranty label does not even travel into the cart line. */
   warrantyEnabled: boolean;
+  locale?: string;
 }
 
 /** What the card's one button does: the same three outcomes as the catalog card's action. */
@@ -68,7 +69,7 @@ export function toItemCard(item: CardItem, context: CardContext): ItemCardModel 
   const buildOnly = isBuildOnly(offered);
   const builderHref = `/builder?parts=${encodeURIComponent(item.code)}`;
   const spec = item.categoryId
-    ? cardSpecs({ ...item.specs }, effectiveSpecs(context.tree, item.categoryId), 2).map((row) => row.value).join(SPEC_SEPARATOR)
+    ? cardSpecs({ ...item.specs }, effectiveSpecs(context.tree, item.categoryId, context.locale), 2, context.locale).map((row) => row.value).join(SPEC_SEPARATOR)
     : "";
   const brand = item.brandId ? context.brandNames[item.brandId] : undefined;
 

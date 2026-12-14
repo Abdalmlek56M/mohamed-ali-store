@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { SpecDef } from "../../lib/categories.ts";
-import { cardSpecs, specRows } from "./spec-rows.ts";
+import { cardSpecs, localizeSpecValue, specRows } from "./spec-rows.ts";
 
 const def = (key: string, type: string, extra: Partial<SpecDef> = {}): SpecDef => ({ key, name: key, options: [], unit: null, isFilter: false, type, ...extra });
 const words = { yes: "نعم", no: "لا" };
@@ -41,5 +41,13 @@ describe("cardSpecs", () => {
   });
   it("shows nothing for an item without specs", () => {
     assert.deepEqual(cardSpecs({}, cpu), []);
+  });
+
+  it("localizes cooling choice values cleanly across locales", () => {
+    assert.equal(localizeSpecValue("ماء", "en"), "Liquid");
+    assert.equal(localizeSpecValue("هواء", "en"), "Air");
+    assert.equal(localizeSpecValue("Air", "ar"), "هواء");
+    assert.equal(localizeSpecValue("Liquid", "ar"), "مائي");
+    assert.equal(localizeSpecValue("AM5", "ar"), "AM5");
   });
 });

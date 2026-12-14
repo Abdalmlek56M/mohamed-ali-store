@@ -67,7 +67,7 @@ export function DropdownMenu({ trigger, items, align = "start" }: DropdownMenuPr
           role="menu"
           onKeyDown={onKeyDown}
           className={cx(
-            "absolute top-full z-50 mt-1 min-w-52 rounded-md border border-border bg-surface p-1 shadow-md animate-pop",
+            "absolute top-full z-50 mt-1 min-w-56 rounded-md border border-border-strong bg-surface p-1 shadow-lg",
             align === "start" ? "start-0" : "end-0"
           )}
         >

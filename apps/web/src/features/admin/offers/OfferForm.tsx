@@ -11,10 +11,10 @@ import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { OfferActions } from "./OfferActions";
 import { OfferItems } from "./OfferItems";
-import { createOffer, updateOffer, type Offer, type OfferAssembly, type OfferStockItem, type ProductSummary } from "./offers-api";
-import { addHoursToCairo, emptyOfferForm, endsBeforeStart, offerForm, offerValid, toOfferInput, type OfferForm as Form } from "./offer-rules";
+import { createOffer, publishOffer, updateOffer, type Offer, type OfferAssembly, type OfferStockItem, type ProductSummary } from "./offers-api";
+import { addHoursToCairo, cairoNowParts, emptyOfferForm, endsBeforeStart, offerForm, offerValid, toOfferInput, type OfferForm as Form } from "./offer-rules";
 import { isConflict } from "@/lib/api/conflict";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon, UploadIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 
 const DURATION_PRESETS = [6, 12, 24, 48, 72, 168] as const;
@@ -65,22 +65,28 @@ export function OfferForm({ offer, products, stockItems = [], assemblies = [], t
   const editable = offer?.status !== "Cancelled";
 
   function applyDurationHours(hours: number) {
-    const end = addHoursToCairo(form.startDate || today, form.startTime || "00:00", hours);
-    if (end) set({ endDate: end.endDate, endTime: end.endTime });
+    const start = !offer && (!form.startTime || form.startTime === "00:00")
+      ? cairoNowParts()
+      : { date: form.startDate || today, time: form.startTime || "00:00" };
+    const end = addHoursToCairo(start.date, start.time, hours);
+    if (end) set({ startDate: start.date, startTime: start.time, endDate: end.endDate, endTime: end.endTime });
   }
 
-  async function save() {
+  async function save(andPublish = false) {
     if (!offerValid(form)) return;
     await submit.run(async () => {
       try {
         const input = toOfferInput(form);
-        const saved = offer ? await updateOffer(offer.id, { ...input, rowVersion: offer.rowVersion }) : await createOffer(input);
+        let saved = offer ? await updateOffer(offer.id, { ...input, rowVersion: offer.rowVersion }) : await createOffer(input);
+        if (andPublish && saved.status === "Draft") {
+          saved = await publishOffer(saved.id, saved.rowVersion);
+        }
         onSaved(saved);
       } catch (error) {
         if (isConflict(error)) onStale();
         throw error;
       }
-    }, t("saved"));
+    }, andPublish ? t("actions.published") : t("saved"));
   }
 
   return (
@@ -144,8 +150,19 @@ export function OfferForm({ offer, products, stockItems = [], assemblies = [], t
           <OfferItems items={form.items} products={products} stockItems={stockItems} assemblies={assemblies} onChange={(items) => set({ items })} onReload={onReload} />
           <FormMessage message={submit.errors.general} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="primary" icon={SaveIcon} loading={submit.busy} disabled={!offerValid(form)}>{t("save")}</Button>
-            {offer ? null : <Button variant="ghost" onClick={onCancel}>{kit("cancel")}</Button>}
+            {offer ? (
+              <Button type="submit" variant="primary" icon={SaveIcon} loading={submit.busy} disabled={!offerValid(form)}>{t("save")}</Button>
+            ) : (
+              <>
+                <Button type="button" variant="primary" icon={UploadIcon} loading={submit.busy} disabled={!offerValid(form)} onClick={() => void save(true)}>
+                  {isAr ? "حفظ ونشر فوراً" : "Save & publish"}
+                </Button>
+                <Button type="submit" variant="secondary" icon={SaveIcon} loading={submit.busy} disabled={!offerValid(form)}>
+                  {isAr ? "حفظ كمسودة" : "Save as draft"}
+                </Button>
+                <Button variant="ghost" onClick={onCancel}>{kit("cancel")}</Button>
+              </>
+            )}
           </div>
           {submit.dialog}
         </form>

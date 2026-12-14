@@ -219,15 +219,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
           brandHref={ADMIN_HOME}
           className="min-h-dvh"
           topEnd={
-            <div className="flex items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-1.5">
               {permissions.includes("Sales.ViewOrders") && (badges.orders ?? 0) > 0 ? (
                 <Link
                   href="/admin/orders"
                   aria-label={`${tNav("areas.orders")} (${badges.orders})`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <ShoppingBag className="size-4 text-link" aria-hidden="true" />
-                  <span className="hidden sm:inline">{tNav("areas.orders")}</span>
+                  <ShoppingBag className="size-4 shrink-0 text-link" aria-hidden="true" />
+                  <span className="hidden xl:inline">{tNav("areas.orders")}</span>
                   <span className="rounded-xs bg-primary px-1.5 py-0.5 font-price text-[11px] font-bold leading-none text-on-primary tabular-nums">
                     {badges.orders}
                   </span>
@@ -237,10 +237,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <Link
                   href="/admin/requests"
                   aria-label={`${tNav("areas.requests")} (${badges.requests})`}
-                  className="inline-flex items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
-                  <Inbox className="size-4 text-link" aria-hidden="true" />
-                  <span className="hidden sm:inline">{tNav("areas.requests")}</span>
+                  <Inbox className="size-4 shrink-0 text-link" aria-hidden="true" />
+                  <span className="hidden xl:inline">{tNav("areas.requests")}</span>
                   <span className="rounded-xs bg-primary px-1.5 py-0.5 font-price text-[11px] font-bold leading-none text-on-primary tabular-nums">
                     {badges.requests}
                   </span>
@@ -255,11 +255,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 onClick={() => setPaletteOpen(true)}
               />
               {permissions.includes("Sales.CreatePOS") ? (
-                <span className="hidden sm:inline-flex">
-                  <Button href={CASHIER_HOME} variant="outline" size="sm" iconStart={ScanBarcode}>
-                    {tNav("areas.pos")}
-                  </Button>
-                </span>
+                <>
+                  <span className="hidden xl:inline-flex">
+                    <Button href={CASHIER_HOME} variant="outline" size="sm" iconStart={ScanBarcode}>
+                      {tNav("areas.pos")}
+                    </Button>
+                  </span>
+                  <span className="hidden sm:inline-flex xl:hidden">
+                    <IconButton icon={ScanBarcode} size="sm" variant="ghost" href={CASHIER_HOME} label={tNav("areas.pos")} />
+                  </span>
+                </>
               ) : null}
               <Button
                 variant="outline"
@@ -267,14 +272,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 iconStart={Globe}
                 onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
               >
-                <span className="font-sans font-semibold">{locale === "ar" ? "English" : "العربية"}</span>
+                <span className="font-sans font-semibold">{locale === "ar" ? "EN" : "عربي"}</span>
               </Button>
-              <span className="hidden md:inline-flex">
+              <span className="hidden xl:inline-flex">
                 <Button href="/" variant="outline" size="sm" iconStart={Store}>
                   {t("forbidden.store")}
                 </Button>
               </span>
-              <span className="inline-flex md:hidden">
+              <span className="inline-flex xl:hidden">
                 <IconButton
                   icon={Store}
                   size="sm"

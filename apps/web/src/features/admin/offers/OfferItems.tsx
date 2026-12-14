@@ -19,6 +19,7 @@ import {
   filterStockItems,
   itemDiscount,
   removeOfferItem,
+  stockItemOfferBasePrice,
   updateOfferItemDiscount,
   type OfferDiscountType,
   type OfferItemForm,
@@ -211,7 +212,7 @@ export function OfferItems({ items, products, stockItems = [], assemblies = [], 
                   <span dir="auto" className="[unicode-bidi:isolate]">{stock.modelName}</span>{" "}
                   <span dir="ltr" className="font-mono text-caption text-text-3">{stock.code}</span>
                 </button>
-                <span className="whitespace-nowrap font-price text-caption text-text-2">{formatEgp(stock.price, locale)}</span>
+                <span className="whitespace-nowrap font-price text-caption text-text-2">{formatEgp(stockItemOfferBasePrice(stock), locale)}</span>
                 <Button size="sm" variant="primary" iconStart={Plus} onClick={() => onChange(addOfferStockItem(items, stock))}>{t("add")}</Button>
               </li>
             ))}

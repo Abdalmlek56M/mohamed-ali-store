@@ -17,8 +17,9 @@ export interface AuditLabels {
 export function useAuditLabels(): AuditLabels {
   const messages = useMessages();
   const { labels } = messages.admin.audit;
-  const { orders, requests, purchases } = messages.admin;
+  const { orders, requests, purchases, offers, builds } = messages.admin;
   const methods = { ...purchases.payment.methods, ...orders.methods };
+  const extraValues = (labels as { values?: Readonly<Record<string, Readonly<Record<string, string>>>> }).values ?? {};
   const values: Readonly<Record<string, Readonly<Record<string, string>>>> = {
     Condition: messages.common.condition,
     InspectionCondition: messages.common.condition,
@@ -26,9 +27,26 @@ export function useAuditLabels(): AuditLabels {
     PaymentMethod: methods,
     Method: methods,
     FulfillmentMethod: orders.fulfillmentKinds,
-    Channel: orders.channels
+    Channel: orders.channels,
+    Classification: extraValues.Classification ?? {},
+    DiscountType: extraValues.DiscountType ?? {},
+    ItemKind: extraValues.ItemKind ?? {},
+    StockMode: extraValues.StockMode ?? {},
+    SettlementMethod: extraValues.SettlementMethod ?? {},
+    Placement: extraValues.Placement ?? {}
   };
-  const statuses: Readonly<Record<string, Readonly<Record<string, string>>>> = { store_orders: orders.statuses, customer_requests: requests.statuses };
+  const statuses: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+    store_orders: orders.statuses,
+    customer_requests: requests.statuses,
+    offers: offers.statuses,
+    assemblies: builds.statuses,
+    order_returns: extraValues.ReturnStatus ?? {},
+    supplier_returns: extraValues.ReturnStatus ?? {},
+    inventory_units: extraValues.UnitStatus ?? {},
+    warranties: extraValues.WarrantyStatus ?? {},
+    purchases: extraValues.PurchaseStatus ?? {},
+    stocktake_sessions: extraValues.StocktakeStatus ?? {}
+  };
   return {
     module: (value) => labelOf(labels.modules, value),
     entity: (value) => labelOf(labels.entities, value),
