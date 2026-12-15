@@ -31,7 +31,7 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
   const terms = [t("warrantyNote"), branding.termsLine, t("electronic")].filter((term): term is string => Boolean(term));
 
   return (
-    <article data-print-invoice className="doc-paper relative isolate flex min-h-[1123px] flex-col overflow-hidden rounded-card border border-line bg-surface text-ink print:min-h-0 print:overflow-visible print:rounded-none print:border-0">
+    <article data-print-invoice className="doc-paper relative isolate flex min-h-[1123px] flex-col overflow-hidden rounded-card border border-line bg-surface text-ink print:block print:min-h-0 print:overflow-visible print:rounded-none print:border-0">
       {branding.showBackgroundLogo ? <InvoiceBackgroundMark storeName={branding.storeName} /> : null}
       {isVoid(invoice.status) ? (
         <span className="pointer-events-none absolute end-10 top-40 -rotate-12 select-none rounded-lg border-[5px] border-error px-6 py-1 text-5xl font-bold text-error-text opacity-80 [print-color-adjust:exact]">{t("void")}</span>

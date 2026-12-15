@@ -173,8 +173,8 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
           </Button>
         </div>
       </div>
-      <article data-theme="light" className="flex flex-col overflow-hidden rounded-md border border-border bg-surface text-text shadow-xs print:border-0 print:shadow-none">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-primary bg-bar px-5 py-5 text-on-bar sm:px-8 sm:py-6">
+      <article data-theme="light" className="flex flex-col overflow-hidden rounded-md border border-border bg-surface text-text shadow-xs print:block print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-primary bg-bar px-5 py-5 text-on-bar sm:px-8 sm:py-6 print:px-5 print:py-4">
           <div className="flex flex-col gap-1.5">
             <BrandLogo size="md" />
             {domain ? (
@@ -207,10 +207,10 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
           </div>
           <IssueList issues={withoutPowerIssues(outcome.evaluation.issues)} slotNames={slotNames} specNames={specNames} />
         </div>
-        <div className="px-5 py-5 sm:px-8">
-          <div className="overflow-x-auto rounded-sm border border-border">
+        <div className="px-5 py-5 sm:px-8 print:px-0 print:py-3">
+          <div className="overflow-x-auto rounded-sm border border-border print:overflow-visible print:rounded-none">
             <table className="w-full border-collapse text-start">
-              <thead className="border-b border-border bg-surface-2 text-caption font-semibold uppercase tracking-wide text-text-2">
+              <thead className="border-b border-border bg-surface-2 text-caption font-semibold uppercase tracking-wide text-text-2 [display:table-header-group]">
                 <tr>
                   <th scope="col" className="hidden w-10 px-2.5 py-2.5 text-center sm:table-cell">
                     #
@@ -231,13 +231,13 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
                   const part = line.code ? partOf.get(line.code) : undefined;
                   const condition = parseCondition(line.condition);
                   return (
-                    <tr key={`${line.code}-${line.name}`} className="border-b border-border align-middle last:border-b-0 even:bg-surface-2/40">
-                      <td className="hidden px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums sm:table-cell">
+                    <tr key={`${line.code}-${line.name}`} className="break-inside-avoid border-b border-border align-middle last:border-b-0 even:bg-surface-2/40 [page-break-inside:avoid]">
+                      <td className="hidden px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums sm:table-cell print:py-2">
                         {String(index + 1).padStart(2, "0")}
                       </td>
-                      <td className="px-2 py-2.5 sm:px-3 sm:py-3">
+                      <td className="px-2 py-2.5 sm:px-3 sm:py-3 print:py-2">
                         <div className="flex items-center gap-2.5 sm:gap-3">
-                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="hidden size-12 rounded-sm sm:block sm:size-14" />
+                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="hidden size-12 shrink-0 rounded-sm sm:block sm:size-14 print:size-11" />
                           <div className="flex min-w-0 flex-col gap-1">
                             {part ? <span className="text-caption text-text-3">{slotNames[part.slot] ?? part.slot}</span> : null}
                             <span dir="auto" className="text-body font-medium">
@@ -262,7 +262,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
             </table>
           </div>
         </div>
-        <div className="flex flex-col gap-5 px-5 pb-6 sm:px-8">
+        <div className="flex break-inside-avoid flex-col gap-5 px-5 pb-6 sm:px-8 print:px-0 print:pb-0 [page-break-inside:avoid]">
           <div className="ms-auto flex w-full flex-col gap-2 rounded-sm border border-border border-s-4 border-s-primary bg-primary-soft/35 p-4 sm:max-w-sm">
             <div className="flex items-center justify-between gap-4 text-small text-text-2">
               <span>{ts("parts")}</span>
