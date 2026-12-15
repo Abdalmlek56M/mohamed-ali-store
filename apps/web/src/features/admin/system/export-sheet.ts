@@ -80,8 +80,9 @@ export function displayCell(value: string, locale: string, words: { yes: string;
   return value;
 }
 
-/** Numbers line up at the end of their column. */
+/** Numbers line up at the end of their column (excludes leading-zero identifiers such as Egyptian phone numbers "010..."). */
 export function isNumeric(value: string): boolean {
+  if (/^0\d+/.test(value)) return false;
   return /^-?\d+(\.\d+)?$/.test(value);
 }
 
@@ -148,4 +149,57 @@ export function statusBadgeTone(raw: string): PrintStatusTone | null {
   if (DANGER_STATUSES.has(value)) return "danger";
   if (INFO_STATUSES.has(value)) return "info";
   return null;
+}
+
+export type PrintColumnKind = "compact" | "money" | "date" | "status" | "wide";
+
+const COMPACT_COL = /(^|\b)(code|reference|sku|phone|qty|quantity|available|count|pieces|units|expected|scanned|matched|missing|extra|variance|purchase|serial|manual|hidden|blacklisted)(\b|$)/i;
+const DATE_COL = /(^|\b)(date|created|listed|updated|occurred|time|at)(\b|$)/i;
+const STATUS_COL = /(^|\b)(status|channel|method|fulfillment|condition|category|settlement|source|outcome)(\b|$)/i;
+
+/** Classifies a column so the PDF table keeps numbers, codes, dates and badges single-line while giving names/notes generous width. */
+export function printColumnKind(column: string): PrintColumnKind {
+  const clean = column.trim().toLowerCase();
+  if (isMoneyColumn(clean)) return "money";
+  if (DATE_COL.test(clean)) return "date";
+  if (STATUS_COL.test(clean)) return "status";
+  if (COMPACT_COL.test(clean)) return "compact";
+  return "wide";
+}
+
+const KEY_PRINT_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  orders: ["reference", "created", "channel", "status", "payment status", "customer", "phone", "total", "paid"],
+  "stock-items": ["code", "condition", "model", "price", "price alone", "available", "warranty", "stock cost", "potential profit"],
+  returns: ["created", "status", "category", "item code", "item name", "customer", "phone", "refund", "reason"],
+  "supplier-returns": ["created", "supplier", "purchase", "item code", "item name", "category", "settlement", "refund", "reason"]
+};
+
+export const MAX_COMFORTABLE_PRINT_COLUMNS = 9;
+
+/**
+ * Picks a spacious, balanced set of column indices for wide tables (> 9 columns) so A4 Landscape PDFs
+ * never squeeze 15-21 columns into unreadable slivers. Users can still toggle any column on/off in the preview.
+ */
+export function defaultVisibleColumnIndices(dataset: string, columns: readonly string[]): number[] {
+  if (columns.length <= MAX_COMFORTABLE_PRINT_COLUMNS) {
+    return columns.map((_, idx) => idx);
+  }
+  const preferred = KEY_PRINT_COLUMNS[dataset];
+  if (preferred) {
+    const preferredSet = new Set(preferred.map((col) => col.toLowerCase()));
+    const matched = columns
+      .map((col, idx) => ({ idx, key: col.trim().toLowerCase() }))
+      .filter((entry) => preferredSet.has(entry.key))
+      .map((entry) => entry.idx);
+    if (matched.length >= 4) return matched;
+  }
+  // Fallback for unknown wide tables: keep leading columns + all summable money columns up to MAX_COMFORTABLE_PRINT_COLUMNS.
+  const picked = new Set<number>();
+  for (let i = 0; i < columns.length && picked.size < MAX_COMFORTABLE_PRINT_COLUMNS; i += 1) {
+    if (isMoneyColumn(columns[i] ?? "")) picked.add(i);
+  }
+  for (let i = 0; i < columns.length && picked.size < MAX_COMFORTABLE_PRINT_COLUMNS; i += 1) {
+    picked.add(i);
+  }
+  return [...picked].sort((a, b) => a - b);
 }

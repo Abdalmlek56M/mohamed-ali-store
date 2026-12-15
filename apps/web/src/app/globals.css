@@ -1128,7 +1128,7 @@ dialog[data-sheet][open]::backdrop {
 
   @page quote {
     size: A4;
-    margin: 10mm;
+    margin: 10mm 10mm 12mm;
   }
 
   [data-print-document] {
@@ -1137,6 +1137,19 @@ dialog[data-sheet][open]::backdrop {
 
   [data-print-document] * {
     print-color-adjust: exact;
+  }
+
+  [data-print-document] thead,
+  [data-print-invoice] thead,
+  [data-print-export] thead {
+    display: table-header-group;
+  }
+
+  [data-print-document] tr,
+  [data-print-invoice] tr,
+  [data-print-export] tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 
   [data-print-invoice] {
@@ -1156,7 +1169,7 @@ dialog[data-sheet][open]::backdrop {
 
   @page export-landscape {
     size: A4 landscape;
-    margin: 8mm;
+    margin: 6mm;
   }
 
   @page export-portrait {

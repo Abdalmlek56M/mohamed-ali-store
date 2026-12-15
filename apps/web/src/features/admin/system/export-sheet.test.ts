@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { columnKey, computeSheetTotals, displayCell, isNumeric, isSummableColumn, parseCsv, statusBadgeTone } from "./export-sheet.ts";
+import {
+  columnKey, computeSheetTotals, defaultVisibleColumnIndices, displayCell, isNumeric, isSummableColumn, parseCsv, printColumnKind, statusBadgeTone
+} from "./export-sheet.ts";
 
 describe("parseCsv", () => {
   it("reads the server's CSV: byte-order mark, quotes, commas and line breaks inside cells", () => {
@@ -44,9 +46,12 @@ describe("displayCell", () => {
 });
 
 describe("isNumeric", () => {
-  it("knows numbers", () => {
+  it("knows numbers and never mistakes leading-zero phone numbers for numbers", () => {
     assert.equal(isNumeric("1500.5"), true);
+    assert.equal(isNumeric("0"), true);
+    assert.equal(isNumeric("0.5"), true);
     assert.equal(isNumeric("-20"), true);
+    assert.equal(isNumeric("01012345678"), false);
     assert.equal(isNumeric("MA-1"), false);
     assert.equal(isNumeric(""), false);
   });
@@ -75,5 +80,30 @@ describe("computeSheetTotals & statusBadgeTone", () => {
     assert.equal(statusBadgeTone("Missing"), "danger");
     assert.equal(statusBadgeTone("New"), "info");
     assert.equal(statusBadgeTone("Ryzen 7"), null);
+  });
+});
+
+describe("print column layout rules", () => {
+  it("classifies money, date, status, compact and wide columns accurately", () => {
+    assert.equal(printColumnKind("total"), "money");
+    assert.equal(printColumnKind("created"), "date");
+    assert.equal(printColumnKind("payment status"), "status");
+    assert.equal(printColumnKind("phone"), "compact");
+    assert.equal(printColumnKind("customer"), "wide");
+    assert.equal(printColumnKind("model"), "wide");
+  });
+
+  it("keeps all columns when <= 9 and picks spacious key columns for wide 21-column orders exports", () => {
+    assert.deepEqual(defaultVisibleColumnIndices("money-movements", ["date", "account", "amount", "source", "reference", "note"]), [0, 1, 2, 3, 4, 5]);
+    const ordersCols = [
+      "reference", "created", "channel", "status", "payment status", "payment method", "fulfillment", "customer",
+      "phone", "email", "governorate", "area", "street", "building", "lead source", "subtotal", "delivery fee",
+      "total", "paid", "refunded", "blacklisted"
+    ];
+    const picked = defaultVisibleColumnIndices("orders", ordersCols);
+    assert.equal(picked.length, 9);
+    assert.deepEqual(picked.map((i) => ordersCols[i]), [
+      "reference", "created", "channel", "status", "payment status", "customer", "phone", "total", "paid"
+    ]);
   });
 });
