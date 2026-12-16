@@ -3,7 +3,7 @@
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type TouchEvent } from "react";
+import { useEffect, useRef, useState, type TouchEvent, type WheelEvent } from "react";
 import { IconButton } from "@/components/ds/IconButton";
 import { useModalDialog } from "@/components/ds/use-modal-dialog";
 import { cx } from "@/components/ds/variants";
@@ -68,16 +68,31 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
     onMove(by);
   }
 
+  const wheelLock = useRef(0);
+
+  function onWheel(event: WheelEvent<HTMLDivElement>) {
+    if (count < 2 || zoomed) return;
+    const now = Date.now();
+    if (now - wheelLock.current < 220) return;
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    if (Math.abs(delta) < 10) return;
+    wheelLock.current = now;
+    step(delta > 0 ? 1 : -1);
+  }
+
   return (
     <dialog
       {...dialogProps}
       aria-label={t("viewer")}
-      className="m-0 h-full max-h-none w-full max-w-none bg-surface p-0 text-text backdrop:bg-scrim open:flex open:animate-fade-in open:flex-col"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) leave();
+      }}
+      className="m-auto h-[84vh] max-h-[820px] w-[92vw] max-w-4xl overflow-hidden rounded-lg border border-border bg-surface p-0 text-text shadow-lg backdrop:bg-scrim backdrop:backdrop-blur-xs open:flex open:animate-fade-in open:flex-col"
     >
       {current ? (
         <>
-          <div className="flex items-center justify-between gap-3 border-b border-border p-3">
-            <span dir="ltr" className="font-price text-body tabular-nums text-text-2">
+          <div className="flex items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+            <span dir="ltr" className="font-price text-body font-semibold tabular-nums text-text-2">
               {selected + 1} / {count}
             </span>
             <div className="flex items-center gap-2">
@@ -85,7 +100,7 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
               <IconButton icon={X} variant="outline" label={t("close")} onClick={leave} />
             </div>
           </div>
-          <div className="relative min-h-0 flex-1 bg-bg" onTouchStart={swipeStart} onTouchEnd={swipeEnd}>
+          <div className="relative min-h-0 flex-1 bg-photo" onTouchStart={swipeStart} onTouchEnd={swipeEnd} onWheel={onWheel}>
             <button
               type="button"
               aria-label={zoomed ? t("zoomOut") : t("zoomIn")}
@@ -97,23 +112,23 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
                 src={mediaUrl(current.storageKey)}
                 alt={alt}
                 fill
-                sizes="100vw"
-                className={cx("object-contain p-4 transition-transform duration-200 ease-standard motion-reduce:transition-none", zoomed ? "scale-200" : "scale-100")}
+                sizes="(min-width: 1024px) 896px, 92vw"
+                className={cx("object-contain p-6 transition-transform duration-300 ease-standard motion-reduce:transition-none", zoomed ? "scale-175" : "scale-100")}
               />
             </button>
             {count > 1 ? (
               <>
                 <div className="absolute start-3 top-1/2 -translate-y-1/2">
-                  <IconButton icon={ChevronLeft} flipInRtl variant="outline" size="lg" label={t("previous")} onClick={() => step(-1)} className="shadow-md" />
+                  <IconButton icon={ChevronLeft} flipInRtl variant="outline" size="lg" label={t("previous")} onClick={() => step(-1)} className="rounded-full bg-surface/95 shadow-md" />
                 </div>
                 <div className="absolute end-3 top-1/2 -translate-y-1/2">
-                  <IconButton icon={ChevronRight} flipInRtl variant="outline" size="lg" label={t("next")} onClick={() => step(1)} className="shadow-md" />
+                  <IconButton icon={ChevronRight} flipInRtl variant="outline" size="lg" label={t("next")} onClick={() => step(1)} className="rounded-full bg-surface/95 shadow-md" />
                 </div>
               </>
             ) : null}
           </div>
           {count > 1 ? (
-            <ul role="list" className="no-scrollbar flex justify-center gap-2 overflow-x-auto border-t border-border p-3">
+            <ul role="list" className="no-scrollbar flex justify-center gap-2.5 overflow-x-auto border-t border-border bg-surface-2 px-4 py-3">
               {photos.map((photo, index) => (
                 <li key={photo.storageKey} className="shrink-0">
                   <button
@@ -124,9 +139,12 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
                       setZoomed(false);
                       onSelect(index);
                     }}
-                    className={cx("relative block size-14 overflow-hidden rounded-sm bg-photo", index === selected ? "border-2 border-primary" : "border border-border")}
+                    className={cx(
+                      "relative block size-16 overflow-hidden rounded-sm bg-photo transition-[transform,border-color,box-shadow] duration-250 ease-standard hover:scale-105",
+                      index === selected ? "border-2 border-primary shadow-sm" : "border border-border opacity-75 hover:opacity-100"
+                    )}
                   >
-                    <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="56px" className="object-contain p-1" />
+                    <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="64px" className="object-contain p-1.5" />
                   </button>
                 </li>
               ))}

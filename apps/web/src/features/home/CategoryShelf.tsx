@@ -21,8 +21,9 @@ export async function CategoryShelf({
   return (
     <ProductRail
       title={t("title")}
+      iconKey="categories"
       href="/products"
-      itemClassName="w-40 sm:w-44 lg:w-[calc((100%-5rem)/6)] min-w-40"
+      itemClassName="w-36 sm:w-40"
       items={categories.map((category) => (
         <CategoryTile
           key={category.id}
@@ -30,7 +31,6 @@ export async function CategoryShelf({
           href={categoryCatalogHref(category.slug)}
           icon={CATEGORY_LUCIDE[categoryIconKey(category.slug, category.icon)]}
           {...(categoryImages[category.id] ? { imageSrc: categoryImages[category.id] } : {})}
-          count={category.availableCount && category.availableCount > 0 ? category.availableCount : undefined}
           className="h-full"
         />
       ))}

@@ -70,7 +70,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           alt=""
           fill
           sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
-          className={cx("object-cover transition-transform duration-200 ease-standard group-hover/card:scale-104", soldOut && "opacity-60")}
+          className={cx("object-contain p-3 transition-transform duration-500 ease-standard group-hover/card:scale-105", soldOut && "opacity-60")}
         />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-3">
@@ -132,7 +132,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       data-mas-stock={product.stock ?? "in"}
       {...(product.condition ? { "data-mas-condition": product.condition } : {})}
       className={cx(
-        "mas-product-card group/card relative flex rounded-md border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 ease-standard hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md",
+        "mas-product-card group/card relative flex rounded-md border border-border/70 bg-surface shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:border-primary/40 hover:shadow-md",
         list ? "flex-row overflow-hidden" : "flex-col overflow-hidden",
         className
       )}

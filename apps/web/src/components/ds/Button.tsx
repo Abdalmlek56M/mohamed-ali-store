@@ -7,16 +7,16 @@ import { cx, ICON_STROKE, type Size } from "./variants";
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "link" | "whatsapp";
 
 const BASE =
-  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm font-semibold transition-[transform,background-color,border-color,box-shadow,color] duration-150 ease-standard active:scale-[0.98]";
+  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm font-semibold transition-[background-color,border-color,box-shadow,color,transform] duration-250 ease-standard active:scale-[0.98]";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-on-primary shadow-xs hover:-translate-y-0.5 hover:bg-primary-hover hover:shadow-md active:translate-y-0 active:bg-primary-hover",
-  secondary: "bg-secondary text-on-secondary shadow-xs hover:-translate-y-0.5 hover:bg-secondary-hover hover:shadow-md active:translate-y-0 active:bg-secondary-hover",
-  outline: "border border-border-strong bg-surface text-text shadow-xs hover:border-primary/60 hover:bg-primary-soft/50 hover:text-link active:bg-primary-soft",
+  primary: "bg-primary text-on-primary shadow-xs hover:bg-primary-hover hover:shadow-sm active:bg-primary-hover",
+  secondary: "bg-secondary text-on-secondary shadow-xs hover:bg-secondary-hover hover:shadow-sm active:bg-secondary-hover",
+  outline: "border border-border-strong bg-surface text-text shadow-xs hover:border-primary/50 hover:bg-primary-soft/40 hover:text-link active:bg-primary-soft",
   ghost: "text-text hover:bg-surface-3 active:bg-surface-3",
-  danger: "bg-danger text-on-status shadow-xs hover:-translate-y-0.5 hover:bg-danger/90 hover:shadow-md active:translate-y-0 active:bg-danger/80",
+  danger: "bg-danger text-on-status shadow-xs hover:bg-danger/90 hover:shadow-sm active:bg-danger/80",
   link: "text-link hover:underline",
-  whatsapp: "bg-whatsapp text-on-primary shadow-xs hover:-translate-y-0.5 hover:bg-whatsapp/90 hover:shadow-md active:translate-y-0 active:bg-whatsapp/80"
+  whatsapp: "bg-whatsapp text-on-primary shadow-xs hover:bg-whatsapp/90 hover:shadow-sm active:bg-whatsapp/80"
 };
 
 const DISABLED: Record<ButtonVariant, string> = {

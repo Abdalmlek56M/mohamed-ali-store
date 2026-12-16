@@ -329,8 +329,8 @@
   --shadow-md: var(--sh-md);
   --shadow-lg: var(--sh-lg);
 
-  /* Easing */
-  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  /* Silky deceleration easing (calm, luxury motion) */
+  --ease-standard: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
 
   /* —— LEGACY radius, colour and shadow names for unmigrated pages — remove with the legacy pages —— */

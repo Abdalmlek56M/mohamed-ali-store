@@ -16,14 +16,20 @@ export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
       href={href}
       aria-label={name}
       className={cx(
-        "relative flex h-16 items-center justify-center rounded-md border border-border bg-surface px-4 transition-[border-color,box-shadow] duration-200 ease-standard hover:border-border-strong hover:shadow-md",
+        "group/brand relative flex h-24 items-center justify-center rounded-md border border-border/70 bg-surface px-5 shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:border-primary/45 hover:shadow-md sm:h-28",
         className
       )}
     >
       {logoSrc ? (
-        <Image src={logoSrc} alt="" fill sizes="160px" className="object-contain p-4" />
+        <Image
+          src={logoSrc}
+          alt=""
+          fill
+          sizes="220px"
+          className="object-contain p-3.5 transition-transform duration-300 ease-standard group-hover/brand:scale-105"
+        />
       ) : (
-        <span dir="auto" className="truncate font-display text-h4 font-bold text-text-2">
+        <span dir="auto" className="truncate font-display text-h3 font-bold text-text-2 transition-colors duration-300 group-hover/brand:text-link">
           {name}
         </span>
       )}
