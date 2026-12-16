@@ -3,7 +3,7 @@ namespace HardwareStore.Modules.Storefront;
 public static class HomepageSectionKey
 {
     public static readonly IReadOnlyList<string> All =
-        ["hero", "features", "categories", "stripBanners", "offers", "categoryRails", "latest", "readyBuilds", "brands", "faq"];
+        ["hero", "categories", "stripBanners", "offers", "categoryRails", "latest", "readyBuilds", "features", "brands", "faq"];
 
     /// <summary>
     /// Reconciles stored sections (including legacy rows with retired keys) against the current canonical list:

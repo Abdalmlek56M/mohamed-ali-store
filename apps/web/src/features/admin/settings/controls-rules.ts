@@ -7,13 +7,13 @@ export type StoreControlSettings = Schemas["StoreControlSettings"];
 /** The canonical homepage sections in default order; each must appear exactly once when saved. */
 export const HOMEPAGE_SECTION_KEYS = [
   "hero",
-  "features",
   "categories",
   "stripBanners",
   "offers",
   "categoryRails",
   "latest",
   "readyBuilds",
+  "features",
   "brands",
   "faq"
 ] as const;

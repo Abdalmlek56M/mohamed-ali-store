@@ -6,8 +6,9 @@ import { categoryCatalogHref } from "@/components/site/site-nav-rules";
 import { categoryIconKey } from "@/lib/category-icon-rules";
 import { localizedName } from "@/lib/localized-name";
 import type { MenuCategory } from "@/lib/storefront";
+import { categoryShowcaseImage } from "./category-image-rules";
 
-/** "Shop by Category": a modern visual horizontal showcase of category cards with real product photos (or category icon fallback). */
+/** "Shop by Category": frameless horizontal showcase of transparent studio hardware visuals (with product photo or icon fallback). */
 export async function CategoryShelf({
   categories,
   categoryImages = {}
@@ -23,17 +24,20 @@ export async function CategoryShelf({
       title={t("title")}
       iconKey="categories"
       href="/products"
-      itemClassName="w-36 sm:w-40"
-      items={categories.map((category) => (
-        <CategoryTile
-          key={category.id}
-          name={localizedName(category, locale)}
-          href={categoryCatalogHref(category.slug)}
-          icon={CATEGORY_LUCIDE[categoryIconKey(category.slug, category.icon)]}
-          {...(categoryImages[category.id] ? { imageSrc: categoryImages[category.id] } : {})}
-          className="h-full"
-        />
-      ))}
+      itemClassName="w-36 sm:w-44 lg:w-48"
+      items={categories.map((category) => {
+        const imageSrc = categoryShowcaseImage(category.slug, category.icon, categoryImages[category.id]);
+        return (
+          <CategoryTile
+            key={category.id}
+            name={localizedName(category, locale)}
+            href={categoryCatalogHref(category.slug)}
+            icon={CATEGORY_LUCIDE[categoryIconKey(category.slug, category.icon)]}
+            {...(imageSrc ? { imageSrc } : {})}
+            className="h-full"
+          />
+        );
+      })}
     />
   );
 }

@@ -62,7 +62,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       href={product.href}
       tabIndex={-1}
       aria-hidden="true"
-      className={cx("relative block shrink-0 overflow-hidden bg-photo", compact ? "size-16 rounded-sm" : list ? "w-32 self-stretch sm:w-48" : "aspect-square w-full")}
+      className={cx("relative block shrink-0 overflow-hidden bg-photo", compact ? "size-16 rounded-sm" : list ? "w-32 self-stretch sm:w-48" : "aspect-[4/3] w-full")}
     >
       {product.imageSrc ? (
         <Image
@@ -70,7 +70,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           alt=""
           fill
           sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
-          className={cx("object-contain p-3 transition-transform duration-500 ease-standard group-hover/card:scale-105", soldOut && "opacity-60")}
+          className={cx("object-contain p-3", soldOut && "opacity-60")}
         />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-3">
@@ -84,7 +84,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     <Link
       href={product.href}
       dir="auto"
-      className={cx("mas-product-title line-clamp-2 font-medium text-text hover:text-link", compact ? "text-small" : "min-h-11 text-body")}
+      className={cx("mas-product-title line-clamp-2 font-semibold text-text transition-colors duration-300 ease-standard group-hover/card:text-link", compact ? "text-small" : "min-h-11 text-body")}
     >
       <bdi>{product.name}</bdi>
     </Link>
@@ -96,7 +96,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         data-mas-product-id={product.id}
         data-mas-price={product.price}
         data-mas-stock={product.stock ?? "in"}
-        className={cx("mas-product-card group/card flex items-center gap-3 rounded-md border border-border bg-surface p-2 transition-[border-color,box-shadow] duration-200 ease-standard hover:border-border-strong hover:shadow-md", className)}
+        className={cx("mas-product-card group/card flex items-center gap-3 rounded-md border-0 bg-surface p-2 shadow-xs transition-shadow duration-200 ease-standard hover:shadow-md", className)}
       >
         {photo}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -132,7 +132,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       data-mas-stock={product.stock ?? "in"}
       {...(product.condition ? { "data-mas-condition": product.condition } : {})}
       className={cx(
-        "mas-product-card group/card relative flex rounded-md border border-border/70 bg-surface shadow-xs transition-[transform,border-color,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:border-primary/40 hover:shadow-md",
+        "mas-product-card group/card relative flex rounded-md border-0 bg-surface shadow-xs transition-shadow duration-300 ease-standard hover:shadow-md",
         list ? "flex-row overflow-hidden" : "flex-col overflow-hidden",
         className
       )}
