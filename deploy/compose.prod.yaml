@@ -8,8 +8,7 @@ x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Production
   ASPNETCORE_URLS: http://+:8080
   ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=hardware_store_app;Password=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
-  # Migrations and backups run as the database owner (backups also need CREATEDB for the restore drill).
-  ConnectionStrings__Migrations: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=${POSTGRES_USER:-mas};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  # Backups need CREATEDB for the restore drill; migrations connection is scoped to the one-shot migrate service only.
   ConnectionStrings__Backup: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=${POSTGRES_USER:-mas};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
   DataProtection__KeyRingPath: /home/app/.local/share/HardwareStore/DataProtection/Production
   DataProtection__CertificatePath: /run/secrets/dataprotection.pfx
@@ -79,7 +78,9 @@ services:
       - no-new-privileges:true
     cap_drop:
       - ALL
-    environment: *api-environment
+    environment:
+      <<: *api-environment
+      ConnectionStrings__Migrations: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=${POSTGRES_USER:-mas};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes: *api-volumes
     depends_on:
       postgres:

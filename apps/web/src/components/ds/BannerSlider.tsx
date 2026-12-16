@@ -79,7 +79,7 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
       className={cx("group/slider cut-corner-lg relative overflow-hidden rounded-lg", className)}
     >
       <div
-        className="flex transition-transform duration-300 ease-standard motion-reduce:transition-none"
+        className="flex transition-transform duration-500 ease-standard motion-reduce:transition-none"
         style={{ transform: `translateX(calc(var(--dir) * ${-index * 100}%))` }}
       >
         {slides.map((slide, position) => (
@@ -99,13 +99,13 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
 
       {count > 1 ? (
         <>
-          <div className="absolute start-3 top-1/2 hidden -translate-y-1/2 md:block">
+          <div className="absolute start-3 top-1/2 hidden -translate-y-1/2 opacity-85 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
             <IconButton icon={ChevronLeft} flipInRtl variant="outline" label={t("previousSlide")} onClick={() => go(index - 1)} className="shadow-md" />
           </div>
-          <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 md:block">
+          <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 opacity-85 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
             <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("nextSlide")} onClick={() => go(index + 1)} className="shadow-md" />
           </div>
-          <div className="absolute inset-x-0 bottom-2 flex justify-center">
+          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1">
             {slides.map((slide, position) => (
               <button
                 key={slide.id}
@@ -115,7 +115,7 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
                 onClick={() => go(position)}
                 className="group/dot inline-flex size-6 items-center justify-center"
               >
-                <span className={cx("h-2 rounded-full transition-all duration-200 ease-standard", position === index ? "w-6 bg-cyan" : "w-2 bg-on-bar-2 group-hover/dot:bg-on-bar")} />
+                <span className={cx("h-2 rounded-full transition-all duration-300 ease-standard", position === index ? "w-7 bg-cyan shadow-xs" : "w-2 bg-on-bar-2/80 group-hover/dot:bg-on-bar")} />
               </button>
             ))}
           </div>

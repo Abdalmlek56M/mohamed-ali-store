@@ -85,6 +85,7 @@ export interface ControlsForm {
   buildSharingEnabled: boolean;
   minimumOrderAmount: string;
   heroLayout: HeroLayout;
+  featuredCategorySlugs: string;
   homepageSections: HomepageSectionForm[];
 }
 
@@ -107,6 +108,9 @@ export const controlsForm = (value: StoreControlSettings): ControlsForm => ({
   buildSharingEnabled: value.buildSharingEnabled ?? false,
   minimumOrderAmount: String(value.minimumOrderAmount ?? 0),
   heroLayout: parseHeroLayout((value as { heroLayout?: string }).heroLayout),
+  featuredCategorySlugs: Array.isArray((value as { featuredCategorySlugs?: unknown }).featuredCategorySlugs)
+    ? ((value as { featuredCategorySlugs?: string[] }).featuredCategorySlugs ?? []).join(", ")
+    : "",
   homepageSections: resolveHomepageSections(value.homepageSections)
 });
 
@@ -127,5 +131,9 @@ export const controlsValue = (form: ControlsForm): StoreControlSettings =>
     buildSharingEnabled: form.buildSharingEnabled,
     minimumOrderAmount: form.minimumOrderAmount.trim() === "" ? 0 : Number(form.minimumOrderAmount),
     heroLayout: form.heroLayout,
+    featuredCategorySlugs: form.featuredCategorySlugs
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean),
     homepageSections: form.homepageSections.map((section) => ({ key: section.key, visible: section.visible }))
   }) as StoreControlSettings;

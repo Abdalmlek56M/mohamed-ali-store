@@ -69,10 +69,21 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
   const action = open ? t("close") : !filled ? t("choose") : several && pieceCount(held) < slotLimit(slot).units ? t("add") : t("change");
 
   return (
-    <li ref={row} className={cx("scroll-mt-24 overflow-hidden rounded-md border bg-surface", open ? "border-primary ring-1 ring-primary" : "border-border")}>
-      <div className="flex items-center gap-3 p-3 sm:p-4">
-        <span className={cx("inline-flex size-10 shrink-0 items-center justify-center rounded-sm", filled ? "bg-primary-soft text-link" : "bg-surface-2 text-text-2")}>
-          <SlotIcon slot={slot} className="size-5" />
+    <li
+      ref={row}
+      className={cx(
+        "group/slot scroll-mt-24 overflow-hidden rounded-md border bg-surface transition-[transform,border-color,box-shadow] duration-200 ease-standard",
+        open ? "border-primary shadow-md ring-1 ring-primary" : "border-border hover:border-primary/50 hover:shadow-sm"
+      )}
+    >
+      <div className="flex items-center gap-3 p-3.5 sm:p-4">
+        <span
+          className={cx(
+            "inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors duration-200 ease-standard",
+            filled ? "bg-primary-soft text-link" : "bg-surface-2 text-text-2 group-hover/slot:bg-primary-soft/60 group-hover/slot:text-link"
+          )}
+        >
+          <SlotIcon slot={slot} className="size-5 transition-transform duration-200 group-hover/slot:scale-110" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <h3 className="text-h4 text-text">{name}</h3>

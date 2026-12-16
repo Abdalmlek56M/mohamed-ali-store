@@ -149,6 +149,14 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
               ))}
             </select>
             <FieldNote>{t("heroLayoutHint")}</FieldNote>
+            <TextField
+              label={t("featuredCategorySlugsLabel")}
+              name="featuredCategorySlugs"
+              dir="ltr"
+              value={form.featuredCategorySlugs}
+              onChange={(event) => set({ featuredCategorySlugs: event.target.value })}
+              helper={t("featuredCategorySlugsHint")}
+            />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <FieldNote>{t("homepageHint")}</FieldNote>

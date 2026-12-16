@@ -5661,6 +5661,8 @@
           "static": "Static single hero banner",
           "collage": "Multi-banner collage grid"
         },
+        "featuredCategorySlugsLabel": "Custom homepage category rails (slugs, comma-separated)",
+        "featuredCategorySlugsHint": "Example: processors, graphics-cards, motherboards. Leave empty to show top categories automatically.",
         "homepageHint": "Drag each section or use the up and down arrows to change the homepage order, and toggle what appears.",
         "homepageLabel": "Homepage sections",
         "homepageReset": "Reset default order",

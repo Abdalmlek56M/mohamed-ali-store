@@ -22,9 +22,9 @@ export interface PromoBannerData {
 }
 
 const SIZES: Record<PromoBannerSize, { box: string; cut: string; title: string; image: string; icon: string }> = {
-  sm: { box: "min-h-36 p-4", cut: "cut-corner", title: "text-h3", image: "w-1/2", icon: "size-20" },
-  md: { box: "min-h-52 p-6", cut: "cut-corner", title: "text-h2", image: "w-3/5", icon: "size-32" },
-  lg: { box: "min-h-72 p-6 md:min-h-80 md:p-10", cut: "cut-corner-lg", title: "text-display", image: "w-3/5", icon: "size-48" }
+  sm: { box: "min-h-40 p-5", cut: "cut-corner", title: "text-h3 font-bold", image: "w-1/2", icon: "size-20" },
+  md: { box: "min-h-56 p-6 md:p-8", cut: "cut-corner", title: "text-h2 font-bold", image: "w-3/5", icon: "size-32" },
+  lg: { box: "min-h-76 p-6 md:min-h-96 md:p-12", cut: "cut-corner-lg", title: "text-display font-bold", image: "w-3/5", icon: "size-48" }
 };
 
 const TONES: Record<PromoBannerTone, string> = {
@@ -51,20 +51,20 @@ export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "bui
   const scale = SIZES[size];
   const Icon = ICONS[icon];
   return (
-    <div className={cx("relative flex items-center overflow-hidden rounded-lg", TONES[tone], scale.box, cut && scale.cut, className)}>
-      <div className={cx("relative z-10 flex flex-col items-start gap-3 sm:w-1/2", imageSrc ? "w-3/5" : "w-full")}>
-        <h3 className={cx("font-display text-balance", scale.title)}>{title}</h3>
+    <div className={cx("group/banner relative flex items-center overflow-hidden rounded-lg shadow-sm transition-[transform,box-shadow] duration-200 ease-standard hover:shadow-md", TONES[tone], scale.box, cut && scale.cut, className)}>
+      <div className={cx("relative z-10 flex flex-col items-start gap-3.5 sm:w-1/2", imageSrc ? "w-3/5" : "w-full")}>
+        <h3 className={cx("font-display text-balance leading-tight tracking-tight", scale.title)}>{title}</h3>
         {text && size !== "sm" ? <p className="max-w-prose text-body opacity-90">{text}</p> : null}
-        <Button href={href} variant={tone === "brand" ? "secondary" : "primary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd>
+        <Button href={href} variant={tone === "brand" ? "secondary" : "primary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="shadow-xs">
           {ctaLabel}
         </Button>
       </div>
       {imageSrc ? (
-        <div className={cx("fade-start absolute inset-y-0 end-0", scale.image)}>
-          <Image src={imageSrc} alt="" fill sizes="(min-width: 1024px) 45vw, 60vw" priority={priority} className="object-cover" />
+        <div className={cx("fade-start absolute inset-y-0 end-0 overflow-hidden", scale.image)}>
+          <Image src={imageSrc} alt="" fill sizes="(min-width: 1024px) 45vw, 60vw" priority={priority} className="object-cover transition-transform duration-500 ease-standard group-hover/banner:scale-105" />
         </div>
       ) : (
-        <div aria-hidden="true" className={cx("absolute inset-y-0 end-0 hidden items-center justify-center opacity-30 sm:flex", scale.image)}>
+        <div aria-hidden="true" className={cx("absolute inset-y-0 end-0 hidden items-center justify-center opacity-25 transition-transform duration-500 ease-standard group-hover/banner:scale-110 sm:flex", scale.image)}>
           <Icon className={scale.icon} strokeWidth={ICON_STROKE} />
         </div>
       )}
