@@ -89,7 +89,11 @@ public sealed class ExpenseService(IDbContextFactory<RetailDbContext> contextFac
             .SumAsync(item => item.Amount, cancellationToken), 2);
         var fixedMonthly = decimal.Round(await db.RecurringExpenses.AsNoTracking().Where(item => item.IsActive)
             .SumAsync(item => item.Amount, cancellationToken), 2);
-        var sales = (await reports.BuildReportAsync(from, to, cancellationToken)).GrossSales;
+        var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
+        var sales = decimal.Round(await db.Orders.AsNoTracking()
+            .Where(order => order.Status == OrderStatus.Completed && order.UpdatedAtUtc >= fromUtc && order.UpdatedAtUtc < toUtc)
+            .SumAsync(order => order.Subtotal, cancellationToken), 2);
+        _ = reports;
         return new ExpenseSummaryView(from, to, total, byType, previous,
             previous == 0 ? null : decimal.Round((total - previous) / previous * 100, 1), sales,
             sales == 0 ? null : decimal.Round(total / sales * 100, 1), fixedMonthly);

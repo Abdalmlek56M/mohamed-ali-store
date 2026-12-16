@@ -12,7 +12,9 @@ import { listBuilds, searchItems } from "./pos-api";
 import { ChipRadio, FormSection } from "./pos-parts";
 import { buildLine, itemLine, shownPrice, soleMatch, type BuildPick, type CartLine, type ItemPick } from "./pos-rules";
 import { Plus, RefreshCw } from "lucide-react";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
+import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 
 type Kind = "item" | "build";
 
@@ -120,7 +122,8 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
   const addCode = params.get("add");
   const added = useRef(false);
 
-  async function addFromCode(text: string): Promise<boolean> {
+  async function addFromCode(rawText: string): Promise<boolean> {
+    const text = normalizeScannedSerial(rawText);
     if (kind !== "item" || text === "") return false;
     try {
       const only = soleMatch(await searchItems(text, fullInventory), text);
@@ -148,7 +151,18 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
           <ChipRadio key={value} name="pos-kind" label={t(`kinds.${value}`)} selected={kind === value} onSelect={() => setKind(value)} />
         ))}
       </div>
-      <SearchBox label={t("search")} value={query} onChange={setQuery} focusKey="pos-items" onEnter={addFromCode} />
+      <div className="flex items-end gap-1.5">
+        <div className="min-w-0 flex-1">
+          <SearchBox label={t("search")} value={query} onChange={setQuery} focusKey="pos-items" onEnter={addFromCode} />
+        </div>
+        <BarcodeScanButton
+          onScan={(code) => {
+            setQuery(code);
+            void addFromCode(code);
+          }}
+          className="mb-0.5 shrink-0"
+        />
+      </div>
       {kind === "item" ? <ItemResults query={query} onAdd={onAdd} /> : <BuildResults query={query} onAdd={onAdd} />}
     </FormSection>
   );

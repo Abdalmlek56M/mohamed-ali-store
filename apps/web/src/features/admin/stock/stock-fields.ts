@@ -25,6 +25,30 @@ export function amountOk(text: string): boolean {
   return value !== null && Number.isFinite(value) && value >= 0;
 }
 
+/** Converts a stored additive extra back to the final selling price shown in the form (empty when equal to base). */
+export function extraToFinalPriceText(basePrice: number, extra: number | null | undefined): string {
+  if (extra === null || extra === undefined || extra <= 0) return "";
+  return amountText(Math.round((basePrice + extra) * 100) / 100);
+}
+
+/** Converts a final selling price typed in the form to the additive extra expected by the API (never negative, never doubles). */
+export function finalPriceToExtra(basePriceText: string, finalPriceText: string): number | null {
+  const finalPrice = parseAmount(finalPriceText);
+  if (finalPrice === null || !Number.isFinite(finalPrice)) return null;
+  const basePrice = parseAmount(basePriceText) ?? 0;
+  const diff = Math.round((finalPrice - basePrice) * 100) / 100;
+  return diff > 0 ? diff : 0;
+}
+
+/** True when an optional final selling price is empty or at least the base price. */
+export function finalPriceOk(basePriceText: string, finalPriceText: string): boolean {
+  const finalPrice = parseAmount(finalPriceText);
+  if (finalPrice === null) return true;
+  if (!Number.isFinite(finalPrice) || finalPrice < 0) return false;
+  const basePrice = parseAmount(basePriceText);
+  return basePrice === null || !Number.isFinite(basePrice) || finalPrice >= basePrice;
+}
+
 /** The partners that can finance a unit: active, paid by the parts they finance (a whole-shop partner never finances units). */
 export function financingPartners(partners: readonly Partner[]): Partner[] {
   return partners.filter((partner) => partner.isActive && partner.basis === "FinancedParts");

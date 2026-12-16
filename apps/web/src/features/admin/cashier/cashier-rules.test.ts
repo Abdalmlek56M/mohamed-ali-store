@@ -17,7 +17,8 @@ function sample(extra: Partial<CashierOrderLike> = {}): CashierOrderLike {
 }
 
 describe("isPickupWaiting", () => {
-  it("matches Confirmed and Preparing pickup orders only", () => {
+  it("matches New, Confirmed, and Preparing pickup orders only", () => {
+    assert.equal(isPickupWaiting(sample({ fulfillmentMethod: "Pickup", status: "New" })), true);
     assert.equal(isPickupWaiting(sample({ fulfillmentMethod: "Pickup", status: "Confirmed" })), true);
     assert.equal(isPickupWaiting(sample({ fulfillmentMethod: "Pickup", status: "Preparing" })), true);
     assert.equal(isPickupWaiting(sample({ fulfillmentMethod: "Pickup", status: "Delivered" })), false);

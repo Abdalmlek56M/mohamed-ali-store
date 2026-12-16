@@ -308,11 +308,8 @@ public sealed class IdentityUserAdministrationService(
                 targetAuthority.Permissions,
                 grants);
 
-            var ownerRoleId = roles.SingleOrDefault(role => role.Code == "Owner")?.Id;
-            var currentlyOwner = ownerRoleId.HasValue &&
-                                 account.UserRoles.Any(userRole => userRole.RoleId == ownerRoleId.Value);
             var willBeOwner = roles.Any(role => role.Code == "Owner");
-            if (account.IsActive && currentlyOwner && !willBeOwner)
+            if (account.IsActive && targetAuthority.IsOwner && !willBeOwner)
                 await IdentityAdministrationSupport.EnsureNotLastOwnerAsync(db, account.Id, cancellationToken);
 
             var currentRoleIds = account.UserRoles

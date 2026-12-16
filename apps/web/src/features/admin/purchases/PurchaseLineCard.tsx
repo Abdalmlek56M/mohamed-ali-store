@@ -18,7 +18,9 @@ import { offeredPrices } from "../categories/category-rules";
 import { ModelInput } from "./ModelInput";
 import { dropPhotoCopy, lineDisplayName, lineMargin, lineTotal, pickModel, typeModel, type LineForm } from "./purchase-rules";
 import { Copy } from "lucide-react";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { IconButton } from "@/components/ds/IconButton";
+import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 import { ChevronDownIcon, CloseIcon, CopyIcon, TrashIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 
@@ -105,10 +107,16 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               />
               {isUsed ? null : <TextField label={t("quantity")} name={field("quantity")} type="number" ltr value={line.quantity} onChange={(quantity) => set({ quantity })} error={errorFor("quantity")} />}
               {isUsed ? (
-                <TextField
-                  label={t("serial")} name={field("serialNumber")} ltr value={line.serialNumber} onChange={(serialNumber) => set({ serialNumber })}
-                  error={errorFor("serialNumber") ?? (serialRepeated ? t("serialRepeated") : undefined)} onEnter={onScanNext} autoFocus={focusSerial}
-                />
+                <div className="flex items-end gap-1.5">
+                  <div className="min-w-0 flex-1">
+                    <TextField
+                      label={t("serial")} name={field("serialNumber")} ltr value={line.serialNumber}
+                      onChange={(serialNumber) => set({ serialNumber: normalizeScannedSerial(serialNumber) })}
+                      error={errorFor("serialNumber") ?? (serialRepeated ? t("serialRepeated") : undefined)} onEnter={onScanNext} autoFocus={focusSerial}
+                    />
+                  </div>
+                  <BarcodeScanButton onScan={(code) => { set({ serialNumber: code }); onScanNext(); }} className="mb-0.5 shrink-0" />
+                </div>
               ) : null}
               <TextField label={t("unitCost")} name={field("unitCost")} type="number" ltr value={line.unitCost} onChange={(unitCost) => set({ unitCost })} error={errorFor("unitCost")} />
               <TextField label={t("price")} name={field("price")} type="number" ltr value={line.price} onChange={(price) => set({ price })} error={errorFor("price")} />

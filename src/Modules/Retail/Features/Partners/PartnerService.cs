@@ -19,7 +19,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
         var partner = await db.Partners.AsNoTracking().SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new RetailException(404, "The partner was not found.");
         var parts = await db.Units.AsNoTracking().Include(unit => unit.StockItem)
-            .Where(unit => unit.PartnerId == id && unit.Status != UnitStatus.Sold && unit.Status != UnitStatus.Scrapped)
+            .Where(unit => unit.PartnerId == id && unit.Status != UnitStatus.Sold && unit.Status != UnitStatus.Scrapped && unit.Status != UnitStatus.Returned)
             .OrderBy(unit => unit.ReceivedAtUtc).ThenBy(unit => unit.Id).ToListAsync(cancellationToken);
         return new PartnerDetailView(await PartnerViews.BuildOneAsync(db, partner, cancellationToken), parts.Select(unit =>
             new FinancedPartView(unit.Id, unit.StockItem.Code, unit.Name, unit.Status, unit.AcquisitionCost,
@@ -61,7 +61,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
             ?? throw new RetailException(404, "The partner was not found.");
         if (request.RowVersion != partner.RowVersion) throw new RetailException(409, "The partner was changed by another user.");
         if (await db.Partners.AnyAsync(item => item.Id != id && item.Name == name, cancellationToken)) throw NameTaken();
-        var unsold = await db.Units.CountAsync(unit => unit.PartnerId == id && unit.Status != UnitStatus.Sold && unit.Status != UnitStatus.Scrapped,
+        var unsold = await db.Units.CountAsync(unit => unit.PartnerId == id && unit.Status != UnitStatus.Sold && unit.Status != UnitStatus.Scrapped && unit.Status != UnitStatus.Returned,
             cancellationToken);
         PartnerRules.EnsureBasisChange(partner.Basis, request.Basis!, unsold);
         partner.Name = name; partner.Phone = phone; partner.Notes = notes; partner.Basis = request.Basis!;

@@ -11,12 +11,13 @@ internal static class OrderStockAllocator
     /// </summary>
     public static async Task ClaimAsync(RetailDbContext db, StoreOrder order, CancellationToken cancellationToken)
     {
+        var claimedUnitIds = new HashSet<Guid>();
         foreach (var item in order.Items.Where(item => item.AssemblyId is not null && item.UnitId is null))
-            await ClaimBuildAsync(db, item, cancellationToken);
+            await ClaimBuildAsync(db, item, claimedUnitIds, cancellationToken);
         foreach (var group in order.Items.Where(item => item.AssemblyId is not null && item.UnitId is not null).GroupBy(item => item.AssemblyId!.Value))
-            await ClaimSplitPartsAsync(db, group.Key, group.ToList(), cancellationToken);
+            await ClaimSplitPartsAsync(db, group.Key, group.ToList(), claimedUnitIds, cancellationToken);
         foreach (var item in order.Items.Where(item => item.AssemblyId is null))
-            await ClaimStockLineAsync(db, item, cancellationToken);
+            await ClaimStockLineAsync(db, item, claimedUnitIds, cancellationToken);
     }
 
     private static async Task<Assembly> LockBuildAsync(RetailDbContext db, Guid assemblyId, CancellationToken cancellationToken)
@@ -30,21 +31,24 @@ internal static class OrderStockAllocator
         return assembly;
     }
 
-    private static async Task ClaimBuildAsync(RetailDbContext db, OrderItem item, CancellationToken cancellationToken)
+    private static async Task ClaimBuildAsync(RetailDbContext db, OrderItem item, HashSet<Guid> claimedUnitIds, CancellationToken cancellationToken)
     {
         var assembly = await LockBuildAsync(db, item.AssemblyId!.Value, cancellationToken);
         if (assembly.StockMode == AssemblyStockMode.DisplayOnly)
         {
-            await ClaimDisplayOnlyBuildAsync(db, assembly, item, cancellationToken);
+            await ClaimDisplayOnlyBuildAsync(db, assembly, item, claimedUnitIds, cancellationToken);
             return;
         }
         if (assembly.Units.Count == 0 || !AllocationMath.SumsToHundred(assembly.Units.Select(link => link.AllocationPercent)))
             throw new RetailException(409, "The build allocation is incomplete.");
         var links = assembly.Units.OrderBy(link => link.UnitId).ToList();
         var percents = links.Select(link => link.AllocationPercent).ToList();
-        AddComponents(item, links.Select(link => link.Unit).ToList(), percents,
+        var units = links.Select(link => link.Unit).ToList();
+        if (units.Any(u => !claimedUnitIds.Add(u.Id)))
+            throw new RetailException(409, "One or more build components are already claimed in this order.");
+        AddComponents(item, units, percents,
             links.Select(link => AssemblyRules.EffectiveWarranty(link, assembly, link.Unit.StockItem)).ToList());
-        if (assembly.Copies > 1) await RefillCopyAsync(db, assembly, links, cancellationToken);
+        if (assembly.Copies > 1) await RefillCopyAsync(db, assembly, links, claimedUnitIds, cancellationToken);
         else assembly.Status = AssemblyStatus.Sold;
         assembly.RowVersion++;
     }
@@ -53,7 +57,7 @@ internal static class OrderStockAllocator
     /// Claims oldest available stock units for a DisplayOnly build without locking the assembly itself.
     /// Units keep AssemblyId = null so cancellations return them directly to Available stock.
     /// </summary>
-    private static async Task ClaimDisplayOnlyBuildAsync(RetailDbContext db, Assembly assembly, OrderItem item, CancellationToken cancellationToken)
+    private static async Task ClaimDisplayOnlyBuildAsync(RetailDbContext db, Assembly assembly, OrderItem item, HashSet<Guid> claimedUnitIds, CancellationToken cancellationToken)
     {
         if (assembly.PlannedParts.Count == 0 || assembly.PlannedParts.Any(p => p.StockItemId is null))
             throw new RetailException(409, "The display-only build parts are not linked to stock.");
@@ -61,14 +65,17 @@ internal static class OrderStockAllocator
         foreach (var group in assembly.PlannedParts.GroupBy(p => p.StockItemId!.Value))
         {
             var needed = group.Count();
+            var excluded = claimedUnitIds.ToArray();
             var lockedIds = await db.Database.SqlQuery<Guid>(
-                    $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {group.Key} AND status = 'Available' ORDER BY received_at_utc LIMIT {needed} FOR UPDATE SKIP LOCKED")
+                    $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {group.Key} AND status = 'Available' AND NOT (id = ANY({excluded})) ORDER BY received_at_utc LIMIT {needed} FOR UPDATE SKIP LOCKED")
                 .ToListAsync(cancellationToken);
             var available = lockedIds.Count == needed
                 ? await db.Units.Include(u => u.StockItem).Where(u => lockedIds.Contains(u.Id) && u.Status == UnitStatus.Available).OrderBy(u => u.ReceivedAtUtc).ToListAsync(cancellationToken)
                 : [];
+            available = available.Where(u => u.Status == UnitStatus.Available && !claimedUnitIds.Contains(u.Id)).ToList();
             if (available.Count != needed)
                 throw new RetailException(409, "Not enough available stock for one or more parts in this build.");
+            foreach (var u in available) claimedUnitIds.Add(u.Id);
             claimedByStock[group.Key] = new Queue<InventoryUnit>(available);
         }
         var pairs = assembly.PlannedParts.Select(part => (Part: part, Unit: claimedByStock[part.StockItemId!.Value].Dequeue())).ToList();
@@ -86,7 +93,7 @@ internal static class OrderStockAllocator
     /// replaced by an available unit of the same MA item, keeping its price, warranty and share. A part with no
     /// replacement stays out and the build goes back to Draft for the owner to complete.
     /// </summary>
-    private static async Task RefillCopyAsync(RetailDbContext db, Assembly assembly, List<AssemblyUnit> soldLinks, CancellationToken cancellationToken)
+    private static async Task RefillCopyAsync(RetailDbContext db, Assembly assembly, List<AssemblyUnit> soldLinks, HashSet<Guid> claimedUnitIds, CancellationToken cancellationToken)
     {
         var missing = false;
         foreach (var sold in soldLinks)
@@ -94,10 +101,11 @@ internal static class OrderStockAllocator
             assembly.Units.Remove(sold);
             db.AssemblyUnits.Remove(sold);
             sold.Unit.AssemblyId = null;
+            var excluded = claimedUnitIds.ToArray();
             var replacementId = await db.Database.SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {sold.Unit.StockItemId} AND status = 'Available' ORDER BY received_at_utc LIMIT 1 FOR UPDATE SKIP LOCKED")
+                $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {sold.Unit.StockItemId} AND status = 'Available' AND NOT (id = ANY({excluded})) ORDER BY received_at_utc LIMIT 1 FOR UPDATE SKIP LOCKED")
                 .ToListAsync(cancellationToken);
-            if (replacementId.Count == 0) { missing = true; continue; }
+            if (replacementId.Count == 0 || !claimedUnitIds.Add(replacementId[0])) { missing = true; continue; }
             var unit = await db.Units.Include(entry => entry.StockItem).SingleAsync(entry => entry.Id == replacementId[0], cancellationToken);
             var link = AssemblyEditing.Link(assembly, unit, sold.AllocationPercent);
             link.PartPrice = sold.PartPrice;
@@ -111,7 +119,7 @@ internal static class OrderStockAllocator
     }
 
     /// <summary>Split sale: the chosen parts are sold at their line prices, the rest return to stock and the build closes.</summary>
-    private static async Task ClaimSplitPartsAsync(RetailDbContext db, Guid assemblyId, List<OrderItem> items, CancellationToken cancellationToken)
+    private static async Task ClaimSplitPartsAsync(RetailDbContext db, Guid assemblyId, List<OrderItem> items, HashSet<Guid> claimedUnitIds, CancellationToken cancellationToken)
     {
         var assembly = await LockBuildAsync(db, assemblyId, cancellationToken);
         if (assembly.SellMode != AssemblySellMode.FullOrSplit)
@@ -120,6 +128,8 @@ internal static class OrderStockAllocator
         {
             var link = assembly.Units.SingleOrDefault(entry => entry.UnitId == item.UnitId)
                 ?? throw new RetailException(409, "A selected part is no longer in the build.");
+            if (!claimedUnitIds.Add(link.Unit.Id))
+                throw new RetailException(409, "A selected part is already claimed in this order.");
             AddComponents(item, [link.Unit], [100m], [AssemblyRules.EffectiveWarranty(link, assembly, link.Unit.StockItem)]);
         }
         foreach (var link in assembly.Units.ToList())
@@ -133,18 +143,21 @@ internal static class OrderStockAllocator
     }
 
     /// <summary>Claims the oldest available units of a stock item (its lot).</summary>
-    private static async Task ClaimStockLineAsync(RetailDbContext db, OrderItem item, CancellationToken cancellationToken)
+    private static async Task ClaimStockLineAsync(RetailDbContext db, OrderItem item, HashSet<Guid> claimedUnitIds, CancellationToken cancellationToken)
     {
         if (item.StockItemId is not Guid stockItemId)
             throw new RetailException(409, "A stock line is missing its item reference.");
+        var excluded = claimedUnitIds.ToArray();
         var lockedIds = await db.Database.SqlQuery<Guid>(
-                $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {stockItemId} AND status = 'Available' ORDER BY received_at_utc LIMIT {item.Quantity} FOR UPDATE SKIP LOCKED")
+                $"SELECT id AS \"Value\" FROM inventory_units WHERE stock_item_id = {stockItemId} AND status = 'Available' AND NOT (id = ANY({excluded})) ORDER BY received_at_utc LIMIT {item.Quantity} FOR UPDATE SKIP LOCKED")
             .ToListAsync(cancellationToken);
         var available = lockedIds.Count == item.Quantity
             ? await db.Units.Include(unit => unit.StockItem).Where(unit => lockedIds.Contains(unit.Id) && unit.Status == UnitStatus.Available).ToListAsync(cancellationToken)
             : [];
+        available = available.Where(u => u.Status == UnitStatus.Available && !claimedUnitIds.Contains(u.Id)).ToList();
         if (available.Count != item.Quantity)
             throw new RetailException(409, "Not enough available stock to confirm this order.");
+        foreach (var u in available) claimedUnitIds.Add(u.Id);
         AddComponents(item, available, AllocationMath.EqualPercentages(available.Count),
             available.Select(unit => (unit.StockItem.WarrantyLabel, unit.StockItem.WarrantyMonths)).ToList());
         item.UnitId = available[0].Id;

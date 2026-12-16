@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { Textarea } from "@/components/ds/Textarea";
 import { TextField } from "@/components/ds/TextField";
 import { CheckField } from "./CheckField";
-import { controlsForm, controlsValue, defaultHomepageSections, HOMEPAGE_SECTION_KEYS } from "./controls-rules";
+import { controlsForm, controlsValue, defaultHomepageSections, HERO_LAYOUTS, HOMEPAGE_SECTION_KEYS } from "./controls-rules";
 import { FieldGrid, FieldNote, SubSection } from "./FieldGrid";
 import { ListEditor } from "./ListEditor";
 import { SectionForm, useSectionSave } from "./SectionForm";
@@ -132,6 +132,24 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
         </SubSection>
 
         <SubSection title={t("homepageTitle")}>
+          <div className="flex flex-col gap-2 rounded-md border border-border bg-surface-2 p-3">
+            <label htmlFor="heroLayout" className="text-small font-semibold text-text">
+              {t("heroLayoutLabel")}
+            </label>
+            <select
+              id="heroLayout"
+              value={form.heroLayout}
+              onChange={(event) => set({ heroLayout: event.target.value as typeof form.heroLayout })}
+              className="h-10 w-full max-w-md rounded-sm border border-border-strong bg-surface px-3 text-body text-text focus:border-primary focus:outline-none"
+            >
+              {HERO_LAYOUTS.map((mode) => (
+                <option key={mode} value={mode}>
+                  {t(`heroLayouts.${mode}`)}
+                </option>
+              ))}
+            </select>
+            <FieldNote>{t("heroLayoutHint")}</FieldNote>
+          </div>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <FieldNote>{t("homepageHint")}</FieldNote>
             <Button

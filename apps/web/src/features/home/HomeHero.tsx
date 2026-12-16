@@ -13,11 +13,24 @@ export interface HeroBannerSlide {
   tone?: PromoBannerTone;
 }
 
+export type HeroLayoutMode = "split" | "fullSlider" | "static" | "collage";
+
 /**
- * The top row: a slider combining admin-managed Hero banners + running offer slides (or a large "Build Your PC" banner
- * when there are none) and, on a wide screen, quick-entry banners beside it.
+ * The top row of the storefront, supporting 4 admin-configurable layouts (UI-07):
+ * - "split": main rotating slider (2/3) + 2 quick-entry cards beside it (1/3)
+ * - "fullSlider": full-width rotating slider (5–6+ banners/offers, Al-Betar style)
+ * - "static": single full-width fixed hero banner (no auto-rotation)
+ * - "collage": multi-card showcase grid (main featured banner + 2–3 side banners)
  */
-export async function HomeHero({ slides, banners = [] }: { slides: OfferSlideData[]; banners?: HeroBannerSlide[] }) {
+export async function HomeHero({
+  slides,
+  banners = [],
+  layout = "split"
+}: {
+  slides: OfferSlideData[];
+  banners?: HeroBannerSlide[];
+  layout?: HeroLayoutMode;
+}) {
   const t = await getTranslations("home.hero");
 
   const bannerSlides: BannerSlide[] = banners.map((b) => ({
@@ -44,24 +57,84 @@ export async function HomeHero({ slides, banners = [] }: { slides: OfferSlideDat
   const sliderSlides = [...bannerSlides, ...offerSlides];
   const hasOffers = sliderSlides.length > 0;
 
-  return (
-    <section aria-label={t("label")} className="grid gap-4 lg:grid-cols-3">
-      <div className="lg:col-span-2">
-        {hasOffers ? (
-          <BannerSlider slides={sliderSlides} label={t("sliderLabel")} className="h-full" />
-        ) : (
+  const fallbackBuilderBanner = (
+    <PromoBanner
+      size="lg"
+      tone="navy"
+      icon="builder"
+      title={t("builder.title")}
+      text={t("builder.text")}
+      ctaLabel={t("builder.cta")}
+      href="/builder"
+      priority
+      className="h-full"
+    />
+  );
+
+  // Mode 1: Full-width rotating slider (Al-Betar style — 5–6+ slides)
+  if (layout === "fullSlider") {
+    return (
+      <section aria-label={t("label")} className="w-full">
+        {hasOffers ? <BannerSlider slides={sliderSlides} label={t("sliderLabel")} className="h-full" /> : fallbackBuilderBanner}
+      </section>
+    );
+  }
+
+  // Mode 2: Static single full-width hero banner (first active banner or fallback)
+  if (layout === "static") {
+    const lead = sliderSlides[0];
+    return (
+      <section aria-label={t("label")} className="w-full">
+        {lead ? (
           <PromoBanner
             size="lg"
-            tone="navy"
-            icon="builder"
-            title={t("builder.title")}
-            text={t("builder.text")}
-            ctaLabel={t("builder.cta")}
-            href="/builder"
+            tone={lead.tone ?? "navy"}
+            icon={lead.icon ?? "offers"}
+            title={lead.title}
+            {...(lead.text ? { text: lead.text } : {})}
+            ctaLabel={lead.ctaLabel ?? t("viewOffer")}
+            href={lead.href ?? "/products"}
+            {...(lead.imageSrc ? { imageSrc: lead.imageSrc } : {})}
             priority
             className="h-full"
           />
+        ) : (
+          fallbackBuilderBanner
         )}
+      </section>
+    );
+  }
+
+  // Mode 3: Multi-card collage grid (up to 4 banners displayed side by side)
+  if (layout === "collage" && sliderSlides.length >= 2) {
+    const featured = sliderSlides.slice(0, 4);
+    return (
+      <section aria-label={t("label")} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {featured.map((slide, idx) => (
+          <div key={slide.id} className={idx === 0 ? "md:col-span-2 lg:col-span-2" : "md:col-span-1"}>
+            <PromoBanner
+              size={idx === 0 ? "lg" : "sm"}
+              tone={slide.tone ?? (idx === 0 ? "navy" : idx % 2 === 1 ? "brand" : "light")}
+              icon={slide.icon ?? "offers"}
+              title={slide.title}
+              {...(slide.text ? { text: slide.text } : {})}
+              ctaLabel={slide.ctaLabel ?? t("viewOffer")}
+              href={slide.href ?? "/products"}
+              {...(slide.imageSrc ? { imageSrc: slide.imageSrc } : {})}
+              priority={idx === 0}
+              className="h-full"
+            />
+          </div>
+        ))}
+      </section>
+    );
+  }
+
+  // Mode 4 (Default): Split hero (2/3 rotating slider + 1/3 two stacked quick-entry cards)
+  return (
+    <section aria-label={t("label")} className="grid gap-4 lg:grid-cols-3">
+      <div className="lg:col-span-2">
+        {hasOffers ? <BannerSlider slides={sliderSlides} label={t("sliderLabel")} className="h-full" /> : fallbackBuilderBanner}
       </div>
       <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1">
         {hasOffers ? (

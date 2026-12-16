@@ -86,12 +86,14 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
                 ?? throw new RetailException(404, "Order line was not found.");
             var component = item.Components.SingleOrDefault(entry => entry.UnitId == request.UnitId)
                 ?? throw new RetailException(404, "The selected unit is not part of this order line.");
-            if (await db.OrderReturns.AnyAsync(entry => entry.OrderItemId == item.Id && entry.UnitId == component.UnitId, cancellationToken))
+            if (await db.OrderReturns.AnyAsync(entry => entry.OrderItemId == item.Id && entry.UnitId == component.UnitId && entry.Status != ReturnStatus.Rejected, cancellationToken))
                 throw new RetailException(409, "This unit already has a return record.");
-            var maxRefund = Math.Max(0, component.RevenueAmount - component.DiscountAmount);
+            var componentNet = Math.Max(0m, component.RevenueAmount - component.DiscountAmount);
+            var orderRefundable = Math.Max(0m, order.PaidAmount - order.RefundedAmount);
+            var maxRefund = Math.Min(componentNet, orderRefundable);
             var refund = decimal.Round(request.RefundAmount, 2);
             if (refund < 0 || refund > maxRefund)
-                throw new RetailException(400, "The refund must be between 0 and the paid amount for this unit.");
+                throw new RetailException(400, $"The refund must be between 0 and {maxRefund:0.##} (paid refundable amount).");
             var unit = await db.Units.Include(u => u.StockItem).SingleAsync(entry => entry.Id == component.UnitId, cancellationToken);
             if (unit.Status == UnitStatus.PendingInspection || unit.Status == UnitStatus.Scrapped)
                 throw new RetailException(409, "This unit cannot be returned again.");
@@ -144,7 +146,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             {
                 var linkedComponent = await db.OrderItemComponents
                     .Include(c => c.OrderItem)
-                    .Where(c => c.UnitId == unitId)
+                    .Where(c => c.UnitId == unitId && (c.OrderItem.Order.Status == OrderStatus.Delivered || c.OrderItem.Order.Status == OrderStatus.Completed))
                     .OrderByDescending(c => c.OrderItem.OrderId)
                     .FirstOrDefaultAsync(cancellationToken);
 
@@ -156,11 +158,13 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
                     if (order is not null && order.Status is (OrderStatus.Delivered or OrderStatus.Completed))
                     {
                         var item = order.Items.Single(entry => entry.Id == linkedComponent.OrderItemId);
-                        if (await db.OrderReturns.AnyAsync(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId, cancellationToken))
+                        if (await db.OrderReturns.AnyAsync(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId && entry.Status != ReturnStatus.Rejected, cancellationToken))
                             throw new RetailException(409, "This unit already has a return record.");
-                        var maxRefund = Math.Max(0, linkedComponent.RevenueAmount - linkedComponent.DiscountAmount);
+                        var componentNet = Math.Max(0m, linkedComponent.RevenueAmount - linkedComponent.DiscountAmount);
+                        var orderRefundable = Math.Max(0m, order.PaidAmount - order.RefundedAmount);
+                        var maxRefund = Math.Min(componentNet, orderRefundable);
                         if (refund > maxRefund)
-                            throw new RetailException(400, $"The refund must be between 0 and {maxRefund:0.##} (paid amount for this unit).");
+                            throw new RetailException(400, $"The refund must be between 0 and {maxRefund:0.##} (paid refundable amount).");
                         var unit = await db.Units.Include(u => u.StockItem).SingleAsync(entry => entry.Id == unitId, cancellationToken);
                         if (unit.Status == UnitStatus.PendingInspection || unit.Status == UnitStatus.Scrapped)
                             throw new RetailException(409, "This unit cannot be returned again.");
@@ -248,8 +252,11 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
                         assembly.UpdatedAtUtc = now; assembly.RowVersion++;
                     }
                 }
+                var orderRefundable = Math.Max(0m, order.PaidAmount - order.RefundedAmount);
+                if (entity.RefundAmount > orderRefundable)
+                    throw new RetailException(409, $"Refund amount ({entity.RefundAmount:0.##}) exceeds remaining paid amount ({orderRefundable:0.##}).");
                 order.RefundedAmount = decimal.Round(order.RefundedAmount + entity.RefundAmount, 2);
-                if (order.RefundedAmount >= order.Total) order.PaymentStatus = PaymentStatus.Refunded;
+                if (order.PaidAmount > 0 && order.RefundedAmount >= order.PaidAmount) order.PaymentStatus = PaymentStatus.Refunded;
                 order.Events.Add(new OrderEvent { Id = Guid.CreateVersion7(), EventType = "Return:Inspected", Notes = $"{condition} · refund {entity.RefundAmount}", ActorUserAccountId = actorId, CreatedAtUtc = now });
                 order.UpdatedAtUtc = now; order.RowVersion++;
 

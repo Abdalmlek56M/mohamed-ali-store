@@ -75,6 +75,10 @@ services:
     build: *api-build
     command: ["--migrate"]
     restart: "no"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment: *api-environment
     volumes: *api-volumes
     depends_on:

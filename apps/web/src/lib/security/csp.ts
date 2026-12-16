@@ -68,7 +68,7 @@ export function securityHeaders(sources: CspSources): { key: string; value: stri
     { key: "Content-Security-Policy", value: contentSecurityPolicy(sources) },
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-    { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=()" },
+    { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=(), payment=()" },
     // Google sign-in opens a popup that must be able to message this page back.
     { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" }
   ];

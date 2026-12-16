@@ -52,10 +52,12 @@ public sealed class DataResetService(
         foreach (var file in await storage.ListFilesAsync(cancellationToken))
         {
             if (!CatalogMediaKeys.IsPrivate(file.StorageKey)) continue;
-            var isReceipt = file.StorageKey.Contains("/expenses/", StringComparison.OrdinalIgnoreCase)
-                            || file.StorageKey.Contains("expense", StringComparison.OrdinalIgnoreCase);
+            var isReceipt = file.StorageKey.StartsWith("private/receipts/", StringComparison.OrdinalIgnoreCase)
+                            || file.StorageKey.Contains("/receipts/", StringComparison.OrdinalIgnoreCase);
+            var isRequest = file.StorageKey.StartsWith("private/requests/", StringComparison.OrdinalIgnoreCase)
+                            || file.StorageKey.Contains("/requests/", StringComparison.OrdinalIgnoreCase);
             if (isReceipt && clearFinance) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
-            else if (!isReceipt && clearOrders) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
+            else if (isRequest && clearOrders) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
         }
     }
 

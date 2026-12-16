@@ -22,7 +22,7 @@ public static class CustomerEndpoints
         admin.MapGet("/{id:guid}/view-as", ViewAsAsync).RequirePermission(View);
         admin.MapPut("/{id:guid}/note", SetNoteAsync).RequirePermission(Manage);
         admin.MapPost("/{id:guid}/login-code", SendLoginCodeAsync).RequirePermission(Manage);
-        admin.MapPost("/{id:guid}/google/unlink", UnlinkGoogleAsync).RequirePermission(Manage);
+        admin.MapPost("/{id:guid}/google/unlink", UnlinkGoogleAsync).RequirePermission(Manage).RequireStepUp();
         admin.MapPost("/{id:guid}/sign-out-all", SignOutAllAsync).RequirePermission(Manage);
         admin.MapPost("/{id:guid}/merge", MergeAsync).RequirePermission(Manage).RequireStepUp();
         return endpoints;

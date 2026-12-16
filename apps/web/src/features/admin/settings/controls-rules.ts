@@ -63,6 +63,9 @@ export function resolveHomepageSections(stored: readonly { key?: string | null; 
   return result;
 }
 
+export const HERO_LAYOUTS = ["split", "fullSlider", "static", "collage"] as const;
+export type HeroLayout = (typeof HERO_LAYOUTS)[number];
+
 export interface ControlsForm {
   maintenanceMode: boolean;
   maintenanceTitleAr: string;
@@ -81,8 +84,12 @@ export interface ControlsForm {
   /** Customer builds and sharing: saving, sharing and publishing builds and the customer-builds page; the admin review list stays. */
   buildSharingEnabled: boolean;
   minimumOrderAmount: string;
+  heroLayout: HeroLayout;
   homepageSections: HomepageSectionForm[];
 }
+
+const parseHeroLayout = (raw: unknown): HeroLayout =>
+  raw === "fullSlider" || raw === "static" || raw === "collage" ? raw : "split";
 
 export const controlsForm = (value: StoreControlSettings): ControlsForm => ({
   maintenanceMode: value.maintenanceMode ?? false,
@@ -94,28 +101,31 @@ export const controlsForm = (value: StoreControlSettings): ControlsForm => ({
   announcementText: value.announcementText ?? "",
   showSoldOut: value.showSoldOut ?? true,
   showOfferCountdown: value.showOfferCountdown ?? true,
-  guestCheckoutEnabled: value.guestCheckoutEnabled ?? false,
+  guestCheckoutEnabled: value.guestCheckoutEnabled ?? true,
   warrantyEnabled: value.warrantyEnabled ?? false,
   servicesEnabled: value.servicesEnabled ?? false,
   buildSharingEnabled: value.buildSharingEnabled ?? false,
   minimumOrderAmount: String(value.minimumOrderAmount ?? 0),
+  heroLayout: parseHeroLayout((value as { heroLayout?: string }).heroLayout),
   homepageSections: resolveHomepageSections(value.homepageSections)
 });
 
-export const controlsValue = (form: ControlsForm): StoreControlSettings => ({
-  maintenanceMode: form.maintenanceMode,
-  maintenanceTitleAr: form.maintenanceTitleAr.trim() || null,
-  maintenanceTitleEn: form.maintenanceTitleEn.trim() || null,
-  maintenanceMessageAr: form.maintenanceMessageAr.trim() || null,
-  maintenanceMessageEn: form.maintenanceMessageEn.trim() || null,
-  maintenanceEndsAtUtc: form.maintenanceEndsAt ? cairoDateTimeLocalToIso(form.maintenanceEndsAt) : null,
-  announcementText: form.announcementText.trim() || null,
-  showSoldOut: form.showSoldOut,
-  showOfferCountdown: form.showOfferCountdown,
-  guestCheckoutEnabled: form.guestCheckoutEnabled,
-  warrantyEnabled: form.warrantyEnabled,
-  servicesEnabled: form.servicesEnabled,
-  buildSharingEnabled: form.buildSharingEnabled,
-  minimumOrderAmount: form.minimumOrderAmount.trim() === "" ? 0 : Number(form.minimumOrderAmount),
-  homepageSections: form.homepageSections.map((section) => ({ key: section.key, visible: section.visible }))
-});
+export const controlsValue = (form: ControlsForm): StoreControlSettings =>
+  ({
+    maintenanceMode: form.maintenanceMode,
+    maintenanceTitleAr: form.maintenanceTitleAr.trim() || null,
+    maintenanceTitleEn: form.maintenanceTitleEn.trim() || null,
+    maintenanceMessageAr: form.maintenanceMessageAr.trim() || null,
+    maintenanceMessageEn: form.maintenanceMessageEn.trim() || null,
+    maintenanceEndsAtUtc: form.maintenanceEndsAt ? cairoDateTimeLocalToIso(form.maintenanceEndsAt) : null,
+    announcementText: form.announcementText.trim() || null,
+    showSoldOut: form.showSoldOut,
+    showOfferCountdown: form.showOfferCountdown,
+    guestCheckoutEnabled: form.guestCheckoutEnabled,
+    warrantyEnabled: form.warrantyEnabled,
+    servicesEnabled: form.servicesEnabled,
+    buildSharingEnabled: form.buildSharingEnabled,
+    minimumOrderAmount: form.minimumOrderAmount.trim() === "" ? 0 : Number(form.minimumOrderAmount),
+    heroLayout: form.heroLayout,
+    homepageSections: form.homepageSections.map((section) => ({ key: section.key, visible: section.visible }))
+  }) as StoreControlSettings;

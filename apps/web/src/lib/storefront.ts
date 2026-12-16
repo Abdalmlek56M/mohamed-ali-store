@@ -21,6 +21,7 @@ export interface PaymentMethods {
   cash: boolean;
   instaPay: boolean;
   wallet: boolean;
+  bankTransfer?: boolean;
 }
 
 /** WhatsApp message templates from settings; empty when the owner cleared one (pages then use their own wording). */
@@ -42,7 +43,12 @@ export interface CheckoutSettings {
   depositPercent: number;
   shippingPaidUpfront: boolean;
   instaPayAddress: string | null;
+  instaPayInstructions?: string | null;
   walletNumber: string | null;
+  walletInstructions?: string | null;
+  bankTransferDetails?: string | null;
+  bankTransferInstructions?: string | null;
+  transferScreenshotPhone?: string | null;
   /** The owner's words on how to pay by transfer or wallet (plain text, may have several lines); null = nothing to show. */
   transferInstructions: string | null;
   /** Orders from this total (after discounts, before shipping) ship free; null while free shipping is off. */
@@ -83,6 +89,8 @@ export interface StorefrontData {
   priceLabels: PriceLabels | null;
   /** Ordered storefront homepage sections with visibility flags from store controls. */
   homepageSections: HomepageSectionForm[];
+  /** Hero banner layout mode ("split" | "fullSlider" | "static" | "collage"). */
+  heroLayout: "split" | "fullSlider" | "static" | "collage";
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -104,7 +112,7 @@ const FALLBACK: StorefrontData = {
   payment: { cash: false, instaPay: false, wallet: false },
   whatsAppTemplates: { general: "", product: "", build: "", order: "", warranty: "" },
   checkout: {
-    guestCheckoutEnabled: false, minimumOrderAmount: 0, leadSources: [], depositThreshold: 0, depositPercent: 0,
+    guestCheckoutEnabled: true, minimumOrderAmount: 0, leadSources: [], depositThreshold: 0, depositPercent: 0,
     shippingPaidUpfront: false, instaPayAddress: null, walletNumber: null, transferInstructions: null, freeShippingMinimum: null
   },
   showSoldOut: true,
@@ -113,6 +121,7 @@ const FALLBACK: StorefrontData = {
   buildSharingEnabled: false,
   priceLabels: null,
   homepageSections: defaultHomepageSections(),
+  heroLayout: "split",
   categories: [],
   categoryTree: [],
   brands: []
@@ -188,7 +197,8 @@ export async function loadStorefront(): Promise<StorefrontData> {
       payment: {
         cash: settings.payment.cashOnDeliveryEnabled ?? false,
         instaPay: settings.payment.instaPayEnabled ?? false,
-        wallet: settings.payment.walletEnabled ?? false
+        wallet: settings.payment.walletEnabled ?? false,
+        bankTransfer: (settings.payment as { bankTransferEnabled?: boolean }).bankTransferEnabled ?? false
       },
       whatsAppTemplates: {
         general: settings.whatsAppTemplates.general?.trim() ?? "",
@@ -198,14 +208,19 @@ export async function loadStorefront(): Promise<StorefrontData> {
         warranty: settings.whatsAppTemplates.warranty?.trim() ?? ""
       },
       checkout: {
-        guestCheckoutEnabled: settings.controls.guestCheckoutEnabled ?? false,
+        guestCheckoutEnabled: settings.controls.guestCheckoutEnabled ?? true,
         minimumOrderAmount: settings.controls.minimumOrderAmount ?? 0,
         leadSources: settings.leadSources,
         depositThreshold: settings.payment.depositThreshold ?? 0,
         depositPercent: settings.payment.depositPercent ?? 0,
         shippingPaidUpfront: settings.payment.shippingPaidUpfront ?? false,
         instaPayAddress: settings.payment.instaPayAddress?.trim() || null,
+        instaPayInstructions: (settings.payment as { instaPayInstructions?: string | null }).instaPayInstructions?.trim() || null,
         walletNumber: settings.payment.walletNumber?.trim() || null,
+        walletInstructions: (settings.payment as { walletInstructions?: string | null }).walletInstructions?.trim() || null,
+        bankTransferDetails: (settings.payment as { bankTransferDetails?: string | null }).bankTransferDetails?.trim() || null,
+        bankTransferInstructions: (settings.payment as { bankTransferInstructions?: string | null }).bankTransferInstructions?.trim() || null,
+        transferScreenshotPhone: (settings.payment as { transferScreenshotPhone?: string | null }).transferScreenshotPhone?.trim() || null,
         transferInstructions: settings.payment.transferInstructions?.trim() || null,
         freeShippingMinimum: freeShippingMinimum(settings.shipping.freeShippingEnabled, settings.shipping.freeShippingMinimum)
       },
@@ -215,6 +230,10 @@ export async function loadStorefront(): Promise<StorefrontData> {
       buildSharingEnabled: settings.controls.buildSharingEnabled ?? false,
       priceLabels: settings.priceLabels ?? null,
       homepageSections: resolveHomepageSections(settings.controls.homepageSections),
+      heroLayout: ((raw): "split" | "fullSlider" | "static" | "collage" =>
+        raw === "fullSlider" || raw === "static" || raw === "collage" ? raw : "split")(
+        (settings.controls as { heroLayout?: string }).heroLayout
+      ),
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

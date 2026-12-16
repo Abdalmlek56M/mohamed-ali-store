@@ -84,7 +84,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     <Link
       href={product.href}
       dir="auto"
-      className={cx("line-clamp-2 font-medium text-text hover:text-link", compact ? "text-small" : "min-h-11 text-body")}
+      className={cx("mas-product-title line-clamp-2 font-medium text-text hover:text-link", compact ? "text-small" : "min-h-11 text-body")}
     >
       <bdi>{product.name}</bdi>
     </Link>
@@ -92,11 +92,18 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
 
   if (compact) {
     return (
-      <article className={cx("group/card flex items-center gap-3 rounded-md border border-border bg-surface p-2 transition-[border-color,box-shadow] duration-200 ease-standard hover:border-border-strong hover:shadow-md", className)}>
+      <article
+        data-mas-product-id={product.id}
+        data-mas-price={product.price}
+        data-mas-stock={product.stock ?? "in"}
+        className={cx("mas-product-card group/card flex items-center gap-3 rounded-md border border-border bg-surface p-2 transition-[border-color,box-shadow] duration-200 ease-standard hover:border-border-strong hover:shadow-md", className)}
+      >
         {photo}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {name}
-          <Price amount={product.price} size="sm" soldOut={soldOut} />
+          <span className="mas-price-final">
+            <Price amount={product.price} size="sm" soldOut={soldOut} />
+          </span>
         </div>
       </article>
     );
@@ -119,8 +126,13 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
 
   return (
     <article
+      data-mas-product-id={product.id}
+      data-mas-price={product.price}
+      {...(product.previousPrice !== undefined ? { "data-mas-previous-price": product.previousPrice } : {})}
+      data-mas-stock={product.stock ?? "in"}
+      {...(product.condition ? { "data-mas-condition": product.condition } : {})}
       className={cx(
-        "group/card relative flex rounded-md border border-border bg-surface transition-[border-color,box-shadow] duration-200 ease-standard hover:border-border-strong hover:shadow-md",
+        "mas-product-card group/card relative flex rounded-md border border-border bg-surface transition-[transform,border-color,box-shadow] duration-200 ease-standard hover:-translate-y-0.5 hover:border-border-strong hover:shadow-md",
         list ? "flex-row overflow-hidden" : "flex-col overflow-hidden",
         className
       )}
@@ -164,10 +176,12 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
               {product.spec}
             </p>
           ) : null}
-          {product.stock ? <StockLine status={product.stock} count={product.stockCount} /> : null}
+          {product.stock ? <span className="mas-availability"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
         </div>
         <div className={cx("flex flex-col gap-3", list && "sm:w-56 sm:shrink-0")}>
-          <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
+          <span className="mas-price-final" data-mas-final-price={product.price}>
+            <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
+          </span>
           {action}
         </div>
       </div>

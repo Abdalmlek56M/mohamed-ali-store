@@ -1,3 +1,4 @@
+using HardwareStore.Common.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Retail;
@@ -16,14 +17,13 @@ public sealed class PartnerMonthCloseService(IDbContextFactory<RetailDbContext> 
         PartnerRules.EnsureMonthEnded(monthStart, DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, businessZone).DateTime));
         var monthEnd = monthStart.AddMonths(1).AddDays(-1);
         var storeNet = (await reports.BuildReportAsync(monthStart, monthEnd, cancellationToken)).StoreNetResult;
-        var fromUtc = new DateTimeOffset(monthStart.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
-        var toUtc = fromUtc.AddMonths(1);
+        var (fromUtc, toUtc) = BusinessDay.Range(monthStart, monthEnd, businessZone);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             var financed = decimal.Round(await db.PartnerEarnings.AsNoTracking()
-                .Where(item => item.OrderId != null && item.Amount > 0 && item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
+                .Where(item => item.OrderId != null && item.Status != EarningStatus.Reversed && item.Amount > 0 && item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
                 .SumAsync(item => item.Amount, cancellationToken), 2);
             var monthBase = PartnerRules.WholeShopBase(storeNet, financed);
             var posted = await db.PartnerEarnings.AsNoTracking().Where(item => item.PeriodMonth == monthStart)

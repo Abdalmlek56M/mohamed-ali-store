@@ -16,7 +16,7 @@ export function PaymentForm({ view, onSaved, onStale }: SectionProps) {
   const t = useTranslations("admin.settings.payment");
   const { submit, save } = useSectionSave(view.rowVersion, onSaved, onStale);
   const { form, set, dirty, reset } = useSectionDraft(paymentForm(view.payment));
-  const transfer = form.instaPayEnabled || form.walletEnabled;
+  const transfer = form.instaPayEnabled || form.walletEnabled || form.bankTransferEnabled;
 
   return (
     <SectionForm
@@ -37,20 +37,32 @@ export function PaymentForm({ view, onSaved, onStale }: SectionProps) {
         <CheckField label={t("cash")} checked={form.cashOnDeliveryEnabled} onChange={(cashOnDeliveryEnabled) => set({ cashOnDeliveryEnabled })} />
         <CheckField label={t("instaPay")} checked={form.instaPayEnabled} onChange={(instaPayEnabled) => set({ instaPayEnabled })} />
         {form.instaPayEnabled ? (
-          <div className="max-w-md ps-6">
+          <div className="flex max-w-xl flex-col gap-2 ps-6">
             <TextField label={t("instaPayAddress")} name="instaPayAddress" ltr value={form.instaPayAddress} onChange={(instaPayAddress) => set({ instaPayAddress })} />
+            <TextAreaField label={t("instaPayInstructions")} name="instaPayInstructions" rows={2} maxLength={TRANSFER_INSTRUCTIONS_MAX} value={form.instaPayInstructions} onChange={(instaPayInstructions) => set({ instaPayInstructions })} />
           </div>
         ) : null}
         <CheckField label={t("wallet")} checked={form.walletEnabled} onChange={(walletEnabled) => set({ walletEnabled })} />
         {form.walletEnabled ? (
-          <div className="max-w-md ps-6">
+          <div className="flex max-w-xl flex-col gap-2 ps-6">
             <TextField label={t("walletNumber")} name="walletNumber" ltr value={form.walletNumber} onChange={(walletNumber) => set({ walletNumber })} />
+            <TextAreaField label={t("walletInstructions")} name="walletInstructions" rows={2} maxLength={TRANSFER_INSTRUCTIONS_MAX} value={form.walletInstructions} onChange={(walletInstructions) => set({ walletInstructions })} />
+          </div>
+        ) : null}
+        <CheckField label={t("bankTransfer")} checked={form.bankTransferEnabled} onChange={(bankTransferEnabled) => set({ bankTransferEnabled })} />
+        {form.bankTransferEnabled ? (
+          <div className="flex max-w-xl flex-col gap-2 ps-6">
+            <TextField label={t("bankTransferDetails")} name="bankTransferDetails" value={form.bankTransferDetails} onChange={(bankTransferDetails) => set({ bankTransferDetails })} />
+            <TextAreaField label={t("bankTransferInstructions")} name="bankTransferInstructions" rows={2} maxLength={TRANSFER_INSTRUCTIONS_MAX} value={form.bankTransferInstructions} onChange={(bankTransferInstructions) => set({ bankTransferInstructions })} />
           </div>
         ) : null}
         <FieldNote>{t("methodsHint")}</FieldNote>
       </SubSection>
 
       <SubSection title={t("transferTitle")}>
+        <div className="max-w-md">
+          <TextField label={t("transferScreenshotPhone")} name="transferScreenshotPhone" ltr value={form.transferScreenshotPhone} onChange={(transferScreenshotPhone) => set({ transferScreenshotPhone })} />
+        </div>
         <TextAreaField
           label={t("transferInstructions")} name="transferInstructions" rows={4} maxLength={TRANSFER_INSTRUCTIONS_MAX}
           value={form.transferInstructions} onChange={(transferInstructions) => set({ transferInstructions })}

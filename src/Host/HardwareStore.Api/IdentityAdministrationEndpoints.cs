@@ -15,7 +15,8 @@ public static class IdentityAdministrationEndpoints
         group.MapGet("/users/{id:guid}", GetUserAsync)
             .RequirePermission("System.ManageUsers");
         group.MapPost("/users", CreateUserAsync)
-            .RequirePermission("System.ManageUsers");
+            .RequirePermission("System.ManageUsers")
+            .RequireStepUp();
         group.MapPatch("/users/{id:guid}", UpdateUserAsync)
             .RequirePermission("System.ManageUsers");
         group.MapGet("/users/{id:guid}/profile", GetProfileAsync)
