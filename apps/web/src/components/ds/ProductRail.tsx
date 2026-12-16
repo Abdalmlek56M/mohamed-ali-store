@@ -1,15 +1,26 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { Award, ChevronLeft, ChevronRight, Cpu, LayoutGrid, Pause, Percent, Play, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { IconButton } from "./IconButton";
 import { SectionHeader } from "./SectionHeader";
-import { cx } from "./variants";
+import { cx, ICON_STROKE } from "./variants";
+
+export type RailIconKey = "categories" | "offers" | "brands" | "products";
+
+const RAIL_ICONS: Record<RailIconKey, LucideIcon> = {
+  categories: LayoutGrid,
+  offers: Percent,
+  brands: Award,
+  products: Cpu
+};
 
 interface ProductRailProps {
   /** Section title; also the accessible name of the scroller. */
   title: string;
+  /** Optional icon key shown beside the section heading. */
+  iconKey?: RailIconKey;
   /** "View All" link target. */
   href?: string;
   /** One node per slide (usually a ProductCard). */
@@ -28,7 +39,7 @@ const AUTO_SCROLL_INTERVAL_MS = 3800;
  * Section header + horizontal scroller with snap points, smooth auto-scroll, mouse drag-to-scroll,
  * and horizontal mouse-wheel scrolling when hovered.
  */
-export function ProductRail({ title, href, items, itemClassName = "w-44 sm:w-56", autoScroll = true, className }: ProductRailProps) {
+export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44 sm:w-56", autoScroll = true, className }: ProductRailProps) {
   const t = useTranslations("ds");
   const scroller = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
@@ -156,54 +167,71 @@ export function ProductRail({ title, href, items, itemClassName = "w-44 sm:w-56"
     }
   }
 
-  const arrows =
-    ends.start && ends.end ? null : (
-      <div className="hidden items-center gap-2 md:flex">
-        {autoScroll ? (
-          <IconButton
-            icon={paused ? Play : Pause}
-            variant="outline"
-            size="sm"
-            label={paused ? t("scrollNext") : t("scrollPrevious")}
-            aria-pressed={paused}
-            onClick={() => setPaused((p) => !p)}
-          />
-        ) : null}
-        <IconButton icon={ChevronLeft} flipInRtl variant="outline" size="sm" label={t("scrollPrevious")} disabled={ends.start} onClick={() => scroll(-1)} />
-        <IconButton icon={ChevronRight} flipInRtl variant="outline" size="sm" label={t("scrollNext")} disabled={ends.end} onClick={() => scroll(1)} />
-      </div>
-    );
+  const hasOverflow = !(ends.start && ends.end);
+  const pauseControl =
+    hasOverflow && autoScroll ? (
+      <IconButton
+        icon={paused ? Play : Pause}
+        variant="outline"
+        size="sm"
+        label={paused ? t("scrollNext") : t("scrollPrevious")}
+        aria-pressed={paused}
+        onClick={() => setPaused((p) => !p)}
+      />
+    ) : null;
 
   return (
     <section
-      className={cx("flex flex-col gap-4", className)}
+      className={cx("group/rail flex flex-col gap-4", className)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       onFocusCapture={() => setHovered(true)}
       onBlurCapture={() => setHovered(false)}
     >
-      <SectionHeader title={title} href={href} actions={arrows} />
-      <ul
-        ref={scroller}
-        role="list"
-        aria-label={title}
-        tabIndex={0}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-        onClickCapture={onClickCapture}
-        className={cx(
-          "no-scrollbar flex gap-4 overflow-x-auto py-1 motion-reduce:scroll-auto",
-          dragging ? "cursor-grabbing select-none" : "cursor-grab snap-x snap-mandatory scroll-smooth"
-        )}
-      >
-        {items.map((item, index) => (
-          <li key={index} className={cx("shrink-0 snap-start", itemClassName)}>
-            {item}
-          </li>
-        ))}
-      </ul>
+      <SectionHeader title={title} icon={iconKey ? RAIL_ICONS[iconKey] : undefined} href={href} actions={pauseControl} />
+      <div className="relative">
+        {hasOverflow && !ends.start ? (
+          <button
+            type="button"
+            aria-label={t("scrollPrevious")}
+            onClick={() => scroll(-1)}
+            className="absolute start-1 top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/95 text-text shadow-md backdrop-blur-xs transition-[transform,border-color,color,box-shadow] duration-300 ease-standard hover:scale-105 hover:border-primary hover:text-link hover:shadow-lg md:inline-flex"
+          >
+            <ChevronLeft className="size-5 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </button>
+        ) : null}
+        {hasOverflow && !ends.end ? (
+          <button
+            type="button"
+            aria-label={t("scrollNext")}
+            onClick={() => scroll(1)}
+            className="absolute end-1 top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/95 text-text shadow-md backdrop-blur-xs transition-[transform,border-color,color,box-shadow] duration-300 ease-standard hover:scale-105 hover:border-primary hover:text-link hover:shadow-lg md:inline-flex"
+          >
+            <ChevronRight className="size-5 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </button>
+        ) : null}
+        <ul
+          ref={scroller}
+          role="list"
+          aria-label={title}
+          tabIndex={0}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onClickCapture={onClickCapture}
+          className={cx(
+            "no-scrollbar flex gap-4 overflow-x-auto px-1 py-2 motion-reduce:scroll-auto",
+            dragging ? "cursor-grabbing select-none" : "cursor-grab snap-x snap-mandatory scroll-smooth"
+          )}
+        >
+          {items.map((item, index) => (
+            <li key={index} className={cx("shrink-0 snap-start", itemClassName)}>
+              {item}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }

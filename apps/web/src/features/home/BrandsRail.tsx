@@ -13,8 +13,9 @@ export async function BrandsRail({ brands }: { brands: readonly Brand[] }) {
   return (
     <ProductRail
       title={t("title")}
+      iconKey="brands"
       autoScroll
-      itemClassName="w-36 sm:w-44"
+      itemClassName="w-44 sm:w-52"
       items={brands.map((brand) => (
         <BrandTile key={brand.id} name={brand.name} href={brandHref(brand.slug)} {...(brand.logoStorageKey ? { logoSrc: mediaUrl(brand.logoStorageKey) } : {})} />
       ))}

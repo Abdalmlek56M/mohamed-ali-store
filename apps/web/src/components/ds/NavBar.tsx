@@ -14,14 +14,14 @@ interface NavBarProps {
   className?: string;
 }
 
-/** 48 px navy bar: "All Categories" opens the cascading category menu, then the quick links. Esc and an outside press close it. */
+/** Centered modern navigation bar: "All Categories" trigger + icon-paired quick links centered cleanly. */
 export function NavBar({ categories, links, className }: NavBarProps) {
   const t = useTranslations("ds");
   const { open, setOpen, rootRef, panelId } = usePopover();
 
   return (
-    <div ref={rootRef} className={cx("relative border-b border-border bg-bar text-on-bar dark:bg-surface-2 dark:text-text", className)}>
-      <nav aria-label={t("mainNavigation")} className={cx(BAR_CONTAINER, "flex h-12 items-stretch gap-2")}>
+    <div ref={rootRef} className={cx("relative border-b border-border bg-surface text-text shadow-xs dark:bg-surface-2", className)}>
+      <nav aria-label={t("mainNavigation")} className={cx(BAR_CONTAINER, "flex h-13 items-center justify-center gap-3")}>
         <div className="relative flex items-center">
           <button
             type="button"
@@ -29,36 +29,42 @@ export function NavBar({ categories, links, className }: NavBarProps) {
             aria-haspopup="true"
             aria-controls={panelId}
             onClick={() => setOpen(!open)}
-            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-sm bg-primary px-4 text-small font-semibold text-on-primary transition-colors duration-120 ease-standard hover:bg-primary-hover"
+            className="inline-flex h-9 shrink-0 items-center gap-2 rounded-sm bg-primary px-4 text-small font-semibold text-on-primary shadow-xs transition-[background-color,box-shadow] duration-250 ease-standard hover:bg-primary-hover hover:shadow-sm"
           >
-            <Menu className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <Menu className="size-4.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
             {t("allCategories")}
-            <ChevronDown className={cx("size-4 transition-transform duration-200 ease-standard", open && "rotate-180")} strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <ChevronDown className={cx("size-4 transition-transform duration-300 ease-standard", open && "rotate-180")} strokeWidth={ICON_STROKE} aria-hidden="true" />
           </button>
           {open ? (
             <div
               id={panelId}
-              className="absolute start-0 top-full z-50 mt-1 animate-pop"
+              className="absolute start-0 top-full z-50 mt-2 animate-pop"
             >
               <MegaMenu categories={categories} onNavigate={() => setOpen(false)} />
             </div>
           ) : null}
         </div>
-        <ul className="no-scrollbar flex min-w-0 items-stretch overflow-x-auto">
-          {links.map((link) => (
-            <li key={link.href + link.label} className="flex">
-              <Link
-                href={link.href}
-                aria-current={link.active ? "page" : undefined}
-                className={cx(
-                  "inline-flex items-center whitespace-nowrap border-b-2 px-3 text-body font-medium transition-colors duration-120 ease-standard hover:text-cyan",
-                  link.active ? "border-cyan text-cyan" : "border-transparent"
-                )}
-              >
-                {link.label}
-              </Link>
-            </li>
-          ))}
+        <ul className="no-scrollbar flex min-w-0 items-center justify-center gap-1 overflow-x-auto">
+          {links.map((link) => {
+            const Icon = link.icon;
+            return (
+              <li key={link.href + link.label} className="flex">
+                <Link
+                  href={link.href}
+                  aria-current={link.active ? "page" : undefined}
+                  className={cx(
+                    "inline-flex h-9 items-center gap-1.5 whitespace-nowrap rounded-sm px-3.5 text-body font-medium transition-[background-color,color] duration-250 ease-standard",
+                    link.active
+                      ? "bg-primary-soft font-semibold text-link"
+                      : "text-text-2 hover:bg-surface-2 hover:text-text"
+                  )}
+                >
+                  {Icon ? <Icon className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
+                  <span>{link.label}</span>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </nav>
     </div>
