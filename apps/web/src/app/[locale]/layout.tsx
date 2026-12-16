@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Montserrat, Noto_Kufi_Arabic } from "next/font/google";
+import { Cairo, Inter, Montserrat } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -24,8 +24,8 @@ const montserrat = Montserrat({
   display: "swap"
 });
 
-/** Arabic face; on Arabic pages it leads the stack (Latin model names included), see `--stack-*` in globals.css. */
-const notoKufi = Noto_Kufi_Arabic({
+/** Rich modern Arabic & bilingual face (Cairo); leads the stack across the storefront. */
+const notoKufi = Cairo({
   subsets: ["arabic", "latin"],
   weight: ["400", "500", "600", "700", "800"],
   variable: "--font-noto-kufi",
