@@ -16,7 +16,7 @@ export const CONTROL_HEIGHT: Record<Size, string> = { sm: "h-8", md: "h-10", lg:
 
 /** Shared box of every text-like form control (input shell, select, textarea). Border colour comes from the state classes. */
 export const CONTROL_BASE =
-  "w-full rounded-sm border bg-surface text-body text-text transition-colors duration-120 ease-standard placeholder:text-text-3";
+  "w-full rounded-sm border bg-surface text-body text-text shadow-xs transition-[border-color,box-shadow,background-color] duration-150 ease-standard placeholder:text-text-3";
 
 /** State classes for native controls (select, textarea): hover, disabled, error. */
 export const NATIVE_CONTROL_STATE =
