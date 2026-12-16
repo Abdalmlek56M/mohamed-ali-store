@@ -83,7 +83,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     newestItems(ARRIVALS_COUNT),
     newestItems(ARRIVALS_COUNT, { condition: "New" }),
     newestItems(ARRIVALS_COUNT, { condition: "Used" }),
-    storefrontLoad.then((store) => loadCategoryRails(store.categories, CATEGORY_RAIL_COUNT, CATEGORY_RAIL_ITEMS))
+    storefrontLoad.then((store) => {
+      const slugs = store.featuredCategorySlugs;
+      if (slugs.length > 0) {
+        const bySlug = new Map(store.categories.map((c) => [c.slug.toLowerCase(), c]));
+        const ordered = slugs.map((s) => bySlug.get(s.toLowerCase())).filter((c): c is (typeof store.categories)[number] => Boolean(c));
+        if (ordered.length > 0) return loadCategoryRails(ordered, ordered.length, CATEGORY_RAIL_ITEMS);
+      }
+      return loadCategoryRails(store.categories, CATEGORY_RAIL_COUNT, CATEGORY_RAIL_ITEMS);
+    })
   ]);
   const number = whatsAppNumber(storefront.contactLinks);
   const general = storefront.whatsAppTemplates.general;

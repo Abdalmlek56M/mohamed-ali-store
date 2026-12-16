@@ -91,6 +91,8 @@ export interface StorefrontData {
   homepageSections: HomepageSectionForm[];
   /** Hero banner layout mode ("split" | "fullSlider" | "static" | "collage"). */
   heroLayout: "split" | "fullSlider" | "static" | "collage";
+  /** Optional custom ordered list of category slugs shown as homepage product rails (empty = automatic). */
+  featuredCategorySlugs: string[];
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -122,6 +124,7 @@ const FALLBACK: StorefrontData = {
   priceLabels: null,
   homepageSections: defaultHomepageSections(),
   heroLayout: "split",
+  featuredCategorySlugs: [],
   categories: [],
   categoryTree: [],
   brands: []
@@ -234,6 +237,9 @@ export async function loadStorefront(): Promise<StorefrontData> {
         raw === "fullSlider" || raw === "static" || raw === "collage" ? raw : "split")(
         (settings.controls as { heroLayout?: string }).heroLayout
       ),
+      featuredCategorySlugs: Array.isArray((settings.controls as { featuredCategorySlugs?: unknown }).featuredCategorySlugs)
+        ? ((settings.controls as { featuredCategorySlugs?: string[] }).featuredCategorySlugs ?? [])
+        : [],
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))

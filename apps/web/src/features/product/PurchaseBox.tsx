@@ -81,7 +81,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   const whatsAppHref = whatsApp.number ? whatsAppUrl(whatsApp.number, message) : null;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mas-product-detail flex flex-col gap-4" data-mas-price={unitPrice} data-mas-stock={soldOut ? "out" : "in"}>
       <div className="flex flex-col gap-1">
         {hasOffer ? (
           <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -94,7 +94,9 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
           </div>
         ) : null}
         {count > 1 ? <span className="text-small text-text-3">{t("price.total")}</span> : null}
-        <Price amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
+        <span className="mas-price-final" data-mas-final-price={unitPrice * count}>
+          <Price amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
+        </span>
       </div>
 
       {choices.length > 0 ? (

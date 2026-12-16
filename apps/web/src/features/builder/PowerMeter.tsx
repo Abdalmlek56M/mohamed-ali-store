@@ -21,7 +21,7 @@ export function PowerMeter({ evaluation }: { evaluation: Parameters<typeof power
   const loadPercent = advice.estimate !== null && advice.capacity !== null && advice.capacity > 0 ? Math.round((advice.estimate / advice.capacity) * 100) : null;
 
   return (
-    <div className={cx("flex flex-col gap-2.5 rounded-md border p-3.5", BOX[advice.state])}>
+    <div className={cx("flex flex-col gap-2.5 rounded-md border p-4 shadow-xs transition-colors duration-300 ease-standard", BOX[advice.state])}>
       <div className="flex items-center justify-between gap-3">
         <span className="flex items-center gap-2 text-small font-semibold text-text">
           <Zap className={cx("size-4 shrink-0", TEXT[advice.state])} strokeWidth={ICON_STROKE} aria-hidden="true" />

@@ -90,6 +90,8 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     public decimal MinimumOrderAmount { get; init; }
     /// <summary>Hero banner layout mode: "split" (default), "fullSlider", "static", or "collage".</summary>
     public string HeroLayout { get; init; } = "split";
+    /// <summary>Optional ordered list of category slugs shown as custom product rails on the homepage (empty = automatic top categories).</summary>
+    public IReadOnlyList<string> FeaturedCategorySlugs { get; init; } = [];
     public IReadOnlyList<HomepageSection> HomepageSections { get; init; } =
         HomepageSectionKey.All.Select(key => new HomepageSection { Key = key }).ToArray();
 
@@ -114,6 +116,12 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
             AnnouncementText = ContentText.Optional(AnnouncementText, 200, "Announcement"),
             MinimumOrderAmount = SettingsValues.Money(MinimumOrderAmount, "Minimum order amount"),
             HeroLayout = HeroLayout is "fullSlider" or "static" or "collage" or "split" ? HeroLayout : "split",
+            FeaturedCategorySlugs = (FeaturedCategorySlugs ?? [])
+                .Select(s => s?.Trim().ToLowerInvariant() ?? string.Empty)
+                .Where(s => s.Length > 0 && s.Length <= 120)
+                .Distinct(StringComparer.Ordinal)
+                .Take(12)
+                .ToArray(),
             HomepageSections = sections
         };
     }
