@@ -12,24 +12,36 @@ public static partial class RetailEndpoints
     private static async Task<Ok<IReadOnlyList<OrderView>>> ListOrdersAsync(HttpContext context, OrderService orders, CancellationToken ct, string? status = null)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await orders.ListOrdersAsync(status, context.HasPermission("Sales.ViewCustomerContact"), ct));
+        return TypedResults.Ok(await orders.ListOrdersAsync(status, context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts"), ct));
     }
 
     private static async Task<Ok<AdminOrderDetailView>> GetOrderDetailAsync(Guid id, HttpContext context, OrderService orders, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await orders.GetAdminOrderDetailAsync(id, context.HasPermission("Inventory.ViewSerials"), ct));
+        return TypedResults.Ok(await orders.GetAdminOrderDetailAsync(id, context.HasPermission("Inventory.ViewSerials"), context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts"), ct));
     }
 
     /// <summary>
     /// Status change; confirming starts the reservation from the store settings, delivering issues the invoice (numbered with the
     /// settings prefix, seller = the signed-in staff member) and the customer is emailed (confirmed, shipped, invoice) and, with an
-    /// account, notified in the bell.
+    /// account, notified in the bell. Cashiers with Sales.FulfillStorePickup may progress Pickup orders through Confirmed/Preparing/Delivered.
     /// </summary>
-    private static async Task<Ok<OrderView>> UpdateStatusAsync(Guid id, OrderStatusRequest request, HttpContext context, OrderStatusService statuses,
-        StoreSettingsService settings, IdentityProfileService profiles, InvoiceService invoices, IdentityEmailOutboxWriter outbox,
+    private static async Task<Results<Ok<OrderView>, ForbidHttpResult>> UpdateStatusAsync(Guid id, OrderStatusRequest request, HttpContext context, OrderStatusService statuses,
+        OrderService orderQueries, StoreSettingsService settings, IdentityProfileService profiles, InvoiceService invoices, IdentityEmailOutboxWriter outbox,
         OrderLinks links, CustomerNotificationService notifications, TimeZoneInfo businessTimeZone, IWarrantyPolicy warranty, CancellationToken ct)
     {
+        var canApprove = context.HasPermission("Sales.ApproveOrder");
+        var canFulfillPickup = context.HasPermission("Sales.FulfillStorePickup");
+        if (!canApprove && !canFulfillPickup) return TypedResults.Forbid();
+        if (!canApprove)
+        {
+            var nextStatus = request.Status?.Trim();
+            if (nextStatus is not (OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.Delivered))
+                return TypedResults.Forbid();
+            var existing = await orderQueries.GetAdminOrderDetailAsync(id, includeSerials: false, includeContact: false, includeCosts: false, ct);
+            if (existing.Order.FulfillmentMethod != OrderFulfillment.Pickup)
+                return TypedResults.Forbid();
+        }
         var actorId = context.RequireUserId();
         var store = await settings.GetAdminAsync(ct);
         var seller = request.Status?.Trim() == OrderStatus.Delivered ? await profiles.GetFullNameAsync(actorId, ct) : null;
@@ -185,7 +197,12 @@ public static partial class RetailEndpoints
 
     private static async Task<Results<Ok<ReturnView>, ForbidHttpResult>> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
     {
-        if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
+        var canProcessReturn = context.HasPermission("Sales.ProcessReturn");
+        var canPos = context.HasPermission("Sales.CreatePOS");
+        if (!canProcessReturn && !canPos)
+            return TypedResults.Forbid();
+        // Cashiers without Sales.ProcessReturn may only open manual returns linked to a real unit/code/serial, never unbounded standalone cash refunds.
+        if (!canProcessReturn && request.UnitId is null && string.IsNullOrWhiteSpace(request.ItemCodeOrSerial))
             return TypedResults.Forbid();
         var actorId = context.RequireUserId();
         return TypedResults.Ok(await returns.CreateManualReturnAsync(request, actorId, ct));
@@ -258,6 +275,7 @@ public static partial class RetailEndpoints
         if (store.Payment.CashOnDeliveryEnabled) methods.Add(OrderPaymentMethod.CashOnDelivery);
         if (store.Payment.InstaPayEnabled) methods.Add(OrderPaymentMethod.InstaPay);
         if (store.Payment.WalletEnabled) methods.Add(OrderPaymentMethod.Wallet);
+        if (store.Payment.BankTransferEnabled) methods.Add(OrderPaymentMethod.BankTransfer);
         var activeOffers = await offers.GetActiveOfferMapAsync(ct);
         var policy = new CheckoutPolicy(signedIn ? accountId : null, termsVersion,
             subtotal => baseRate with { Fee = store.Shipping.FeeFor(baseRate.Fee, subtotal) },

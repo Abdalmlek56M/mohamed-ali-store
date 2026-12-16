@@ -58,13 +58,13 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
         return new PlacedOrder(OrderMapping.ToView(order), OrderMapping.ToCustomerView(order));
     }
 
-    public async Task<IReadOnlyList<OrderView>> ListOrdersAsync(string? status, bool includeContact = true, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<OrderView>> ListOrdersAsync(string? status, bool includeContact = true, bool includeCosts = true, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = db.Orders.AsNoTracking().WithDetails().AsQueryable();
         if (!string.IsNullOrWhiteSpace(status)) { var value = status.Trim(); query = query.Where(order => order.Status == value); }
         return (await query.OrderByDescending(order => order.CreatedAtUtc).Take(300).ToListAsync(cancellationToken))
-            .Select(order => OrderMapping.ToView(order, includeContact)).ToList();
+            .Select(order => OrderMapping.ToView(order, includeContact, includeCosts)).ToList();
     }
 
     public async Task<IReadOnlyList<CustomerOrderView>> ListMyOrdersAsync(Guid userAccountId, CancellationToken cancellationToken = default)
@@ -123,7 +123,7 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
     }
 
     public async Task<AdminOrderDetailView> GetAdminOrderDetailAsync(Guid id, bool includeSerials,
-        CancellationToken cancellationToken = default)
+        bool includeContact = true, bool includeCosts = true, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var order = await db.Orders.AsNoTracking().WithDetails()
@@ -142,6 +142,6 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
                 includeSerials ? unit.SerialNumber : null, unit.Status, component.OrderItemId,
                 Math.Max(0, component.RevenueAmount - component.DiscountAmount), returned.Contains(unit.Id));
         }).ToList();
-        return new AdminOrderDetailView(OrderMapping.ToView(order, true), units);
+        return new AdminOrderDetailView(OrderMapping.ToView(order, includeContact, includeCosts), units);
     }
 }

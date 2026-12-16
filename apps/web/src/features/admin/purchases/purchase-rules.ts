@@ -3,7 +3,7 @@
  * The server stays the authority; these only keep the screen honest (the total, what is left to pay, what can be sent).
  * Messages live under `admin.purchases`.
  */
-import { amountOk, amountText, applySuggestion, editModel, optionalAmountOk, parseAmount } from "../stock/stock-fields.ts";
+import { amountOk, amountText, applySuggestion, editModel, extraToFinalPriceText, finalPriceOk, finalPriceToExtra, optionalAmountOk, parseAmount } from "../stock/stock-fields.ts";
 import type { Category } from "../categories/categories-api";
 import { categoryPath } from "../inventory/inventory-rules.ts";
 import type { StockItem } from "../inventory/inventory-api";
@@ -135,8 +135,8 @@ export function lineFromView(line: PurchaseLineView, key: string): LineForm {
     serialNumber: line.serialNumber ?? "",
     unitCost: amountText(line.unitCost),
     price: amountText(line.price),
-    withBoardExtra: amountText(line.withBoardExtra),
-    aloneExtra: amountText(line.aloneExtra),
+    withBoardExtra: extraToFinalPriceText(line.price, line.withBoardExtra),
+    aloneExtra: extraToFinalPriceText(line.price, line.aloneExtra),
     partnerId: line.partnerId ?? "",
     partnerPercent: amountText(line.partnerPercent),
     isHidden: line.isHidden,
@@ -264,8 +264,8 @@ export function missingFields(form: PurchaseForm): MissingField[] {
       missing.push({ field: "quantity", line: index, label: "quantity" });
     if (!amountOk(line.unitCost)) missing.push({ field: "unitCost", line: index, label: "unitCost" });
     if (!amountOk(line.price)) missing.push({ field: "price", line: index, label: "price" });
-    if (!optionalAmountOk(line.withBoardExtra)) missing.push({ field: "withBoardExtra", line: index, label: "withBoardExtra" });
-    if (!optionalAmountOk(line.aloneExtra)) missing.push({ field: "aloneExtra", line: index, label: "aloneExtra" });
+    if (!finalPriceOk(line.price, line.withBoardExtra)) missing.push({ field: "withBoardExtra", line: index, label: "withBoardExtra" });
+    if (!finalPriceOk(line.price, line.aloneExtra)) missing.push({ field: "aloneExtra", line: index, label: "aloneExtra" });
     if (!optionalAmountOk(line.partnerPercent)) missing.push({ field: "partnerPercent", line: index, label: "partnerPercent" });
   });
 
@@ -290,8 +290,8 @@ export function toLineRequest(line: LineForm): PurchaseLineRequest {
     price: parseAmount(line.price) ?? 0,
     categoryId: line.categoryId || null,
     productId: line.productId || null,
-    withBoardExtra: parseAmount(line.withBoardExtra),
-    aloneExtra: parseAmount(line.aloneExtra),
+    withBoardExtra: finalPriceToExtra(line.price, line.withBoardExtra),
+    aloneExtra: finalPriceToExtra(line.price, line.aloneExtra),
     serialNumber: line.serialNumber.trim() || null,
     partnerId: line.partnerId || null,
     partnerPercent: line.partnerId ? parseAmount(line.partnerPercent) : null,

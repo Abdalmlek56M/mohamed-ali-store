@@ -73,7 +73,7 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     public string? AnnouncementText { get; init; }
     public bool ShowSoldOut { get; init; } = true;
     public bool ShowOfferCountdown { get; init; } = true;
-    public bool GuestCheckoutEnabled { get; init; }
+    public bool GuestCheckoutEnabled { get; init; } = true;
     /// <summary>The shop gives no warranty while this is off (default): no warranty page, no new warranty records, none on invoices or emails.</summary>
     public bool WarrantyEnabled { get; init; }
     /// <summary>
@@ -88,6 +88,8 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
     /// </summary>
     public bool BuildSharingEnabled { get; init; }
     public decimal MinimumOrderAmount { get; init; }
+    /// <summary>Hero banner layout mode: "split" (default), "fullSlider", "static", or "collage".</summary>
+    public string HeroLayout { get; init; } = "split";
     public IReadOnlyList<HomepageSection> HomepageSections { get; init; } =
         HomepageSectionKey.All.Select(key => new HomepageSection { Key = key }).ToArray();
 
@@ -111,6 +113,7 @@ public sealed record StoreControlSettings : IStoreSettingsSection<StoreControlSe
             MaintenanceEndsAtUtc = MaintenanceEndsAtUtc?.ToUniversalTime(),
             AnnouncementText = ContentText.Optional(AnnouncementText, 200, "Announcement"),
             MinimumOrderAmount = SettingsValues.Money(MinimumOrderAmount, "Minimum order amount"),
+            HeroLayout = HeroLayout is "fullSlider" or "static" or "collage" or "split" ? HeroLayout : "split",
             HomepageSections = sections
         };
     }

@@ -84,6 +84,18 @@ public sealed class GoogleSignInService(
     public async Task UnlinkAsync(Guid accountId, Guid actorId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        if (actorId != accountId)
+        {
+            var targetIsOwner = await db.UserRoles.AsNoTracking()
+                .AnyAsync(ur => ur.UserAccountId == accountId && ur.Role.Code == "Owner", cancellationToken);
+            if (targetIsOwner)
+            {
+                var actorIsOwner = await db.UserRoles.AsNoTracking()
+                    .AnyAsync(ur => ur.UserAccountId == actorId && ur.Role.Code == "Owner", cancellationToken);
+                if (!actorIsOwner)
+                    throw new IdentityException(403, "Only an Owner can unlink another Owner's Google account.");
+            }
+        }
         var removed = await db.ExternalLogins
             .Where(link => link.UserAccountId == accountId && link.Provider == Provider)
             .ExecuteDeleteAsync(cancellationToken);

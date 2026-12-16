@@ -31,9 +31,9 @@ export function sortCashierOrders<T extends Pick<CashierOrderLike, "createdAtUtc
   return [...orders].sort((a, b) => b.createdAtUtc.localeCompare(a.createdAtUtc));
 }
 
-/** True when a store-pickup order is confirmed or preparing and waiting for customer hand-over. */
+/** True when a store-pickup order is new, confirmed, or preparing and waiting for customer hand-over. */
 export function isPickupWaiting(order: Pick<CashierOrderLike, "fulfillmentMethod" | "status">): boolean {
-  return order.fulfillmentMethod.toLowerCase() === "pickup" && (order.status === "Confirmed" || order.status === "Preparing");
+  return order.fulfillmentMethod.toLowerCase() === "pickup" && (order.status === "New" || order.status === "Confirmed" || order.status === "Preparing");
 }
 
 /** Case-insensitive match against order reference, customer name, or phone number. */

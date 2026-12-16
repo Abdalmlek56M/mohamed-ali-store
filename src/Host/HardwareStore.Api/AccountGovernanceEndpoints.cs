@@ -28,7 +28,8 @@ public static class AccountGovernanceEndpoints
             .RequirePermission("System.ManageUsers")
             .RequireStepUp();
         admin.MapPost("/restrictions/{id:guid}/reinstate", ReinstateAsync)
-            .RequirePermission("System.ManageUsers");
+            .RequirePermission("System.ManageUsers")
+            .RequireStepUp();
         return endpoints;
     }
 

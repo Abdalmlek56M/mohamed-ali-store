@@ -136,6 +136,7 @@ public sealed class IdentityEmailChangeService(
 
             account.Email = request.NewEmail;
             account.NormalizedEmail = request.NormalizedNewEmail;
+            if (account.Person is not null) account.Person.Email = request.NewEmail;
             account.IsEmailVerified = true;
             account.AuthorizationVersion++;
             request.ConsumedAtUtc = now;

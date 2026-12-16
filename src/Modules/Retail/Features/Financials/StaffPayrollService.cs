@@ -161,6 +161,16 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            var profile = await db.StaffSalaries.AsNoTracking()
+                .SingleOrDefaultAsync(s => s.UserAccountId == userAccountId, cancellationToken);
+            if (profile is null || !profile.IsActive)
+                throw new RetailException(404, "Active salary profile was not found for this staff member.");
+
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM staff_salaries WHERE user_account_id = {userAccountId} FOR UPDATE", cancellationToken);
+            if (await db.StaffPayrollPayments.AnyAsync(p => p.UserAccountId == userAccountId && p.PayrollMonth == month, cancellationToken))
+                throw new RetailException(409, $"Salary for {month:yyyy-MM} has already been paid for this staff member.");
+
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var today = BusinessDay.Today(timeProvider, businessZone);
             await EnsureSalaryExpenseTypeAsync(db, now, cancellationToken);

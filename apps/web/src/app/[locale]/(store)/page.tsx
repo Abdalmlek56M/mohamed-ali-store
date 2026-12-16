@@ -118,29 +118,58 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const payments = enabledPaymentMethods(storefront.payment);
   const facts = featureFacts(storefront, shipping?.governorates.length ?? 0, payments.length);
 
+  // Pick a real product photo for each category card on "Shop by Category" (Al-Betar visual showcase style).
+  const categoryImages: Record<string, string> = {};
+  for (const rail of rails) {
+    const firstPhoto = rail.items.find((it) => it.thumbnailStorageKey)?.thumbnailStorageKey;
+    if (firstPhoto && !categoryImages[rail.category.id]) categoryImages[rail.category.id] = mediaUrl(firstPhoto);
+  }
+  for (const item of latest) {
+    if (item.categoryId && item.thumbnailStorageKey && !categoryImages[item.categoryId]) {
+      categoryImages[item.categoryId] = mediaUrl(item.thumbnailStorageKey);
+    }
+  }
+
   const sectionNode = (key: string) => {
     switch (key) {
       case "hero":
-        return <HomeHero key="hero" slides={toOfferSlides(running, locale)} banners={heroBanners} />;
+        return <HomeHero key="hero" slides={toOfferSlides(running, locale)} banners={heroBanners} layout={storefront.heroLayout} />;
       case "features":
         return <FeatureStrip key="features" facts={facts} />;
       case "categories":
-        return <CategoryShelf key="categories" categories={storefront.categories} />;
+        return <CategoryShelf key="categories" categories={storefront.categories} categoryImages={categoryImages} />;
       case "stripBanners":
         return stripBanners.length > 0 ? (
-          <section key="stripBanners" className={cx("grid gap-4", stripBanners.length > 1 ? "md:grid-cols-2" : "grid-cols-1")}>
-            {stripBanners.map((b) => (
-              <PromoBanner
+          <section
+            key="stripBanners"
+            className={cx(
+              "grid gap-4",
+              stripBanners.length === 1
+                ? "grid-cols-1"
+                : stripBanners.length === 2
+                  ? "md:grid-cols-2"
+                  : "md:grid-cols-4"
+            )}
+          >
+            {stripBanners.map((b, idx) => (
+              <div
                 key={b.id}
-                size="sm"
-                tone={b.tone}
-                title={b.title}
-                {...(b.text ? { text: b.text } : {})}
-                ctaLabel={b.ctaLabel ?? th("hero.viewOffer")}
-                href={b.href ?? "/products"}
-                {...(b.imageSrc ? { imageSrc: b.imageSrc } : {})}
-                icon="offers"
-              />
+                className={cx(
+                  stripBanners.length >= 3 && idx < 3 && "md:col-span-2",
+                  stripBanners.length >= 3 && idx >= 3 && "md:col-span-1"
+                )}
+              >
+                <PromoBanner
+                  size="sm"
+                  tone={b.tone}
+                  title={b.title}
+                  {...(b.text ? { text: b.text } : {})}
+                  ctaLabel={b.ctaLabel ?? th("hero.viewOffer")}
+                  href={b.href ?? "/products"}
+                  {...(b.imageSrc ? { imageSrc: b.imageSrc } : {})}
+                  icon="offers"
+                />
+              </div>
             ))}
           </section>
         ) : null;

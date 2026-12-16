@@ -2,7 +2,7 @@
 import type { Category } from "../categories/categories-api";
 import { findPath, type OfferedPrices } from "../categories/category-rules.ts";
 import type { Partner } from "../expenses/expenses-api";
-import { amountOk, amountText, optionalAmountOk, parseAmount, partnerShare } from "../stock/stock-fields.ts";
+import { amountOk, amountText, extraToFinalPriceText, finalPriceOk, finalPriceToExtra, parseAmount, partnerShare } from "../stock/stock-fields.ts";
 import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/banner-rules.ts";
 import type { StockItem, StockItemUpdateRequest, StockUnit } from "./inventory-api";
 
@@ -159,8 +159,8 @@ export function toItemForm(item: StockItem): StockItemForm {
     categoryId: item.categoryId ?? "",
     brandId: item.brandId ?? "",
     price: amountText(item.price),
-    withBoardExtra: amountText(item.withBoardExtra),
-    aloneExtra: amountText(item.aloneExtra),
+    withBoardExtra: extraToFinalPriceText(item.price, item.withBoardExtra),
+    aloneExtra: extraToFinalPriceText(item.price, item.aloneExtra),
     ownModes: item.priceOptions != null,
     modes: item.priceOptions ? { ...item.priceOptions } : { alone: true, withBoard: true, inBuild: true },
     warrantyLabel: item.warrantyLabel ?? "",
@@ -187,7 +187,7 @@ export const modesOk = (form: Pick<StockItemForm, "ownModes" | "modes">): boolea
 
 /** The form can be sent: a model name, a price and extras that are not negative, and a way to sell it (the server still decides). */
 export function itemFormValid(form: StockItemForm): boolean {
-  return form.modelName.trim() !== "" && amountOk(form.price) && optionalAmountOk(form.withBoardExtra) && optionalAmountOk(form.aloneExtra) && modesOk(form);
+  return form.modelName.trim() !== "" && amountOk(form.price) && finalPriceOk(form.price, form.withBoardExtra) && finalPriceOk(form.price, form.aloneExtra) && modesOk(form);
 }
 
 /** The update request: the form's fields, the item's own `productId` kept as read, and its `rowVersion`. */
@@ -198,8 +198,8 @@ export function toUpdateRequest(form: StockItemForm, item: StockItem): StockItem
     brandId: form.brandId || null,
     productId: item.productId,
     price: parseAmount(form.price) ?? 0,
-    withBoardExtra: parseAmount(form.withBoardExtra),
-    aloneExtra: parseAmount(form.aloneExtra),
+    withBoardExtra: finalPriceToExtra(form.price, form.withBoardExtra),
+    aloneExtra: finalPriceToExtra(form.price, form.aloneExtra),
     priceOptions: form.ownModes ? { ...form.modes } : null,
     warrantyLabel: form.warrantyLabel.trim() || null,
     hasBox: form.hasBox,

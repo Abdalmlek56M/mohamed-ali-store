@@ -1,7 +1,13 @@
 .git
 .env
 .env.*
+**/.env
+**/.env.*
 !.env.example
+!deploy/production.env.example
+**/*.pfx
+**/*.pem
+**/*.key
 **/bin
 **/obj
 **/node_modules

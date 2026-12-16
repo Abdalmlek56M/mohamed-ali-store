@@ -21,7 +21,7 @@ internal static class PartnerViews
             .Select(group => new { group.Key, Value = group.Sum(item => item.Amount - item.AppliedAmount) })
             .ToDictionaryAsync(item => item.Key, item => item.Value, cancellationToken);
         var unsold = await db.Units.AsNoTracking()
-            .Where(unit => unit.PartnerId != null && ids.Contains(unit.PartnerId.Value) && unit.Status != UnitStatus.Sold && unit.Status != UnitStatus.Scrapped)
+            .Where(unit => unit.PartnerId != null && ids.Contains(unit.PartnerId.Value) && unit.Status != UnitStatus.Sold && unit.Status != UnitStatus.Scrapped && unit.Status != UnitStatus.Returned)
             .GroupBy(unit => unit.PartnerId!.Value)
             .Select(group => new { group.Key, Count = group.Count() })
             .ToDictionaryAsync(item => item.Key, item => item.Count, cancellationToken);

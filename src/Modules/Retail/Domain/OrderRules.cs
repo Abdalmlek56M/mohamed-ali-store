@@ -125,15 +125,15 @@ public static class OrderRules
         return new string(text.Where(ch => char.IsLetterOrDigit(ch) || ch == '|').ToArray());
     }
 
-    /// <summary>Online orders pay cash on delivery, by InstaPay or by wallet; the store also takes cash and bank transfer.</summary>
+    /// <summary>Online orders pay cash on delivery, by InstaPay, by wallet or by bank transfer; the store also takes cash.</summary>
     public static string PaymentMethod(string? value, string channel)
     {
         var method = value?.Trim();
         var allowed = channel == OrderChannel.Online
-            ? method is OrderPaymentMethod.CashOnDelivery or OrderPaymentMethod.InstaPay or OrderPaymentMethod.Wallet
+            ? method is OrderPaymentMethod.CashOnDelivery or OrderPaymentMethod.InstaPay or OrderPaymentMethod.Wallet or OrderPaymentMethod.BankTransfer
             : method is OrderPaymentMethod.Cash or OrderPaymentMethod.InstaPay or OrderPaymentMethod.Wallet or OrderPaymentMethod.BankTransfer;
         return allowed ? method! : throw new RetailException(400, channel == OrderChannel.Online
-            ? "Payment must be CashOnDelivery, InstaPay or Wallet."
+            ? "Payment must be CashOnDelivery, InstaPay, Wallet or BankTransfer."
             : "Payment must be Cash, InstaPay, Wallet or BankTransfer.");
     }
 

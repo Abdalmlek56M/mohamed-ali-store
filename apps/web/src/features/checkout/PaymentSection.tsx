@@ -1,10 +1,15 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { Check, Copy } from "lucide-react";
+import { useState } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Amount } from "@/components/ds/Amount";
+import { Button } from "@/components/ds/Button";
 import { ChoiceTile } from "@/components/ds/ChoiceTile";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { PAYMENT_ICONS } from "@/components/site/SitePaymentMarks";
+import { whatsAppUrl } from "@/lib/contact";
 import type { CheckoutSettings, PaymentMethods } from "@/lib/storefront";
 import { paymentOptions, upfrontNotes } from "./checkout-view-rules";
 import { CheckoutSection, GroupError, useFieldError, type SectionProps } from "./form-parts";
@@ -17,11 +22,45 @@ interface PaymentSectionProps extends SectionProps {
   pickupEnabled: boolean;
 }
 
-/** The enabled payment methods as tiles with their marks, the deposit and advance-payment rules, and the transfer instructions. */
+/** The enabled payment methods as tiles with their marks, deposit rules, and per-method transfer account/alert box. */
 export function PaymentSection({ form, set, errors, payment, settings, pickupEnabled }: PaymentSectionProps) {
   const t = useTranslations("checkout.payment");
+  const locale = useLocale();
+  const isAr = locale === "ar";
   const error = useFieldError(errors);
+  const [copied, setCopied] = useState(false);
   const notes = upfrontNotes(settings, payment, pickupEnabled && form.fulfillment === "Pickup");
+
+  const selectedMethod: string | null = form.paymentMethod;
+  const methodAccount =
+    selectedMethod === "InstaPay"
+      ? settings.instaPayAddress
+      : selectedMethod === "Wallet"
+        ? settings.walletNumber
+        : selectedMethod === "BankTransfer"
+          ? settings.bankTransferDetails
+          : null;
+
+  const methodInstructions =
+    (selectedMethod === "InstaPay"
+      ? settings.instaPayInstructions
+      : selectedMethod === "Wallet"
+        ? settings.walletInstructions
+        : selectedMethod === "BankTransfer"
+          ? settings.bankTransferInstructions
+          : null) ?? settings.transferInstructions;
+
+  const showTransferBox =
+    isTransfer(selectedMethod) &&
+    Boolean(methodAccount || methodInstructions || settings.transferScreenshotPhone);
+
+  function copyAccount() {
+    if (!methodAccount) return;
+    void navigator.clipboard?.writeText(methodAccount).then(() => {
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    });
+  }
 
   return (
     <CheckoutSection number={3} title={t("title")}>
@@ -49,9 +88,36 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
           </ul>
         </Alert>
       ) : null}
-      {settings.transferInstructions && isTransfer(form.paymentMethod) ? (
-        <Alert tone="info" title={t("transferTitle")}>
-          <TransferInstructions text={settings.transferInstructions} />
+      {showTransferBox ? (
+        <Alert tone="warning" title={t("transferTitle")}>
+          <div className="flex flex-col gap-2.5">
+            {methodAccount ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface px-3 py-2">
+                <span dir="ltr" className="font-mono text-body font-bold text-text select-all">
+                  {methodAccount}
+                </span>
+                <Button type="button" variant="outline" size="sm" onClick={copyAccount}>
+                  {copied ? <Check className="size-3.5" strokeWidth={ICON_STROKE} /> : <Copy className="size-3.5" strokeWidth={ICON_STROKE} />}
+                  <span>{copied ? (isAr ? "تم النسخ" : "Copied") : (isAr ? "نسخ الرقم" : "Copy")}</span>
+                </Button>
+              </div>
+            ) : null}
+            {methodInstructions ? <TransferInstructions text={methodInstructions} /> : null}
+            {settings.transferScreenshotPhone ? (
+              <p className="m-0 text-small text-text-2">
+                {isAr ? "بعد التحويل، أرسل صورة إيصال التحويل على واتساب: " : "After transferring, send the payment screenshot on WhatsApp: "}
+                <a
+                  href={whatsAppUrl(settings.transferScreenshotPhone, isAr ? "إيصال تحويل طلب جديد" : "New order transfer receipt")}
+                  target="_blank"
+                  rel="noreferrer"
+                  dir="ltr"
+                  className="font-mono font-bold text-link underline"
+                >
+                  {settings.transferScreenshotPhone}
+                </a>
+              </p>
+            ) : null}
+          </div>
         </Alert>
       ) : null}
     </CheckoutSection>

@@ -1,6 +1,7 @@
 "use client";
 
 import { Ban, Check, Eye, Plus } from "lucide-react";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { useCallback, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
@@ -142,7 +143,10 @@ export function Inventory() {
       />
       {has("Catalog.ManageProducts") ? <InventoryBuilds /> : null}
       <FilterBar>
-        <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
+        <div className="flex items-end gap-1.5">
+          <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
+          <BarcodeScanButton onScan={(code) => set({ q: code })} className="mb-0.5 shrink-0" />
+        </div>
         <FilterSelect label={t("filters.category")} value={values.category} onChange={(category) => set({ category })} options={[{ value: "", label: t("filters.allCategories") }, ...categoryOptions]} />
         <FilterSelect
           label={t("filters.condition")}

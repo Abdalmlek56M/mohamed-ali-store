@@ -91,6 +91,12 @@ public sealed class CatalogMediaMaintenanceService(
                 brand => brand.LogoStorageKey == storageKey,
                 cancellationToken))
             return true;
+        if (await db.ContentMediaAssets.AsNoTracking().IgnoreQueryFilters().AnyAsync(
+                asset => asset.StorageKey == storageKey ||
+                         asset.ThumbnailStorageKey == storageKey ||
+                         asset.OriginalStorageKey == storageKey,
+                cancellationToken))
+            return true;
         foreach (var guard in referenceGuards)
         {
             if ((await guard.FindReferencesAsync(storageKey, cancellationToken)).Count > 0)
@@ -124,6 +130,15 @@ public sealed class CatalogMediaMaintenanceService(
                      .Select(brand => brand.LogoStorageKey!)
                      .ToListAsync(cancellationToken))
             result.Add(key);
+        foreach (var asset in await db.ContentMediaAssets.AsNoTracking().IgnoreQueryFilters()
+                     .Select(a => new { a.StorageKey, a.ThumbnailStorageKey, a.OriginalStorageKey })
+                     .ToListAsync(cancellationToken))
+        {
+            result.Add(asset.StorageKey);
+            result.Add(asset.ThumbnailStorageKey);
+            if (!string.IsNullOrEmpty(asset.OriginalStorageKey))
+                result.Add(asset.OriginalStorageKey);
+        }
         return result;
     }
 }

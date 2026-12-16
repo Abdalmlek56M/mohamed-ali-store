@@ -42,6 +42,10 @@ builder.Host.UseSerilog((_, _, configuration) => configuration
     .WriteTo.Console());
 
 // Every problem response (business errors, validation, unhandled faults, empty 401/403/404 bodies) passes through here: an Arabic caller gets Arabic text.
+builder.Services.AddResponseCompression(options =>
+{
+    options.EnableForHttps = true;
+});
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => ApiErrorCatalog.Localize(context.HttpContext, context.ProblemDetails));
 builder.Services.AddApiContract();
 builder.Services.AddHttpContextAccessor();
@@ -172,6 +176,7 @@ if (args.Contains("--bootstrap-owner", StringComparer.Ordinal))
     return;
 }
 
+app.UseResponseCompression();
 app.UseExceptionHandler();
 // Empty-body errors (401/403/404/405/429 from auth, routing and rate limiting) get the same ProblemDetails body.
 app.UseStatusCodePages();

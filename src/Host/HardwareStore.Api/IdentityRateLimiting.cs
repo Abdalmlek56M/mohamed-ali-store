@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.Json;
 using System.Threading.RateLimiting;
 using HardwareStore.Modules.Auditing;
@@ -26,6 +27,19 @@ public static class IdentityRateLimitPolicies
 
 public static class IdentityRateLimiting
 {
+    private static readonly ConcurrentDictionary<string, DateTimeOffset> LastAuditByPartition = new();
+
+    private static bool ShouldAuditRejection(string ip, string policyName)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var key = $"{policyName}:{ip}";
+        if (LastAuditByPartition.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(1))
+            return false;
+        if (LastAuditByPartition.Count > 4096) LastAuditByPartition.Clear();
+        LastAuditByPartition[key] = now;
+        return true;
+    }
+
     public static IServiceCollection AddIdentityRateLimiting(this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
@@ -55,6 +69,10 @@ public static class IdentityRateLimiting
                 var policyName = context.GetEndpoint()?.Metadata.GetMetadata<EnableRateLimitingAttribute>()?.PolicyName
                     ?? "identity";
                 context.Response.Headers.RetryAfter = RetryAfterSeconds(policyName);
+
+                var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                if (!ShouldAuditRejection(ip, policyName))
+                    return;
 
                 var auditWriter = context.RequestServices.GetRequiredService<ISecurityAuditWriter>();
                 try

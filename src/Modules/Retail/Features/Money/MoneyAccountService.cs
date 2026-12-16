@@ -33,17 +33,29 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
     public async Task<MoneyAccountView> UpdateAsync(Guid id, MoneyAccountRequest request, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var account = await db.MoneyAccounts.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
-            ?? throw new RetailException(404, "The money account was not found.");
-        if (request.RowVersion != account.RowVersion) throw new RetailException(409, "The account was changed by another user.");
-        account.Name = MoneyRules.Name(request.Name);
-        account.OpeningBalance = MoneyRules.Opening(request.OpeningBalance);
-        account.OpeningDate = request.OpeningDate ?? account.OpeningDate;
-        account.IsActive = request.IsActive;
-        account.SortOrder = request.SortOrder;
-        account.RowVersion++;
-        await SaveAsync(db, cancellationToken);
-        return View(account, await MoneyLedger.BalanceAsync(db, account, cancellationToken));
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM money_accounts WHERE id = {id} FOR UPDATE", cancellationToken);
+            var account = await db.MoneyAccounts.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
+                ?? throw new RetailException(404, "The money account was not found.");
+            if (request.RowVersion != account.RowVersion) throw new RetailException(409, "The account was changed by another user.");
+            var newOpening = MoneyRules.Opening(request.OpeningBalance);
+            var movementsSum = await db.MoneyMovements.AsNoTracking().Where(m => m.AccountId == id).SumAsync(m => m.Amount, cancellationToken);
+            var newBalance = newOpening + movementsSum;
+            if (newBalance < 0m)
+                throw new RetailException(409, "Opening balance cannot be reduced below the net outflows of this account.");
+            account.Name = MoneyRules.Name(request.Name);
+            account.OpeningBalance = newOpening;
+            account.OpeningDate = request.OpeningDate ?? account.OpeningDate;
+            account.IsActive = request.IsActive;
+            account.SortOrder = request.SortOrder;
+            account.RowVersion++;
+            await SaveAsync(db, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return View(account, newBalance);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     /// <summary>

@@ -167,7 +167,13 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   async function confirmHandOver(target: Order) {
     try {
       let version = target.rowVersion;
-      if (target.status === "Confirmed") {
+      let status = target.status;
+      if (status === "New") {
+        const confirmed = await setOrderStatus(target.id, "Confirmed", null, version);
+        version = confirmed.rowVersion;
+        status = confirmed.status;
+      }
+      if (status === "Confirmed") {
         const preparing = await setOrderStatus(target.id, "Preparing", null, version);
         version = preparing.rowVersion;
       }

@@ -61,10 +61,13 @@ public static class OrderEmails
             PaymentInstructionsFor(order.PaymentMethod, payment), language: language);
 
     /// <summary>The store's transfer instructions when <paramref name="method"/> is paid by transfer; otherwise nothing.</summary>
-    public static string? PaymentInstructionsFor(string method, PaymentSettings payment) =>
-        method is OrderPaymentMethod.InstaPay or OrderPaymentMethod.Wallet or OrderPaymentMethod.BankTransfer
-            ? payment.TransferInstructions
-            : null;
+    public static string? PaymentInstructionsFor(string method, PaymentSettings payment) => method switch
+    {
+        OrderPaymentMethod.InstaPay => payment.InstaPayInstructions ?? payment.TransferInstructions,
+        OrderPaymentMethod.Wallet => payment.WalletInstructions ?? payment.TransferInstructions,
+        OrderPaymentMethod.BankTransfer => payment.BankTransferInstructions ?? payment.TransferInstructions,
+        _ => null
+    };
 
     /// <summary>Delivered: sends the invoice link (number, public URL and warranty lookup link when enabled).</summary>
     public static async Task QueueInvoiceAsync(IdentityEmailOutboxWriter outbox, OrderLinks links, OrderView order, InvoiceService invoices,
@@ -84,7 +87,7 @@ public static class OrderEmails
         ReturnView ret, string stage, CancellationToken cancellationToken, string? language = null)
     {
         if (ret.OrderId is not Guid orderId) return;
-        var detail = await orders.GetAdminOrderDetailAsync(orderId, includeSerials: false, cancellationToken);
+        var detail = await orders.GetAdminOrderDetailAsync(orderId, includeSerials: false, includeContact: true, includeCosts: false, cancellationToken: cancellationToken);
         var order = detail.Order;
         if (string.IsNullOrWhiteSpace(order.CustomerEmail)) return;
         var itemName = ret.ItemName ?? order.Items.FirstOrDefault(i => i.Id == ret.OrderItemId)?.Name ?? order.Reference;

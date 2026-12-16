@@ -296,9 +296,13 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
     {
         if (codes.Count == 0) return [];
         var wanted = codes.ToArray();
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.Assemblies.AsNoTracking().WithUnits()
-            .Where(a => a.Status == AssemblyStatus.Published && wanted.Contains(a.Code)).AsSplitQuery().ToListAsync(cancellationToken);
+            .Where(a => a.Status == AssemblyStatus.Published && wanted.Contains(a.Code)
+                && (a.PublishAtUtc == null || a.PublishAtUtc <= now)
+                && (a.UnpublishAtUtc == null || a.UnpublishAtUtc > now))
+            .AsSplitQuery().ToListAsync(cancellationToken);
         var projected = await ProjectPublicViewsAsync(db, rows, hideUnavailableDisplayOnly: false, cancellationToken);
         var byCode = projected.ToDictionary(a => a.Code);
         return [.. wanted.Where(byCode.ContainsKey).Select(code => byCode[code])];
