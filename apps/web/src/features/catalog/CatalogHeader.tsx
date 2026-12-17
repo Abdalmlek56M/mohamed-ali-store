@@ -58,10 +58,10 @@ export async function CatalogHeader({ state, tree, category, title, total }: Cat
               href={catalogHref(state, { condition: value, page: 1 })}
               aria-current={active ? "page" : undefined}
               className={cx(
-                "inline-flex min-w-28 items-center justify-center gap-2 rounded-md border px-5 py-2.5 text-body font-semibold transition-[transform,background-color,border-color,color,box-shadow] duration-150 ease-standard hover:-translate-y-0.5",
+                "inline-flex min-h-[44px] min-w-28 items-center justify-center gap-2 rounded-xl border-0 px-5 py-2.5 text-body font-semibold shadow-xs transition-[transform,background-color,color,box-shadow] duration-200 ease-standard hover:-translate-y-0.5 active:scale-[0.98]",
                 active
-                  ? "border-primary bg-primary text-on-primary shadow-sm"
-                  : "border-border bg-surface text-text hover:border-primary/60 hover:bg-primary-soft/50 hover:text-link"
+                  ? "bg-primary text-on-primary shadow-sm"
+                  : "bg-surface text-text hover:bg-primary-soft hover:text-link hover:shadow-sm"
               )}
             >
               <Icon className="size-4.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />

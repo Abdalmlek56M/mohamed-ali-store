@@ -25,7 +25,7 @@ export type HeroLayoutMode = "split" | "fullSlider" | "static" | "collage";
 export async function HomeHero({
   slides,
   banners = [],
-  layout = "split"
+  layout = "fullSlider"
 }: {
   slides: OfferSlideData[];
   banners?: HeroBannerSlide[];

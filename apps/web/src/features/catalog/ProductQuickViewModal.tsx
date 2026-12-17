@@ -24,7 +24,41 @@ interface ProductQuickViewModalProps {
   onAddToCart?: (quantity: number) => void;
 }
 
-/** Luxury floating Quick View modal: interactive gallery thumbnails, live specs, quantity stepper, Add to Cart & Full Details. */
+const SPEC_LABELS: Record<string, { ar: string; en: string; unit?: string }> = {
+  socket: { ar: "السوكت", en: "Socket" },
+  cores: { ar: "عدد الأنوية", en: "Cores" },
+  threads: { ar: "المسارات", en: "Threads" },
+  power_w: { ar: "استهلاك الطاقة", en: "Power", unit: "W" },
+  tdp: { ar: "استهلاك الطاقة", en: "TDP", unit: "W" },
+  tdp_w: { ar: "استهلاك الطاقة", en: "Power", unit: "W" },
+  wattage: { ar: "القدرة", en: "Wattage", unit: "W" },
+  cache: { ar: "الذاكرة المؤقتة", en: "Cache", unit: "MB" },
+  cache_mb: { ar: "الذاكرة المؤقتة", en: "Cache", unit: "MB" },
+  base_clock: { ar: "التردد الأساسي", en: "Base Clock", unit: "GHz" },
+  base_clock_ghz: { ar: "التردد الأساسي", en: "Base Clock", unit: "GHz" },
+  boost_clock: { ar: "أقصى تردد", en: "Boost Clock", unit: "GHz" },
+  boost_clock_ghz: { ar: "أقصى تردد", en: "Boost Clock", unit: "GHz" },
+  memory_type: { ar: "نوع الذاكرة", en: "Memory Type" },
+  chipset: { ar: "الشريحة", en: "Chipset" },
+  form_factor: { ar: "المقاس", en: "Form Factor" },
+  vram_gb: { ar: "ذاكرة الكارت", en: "VRAM", unit: "GB" },
+  capacity_gb: { ar: "السعة", en: "Capacity", unit: "GB" },
+  speed_mhz: { ar: "السرعة", en: "Speed", unit: "MHz" },
+  interface: { ar: "الواجهة", en: "Interface" },
+  refresh_rate: { ar: "معدل التحديث", en: "Refresh Rate", unit: "Hz" },
+  panel_type: { ar: "نوع الشاشة", en: "Panel" },
+  size_inch: { ar: "المقاس", en: "Size", unit: "\"" }
+};
+
+function formatQuickSpec(key: string, raw: unknown, isAr: boolean): { label: string; value: string } {
+  const meta = SPEC_LABELS[key.toLowerCase()];
+  const label = meta ? (isAr ? meta.ar : meta.en) : key.replace(/_/g, " ");
+  const text = String(raw ?? "").trim();
+  const value = meta?.unit && /^\d+(?:\.\d+)?$/.test(text) ? `${text} ${meta.unit}` : text;
+  return { label, value };
+}
+
+/** Luxury floating Quick View modal: interactive gallery thumbnails, localized specs, quantity stepper, Add to Cart & Full Details. */
 export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: ProductQuickViewModalProps) {
   const t = useTranslations("ds");
   const locale = useLocale();
@@ -59,7 +93,9 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
 
   const { card } = model;
   const photos = detail?.photos?.length
-    ? detail.photos.map((p) => ({ full: mediaUrl(p.storageKey), thumb: mediaUrl(p.thumbnailStorageKey) }))
+    ? detail.photos
+        .filter((p) => Boolean(p.storageKey))
+        .map((p) => ({ full: mediaUrl(p.storageKey), thumb: mediaUrl(p.thumbnailStorageKey || p.storageKey) }))
     : card.imageSrc
       ? [{ full: card.imageSrc, thumb: card.imageSrc }]
       : [];
@@ -146,13 +182,16 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
           ) : null}
 
           {specEntries.length > 0 ? (
-            <dl className="grid grid-cols-2 gap-2 rounded-md bg-surface-2/70 p-3">
-              {specEntries.map(([key, value]) => (
-                <div key={key} className="min-w-0">
-                  <dt className="truncate text-caption uppercase text-text-3">{key}</dt>
-                  <dd className="truncate text-small font-semibold text-text">{String(value)}</dd>
-                </div>
-              ))}
+            <dl className="grid grid-cols-2 gap-2.5 rounded-md bg-surface-2/70 p-3.5">
+              {specEntries.map(([key, value]) => {
+                const formatted = formatQuickSpec(key, value, locale === "ar");
+                return (
+                  <div key={key} className="min-w-0">
+                    <dt className="truncate text-caption text-text-3">{formatted.label}</dt>
+                    <dd dir="auto" className="truncate text-small font-semibold text-text">{formatted.value}</dd>
+                  </div>
+                );
+              })}
             </dl>
           ) : null}
 

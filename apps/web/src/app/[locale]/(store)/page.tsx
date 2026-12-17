@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { BAR_CONTAINER, cx, HERO_CONTAINER } from "@/components/ds/variants";
 import { PromoBanner, type PromoBannerTone } from "@/components/ds/PromoBanner";
 import { categoryCatalogHref } from "@/components/site/site-nav-rules";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -204,11 +204,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     }
   };
 
+  const visibleSections = storefront.homepageSections.filter((s) => s.visible);
+  const heroFirst = visibleSections[0]?.key === "hero";
+  const restSections = heroFirst ? visibleSections.slice(1) : visibleSections;
+
   return (
     <>
       <JsonLd data={[organization(storefront, locale, t("description")), websiteJsonLd({ name: BRAND_NAME, alternateName: BRAND_NAME_AR, url: absoluteUrl(localizedPath(locale, "/")) })]} />
+      {heroFirst ? (
+        <div className={cx(HERO_CONTAINER, "pt-3 pb-2 sm:pt-4")}>
+          {sectionNode("hero")}
+        </div>
+      ) : null}
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 py-6 md:gap-12 md:py-8")}>
-        {storefront.homepageSections.filter((s) => s.visible).map((s) => sectionNode(s.key))}
+        {restSections.map((s) => sectionNode(s.key))}
       </div>
     </>
   );

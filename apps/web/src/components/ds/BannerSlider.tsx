@@ -23,8 +23,8 @@ interface BannerSliderProps {
 
 const SWIPE_DISTANCE = 40;
 
-/** Banner carousel: autoplay that pauses on hover and focus and never runs under reduced motion; arrows, dots, swipe. */
-export function BannerSlider({ slides, label, interval = 6000, className }: BannerSliderProps) {
+/** Banner carousel: silky 5s autoplay that pauses on hover and focus and never runs under reduced motion; glass arrows, soft pill dots, swipe. */
+export function BannerSlider({ slides, label, interval = 5000, className }: BannerSliderProps) {
   const t = useTranslations("ds");
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -76,7 +76,7 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
         touchX.current = event.touches[0]?.clientX ?? null;
       }}
       onTouchEnd={onTouchEnd}
-      className={cx("group/slider cut-corner-lg relative overflow-hidden rounded-lg", className)}
+      className={cx("group/slider relative overflow-hidden rounded-2xl shadow-sm sm:rounded-3xl", className)}
     >
       <div
         className="flex transition-transform duration-500 ease-standard motion-reduce:transition-none"
@@ -99,13 +99,13 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
 
       {count > 1 ? (
         <>
-          <div className="absolute start-3 top-1/2 hidden -translate-y-1/2 opacity-85 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
-            <IconButton icon={ChevronLeft} flipInRtl variant="outline" label={t("previousSlide")} onClick={() => go(index - 1)} className="shadow-md" />
+          <div className="absolute start-3 top-1/2 hidden -translate-y-1/2 opacity-80 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
+            <IconButton icon={ChevronLeft} flipInRtl variant="outline" label={t("previousSlide")} onClick={() => go(index - 1)} className="rounded-full border-0 bg-surface/80 shadow-md backdrop-blur-md hover:bg-surface" />
           </div>
-          <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 opacity-85 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
-            <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("nextSlide")} onClick={() => go(index + 1)} className="shadow-md" />
+          <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 opacity-80 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
+            <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("nextSlide")} onClick={() => go(index + 1)} className="rounded-full border-0 bg-surface/80 shadow-md backdrop-blur-md hover:bg-surface" />
           </div>
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1">
+          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
             {slides.map((slide, position) => (
               <button
                 key={slide.id}
@@ -115,7 +115,7 @@ export function BannerSlider({ slides, label, interval = 6000, className }: Bann
                 onClick={() => go(position)}
                 className="group/dot inline-flex size-6 items-center justify-center"
               >
-                <span className={cx("h-2 rounded-full transition-all duration-300 ease-standard", position === index ? "w-7 bg-cyan shadow-xs" : "w-2 bg-on-bar-2/80 group-hover/dot:bg-on-bar")} />
+                <span className={cx("h-2 rounded-full transition-all duration-300 ease-standard", position === index ? "w-7 bg-primary shadow-xs" : "w-2 bg-surface/75 shadow-xs group-hover/dot:bg-surface")} />
               </button>
             ))}
           </div>
