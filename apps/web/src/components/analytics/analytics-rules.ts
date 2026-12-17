@@ -1,6 +1,6 @@
-/** Admin, cashier POS, and secret-token pages (/t/, /i/) are never measured by third-party analytics. */
+/** Admin, cashier POS, and secret-token pages (/t/, /i/, /scan/) are never measured by third-party analytics. */
 export function isMeasuredPath(pathname: string): boolean {
-  return !/^\/(?:[a-z]{2}\/)?(?:admin|cashier|t|i)(?:\/|$)/.test(pathname);
+  return !/^\/(?:[a-z]{2}\/)?(?:admin|cashier|t|i|scan)(?:\/|$)/.test(pathname);
 }
 
 /** A link that opens a WhatsApp chat (the main way an order closes), so a click counts as a lead. */

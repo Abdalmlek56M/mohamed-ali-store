@@ -23,6 +23,7 @@ public static class IdentityRateLimitPolicies
     public const string BuilderCompute = "builder-compute";
     public const string ReviewWrite = "review-write";
     public const string ArticleView = "article-view";
+    public const string ScannerBridgePush = "scanner-bridge-push";
 }
 
 public static class IdentityRateLimiting
@@ -62,6 +63,7 @@ public static class IdentityRateLimiting
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.BuilderCompute, 120, TimeSpan.FromMinutes(1));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.ReviewWrite, 15, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.ArticleView, 60, TimeSpan.FromMinutes(10));
+            AddFixedWindowPolicy(options, IdentityRateLimitPolicies.ScannerBridgePush, 120, TimeSpan.FromMinutes(1));
 
             options.OnRejected = async (rejection, cancellationToken) =>
             {
@@ -117,7 +119,8 @@ public static class IdentityRateLimiting
     private static string RetryAfterSeconds(string policyName) => policyName switch
     {
         IdentityRateLimitPolicies.EmailChangeConfirm or IdentityRateLimitPolicies.EmailCodeVerify => "600",
-        IdentityRateLimitPolicies.CatalogSuggest or IdentityRateLimitPolicies.OrderTracking or IdentityRateLimitPolicies.BuilderCompute => "60",
+        IdentityRateLimitPolicies.CatalogSuggest or IdentityRateLimitPolicies.OrderTracking
+            or IdentityRateLimitPolicies.BuilderCompute or IdentityRateLimitPolicies.ScannerBridgePush => "60",
         IdentityRateLimitPolicies.Checkout or IdentityRateLimitPolicies.WarrantyLookup or IdentityRateLimitPolicies.CouponCheck
             or IdentityRateLimitPolicies.BuilderSave or IdentityRateLimitPolicies.BuilderReaction or IdentityRateLimitPolicies.BuilderView
             or IdentityRateLimitPolicies.ReviewWrite or IdentityRateLimitPolicies.ArticleView or IdentityRateLimitPolicies.RequestPhoto => "600",
@@ -143,6 +146,7 @@ public static class IdentityRateLimiting
         IdentityRateLimitPolicies.ReviewWrite => "Review.Write.RateLimited",
         IdentityRateLimitPolicies.ArticleView => "Content.ArticleView.RateLimited",
         IdentityRateLimitPolicies.OrderTracking => "Sales.Tracking.RateLimited",
+        IdentityRateLimitPolicies.ScannerBridgePush => "Scanner.BridgePush.RateLimited",
         _ => "Identity.RateLimited"
     };
 }

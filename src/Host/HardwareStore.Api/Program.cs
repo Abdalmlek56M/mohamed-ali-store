@@ -147,6 +147,7 @@ builder.Services.AddScoped<BuilderService>();
 builder.Services.AddScoped<SavedBuildService>();
 builder.Services.AddScoped<CommunityBuildService>();
 builder.Services.AddScoped<BuildAuthors>();
+builder.Services.AddSingleton<ScannerBridgeService>();
 builder.Services.AddHealthChecks()
     .AddCheck("live", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["live"])
     .AddCheck<DatabaseHealthCheck>("postgres", tags: ["ready"]);
@@ -212,6 +213,7 @@ app.MapGoogleSignInEndpoints();
 app.MapStepUpEndpoints();
 app.MapRequestEndpoints();
 app.MapAdminBadgeEndpoints();
+app.MapScannerBridgeEndpoints();
 app.MapCustomerEndpoints();
 app.MapIdentityCurrentUserEndpoints();
 app.MapIdentitySessionEndpoints();

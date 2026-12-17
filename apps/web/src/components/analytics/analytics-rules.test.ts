@@ -3,9 +3,13 @@ import { describe, it } from "node:test";
 import { cleanId, GA_ID_PATTERN, isMeasuredPath, isWhatsAppLink, META_PIXEL_ID_PATTERN } from "./analytics-rules.ts";
 
 describe("analytics rules", () => {
-  it("never measures admin or POS pages, in either locale", () => {
-    for (const path of ["/admin", "/admin/pos", "/en/admin/orders"]) assert.equal(isMeasuredPath(path), false, path);
-    for (const path of ["/", "/en", "/p/rtx-3060", "/products", "/administration-guide"]) assert.equal(isMeasuredPath(path), true, path);
+  it("never measures admin, POS, or secret token pages, in either locale", () => {
+    for (const path of ["/admin", "/admin/pos", "/en/admin/orders", "/ar/cashier", "/t/abc", "/ar/i/xyz", "/scan/secret-token", "/ar/scan/secret-token"]) {
+      assert.equal(isMeasuredPath(path), false, path);
+    }
+    for (const path of ["/", "/en", "/p/rtx-3060", "/products", "/administration-guide", "/scanner-guide"]) {
+      assert.equal(isMeasuredPath(path), true, path);
+    }
   });
 
   it("counts WhatsApp chat links as leads", () => {
