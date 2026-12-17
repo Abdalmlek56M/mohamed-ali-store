@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, Heart, ImageOff, Plus } from "lucide-react";
+import { ArrowRight, Bell, Eye, Heart, ImageOff, Plus } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -38,6 +38,7 @@ interface ProductCardProps {
   onAddToCart?: (id: string) => void;
   onNotify?: (id: string) => void;
   onToggleWishlist?: (id: string) => void;
+  onQuickView?: (id: string) => void;
   /** `next/image` sizes for the photo; defaults suit a 2-to-6 column grid. */
   sizes?: string;
   className?: string;
@@ -50,7 +51,7 @@ function discountOf(price: number, previous?: number): number {
 }
 
 /** Ultra-clean UpToDate-inspired product card: borderless soft white card, crisp badges, hairline footer with price + circular quick-add button. */
-export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, sizes, className }: ProductCardProps) {
+export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, sizes, className }: ProductCardProps) {
   const t = useTranslations("ds");
   const soldOut = product.stock === "out";
   const discount = discountOf(product.price, product.previousPrice);
@@ -155,17 +156,29 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           </Badge>
         ) : null}
       </div>
-      {onToggleWishlist ? (
-        <div className="absolute end-3 top-3">
-          <IconButton
-            icon={Heart}
-            size="sm"
-            variant="outline"
-            label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
-            aria-pressed={wishlisted}
-            onClick={() => onToggleWishlist(product.id)}
-            className={cx("rounded-full bg-surface/90 shadow-xs transition-transform duration-200 ease-standard active:scale-90", wishlisted && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
-          />
+      {onToggleWishlist || onQuickView ? (
+        <div className="absolute end-3 top-3 flex flex-col gap-1.5">
+          {onToggleWishlist ? (
+            <IconButton
+              icon={Heart}
+              size="sm"
+              variant="outline"
+              label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
+              aria-pressed={wishlisted}
+              onClick={() => onToggleWishlist(product.id)}
+              className={cx("rounded-full bg-surface/90 shadow-xs transition-transform duration-200 ease-standard active:scale-90", wishlisted && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
+            />
+          ) : null}
+          {onQuickView ? (
+            <IconButton
+              icon={Eye}
+              size="sm"
+              variant="outline"
+              label={t("quickView")}
+              onClick={() => onQuickView(product.id)}
+              className="rounded-full bg-surface/90 shadow-xs transition-transform duration-200 ease-standard hover:border-primary hover:text-link active:scale-90"
+            />
+          ) : null}
         </div>
       ) : null}
       <div className={cx("flex min-w-0 flex-1 flex-col gap-2.5 p-3.5", list && "sm:flex-row sm:items-center sm:gap-6")}>

@@ -7,16 +7,18 @@ import { useCart } from "@/features/cart/cart-context";
 import { favouriteStore } from "@/features/favourites/favourite-store";
 import { NotifyMeSheet } from "@/features/requests/NotifyMeSheet";
 import type { ItemCardModel } from "./item-card-rules";
+import { ProductQuickViewModal } from "./ProductQuickViewModal";
 
 /**
- * A store item as a design-system product card (grid or list) with the catalog card's behaviour: the button adds the item to the cart,
- * asks to be told when it is back (sold out) or opens the builder (a part sold only inside a build); the heart saves it.
+ * A store item as a design-system product card (grid or list) with Quick View modal, wishlist heart,
+ * and quick-add / notify / builder actions.
  */
 export function StoreProductCard({ model, sizes, variant }: { model: ItemCardModel; sizes?: string; variant?: ProductCardVariant }) {
   const t = useTranslations("catalog.card");
   const { add } = useCart();
   const saved = useSyncExternalStore(favouriteStore.subscribe, favouriteStore.getSnapshot, favouriteStore.getServerSnapshot).includes(model.code);
   const [notifyOpen, setNotifyOpen] = useState(false);
+  const [quickViewOpen, setQuickViewOpen] = useState(false);
   const { action, card } = model;
 
   return (
@@ -31,12 +33,21 @@ export function StoreProductCard({ model, sizes, variant }: { model: ItemCardMod
             () => undefined
           );
         }}
+        onQuickView={() => setQuickViewOpen(true)}
         onAddToCart={action.kind === "cart" ? () => add(action.line) : undefined}
         onNotify={action.kind === "notify" ? () => setNotifyOpen(true) : undefined}
         variant={variant}
         sizes={sizes}
         className="h-full w-full"
       />
+      {quickViewOpen ? (
+        <ProductQuickViewModal
+          open={quickViewOpen}
+          model={model}
+          onClose={() => setQuickViewOpen(false)}
+          onAddToCart={action.kind === "cart" ? (qty) => add({ ...action.line, quantity: qty }) : undefined}
+        />
+      ) : null}
       {action.kind === "notify" ? (
         <NotifyMeSheet open={notifyOpen} onClose={() => setNotifyOpen(false)} target={{ itemCode: action.itemCode, modelName: action.modelName }} />
       ) : null}

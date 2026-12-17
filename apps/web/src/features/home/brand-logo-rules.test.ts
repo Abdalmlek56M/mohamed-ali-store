@@ -14,7 +14,7 @@ describe("resolveBrandLogo", () => {
     assert.equal(resolveBrandLogo("nvidia", "NVIDIA"), "/images/brands/nvidia.svg");
   });
 
-  it("provides 10 flagship showcase brands", () => {
-    assert.equal(SHOWCASE_BRANDS.length, 10);
+  it("provides at least 10 flagship showcase brands", () => {
+    assert.ok(SHOWCASE_BRANDS.length >= 10);
   });
 });

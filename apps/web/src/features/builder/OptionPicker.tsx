@@ -94,11 +94,11 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
           {t("empty")}
         </p>
       ) : (
-        <ul aria-busy={loading} className="grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3">
+        <ul aria-busy={loading} className="flex flex-col gap-2.5">
           {groups.length === 0
             ? Array.from({ length: 3 }, (_, index) => (
                 <li key={index}>
-                  <Skeleton variant="card" />
+                  <Skeleton variant="card" className="h-24" />
                 </li>
               ))
             : null}

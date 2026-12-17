@@ -14,11 +14,10 @@ interface OptionChoiceProps {
   onPick: (code: string) => void;
 }
 
-/** One condition of a model as a button: the condition tag, the price, and a check when chosen. A choice that cannot be picked says why. */
+/** One condition of a model as a sleek interactive pill row: condition badge, price, and smooth select pill indicator. */
 export function OptionChoice({ choice, reason, warrantyVisible, onPick }: OptionChoiceProps) {
   const t = useTranslations("builder.options");
   const locked = choice.block !== null;
-  // A clash is the one reason worth a warning; a part out of stock or a full slot is only noted.
   const warns = choice.block === "incompatible";
 
   return (
@@ -28,10 +27,10 @@ export function OptionChoice({ choice, reason, warrantyVisible, onPick }: Option
       disabled={locked}
       onClick={() => onPick(choice.code)}
       className={cx(
-        "flex w-full flex-col gap-2 rounded-sm border px-3 py-2 text-start transition-colors duration-120 ease-standard",
-        choice.selected && "border-primary bg-primary-soft ring-1 ring-primary",
-        !choice.selected && !locked && "border-border-strong bg-surface hover:border-primary hover:bg-surface-2",
-        locked && "cursor-not-allowed border-border bg-surface-2"
+        "group/pick flex w-full flex-col gap-1.5 rounded-md border px-3.5 py-2 text-start transition-[border-color,background-color,box-shadow] duration-200 ease-standard",
+        choice.selected && "border-primary bg-primary-soft/60 ring-2 ring-primary/20",
+        !choice.selected && !locked && "border-border bg-surface-2/60 hover:border-primary hover:bg-surface hover:shadow-xs",
+        locked && "cursor-not-allowed border-border/60 bg-surface-2/40 opacity-75"
       )}
     >
       <span className="flex items-center justify-between gap-3">
@@ -42,17 +41,28 @@ export function OptionChoice({ choice, reason, warrantyVisible, onPick }: Option
               {choice.warrantyLabel}
             </Badge>
           ) : null}
-          {choice.selected ? (
-            <Badge tone="brand" appearance="solid" icon={Check}>
+        </span>
+        <span className="flex shrink-0 items-center gap-2.5">
+          <Price amount={choice.price} size="md" soldOut={locked} />
+          {!locked ? (
+            <span
+              aria-hidden="true"
+              className={cx(
+                "inline-flex h-7 items-center justify-center rounded-full px-3 text-caption font-bold transition-colors duration-200 ease-standard",
+                choice.selected
+                  ? "bg-primary text-on-primary"
+                  : "bg-secondary text-on-secondary group-hover/pick:bg-primary group-hover/pick:text-on-primary"
+              )}
+            >
+              {choice.selected ? <Check className="size-3.5" strokeWidth={2.5} /> : "+"}
               <span className="sr-only">{t("chosen")}</span>
-            </Badge>
+            </span>
           ) : null}
         </span>
-        <Price amount={choice.price} size="md" soldOut={locked} />
       </span>
       {reason ? (
-        <span className={cx("flex items-start gap-1.5 text-small", warns ? "text-warning" : "text-text-3")}>
-          {warns ? <TriangleAlert className="mt-0.5 size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
+        <span className={cx("flex items-start gap-1.5 text-caption", warns ? "text-warning" : "text-text-3")}>
+          {warns ? <TriangleAlert className="mt-0.5 size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
           {reason}
         </span>
       ) : null}

@@ -6663,6 +6663,8 @@
     "used": "Used",
     "addToWishlist": "Add to wishlist",
     "removeFromWishlist": "Remove from wishlist",
+    "quickView": "Quick view",
+    "fullDetails": "Full details",
     "viewAll": "View All",
     "items": "{count, plural, one {# item} other {# items}}",
     "slideOf": "Slide {n} of {total}",
