@@ -69,4 +69,10 @@ describe("extractHardwareSerials & multi-barcode ranking", () => {
     assert.equal(ranked[2]?.value, "4710483941733");
     assert.equal(ranked[2]?.kind, "ean");
   });
+
+  it("rejoins split hyphenated store serials like MAS-261217 - 0001 without dropping the suffix", () => {
+    const list = extractHardwareSerials("MAS\nMAS-261217 - 0001\n");
+    assert.equal(list[0]?.value, "MAS-261217-0001");
+    assert.equal(list[0]?.kind, "serial");
+  });
 });

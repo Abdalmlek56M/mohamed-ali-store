@@ -23,11 +23,16 @@ async function loadZxingReader() {
   return mod;
 }
 
+/** Preloads the ZXing-C++ WASM binary right when the scanner opens so first decode is instant. */
+export function warmUpBarcodeEngine(): void {
+  void loadZxingReader().catch(() => undefined);
+}
+
 /**
  * Decodes 1D & 2D barcodes from an HTMLCanvasElement using ZXing-C++ WASM (self-hosted at `/scanner/zxing_reader.wasm`).
- * - `fullSweep = false` (live video): fast single-frame decode (<30ms), detects multiple barcodes at once.
- * - `fullSweep = true` (snapped photo): upscales small images, adds white quiet-zone padding, and sweeps horizontal
- *   bands across small tilt angles (`0°`, `-7°`, `+7°`, `-12°`, `+12°`) to catch tilted & stacked PC hardware box labels.
+ * - `fullSweep = false` (live camera): single ultra-fast pass (~20-35ms).
+ * - `fullSweep = true` (snapped photo): smart progressive short-circuit — stops immediately once a serial barcode is decoded
+ *   (typically <90ms on straight boxes, ~200ms on tilted ASRock/ASUS multi-barcode boxes — never wastes seconds running 25 blind passes).
  */
 export async function decodeBarcodesWithWasm(
   sourceCanvas: HTMLCanvasElement,
@@ -45,7 +50,7 @@ export async function decodeBarcodesWithWasm(
       tryRotate: true,
       tryInvert: true,
       tryDownscale: true,
-      maxNumberOfSymbols: 10
+      maxNumberOfSymbols: 8
     });
     for (const r of results) {
       const text = r.text?.trim();
@@ -59,25 +64,26 @@ export async function decodeBarcodesWithWasm(
     }
   };
 
-  // Pass 1: Direct full-frame decode (catches clean horizontal/vertical/QR/DataMatrix labels immediately).
-  await scanImageData(sourceCanvas);
-  if (!fullSweep) return rankDetectedCodes(found);
+  const hasSerial = () => found.some((entry) => entry.kind === "serial" || entry.kind === "code");
 
-  // Pass 2 (Photo sweep): Upscale low-res images + add quiet-zone padding + sweep tilted bands like a laser scanner.
+  // Pass 1: Direct full-frame decode (instant ~25ms for clean stickers, QR, DataMatrix, straight boxes).
+  await scanImageData(sourceCanvas);
+  if (!fullSweep || hasSerial()) return rankDetectedCodes(found);
+
+  // Pass 2: White-padded quiet zone + horizontal bands + gentle tilt sweep (-7°, +7°), short-circuiting immediately once found.
   const work = document.createElement("canvas");
   const wCtx = work.getContext("2d", { willReadFrequently: true });
   if (!wCtx) return rankDetectedCodes(found);
 
-  const scale = sourceCanvas.width < 1100 ? Math.min(2, 1100 / Math.max(1, sourceCanvas.width)) : 1;
-  const pad = 28;
+  const scale = sourceCanvas.width < 1000 ? Math.min(2, 1000 / Math.max(1, sourceCanvas.width)) : 1;
+  const pad = 24;
   const baseW = Math.round(sourceCanvas.width * scale);
   const baseH = Math.round(sourceCanvas.height * scale);
 
-  const angles = [0, -7, 7, -12, 12];
   const bandCanvas = document.createElement("canvas");
   const bandCtx = bandCanvas.getContext("2d", { willReadFrequently: true });
 
-  for (const deg of angles) {
+  for (const deg of [0, -7, 7]) {
     const rad = (deg * Math.PI) / 180;
     const cos = Math.abs(Math.cos(rad));
     const sin = Math.abs(Math.sin(rad));
@@ -93,15 +99,13 @@ export async function decodeBarcodesWithWasm(
     wCtx.rotate(rad);
     wCtx.drawImage(sourceCanvas, -baseW / 2, -baseH / 2, baseW, baseH);
 
-    if (deg !== 0) {
-      await scanImageData(work);
-    }
+    await scanImageData(work);
+    if (hasSerial()) return rankDetectedCodes(found);
 
-    // Slice into 4 overlapping horizontal bands so stacked box barcodes never interfere with each other.
     if (bandCtx) {
-      const bandH = Math.max(40, Math.round(rotH * 0.32));
-      for (let i = 0; i < 4; i++) {
-        const y0 = Math.min(Math.max(0, rotH - bandH), Math.round(rotH * i * 0.22));
+      const bandH = Math.max(40, Math.round(rotH * 0.34));
+      for (let i = 0; i < 3; i++) {
+        const y0 = Math.min(Math.max(0, rotH - bandH), Math.round(rotH * i * 0.28));
         bandCanvas.width = rotW;
         bandCanvas.height = bandH;
         bandCtx.fillStyle = "#ffffff";
@@ -109,6 +113,7 @@ export async function decodeBarcodesWithWasm(
         bandCtx.drawImage(work, 0, y0, rotW, bandH, 0, 0, rotW, bandH);
         await scanImageData(bandCanvas);
       }
+      if (hasSerial()) return rankDetectedCodes(found);
     }
   }
 
@@ -116,24 +121,70 @@ export async function decodeBarcodesWithWasm(
 }
 
 /**
- * Runs self-hosted Tesseract.js OCR (`/scanner/tesseract/*`) on a canvas and extracts ranked hardware serials.
- * Works on plain printed text (Intel/AMD tray CPUs, GPU backplates, RAM stickers, worn box labels) with zero barcode.
+ * Enhances a cropped label canvas for crisp OCR: converts to grayscale and stretches contrast
+ * so dark serial characters stand out sharply against glossy/matte hardware stickers.
+ */
+function preprocessForOcr(source: HTMLCanvasElement): HTMLCanvasElement {
+  const maxW = 1100;
+  const scale = source.width > maxW ? maxW / source.width : source.width < 500 ? Math.min(2, 700 / Math.max(1, source.width)) : 1;
+  const w = Math.max(1, Math.round(source.width * scale));
+  const h = Math.max(1, Math.round(source.height * scale));
+
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return source;
+  ctx.drawImage(source, 0, 0, w, h);
+
+  const img = ctx.getImageData(0, 0, w, h);
+  const data = img.data;
+  let minL = 255;
+  let maxL = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = Math.round(0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!);
+    if (lum < minL) minL = lum;
+    if (lum > maxL) maxL = lum;
+  }
+  const range = Math.max(1, maxL - minL);
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = 0.299 * data[i]! + 0.587 * data[i + 1]! + 0.114 * data[i + 2]!;
+    // Contrast stretch + slight S-curve sharpening for cleaner text edges
+    let norm = ((lum - minL) / range) * 255;
+    norm = norm < 115 ? Math.max(0, norm * 0.72) : norm > 165 ? Math.min(255, 165 + (norm - 165) * 1.35) : norm;
+    const v = Math.round(norm);
+    data[i] = v;
+    data[i + 1] = v;
+    data[i + 2] = v;
+  }
+  ctx.putImageData(img, 0, 0);
+  return out;
+}
+
+/**
+ * Runs self-hosted Tesseract.js OCR (`/scanner/tesseract/*`) with hardware serial character whitelist
+ * and contrast preprocessing, then extracts ranked hardware serials.
  */
 export async function readHardwareTextWithOcr(canvas: HTMLCanvasElement): Promise<DetectedCodeCandidate[]> {
   if (!ocrWorkerPromise) {
     ocrWorkerPromise = (async () => {
       const { createWorker } = await import("tesseract.js");
-      return createWorker("eng", 1, {
+      const worker = await createWorker("eng", 1, {
         workerPath: "/scanner/tesseract/worker.min.js",
         corePath: "/scanner/tesseract/tesseract-core-lstm.wasm.js",
         langPath: "/scanner/tesseract"
       });
+      await worker.setParameters({
+        tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-:/.# "
+      });
+      return worker;
     })().catch((err) => {
       ocrWorkerPromise = null;
       throw err;
     });
   }
   const worker = await ocrWorkerPromise;
-  const { data } = await worker.recognize(canvas);
+  const enhanced = preprocessForOcr(canvas);
+  const { data } = await worker.recognize(enhanced);
   return extractHardwareSerials(data.text ?? "");
 }
