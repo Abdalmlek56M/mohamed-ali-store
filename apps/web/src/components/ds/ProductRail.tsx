@@ -4,6 +4,7 @@ import { Award, ChevronLeft, ChevronRight, Cpu, LayoutGrid, Percent, type Lucide
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
 import { SectionHeader } from "./SectionHeader";
+import { useHorizontalWheel } from "./use-horizontal-wheel";
 import { cx, ICON_STROKE } from "./variants";
 
 export type RailIconKey = "categories" | "offers" | "brands" | "products";
@@ -68,25 +69,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-52
     };
   }, [measure]);
 
-  // Mouse wheel horizontal scrolling when hovered over the rail (passive: false so we can prevent vertical page jump).
-  useEffect(() => {
-    const el = scroller.current;
-    if (!el) return;
-    const onWheel = (event: WheelEvent) => {
-      const room = el.scrollWidth - el.clientWidth;
-      if (room <= 2) return;
-      if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      const rtl = getComputedStyle(el).direction === "rtl";
-      const delta = event.deltaY * (rtl ? -1 : 1);
-      const before = el.scrollLeft;
-      el.scrollLeft += delta;
-      if (Math.abs(el.scrollLeft - before) > 0.5) {
-        event.preventDefault();
-      }
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => el.removeEventListener("wheel", onWheel);
-  }, []);
+  useHorizontalWheel(scroller);
 
   // Gentle auto-scroll that loops back to start at the end and pauses on hover/drag/reduced-motion.
   useEffect(() => {

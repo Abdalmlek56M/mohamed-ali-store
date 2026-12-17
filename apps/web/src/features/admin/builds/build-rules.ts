@@ -2,7 +2,7 @@
  * Rules for the build screens: list filter, status and label keys, the card and part forms, and the revenue split (sum = 100).
  * Pure, so it is tested. The server stays the authority. Messages live under `admin.builds`.
  */
-import { amountOk, amountText, optionalAmountOk, parseAmount } from "../stock/stock-fields.ts";
+import { amountOk, amountText, finalPriceOk, finalPriceToExtra, optionalAmountOk, parseAmount } from "../stock/stock-fields.ts";
 import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/banner-rules.ts";
 import type { ModelSuggestion } from "../purchases/purchases-api";
 import type { SellerPaymentMethod } from "../purchases/purchase-rules.ts";
@@ -171,7 +171,7 @@ const paymentValid = (form: NewPartForm): boolean => {
 
 export const newPartValid = (form: NewPartForm): boolean =>
   form.modelName.trim() !== "" && amountOk(form.acquisitionCost) && amountOk(form.price)
-  && optionalAmountOk(form.withBoardExtra) && optionalAmountOk(form.aloneExtra) && optionalAmountOk(form.partnerPercent) && paymentValid(form);
+  && finalPriceOk(form.price, form.withBoardExtra) && finalPriceOk(form.price, form.aloneExtra) && optionalAmountOk(form.partnerPercent) && paymentValid(form);
 
 /** The request for a part that is not in stock yet; a new part is one piece, and a serial number belongs to a used one only. */
 export function toNewPartBody(form: NewPartForm, rowVersion: number): BuildNewPartBody {
@@ -182,8 +182,8 @@ export function toNewPartBody(form: NewPartForm, rowVersion: number): BuildNewPa
     price: parseAmount(form.price) ?? 0,
     categoryId: form.categoryId || null,
     productId: form.productId || null,
-    withBoardExtra: parseAmount(form.withBoardExtra),
-    aloneExtra: parseAmount(form.aloneExtra),
+    withBoardExtra: finalPriceToExtra(form.price, form.withBoardExtra),
+    aloneExtra: finalPriceToExtra(form.price, form.aloneExtra),
     serialNumber: form.condition === "Used" ? form.serialNumber.trim() || null : null,
     partnerId: form.partnerId || null,
     partnerPercentOverride: form.partnerId ? parseAmount(form.partnerPercent) : null,

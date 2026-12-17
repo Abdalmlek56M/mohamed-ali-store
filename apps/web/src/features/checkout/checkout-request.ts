@@ -22,6 +22,8 @@ export interface CheckoutFormState {
   area: string;
   street: string;
   building: string;
+  floor: string;
+  apartment: string;
   landmark: string;
   notes: string;
   usage: CheckoutUsage | null;
@@ -35,7 +37,7 @@ export interface CheckoutFormState {
 
 export const EMPTY_FORM: CheckoutFormState = {
   name: "", phone: "", phoneHasWhatsApp: true, whatsAppNumber: "", email: "", emailConfirm: "", fulfillment: "Delivery", governorate: "", area: "",
-  street: "", building: "", landmark: "", notes: "", usage: null, usageNote: "", leadSource: null, paymentMethod: null,
+  street: "", building: "", floor: "", apartment: "", landmark: "", notes: "", usage: null, usageNote: "", leadSource: null, paymentMethod: null,
   termsAccepted: false, couponCode: ""
 };
 
@@ -75,6 +77,17 @@ export function toOrderLines(lines: CartLine[]): Schemas["OrderLineRequest"][] {
 
 const orNull = (value: string): string | null => value.trim() || null;
 
+/** Combines building, optional floor, and optional apartment into one clean backend building string. */
+export function formatBuildingLine(building: string, floor: string, apartment: string): string | null {
+  const b = building.trim();
+  const f = floor.trim();
+  const a = apartment.trim();
+  if (!b && !f && !a) return null;
+  if (!f && !a) return b;
+  const parts = [b, f ? `Floor ${f}` : "", a ? `Apt ${a}` : ""].filter(Boolean);
+  return parts.join(" · ");
+}
+
 export function toCheckoutRequest(form: CheckoutFormState, lines: CartLine[]): Schemas["CheckoutRequest"] {
   const delivery = form.fulfillment === "Delivery";
   const whatsAppNumber = !form.phoneHasWhatsApp && form.whatsAppNumber.trim() ? normalizePhone(form.whatsAppNumber) : null;
@@ -90,7 +103,7 @@ export function toCheckoutRequest(form: CheckoutFormState, lines: CartLine[]): S
     address: delivery
       ? {
           governorate: form.governorate, area: form.area.trim(), street: form.street.trim(),
-          building: orNull(form.building), landmark: orNull(form.landmark)
+          building: formatBuildingLine(form.building, form.floor, form.apartment), landmark: orNull(form.landmark)
         }
       : null,
     paymentMethod: form.paymentMethod,
@@ -102,6 +115,14 @@ export function toCheckoutRequest(form: CheckoutFormState, lines: CartLine[]): S
     termsAccepted: form.termsAccepted,
     couponCode: orNull(form.couponCode)
   };
+}
+
+/** Validates only the fields belonging to one checkout wizard step (1 = Customer, 2 = Fulfillment/Address, 3 = Payment/Terms). */
+export function validateCheckoutStep(form: CheckoutFormState, step: 1 | 2 | 3): FieldKey[] {
+  const all = validateCheckout(form);
+  if (step === 1) return all.filter((f) => f === "name" || f === "phone" || f === "whatsAppNumber" || f === "emailConfirm");
+  if (step === 2) return all.filter((f) => f === "governorate" || f === "area" || f === "street");
+  return all.filter((f) => f === "usageNote" || f === "paymentMethod" || f === "terms");
 }
 
 /** Client-side checks before sending; the server validates again. */

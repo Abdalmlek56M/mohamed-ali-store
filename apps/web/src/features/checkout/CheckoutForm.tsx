@@ -1,6 +1,6 @@
 "use client";
 
-import { ShoppingCart, UserRound } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CreditCard, MapPin, ShoppingCart, UserRound } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import type { Schemas } from "@mas/api-client";
@@ -8,11 +8,12 @@ import { Alert } from "@/components/ds/Alert";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Skeleton } from "@/components/ds/Skeleton";
+import { cx, ICON_STROKE } from "@/components/ds/variants";
 import { useSession } from "@/features/auth/use-session";
 import { itemCount } from "@/features/cart/cart-rules";
 import { Link } from "@/i18n/navigation";
 import type { CheckoutSettings, PaymentMethods } from "@/lib/storefront";
-import { FIELD_ORDER, joinFieldNames, type FieldKey } from "./checkout-request";
+import { FIELD_ORDER, joinFieldNames, validateCheckoutStep, type FieldKey } from "./checkout-request";
 import { humanizeCheckoutDetail } from "./checkout-errors";
 import { CheckoutSummary } from "./CheckoutSummary";
 import { CustomerSection } from "./CustomerSection";
@@ -31,106 +32,254 @@ interface CheckoutFormProps {
   warrantyVisible: boolean;
 }
 
-/** The checkout page body: gates (empty cart, guests not allowed), the numbered sections and the order summary. */
+type WizardStep = 1 | 2 | 3;
+
+/** Multi-step Checkout Wizard (Customer → Delivery & Address → Payment & Confirm) with persistent sticky Order Summary. */
 export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, governorates, warrantyVisible }: CheckoutFormProps) {
   const t = useTranslations("checkout");
   const fieldNames = useTranslations("checkout.fieldNames");
   const locale = useLocale();
+  const isAr = locale === "ar";
   const session = useSession();
   const [signingIn, setSigningIn] = useState(false);
+  const [step, setStep] = useState<WizardStep>(1);
+  const [stepErrors, setStepErrors] = useState<FieldKey[]>([]);
   const {
     mounted, placed, lines, subtotal, removedNotice, form, set, errors, problem, busy,
     coupon, couponProblem, couponPhone, minimum, quote, formRef, submit, applyCoupon, setCouponProblem, removeCoupon,
     receiptFile, setReceiptFile
   } = useCheckoutForm(settings);
 
+  const combinedErrors = errors.length > 0 ? errors : stepErrors;
+
+  function goToNextStep(target: WizardStep) {
+    const missing = validateCheckoutStep(form, step);
+    if (missing.length > 0) {
+      setStepErrors(missing);
+      return;
+    }
+    setStepErrors([]);
+    setStep(target);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+
+  function jumpToStep(target: WizardStep) {
+    if (target < step) {
+      setStepErrors([]);
+      setStep(target);
+      return;
+    }
+    if (target === step) return;
+    // Validate intermediate steps before jumping ahead
+    for (let s = step; s < target; s++) {
+      const missing = validateCheckoutStep(form, s as WizardStep);
+      if (missing.length > 0) {
+        setStep(s as WizardStep);
+        setStepErrors(missing);
+        return;
+      }
+    }
+    setStepErrors([]);
+    setStep(target);
+  }
+
+  const wizardSteps: { id: WizardStep; label: string; icon: typeof UserRound }[] = [
+    { id: 1, label: isAr ? "بياناتك" : "Your Info", icon: UserRound },
+    { id: 2, label: isAr ? "التوصيل والعنوان" : "Delivery", icon: MapPin },
+    { id: 3, label: isAr ? "الدفع والتأكيد" : "Payment", icon: CreditCard }
+  ];
+
   const body = (): ReactNode => {
     if (!mounted || (!settings.guestCheckoutEnabled && session.status === "loading")) {
-      return <Skeleton variant="block" className="h-96 w-full rounded-md" />;
+      return <Skeleton variant="block" className="h-96 w-full rounded-2xl" />;
     }
     if (placed) return <p className="py-12 text-center text-body text-text-2">{t("redirecting")}</p>;
     if (lines.length === 0) {
       return (
         <EmptyState
-          className="rounded-md border border-border bg-surface"
+          className="rounded-2xl border-0 bg-surface shadow-xs"
           icon={ShoppingCart}
           title={t("empty")}
-          action={<Button href="/products">{t("browse")}</Button>}
+          action={<Button href="/products" className="rounded-xl">{t("browse")}</Button>}
         />
       );
     }
     if (!settings.guestCheckoutEnabled && session.status !== "signedIn") {
       return (
         <EmptyState
-          className="rounded-md border border-border bg-surface"
+          className="rounded-2xl border-0 bg-surface shadow-xs"
           icon={UserRound}
           title={t("loginRequired")}
           description={t("loginHint")}
-          action={<Button onClick={() => setSigningIn(true)}>{t("loginLink")}</Button>}
+          action={<Button onClick={() => setSigningIn(true)} className="rounded-xl">{t("loginLink")}</Button>}
         />
       );
     }
 
     const summaryProblem = problem && problem.kind !== "incomplete" ? problem : null;
     const names = Object.fromEntries(FIELD_ORDER.map((field) => [field, fieldNames(field)])) as Record<FieldKey, string>;
+    const activeMissing = problem?.kind === "incomplete" ? problem.fields : stepErrors;
 
     return (
-      <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col items-start gap-6 lg:flex-row">
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
-          {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
-          {problem?.kind === "incomplete" ? (
-            <Alert tone="danger" title={t("missingTitle")}>
-              {t("missingFields", { fields: joinFieldNames(problem.fields, names) })}
-            </Alert>
-          ) : null}
-          <CustomerSection
-            form={form} set={set} errors={errors} showLogin={settings.guestCheckoutEnabled && session.status === "signedOut"}
-            onLogin={() => setSigningIn(true)}
-          />
-          <FulfillmentSection
-            form={form} set={set} errors={errors} pickupEnabled={pickupEnabled} pickupAddress={pickupAddress}
-            governorates={governorates} quote={quote}
-          />
-          <PaymentSection
-            form={form} set={set} errors={errors} payment={payment} settings={settings} pickupEnabled={pickupEnabled}
-            receiptFile={receiptFile} onReceiptChange={setReceiptFile}
-          />
-          <ExtrasSection form={form} set={set} errors={errors} leadSources={settings.leadSources} />
-        </div>
-        <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
-          <CheckoutSummary
-            form={form} set={set} errors={errors} lines={lines} count={itemCount(lines)} subtotal={subtotal} quote={quote} minimum={minimum}
-            freeShippingMinimum={settings.freeShippingMinimum} warrantyVisible={warrantyVisible} busy={busy}
-            coupon={{
-              applied: coupon, problem: couponProblem, phone: couponPhone,
-              onApplied: applyCoupon,
-              onRemoved: removeCoupon,
-              onProblem: setCouponProblem
-            }}
-            problem={
-              summaryProblem ? (
-                <Alert tone="danger">
-                  {summaryProblem.kind === "invalid" ? (
-                    <ul className="flex flex-col gap-1">
-                      {summaryProblem.messages.map((message) => (
-                        <li key={message}>{humanizeCheckoutDetail(message, locale)}</li>
-                      ))}
-                    </ul>
-                  ) : summaryProblem.kind === "gone" && summaryProblem.detail ? (
-                    <p>{humanizeCheckoutDetail(summaryProblem.detail, locale)}</p>
-                  ) : (
-                    t(`problems.${summaryProblem.kind}`)
-                  )}
-                  {summaryProblem.kind === "gone" || summaryProblem.kind === "invalid" ? (
-                    <Link href="/cart" className="mt-1.5 inline-block font-semibold text-link underline hover:no-underline">{t("backToCart")}</Link>
-                  ) : null}
-                  {summaryProblem.kind === "signIn" ? (
-                    <Button variant="outline" size="sm" className="mt-2" onClick={() => setSigningIn(true)}>{t("loginLink")}</Button>
-                  ) : null}
-                </Alert>
-              ) : null
-            }
-          />
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          if (step < 3) {
+            event.preventDefault();
+            goToNextStep((step + 1) as WizardStep);
+            return;
+          }
+          // If customer hit Submit with missing fields in step 1 or 2, bounce cleanly to that step
+          const s1 = validateCheckoutStep(form, 1);
+          if (s1.length > 0) {
+            event.preventDefault();
+            setStep(1);
+            setStepErrors(s1);
+            return;
+          }
+          const s2 = validateCheckoutStep(form, 2);
+          if (s2.length > 0) {
+            event.preventDefault();
+            setStep(2);
+            setStepErrors(s2);
+            return;
+          }
+          void submit(event);
+        }}
+        noValidate
+        className="flex flex-col gap-6"
+      >
+        {/* Sleek clickable 3-step progress bar */}
+        <nav aria-label={isAr ? "خطوات إتمام الطلب" : "Checkout steps"} className="rounded-2xl bg-surface p-3 shadow-xs sm:p-4">
+          <ol className="grid grid-cols-3 gap-2 sm:gap-4">
+            {wizardSteps.map(({ id, label, icon: Icon }) => {
+              const done = id < step;
+              const current = id === step;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    onClick={() => jumpToStep(id)}
+                    aria-current={current ? "step" : undefined}
+                    className={cx(
+                      "flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-small font-semibold transition-[background-color,color,box-shadow] duration-200 ease-standard sm:justify-start sm:px-4",
+                      current
+                        ? "bg-primary text-on-primary shadow-sm"
+                        : done
+                          ? "bg-primary-soft/80 text-link hover:bg-primary-soft"
+                          : "bg-surface-2 text-text-3 hover:bg-surface-3 hover:text-text-2"
+                    )}
+                  >
+                    <span
+                      className={cx(
+                        "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-caption font-bold",
+                        current ? "bg-white/20 text-on-primary" : done ? "bg-primary text-on-primary" : "bg-surface text-text-3"
+                      )}
+                    >
+                      {done ? <Check className="size-3.5" strokeWidth={2.2} aria-hidden="true" /> : id}
+                    </span>
+                    <Icon className="hidden size-4 shrink-0 sm:inline-block" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
+
+        <div className="flex flex-col items-start gap-6 lg:flex-row">
+          <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+            {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
+            {activeMissing.length > 0 ? (
+              <Alert tone="danger" title={t("missingTitle")}>
+                {t("missingFields", { fields: joinFieldNames(activeMissing, names) })}
+              </Alert>
+            ) : null}
+
+            {step === 1 ? (
+              <div className="animate-fade-in flex flex-col gap-4">
+                <CustomerSection
+                  form={form} set={set} errors={combinedErrors} showLogin={settings.guestCheckoutEnabled && session.status === "signedOut"}
+                  onLogin={() => setSigningIn(true)}
+                />
+                <div className="flex justify-end">
+                  <Button type="button" size="lg" iconEnd={ArrowRight} flipIconEnd className="min-h-[46px] rounded-xl px-7 shadow-sm" onClick={() => goToNextStep(2)}>
+                    {isAr ? "المتابعة للتوصيل" : "Continue to Delivery"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 2 ? (
+              <div className="animate-fade-in flex flex-col gap-4">
+                <FulfillmentSection
+                  form={form} set={set} errors={combinedErrors} pickupEnabled={pickupEnabled} pickupAddress={pickupAddress}
+                  governorates={governorates} quote={quote}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <Button type="button" variant="outline" size="lg" iconStart={isAr ? ArrowRight : ArrowLeft} className="min-h-[46px] rounded-xl px-5" onClick={() => setStep(1)}>
+                    {isAr ? "السابق" : "Back"}
+                  </Button>
+                  <Button type="button" size="lg" iconEnd={ArrowRight} flipIconEnd className="min-h-[46px] rounded-xl px-7 shadow-sm" onClick={() => goToNextStep(3)}>
+                    {isAr ? "تأكيد العنوان والمتابعة للدفع" : "Confirm Address & Continue"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+
+            {step === 3 ? (
+              <div className="animate-fade-in flex flex-col gap-4">
+                <PaymentSection
+                  form={form} set={set} errors={combinedErrors} payment={payment} settings={settings} pickupEnabled={pickupEnabled}
+                  receiptFile={receiptFile} onReceiptChange={setReceiptFile}
+                />
+                <ExtrasSection form={form} set={set} errors={combinedErrors} leadSources={settings.leadSources} />
+                <div className="flex items-center justify-start">
+                  <Button type="button" variant="outline" size="md" iconStart={isAr ? ArrowRight : ArrowLeft} className="min-h-[42px] rounded-xl px-5" onClick={() => setStep(2)}>
+                    {isAr ? "العودة لتعديل العنوان" : "Back to Address"}
+                  </Button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className="w-full lg:sticky lg:top-24 lg:w-[400px] lg:shrink-0">
+            <CheckoutSummary
+              form={form} set={set} errors={combinedErrors} lines={lines} count={itemCount(lines)} subtotal={subtotal} quote={quote} minimum={minimum}
+              freeShippingMinimum={settings.freeShippingMinimum} warrantyVisible={warrantyVisible} busy={busy}
+              coupon={{
+                applied: coupon, problem: couponProblem, phone: couponPhone,
+                onApplied: applyCoupon,
+                onRemoved: removeCoupon,
+                onProblem: setCouponProblem
+              }}
+              problem={
+                summaryProblem ? (
+                  <Alert tone="danger">
+                    {summaryProblem.kind === "invalid" ? (
+                      <ul className="flex flex-col gap-1">
+                        {summaryProblem.messages.map((message) => (
+                          <li key={message}>{humanizeCheckoutDetail(message, locale)}</li>
+                        ))}
+                      </ul>
+                    ) : summaryProblem.kind === "gone" && summaryProblem.detail ? (
+                      <p>{humanizeCheckoutDetail(summaryProblem.detail, locale)}</p>
+                    ) : (
+                      t(`problems.${summaryProblem.kind}`)
+                    )}
+                    {summaryProblem.kind === "gone" || summaryProblem.kind === "invalid" ? (
+                      <Link href="/cart" className="mt-1.5 inline-block font-semibold text-link underline hover:no-underline">{t("backToCart")}</Link>
+                    ) : null}
+                    {summaryProblem.kind === "signIn" ? (
+                      <Button variant="outline" size="sm" className="mt-2" onClick={() => setSigningIn(true)}>{t("loginLink")}</Button>
+                    ) : null}
+                  </Alert>
+                ) : null
+              }
+            />
+          </div>
         </div>
       </form>
     );

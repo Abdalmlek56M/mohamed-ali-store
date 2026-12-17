@@ -18,10 +18,11 @@ interface FulfillmentSectionProps extends SectionProps {
   quote: Quote | null;
 }
 
-/** Pickup (when the owner enabled it) or delivery to any governorate, with the fee from the quote. */
+/** Pickup (when the owner enabled it) or delivery to any governorate with complete Egyptian address fields. */
 export function FulfillmentSection({ form, set, errors, pickupEnabled, pickupAddress, governorates, quote }: FulfillmentSectionProps) {
   const t = useTranslations("checkout.fulfillment");
   const locale = useLocale();
+  const isAr = locale === "ar";
   const error = useFieldError(errors);
   const delivery = form.fulfillment === "Delivery";
   const fee = delivery && quote ? (quote.shippingFee > 0 ? <Amount amount={quote.shippingFee} /> : t("free")) : undefined;
@@ -41,7 +42,7 @@ export function FulfillmentSection({ form, set, errors, pickupEnabled, pickupAdd
         />
       </div>
       {delivery ? (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="animate-fade-in grid gap-4 sm:grid-cols-2">
           <Select
             label={t("governorate")} name="governorate" value={form.governorate} onChange={(e) => set("governorate", e.target.value)}
             required error={error("governorate")} helper={quote?.deliveryTime ? t("deliveryTime", { time: quote.deliveryTime }) : undefined}
@@ -51,10 +52,58 @@ export function FulfillmentSection({ form, set, errors, pickupEnabled, pickupAdd
               <option key={governorate.code} value={governorate.code}>{localizedName(governorate, locale)}</option>
             ))}
           </Select>
-          <TextField label={t("area")} name="area" value={form.area} onChange={(e) => set("area", e.target.value)} autoComplete="address-level2" required error={error("area")} />
-          <TextField label={t("street")} name="street" value={form.street} onChange={(e) => set("street", e.target.value)} autoComplete="street-address" required error={error("street")} />
-          <TextField label={t("building")} name="building" value={form.building} onChange={(e) => set("building", e.target.value)} />
-          <TextField wrapperClassName="sm:col-span-2" label={t("landmark")} name="landmark" value={form.landmark} onChange={(e) => set("landmark", e.target.value)} />
+          <TextField
+            label={t("area")}
+            name="area"
+            value={form.area}
+            onChange={(e) => set("area", e.target.value)}
+            placeholder={isAr ? "الحي أو المنطقة" : "District or neighborhood"}
+            autoComplete="address-level2"
+            required
+            error={error("area")}
+          />
+          <TextField
+            wrapperClassName="sm:col-span-2"
+            label={t("street")}
+            name="street"
+            value={form.street}
+            onChange={(e) => set("street", e.target.value)}
+            placeholder={isAr ? "اسم الشارع والرقم" : "Street name and number"}
+            autoComplete="street-address"
+            required
+            error={error("street")}
+          />
+          <TextField
+            label={t("building")}
+            name="building"
+            value={form.building}
+            onChange={(e) => set("building", e.target.value)}
+            placeholder={isAr ? "رقم المبنى" : "Building no."}
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <TextField
+              label={isAr ? "الدور" : "Floor"}
+              name="floor"
+              value={form.floor}
+              onChange={(e) => set("floor", e.target.value)}
+              placeholder={isAr ? "رقم الدور" : "Floor"}
+            />
+            <TextField
+              label={isAr ? "الشقة" : "Apartment"}
+              name="apartment"
+              value={form.apartment}
+              onChange={(e) => set("apartment", e.target.value)}
+              placeholder={isAr ? "رقم الشقة" : "Apt"}
+            />
+          </div>
+          <TextField
+            wrapperClassName="sm:col-span-2"
+            label={t("landmark")}
+            name="landmark"
+            value={form.landmark}
+            onChange={(e) => set("landmark", e.target.value)}
+            placeholder={isAr ? "مثال: بجانب صيدلية أو علامة مميزة — سيصل لمندوب الشحن مع العنوان" : "e.g. Next to a known landmark (shared with courier)"}
+          />
         </div>
       ) : null}
     </CheckoutSection>

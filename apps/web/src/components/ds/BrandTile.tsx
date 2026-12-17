@@ -5,24 +5,24 @@ import { cx } from "./variants";
 interface BrandTileProps {
   name: string;
   href: string;
-  /** Official brand logo image (SVG or PNG); without it the brand name is rendered cleanly. */
+  /** Official brand logo image (SVG or PNG). */
   logoSrc?: string;
   className?: string;
 }
 
-/** Compact silky brand card: crisp logo mark + brand name, gentle lift and soft shadow on hover. */
+/** Compact silky brand card: verified official logo mark + uniform category-matched typography. */
 export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
   return (
     <Link
       href={href}
       aria-label={name}
       className={cx(
-        "group/brand flex h-22 flex-col items-center justify-center gap-1.5 rounded-2xl border-0 bg-surface px-3.5 py-3 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:h-24",
+        "group/brand flex h-24 flex-col items-center justify-center gap-2 rounded-2xl border-0 bg-surface px-3.5 py-3 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:h-26",
         className
       )}
     >
       {logoSrc ? (
-        <span className="relative flex h-8 w-24 items-center justify-center">
+        <span className="relative flex h-9 w-24 items-center justify-center">
           <Image
             src={logoSrc}
             alt=""
@@ -34,11 +34,8 @@ export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
         </span>
       ) : null}
       <span
-        dir="auto"
-        className={cx(
-          "max-w-full truncate font-semibold text-text transition-colors duration-300 ease-standard group-hover/brand:text-link",
-          logoSrc ? "text-caption tracking-wide" : "font-display text-body"
-        )}
+        dir="ltr"
+        className="max-w-full truncate font-sans text-small font-bold tracking-normal text-text transition-colors duration-300 ease-standard group-hover/brand:text-link"
       >
         {name}
       </span>

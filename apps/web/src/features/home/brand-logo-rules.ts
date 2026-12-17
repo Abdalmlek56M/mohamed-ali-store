@@ -1,55 +1,60 @@
-/** Official SVG brand logos bundled in `public/images/brands/` covering 100% of catalog brands. */
-const BRAND_SVG_MAP: readonly [readonly string[], string][] = [
-  [["adata", "xpg"], "/images/brands/adata.svg"],
+/** 58 verified real official brand logos (SVG & PNG) bundled in `public/images/brands/`. */
+const BRAND_LOGO_MAP: readonly [readonly string[], string][] = [
+  [["adata", "xpg"], "/images/brands/adata.png"],
   [["amd", "ryzen", "radeon"], "/images/brands/amd.svg"],
-  [["aoc"], "/images/brands/aoc.svg"],
-  [["asrock"], "/images/brands/asrock.svg"],
+  [["antec"], "/images/brands/antec.png"],
+  [["aoc"], "/images/brands/aoc.png"],
+  [["arctic"], "/images/brands/arctic.png"],
+  [["asrock"], "/images/brands/asrock.png"],
   [["asus", "tuf"], "/images/brands/asus.svg"],
   [["rog"], "/images/brands/republicofgamers.svg"],
-  [["antec"], "/images/brands/antec.svg"],
-  [["arctic"], "/images/brands/arctic.svg"],
-  [["be-quiet", "be quiet"], "/images/brands/be-quiet.svg"],
+  [["be-quiet", "be quiet"], "/images/brands/be-quiet.png"],
   [["benq", "zowie"], "/images/brands/benq.svg"],
   [["cooler-master", "cooler master"], "/images/brands/coolermaster.svg"],
   [["corsair"], "/images/brands/corsair.svg"],
+  [["cougar"], "/images/brands/cougar.png"],
   [["crucial"], "/images/brands/crucial.svg"],
   [["deepcool"], "/images/brands/deepcool.svg"],
   [["dell", "alienware"], "/images/brands/dell.svg"],
+  [["elgato"], "/images/brands/elgato.png"],
   [["evga"], "/images/brands/evga.svg"],
-  [["fractal-design", "fractal design", "fractal"], "/images/brands/fractal-design.svg"],
-  [["g-skill", "g.skill", "gskill"], "/images/brands/g-skill.svg"],
-  [["gainward"], "/images/brands/gainward.svg"],
-  [["gigabyte", "aorus"], "/images/brands/gigabyte.svg"],
+  [["fractal-design", "fractal design", "fractal"], "/images/brands/fractal-design.png"],
+  [["fsp"], "/images/brands/fsp.png"],
+  [["g-skill", "g.skill", "gskill"], "/images/brands/g-skill.png"],
+  [["galax", "kfa2"], "/images/brands/galax.png"],
+  [["gigabyte", "aorus"], "/images/brands/gigabyte.png"],
   [["hyperx"], "/images/brands/hyperx.svg"],
-  [["inno3d"], "/images/brands/inno3d.svg"],
+  [["inno3d"], "/images/brands/inno3d.png"],
   [["intel", "core"], "/images/brands/intel.svg"],
   [["kingston", "fury"], "/images/brands/kingston.svg"],
   [["lg"], "/images/brands/lg.svg"],
-  [["lexar"], "/images/brands/lexar.svg"],
-  [["lian-li", "lian li"], "/images/brands/lian-li.svg"],
+  [["lexar"], "/images/brands/lexar.png"],
+  [["lian-li", "lian li"], "/images/brands/lian-li.png"],
   [["logitech"], "/images/brands/logitech.svg"],
+  [["montech"], "/images/brands/montech.png"],
   [["msi"], "/images/brands/msi.svg"],
   [["nvidia", "geforce", "rtx"], "/images/brands/nvidia.svg"],
   [["nzxt"], "/images/brands/nzxt.svg"],
-  [["noctua"], "/images/brands/noctua.svg"],
-  [["pny"], "/images/brands/pny.svg"],
-  [["palit"], "/images/brands/palit.svg"],
-  [["powercolor"], "/images/brands/powercolor.svg"],
+  [["noctua"], "/images/brands/noctua.png"],
+  [["patriot", "viper"], "/images/brands/patriot.png"],
+  [["phanteks"], "/images/brands/phanteks.png"],
   [["razer"], "/images/brands/razer.svg"],
   [["redragon"], "/images/brands/redragon.svg"],
   [["samsung"], "/images/brands/samsung.svg"],
-  [["sapphire"], "/images/brands/sapphire.svg"],
+  [["sandisk"], "/images/brands/sandisk.png"],
+  [["sapphire"], "/images/brands/sapphire.png"],
   [["seagate"], "/images/brands/seagate.svg"],
-  [["seasonic"], "/images/brands/seasonic.svg"],
+  [["seasonic"], "/images/brands/seasonic.png"],
   [["steelseries"], "/images/brands/steelseries.svg"],
-  [["teamgroup", "team group", "t-force"], "/images/brands/teamgroup.svg"],
-  [["thermaltake"], "/images/brands/thermaltake.svg"],
+  [["teamgroup", "team group", "t-force"], "/images/brands/teamgroup.png"],
+  [["thermaltake"], "/images/brands/thermaltake.png"],
   [["toshiba"], "/images/brands/toshiba.svg"],
-  [["viewsonic"], "/images/brands/viewsonic.svg"],
+  [["viewsonic"], "/images/brands/viewsonic.png"],
   [["western-digital", "western digital", "wd"], "/images/brands/western-digital.svg"],
-  [["xfx"], "/images/brands/xfx.svg"],
+  [["xfx"], "/images/brands/xfx.png"],
   [["xiaomi"], "/images/brands/xiaomi.svg"],
-  [["zotac"], "/images/brands/zotac.svg"],
+  [["xigmatek"], "/images/brands/xigmatek.png"],
+  [["zotac"], "/images/brands/zotac.png"],
   [["acer", "predator"], "/images/brands/acer.svg"],
   [["hp", "omen"], "/images/brands/hp.svg"],
   [["lenovo", "legion"], "/images/brands/lenovo.svg"]
@@ -58,11 +63,11 @@ const BRAND_SVG_MAP: readonly [readonly string[], string][] = [
 /** Demo-seeded placeholder logo prefix that produced colored rectangles in early seed runs. */
 const DEMO_PLACEHOLDER_PREFIX = "brands/01a236ec";
 
-/** Curated flagship brand showcase with official SVGs. */
+/** Curated flagship brand showcase with verified real official logos. */
 export const SHOWCASE_BRANDS: readonly { id: string; name: string; slug: string; logoSrc: string }[] = [
   { id: "showcase-asus", name: "ASUS", slug: "asus", logoSrc: "/images/brands/asus.svg" },
   { id: "showcase-msi", name: "MSI", slug: "msi", logoSrc: "/images/brands/msi.svg" },
-  { id: "showcase-gigabyte", name: "Gigabyte", slug: "gigabyte", logoSrc: "/images/brands/gigabyte.svg" },
+  { id: "showcase-gigabyte", name: "Gigabyte", slug: "gigabyte", logoSrc: "/images/brands/gigabyte.png" },
   { id: "showcase-amd", name: "AMD", slug: "amd", logoSrc: "/images/brands/amd.svg" },
   { id: "showcase-intel", name: "Intel", slug: "intel", logoSrc: "/images/brands/intel.svg" },
   { id: "showcase-nvidia", name: "NVIDIA", slug: "nvidia", logoSrc: "/images/brands/nvidia.svg" },
@@ -73,6 +78,8 @@ export const SHOWCASE_BRANDS: readonly { id: string; name: string; slug: string;
   { id: "showcase-logitech", name: "Logitech", slug: "logitech", logoSrc: "/images/brands/logitech.svg" },
   { id: "showcase-hyperx", name: "HyperX", slug: "hyperx", logoSrc: "/images/brands/hyperx.svg" },
   { id: "showcase-nzxt", name: "NZXT", slug: "nzxt", logoSrc: "/images/brands/nzxt.svg" },
+  { id: "showcase-lian-li", name: "Lian Li", slug: "lian-li", logoSrc: "/images/brands/lian-li.png" },
+  { id: "showcase-g-skill", name: "G.Skill", slug: "g-skill", logoSrc: "/images/brands/g-skill.png" },
   { id: "showcase-lg", name: "LG", slug: "lg", logoSrc: "/images/brands/lg.svg" },
   { id: "showcase-coolermaster", name: "Cooler Master", slug: "cooler-master", logoSrc: "/images/brands/coolermaster.svg" },
   { id: "showcase-seagate", name: "Seagate", slug: "seagate", logoSrc: "/images/brands/seagate.svg" },
@@ -81,14 +88,14 @@ export const SHOWCASE_BRANDS: readonly { id: string; name: string; slug: string;
 ];
 
 /**
- * Resolves a crisp official brand logo:
+ * Resolves a verified real official brand logo:
  * 1. If a real custom logo was uploaded by the owner (not an old seeded placeholder), use it.
- * 2. Otherwise match one of our bundled brand SVGs (covers 100% of catalog brands).
- * 3. Otherwise return `undefined` (BrandTile renders a clean uniform typographic wordmark).
+ * 2. Otherwise match one of our 58 verified real official brand logos.
+ * 3. Otherwise return `undefined` (BrandTile renders the brand name in uniform typography).
  */
 export function resolveBrandLogo(slug: string, name: string, storageKey?: string | null, uploadedUrl?: string): string | undefined {
   const isDemoPlaceholder = Boolean(storageKey && storageKey.startsWith(DEMO_PLACEHOLDER_PREFIX));
   if (uploadedUrl && !isDemoPlaceholder) return uploadedUrl;
   const hay = `${slug} ${name}`.toLowerCase();
-  return BRAND_SVG_MAP.find(([tokens]) => tokens.some((token) => hay.includes(token)))?.[1];
+  return BRAND_LOGO_MAP.find(([tokens]) => tokens.some((token) => hay.includes(token)))?.[1];
 }

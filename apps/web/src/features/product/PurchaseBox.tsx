@@ -141,14 +141,22 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
             <QuantityStepper value={count} max={maxQuantity} onChange={setQuantity} />
           </div>
         ) : null}
-        <div ref={mainAction}>
-          <PurchaseAction mode={mode} line={line} className="w-full" />
+        <div ref={mainAction} className="grid grid-cols-1 gap-2.5 sm:grid-cols-[1fr_auto]">
+          <PurchaseAction mode={mode} line={line} className="w-full rounded-2xl shadow-sm" />
+          {whatsAppHref ? (
+            <Button
+              href={whatsAppHref}
+              target="_blank"
+              rel="noreferrer"
+              variant="whatsapp"
+              size="lg"
+              iconStart={MessageCircle}
+              className="min-h-[46px] w-full rounded-2xl px-5 shadow-xs sm:w-auto"
+            >
+              {soldOut ? t("askWhatsApp") : t("orderWhatsApp")}
+            </Button>
+          ) : null}
         </div>
-        {whatsAppHref ? (
-          <Button href={whatsAppHref} target="_blank" rel="noreferrer" variant="whatsapp" size="lg" iconStart={MessageCircle} fullWidth className="min-h-[46px] rounded-xl">
-            {soldOut ? t("askWhatsApp") : t("orderWhatsApp")}
-          </Button>
-        ) : null}
         {mode === "cart" ? (
           <Button href={`/builder?parts=${encodeURIComponent(item.code)}`} variant="link" iconStart={Cpu} className="self-start text-small">
             {t("fitsMyPc")}

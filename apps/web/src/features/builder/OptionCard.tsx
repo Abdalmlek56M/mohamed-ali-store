@@ -48,22 +48,25 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
   return (
     <li
       className={cx(
-        "flex min-w-0 flex-col gap-3 rounded-md border bg-surface p-3.5 shadow-xs transition-[border-color,box-shadow] duration-300 ease-standard @xl:flex-row @xl:items-center",
+        "flex min-w-0 flex-col gap-3.5 rounded-2xl border bg-surface p-4 shadow-xs transition-[border-color,box-shadow,transform] duration-300 ease-standard @xl:flex-row @xl:items-center",
         chosen ? "border-primary ring-4 ring-primary/12" : "border-border/70 hover:border-primary/50 hover:shadow-sm"
       )}
     >
-      <div className="flex min-w-0 flex-1 items-center gap-3.5">
-        <PartPhoto storageKey={group.thumbnailStorageKey} sizes="80px" className="size-16 shrink-0 rounded-sm border border-border/50 sm:size-20" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-          <span dir="auto" className="line-clamp-2 text-body font-bold text-text">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        <PartPhoto storageKey={group.thumbnailStorageKey} sizes="80px" className="size-18 shrink-0 rounded-xl border border-border/60 p-1 sm:size-20" />
+        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+          <span dir="auto" className="line-clamp-2 text-body font-bold leading-snug text-text">
             <bdi>{group.modelName}</bdi>
           </span>
           {specEntries.length > 0 ? (
-            <ul role="list" className="flex flex-wrap gap-1.5">
+            <ul role="list" className="flex flex-wrap gap-1.5 pt-0.5">
               {specEntries.map(([key, value]) => (
-                <li key={key} className="inline-flex items-center gap-1 rounded-xs bg-surface-2 px-2 py-0.5 text-caption text-text-2">
-                  <span className="text-text-3">{specNames[key] ?? key}:</span>
-                  <span dir="auto" className="font-semibold text-text">
+                <li
+                  key={key}
+                  className="inline-flex items-center gap-1 rounded-full bg-primary-soft/60 px-2.5 py-1 text-caption ring-1 ring-link/15"
+                >
+                  <span className="text-text-2">{specNames[key] ?? key}:</span>
+                  <span dir="auto" className="font-semibold text-link">
                     {formatSpecValue(key, value)}
                   </span>
                 </li>
