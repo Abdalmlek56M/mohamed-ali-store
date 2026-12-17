@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, CircleCheck, CreditCard, Hash, Home, MapPin, PackageSearch, ShoppingBag, Truck } from "lucide-react";
+import { CalendarDays, CircleCheck, CreditCard, Hash, MapPin, PackageSearch, ShoppingBag, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Amount } from "@/components/ds/Amount";
@@ -96,8 +96,12 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
       ? tp(`methods.${order.paymentMethod}`)
       : order.paymentMethod;
   const fulfillmentLabel = delivery ? tf("delivery") : tf("pickup");
+  const formatAddr = (val: string) =>
+    isAr ? val.replace(/\bFloor\s+/gi, "الدور ").replace(/\bApt\s+/gi, "شقة ") : val;
   const addressParts = order.address
-    ? [order.address.governorate, order.address.area, order.address.street, order.address.building, order.address.landmark].filter(Boolean)
+    ? [order.address.governorate, order.address.area, order.address.street, order.address.building, order.address.landmark]
+        .filter((part): part is string => Boolean(part))
+        .map(formatAddr)
     : [];
 
   return (
@@ -177,16 +181,16 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
           </div>
           <ul className="divide-y divide-border/60 px-4">
             {order.items.map((item) => (
-              <li key={`${item.code}-${item.name}`} className="flex items-center justify-between gap-3 py-3.5">
-                <div className="min-w-0 flex-1">
-                  <p dir="auto" className="text-body font-semibold text-text">
+              <li key={`${item.code}-${item.name}`} className="flex items-center justify-between gap-4 py-3.5">
+                <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                  <p dir="auto" className="w-full text-start text-body font-bold text-text">
                     <bdi>{item.name}</bdi>
                   </p>
-                  <p className="text-caption text-text-3">
+                  <span className="inline-flex items-center rounded-full bg-surface-2 px-2.5 py-0.5 font-price text-caption font-semibold text-text-2">
                     {isAr ? `الكمية: ${item.quantity}` : `Qty: ${item.quantity}`}
-                  </p>
+                  </span>
                 </div>
-                <Price amount={item.lineTotal} size="sm" className="shrink-0" />
+                <Price amount={item.lineTotal} size="md" className="shrink-0" />
               </li>
             ))}
           </ul>
@@ -236,16 +240,13 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
         ) : null}
 
         {/* Action Buttons */}
-        <div className="flex w-full flex-wrap items-center justify-center gap-2.5 pt-2">
+        <div className="flex w-full flex-wrap items-center justify-center gap-3 pt-2">
           <Button href={`/t/${order.trackingToken}`} size="lg" iconStart={Truck} className="min-h-[46px] rounded-xl px-6 shadow-sm">
             {t("track")}
           </Button>
           <OrderWhatsAppLink whatsApp={whatsApp} reference={order.reference} label={t("whatsApp")} size="lg" />
-          <Button href="/products" variant="outline" size="lg" iconStart={ShoppingBag} className="min-h-[46px] rounded-xl">
+          <Button href="/products" variant="outline" size="lg" iconStart={ShoppingBag} className="min-h-[46px] rounded-xl px-5">
             {t("browse")}
-          </Button>
-          <Button href="/" variant="ghost" size="lg" iconStart={Home} className="min-h-[46px] rounded-xl">
-            {isAr ? "الرئيسية" : "Home"}
           </Button>
         </div>
       </section>

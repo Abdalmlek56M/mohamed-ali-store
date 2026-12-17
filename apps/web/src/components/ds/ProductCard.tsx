@@ -1,5 +1,4 @@
 import { ArrowRight, BellRing, Eye, Heart, ImageOff, ShoppingBag } from "lucide-react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "./Badge";
@@ -38,12 +37,10 @@ interface ProductCardProps {
   onNotify?: (id: string) => void;
   onToggleWishlist?: (id: string) => void;
   onQuickView?: (id: string) => void;
-  /** `next/image` sizes for the photo; defaults suit a 2-to-4 column grid. */
+  /** Kept for API compatibility. */
   sizes?: string;
   className?: string;
 }
-
-const GRID_SIZES = "(min-width: 1280px) 22vw, (min-width: 1024px) 28vw, (min-width: 768px) 33vw, 50vw";
 
 function discountOf(price: number, previous?: number): number {
   return previous !== undefined && previous > price ? Math.round(((previous - price) / previous) * 100) : 0;
@@ -51,10 +48,11 @@ function discountOf(price: number, previous?: number): number {
 
 /**
  * Mohamed Ali signature product card:
- * borderless soft surface, refined condition pills, clean spec tags,
- * generous photo tile, and a sleek circular icon action button (never collides with price).
+ * - Stationary hit-box (zero bottom-edge hover jitter) with crisp shadow & subtle brand ring on hover.
+ * - True rounded image clipping (`max-h-full max-w-full w-auto h-auto rounded-xl`) so even real camera photos have soft rounded corners.
+ * - Clear rose Sold Out badge + circular Cart/Notify icon actions that never collide with price.
  */
-export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, sizes, className }: ProductCardProps) {
+export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, className }: ProductCardProps) {
   const t = useTranslations("ds");
   const soldOut = product.stock === "out";
   const discount = discountOf(product.price, product.previousPrice);
@@ -74,35 +72,34 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       tabIndex={-1}
       aria-hidden="true"
       className={cx(
-        "relative block shrink-0 overflow-hidden bg-photo",
+        "relative flex shrink-0 items-center justify-center overflow-hidden bg-photo",
         compact
-          ? "size-16 rounded-xl ring-1 ring-border/50"
+          ? "size-16 rounded-xl p-1.5 ring-1 ring-border/50"
           : list
-            ? "h-36 w-36 self-center rounded-2xl p-2 ring-1 ring-border/60 shadow-2xs sm:h-40 sm:w-44"
-            : "aspect-[4/3] w-full p-2.5"
+            ? "h-36 w-36 self-center rounded-2xl p-2.5 ring-1 ring-border/60 shadow-2xs sm:h-40 sm:w-44"
+            : "aspect-[4/3] w-full p-3.5"
       )}
     >
       {product.imageSrc ? (
-        <span className="relative block size-full overflow-hidden rounded-xl bg-photo">
-          <Image
-            src={product.imageSrc}
-            alt=""
-            fill
-            sizes={sizes ?? (compact ? "64px" : list ? "176px" : GRID_SIZES)}
-            className={cx(
-              "object-contain p-1.5 transition-transform duration-500 ease-standard group-hover/card:scale-[1.04]",
-              soldOut && "opacity-75 saturate-[0.55]"
-            )}
-          />
-        </span>
+        /* eslint-disable-next-line @next/next/no-img-element -- intrinsic aspect ratio allows rounded corners directly on camera photos without cropping */
+        <img
+          src={product.imageSrc}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          className={cx(
+            "max-h-full max-w-full h-auto w-auto rounded-xl object-contain transition-transform duration-500 ease-standard group-hover/card:scale-[1.03]",
+            soldOut && "opacity-75 saturate-[0.6]"
+          )}
+        />
       ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-text-3">
+        <span className="flex items-center justify-center text-text-3">
           <ImageOff className={compact ? "size-6" : "size-10"} strokeWidth={ICON_STROKE} aria-hidden="true" />
         </span>
       )}
       {soldOut && !compact ? (
         <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center px-2">
-          <span className="inline-flex items-center rounded-full bg-surface/90 px-2.5 py-0.5 text-[11px] font-semibold text-text-2 shadow-xs ring-1 ring-border/70 backdrop-blur-md">
+          <span className="inline-flex items-center rounded-full bg-danger-soft/95 px-3 py-0.5 text-[11px] font-bold text-danger shadow-xs ring-1 ring-danger/25 backdrop-blur-md">
             {t("soldOut")}
           </span>
         </span>
@@ -130,7 +127,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         data-mas-price={product.price}
         data-mas-stock={product.stock ?? "in"}
         className={cx(
-          "mas-product-card group/card flex items-center gap-3 rounded-2xl border-0 bg-surface p-2.5 shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md",
+          "mas-product-card group/card flex items-center gap-3 rounded-2xl border-0 bg-surface p-2.5 shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20",
           className
         )}
       >
@@ -182,8 +179,8 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           onClick={() => onToggleWishlist(product.id)}
           className={cx(
             "inline-flex size-9 items-center justify-center rounded-full border-0 text-text-2 transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
-            list ? "bg-surface-2" : "bg-surface/85 shadow-sm backdrop-blur-md",
-            wishlisted && "bg-primary-soft text-link hover:bg-primary-soft hover:text-link [&_svg]:fill-current"
+            list ? "bg-surface-2" : "bg-surface/90 shadow-sm ring-1 ring-border/50 backdrop-blur-md",
+            wishlisted && "bg-primary-soft text-link ring-link/30 hover:bg-primary-soft hover:text-link [&_svg]:fill-current"
           )}
         >
           <Heart className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -197,7 +194,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           onClick={() => onQuickView(product.id)}
           className={cx(
             "inline-flex size-9 items-center justify-center rounded-full border-0 text-text-2 transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
-            list ? "bg-surface-2" : "bg-surface/85 shadow-sm backdrop-blur-md"
+            list ? "bg-surface-2" : "bg-surface/90 shadow-sm ring-1 ring-border/50 backdrop-blur-md"
           )}
         >
           <Eye className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -215,7 +212,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         data-mas-stock={product.stock ?? "in"}
         {...(product.condition ? { "data-mas-condition": product.condition } : {})}
         className={cx(
-          "mas-product-card group/card relative flex flex-col gap-4 overflow-hidden rounded-2xl border-0 bg-surface p-4 shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-6 sm:p-5",
+          "mas-product-card group/card relative flex flex-col gap-4 overflow-hidden rounded-2xl border-0 bg-surface p-4 shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20 sm:flex-row sm:items-center sm:gap-6 sm:p-5",
           className
         )}
       >
@@ -246,7 +243,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
             {specTags.length > 0 ? (
               <ul role="list" className="flex flex-wrap gap-1.5 pt-1">
                 {specTags.map((tag) => (
-                  <li key={tag} dir="auto" className="rounded-full bg-surface-2 px-2.5 py-0.5 text-caption font-medium text-text-2">
+                  <li key={tag} dir="auto" className="rounded-full bg-primary-soft/55 px-2.5 py-0.5 text-caption font-medium text-text ring-1 ring-link/15">
                     {tag}
                   </li>
                 ))}
@@ -283,7 +280,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       data-mas-stock={product.stock ?? "in"}
       {...(product.condition ? { "data-mas-condition": product.condition } : {})}
       className={cx(
-        "mas-product-card group/card relative flex flex-col overflow-hidden rounded-2xl border-0 bg-surface shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:shadow-md",
+        "mas-product-card group/card relative flex flex-col overflow-hidden rounded-2xl border-0 bg-surface shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20",
         className
       )}
     >
@@ -310,9 +307,9 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           ) : null}
           {name}
           {specTags.length > 0 ? (
-            <ul role="list" className="flex flex-wrap gap-1 pt-0.5">
+            <ul role="list" className="flex flex-wrap gap-1.5 pt-0.5">
               {specTags.map((tag) => (
-                <li key={tag} dir="auto" className="rounded-full bg-surface-2 px-2 py-0.5 text-caption font-medium text-text-2">
+                <li key={tag} dir="auto" className="rounded-full bg-primary-soft/55 px-2.5 py-0.5 text-caption font-medium text-text ring-1 ring-link/15">
                   {tag}
                 </li>
               ))}

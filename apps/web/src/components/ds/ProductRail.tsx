@@ -42,6 +42,7 @@ const AUTO_SCROLL_INTERVAL_MS = 3800;
 export function ProductRail({ title, iconKey, href, items, itemClassName = "w-52 sm:w-64", autoScroll = true, className }: ProductRailProps) {
   const t = useTranslations("ds");
   const scroller = useRef<HTMLUListElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
@@ -69,7 +70,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-52
     };
   }, [measure]);
 
-  useHorizontalWheel(scroller);
+  useHorizontalWheel(scroller, viewport);
 
   // Gentle auto-scroll that loops back to start at the end and pauses on hover/drag/reduced-motion.
   useEffect(() => {
@@ -159,7 +160,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-52
       onBlurCapture={() => setHovered(false)}
     >
       <SectionHeader title={title} icon={iconKey ? RAIL_ICONS[iconKey] : undefined} href={href} />
-      <div className="relative">
+      <div ref={viewport} className="relative">
         {hasOverflow && !ends.start ? (
           <button
             type="button"

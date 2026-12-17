@@ -43,6 +43,8 @@ export function ProductIconActions({ code, name, url }: ProductIconActionsProps)
         variant="outline"
         label={saved ? td("removeFromWishlist") : td("addToWishlist")}
         aria-pressed={saved}
+        tooltipSide="bottom"
+        tooltipAlign="end"
         onClick={() => {
           const nextSaved = !saved;
           void favouriteStore.toggle(code).then(
@@ -59,6 +61,8 @@ export function ProductIconActions({ code, name, url }: ProductIconActionsProps)
         icon={copied ? Check : Share2}
         variant="outline"
         label={copied ? t("linkCopied") : t("share")}
+        tooltipSide="bottom"
+        tooltipAlign="end"
         onClick={() => void share()}
         className="rounded-xl border border-border bg-surface shadow-xs transition-[background-color,border-color,color,transform] duration-200 ease-standard hover:border-link/40 hover:bg-primary-soft/60 hover:text-link active:scale-90"
       />

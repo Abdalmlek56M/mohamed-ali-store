@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Cpu, Heart, MessageCircle, Monitor, Percent, Phone, RefreshCw, Tag, User } from "lucide-react";
+import { BadgeCheck, Cpu, Heart, MessageCircle, Monitor, Percent, Phone, RefreshCw, ShieldCheck, Tag, User } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
@@ -35,6 +35,8 @@ export interface SiteHeaderProps {
   englishEnabled: boolean;
   /** Shows "Sell Your Device" (the services offer switch). */
   servicesEnabled: boolean;
+  /** Shows public Warranty Lookup link in the main nav when enabled. */
+  warrantyEnabled?: boolean;
   categories: SiteCategory[];
   /** The menu categories, for matching typed text in the search. */
   menuCategories: MenuCategory[];
@@ -43,7 +45,7 @@ export interface SiteHeaderProps {
 const MENU_ROW = "flex h-11 items-center gap-3 rounded-sm px-2 text-body font-medium text-text hover:bg-surface-3";
 
 /** Everything above the page: top bar, header and nav bar from lg up; one compact header with a menu drawer below. */
-export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref, hours, social, englishEnabled, servicesEnabled, categories, menuCategories }: SiteHeaderProps) {
+export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref, hours, social, englishEnabled, servicesEnabled, warrantyEnabled = false, categories, menuCategories }: SiteHeaderProps) {
   const t = useTranslations("site");
   const pathname = usePathname();
   const params = useSearchParams();
@@ -58,6 +60,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
     { label: t("nav.new"), href: "/products?condition=New", icon: BadgeCheck },
     { label: t("nav.used"), href: "/products?condition=Used", icon: RefreshCw },
     { label: t("nav.offers"), href: "/offers", icon: Percent },
+    ...(warrantyEnabled ? [{ label: t("footer.warranty"), href: "/warranty", icon: ShieldCheck }] : []),
     ...(servicesEnabled ? [{ label: t("nav.sell"), href: "/services#sell", icon: Tag }] : [])
   ].map((link) => ({ ...link, active: isNavLinkActive(link.href, pathname, params) }));
 

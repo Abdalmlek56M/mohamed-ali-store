@@ -19,7 +19,15 @@ export async function BrandsRail({ brands }: { brands: readonly Brand[] }) {
     seen.add(key);
     const uploaded = brand.logoStorageKey ? mediaUrl(brand.logoStorageKey) : undefined;
     const logoSrc = resolveBrandLogo(brand.slug, brand.name, brand.logoStorageKey, uploaded);
-    const entry: BrandShowcaseItem = { id: brand.id, name: brand.name, href: brandHref(brand.slug), ...(logoSrc ? { logoSrc } : {}) };
+    const count = brand.availableCount ?? 0;
+    const countLabel = count > 0 ? t("products", { count }) : undefined;
+    const entry: BrandShowcaseItem = {
+      id: brand.id,
+      name: brand.name,
+      href: brandHref(brand.slug),
+      ...(logoSrc ? { logoSrc } : {}),
+      ...(countLabel ? { countLabel } : {})
+    };
     if (logoSrc) withLogo.push(entry);
     else textOnly.push(entry);
   }

@@ -54,12 +54,12 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
     >
       <div className="flex min-w-0 flex-1 items-center gap-4">
         <PartPhoto storageKey={group.thumbnailStorageKey} sizes="80px" className="size-18 shrink-0 rounded-xl border border-border/60 p-1 sm:size-20" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
           <span dir="auto" className="line-clamp-2 text-body font-bold leading-snug text-text">
             <bdi>{group.modelName}</bdi>
           </span>
           {specEntries.length > 0 ? (
-            <ul role="list" className="flex flex-wrap gap-1.5 pt-0.5">
+            <ul role="list" className="mt-0.5 flex flex-wrap gap-2">
               {specEntries.map(([key, value]) => (
                 <li
                   key={key}

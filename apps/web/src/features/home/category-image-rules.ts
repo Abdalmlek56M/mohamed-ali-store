@@ -6,7 +6,7 @@ const STUDIO_CATEGORY_IMAGES: Partial<Record<CategoryIconKey, string>> = {
   cpu: "/images/categories/cpu-v2.png",
   motherboard: "/images/categories/motherboard-v2.png",
   ram: "/images/categories/ram-v2.png",
-  storage: "/images/categories/storage-v2.png",
+  storage: "/images/categories/storage-v3.png",
   case: "/images/categories/case-v3.png",
   monitor: "/images/categories/monitor-v2.png",
   cooling: "/images/categories/cooling-v2.png",

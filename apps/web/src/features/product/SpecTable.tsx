@@ -1,21 +1,21 @@
 import type { SpecRow } from "./spec-rows";
 
-/** The item's specifications as a clean two-column table: the name on the start, the value beside it. */
+/** Structured specification table inside a clean elevated surface with alternating soft zebra rows. */
 export function SpecTable({ rows }: { rows: SpecRow[] }) {
   return (
-    <div className="max-w-3xl overflow-hidden rounded-md border border-border">
+    <div className="overflow-hidden rounded-2xl border border-border/70 bg-surface shadow-2xs">
       <table className="w-full border-collapse text-small">
-        <tbody>
-        {rows.map((row) => (
-          <tr key={row.key} className="border-b border-border last:border-b-0 odd:bg-surface-2">
-            <th scope="row" className="w-2/5 px-4 py-2.5 text-start align-top text-overline font-medium uppercase text-text-3">
-              {row.name}
-            </th>
-            <td dir="auto" className="px-4 py-2.5 text-start align-top font-price tabular-nums font-medium text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">
-              {row.value}
-            </td>
-          </tr>
-        ))}
+        <tbody className="divide-y divide-border/60">
+          {rows.map((row) => (
+            <tr key={row.key} className="transition-colors duration-150 odd:bg-surface-2/55 hover:bg-primary-soft/30">
+              <th scope="row" className="w-2/5 px-5 py-3.5 text-start align-top text-caption font-bold uppercase tracking-wide text-text-2">
+                {row.name}
+              </th>
+              <td dir="auto" className="px-5 py-3.5 text-start align-top font-price font-semibold tabular-nums text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">
+                {row.value}
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
     </div>

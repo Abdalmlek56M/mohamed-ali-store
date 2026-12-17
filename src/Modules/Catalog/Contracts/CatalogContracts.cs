@@ -90,7 +90,8 @@ public sealed record BrandView(
     bool IsActive,
     int RowVersion,
     int SortOrder,
-    IReadOnlyList<Guid> CategoryIds);
+    IReadOnlyList<Guid> CategoryIds,
+    int? AvailableCount = null);
 
 public sealed record ProductSpecificationView(
     Guid Id,

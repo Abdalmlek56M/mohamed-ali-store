@@ -14,7 +14,7 @@ describe("resolveBrandLogo", () => {
     );
     assert.equal(
       resolveBrandLogo("lian-li", "Lian Li", "brands/01a236ec8d78714c9bc7a6581bceca7e/f36d08a98fa57627ac8a56eaa6eb38eb.webp", "/media/old.webp"),
-      "/images/brands/lian-li.png"
+      "/images/brands/lian-li.svg"
     );
   });
 
@@ -23,11 +23,11 @@ describe("resolveBrandLogo", () => {
     assert.equal(resolveBrandLogo("amd-ryzen", "AMD"), "/images/brands/amd.svg");
     assert.equal(resolveBrandLogo("nvidia", "NVIDIA"), "/images/brands/nvidia.svg");
     assert.equal(resolveBrandLogo("cooler-master", "Cooler Master"), "/images/brands/coolermaster.svg");
-    assert.equal(resolveBrandLogo("gigabyte", "Gigabyte"), "/images/brands/gigabyte.png");
+    assert.equal(resolveBrandLogo("gigabyte", "Gigabyte"), "/images/brands/gigabyte.svg");
     assert.equal(resolveBrandLogo("logitech", "Logitech"), "/images/brands/logitech.svg");
     assert.equal(resolveBrandLogo("hyperx", "HyperX"), "/images/brands/hyperx.svg");
     assert.equal(resolveBrandLogo("western-digital", "Western Digital"), "/images/brands/western-digital.svg");
-    assert.equal(resolveBrandLogo("be-quiet", "be quiet!"), "/images/brands/be-quiet.png");
+    assert.equal(resolveBrandLogo("be-quiet", "be quiet!"), "/images/brands/be-quiet.svg");
     assert.equal(resolveBrandLogo("xigmatek", "Xigmatek"), "/images/brands/xigmatek.png");
     assert.equal(resolveBrandLogo("cougar", "Cougar"), "/images/brands/cougar.png");
   });
