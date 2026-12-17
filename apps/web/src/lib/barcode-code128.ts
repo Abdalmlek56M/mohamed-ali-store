@@ -20,9 +20,52 @@ const CODE128_PATTERNS: readonly string[] = [
   "114131", "311141", "411131", "211412", "211214", "211232", "2331112"
 ];
 
+const CODE_C = 99;
+const CODE_B = 100;
 const START_B = 104;
+const START_C = 105;
 const STOP = 106;
 const QUIET_ZONE_MODULES = 10;
+
+function isDigitChar(ch: string): boolean {
+  const code = ch.charCodeAt(0);
+  return code >= 48 && code <= 57;
+}
+
+function countLeadingDigits(text: string, start: number): number {
+  let n = 0;
+  while (start + n < text.length && isDigitChar(text[start + n]!)) n++;
+  return n;
+}
+
+function buildEncoded(value: string, codes: readonly number[]): EncodedBarcode {
+  let checksum = codes[0]!;
+  for (let i = 1; i < codes.length; i++) {
+    checksum += codes[i]! * i;
+  }
+  const fullCodes = [...codes, checksum % 103, STOP];
+
+  const bars: BarcodeBar[] = [];
+  let cursor = QUIET_ZONE_MODULES;
+
+  for (const code of fullCodes) {
+    const pattern = CODE128_PATTERNS[code];
+    if (!pattern) continue;
+    for (let i = 0; i < pattern.length; i++) {
+      const width = Number(pattern[i]);
+      if (i % 2 === 0) {
+        bars.push({ x: cursor, width });
+      }
+      cursor += width;
+    }
+  }
+
+  return {
+    value,
+    totalModules: cursor + QUIET_ZONE_MODULES,
+    bars
+  };
+}
 
 export interface BarcodeBar {
   x: number;
@@ -47,7 +90,7 @@ export function sanitizeBarcodeText(raw: string): string {
 }
 
 /**
- * Encodes printable ASCII text (serial number or store code) into Code 128B bar geometry.
+ * Encodes printable ASCII text (serial number or store code) into pure Code 128B bar geometry.
  * Returns `null` when no printable ASCII characters remain.
  */
 export function encodeCode128B(raw: string): EncodedBarcode | null {
@@ -55,37 +98,58 @@ export function encodeCode128B(raw: string): EncodedBarcode | null {
   if (value.length === 0) return null;
 
   const codes: number[] = [START_B];
-  let checksum = START_B;
-
   for (let i = 0; i < value.length; i++) {
-    const code = value.charCodeAt(i) - 32;
-    codes.push(code);
-    checksum += code * (i + 1);
+    codes.push(value.charCodeAt(i) - 32);
   }
+  return buildEncoded(value, codes);
+}
 
-  codes.push(checksum % 103);
-  codes.push(STOP);
+/**
+ * Optimal ISO/IEC 15417 Code 128 Auto encoder (automatic B <-> C switching).
+ * Packs runs of 4+ consecutive digits as double-density Code C pairs (11 modules per 2 digits instead of 22),
+ * producing significantly wider, easier-to-scan bars on compact stickers for both laser guns and phone cameras.
+ */
+export function encodeCode128Auto(raw: string): EncodedBarcode | null {
+  const value = sanitizeBarcodeText(raw);
+  if (value.length === 0) return null;
 
-  const bars: BarcodeBar[] = [];
-  let cursor = QUIET_ZONE_MODULES;
+  const codes: number[] = [];
+  let i = 0;
+  const leadDigits = countLeadingDigits(value, 0);
+  let mode: "B" | "C" = leadDigits >= 4 || (leadDigits === 2 && value.length === 2) ? "C" : "B";
+  codes.push(mode === "C" ? START_C : START_B);
 
-  for (const code of codes) {
-    const pattern = CODE128_PATTERNS[code];
-    if (!pattern) continue;
-    for (let i = 0; i < pattern.length; i++) {
-      const width = Number(pattern[i]);
-      if (i % 2 === 0) {
-        bars.push({ x: cursor, width });
+  while (i < value.length) {
+    if (mode === "C") {
+      if (i + 1 < value.length && isDigitChar(value[i]!) && isDigitChar(value[i + 1]!)) {
+        codes.push(Number(value.slice(i, i + 2)));
+        i += 2;
+      } else {
+        codes.push(CODE_B);
+        mode = "B";
       }
-      cursor += width;
+    } else {
+      const digits = countLeadingDigits(value, i);
+      const remaining = value.length - i;
+      if (digits >= 4 && (digits % 2 === 0 || digits >= 6)) {
+        // If odd count >= 6, emit 1 digit in Code B first so the remaining even pair stays in Code C
+        if (digits % 2 === 1) {
+          codes.push(value.charCodeAt(i) - 32);
+          i += 1;
+        }
+        codes.push(CODE_C);
+        mode = "C";
+      } else if (digits === 4 && remaining === 4) {
+        codes.push(CODE_C);
+        mode = "C";
+      } else {
+        codes.push(value.charCodeAt(i) - 32);
+        i += 1;
+      }
     }
   }
 
-  return {
-    value,
-    totalModules: cursor + QUIET_ZONE_MODULES,
-    bars
-  };
+  return buildEncoded(value, codes);
 }
 
 /**

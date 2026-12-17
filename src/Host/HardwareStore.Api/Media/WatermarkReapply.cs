@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using HardwareStore.Modules.Catalog;
 using HardwareStore.Modules.Retail;
+using HardwareStore.Modules.Storefront;
 
 /// <summary>What one re-apply run did: photos swapped, photos without a kept original, photos that could not be swapped.</summary>
 public sealed record WatermarkReapplyResult(int Replaced, int Skipped, int Failed);
@@ -76,5 +77,49 @@ public sealed class WatermarkReapplyJob(IServiceScopeFactory scopeFactory, ILogg
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception exception) { logger.LogError(exception, "Watermark re-apply failed."); }
         }
+    }
+}
+
+/// <summary>
+/// One-shot CLI command (`--reapply-watermark`) that ensures stored logos are valid `.webp` assets served by the media endpoint
+/// and re-applies the active store watermark across every existing product and ready-build photo.
+/// </summary>
+public static class WatermarkCliCommand
+{
+    public static async Task<int> RunAsync(IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        using var scope = services.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
+        var storage = scope.ServiceProvider.GetRequiredService<ICatalogMediaStorage>();
+        var reapply = scope.ServiceProvider.GetRequiredService<WatermarkReapplyService>();
+
+        var view = await settings.GetAdminAsync(cancellationToken);
+        await NormalizeLogoIfNeededAsync("store", view.Logos.StoreLogoKey, settings, storage, cancellationToken);
+        await NormalizeLogoIfNeededAsync("watermark", view.Logos.WatermarkLogoKey, settings, storage, cancellationToken);
+
+        var refreshed = await settings.GetAdminAsync(cancellationToken);
+        Console.WriteLine($"Watermark settings: enabled={refreshed.Watermark.Enabled}, position={refreshed.Watermark.Position}, size={refreshed.Watermark.SizePercent}%, opacity={refreshed.Watermark.OpacityPercent}%, logo={refreshed.Logos.WatermarkSourceKey}");
+
+        var result = await reapply.RunAsync(cancellationToken);
+        Console.WriteLine($"Watermark re-apply completed: Replaced={result.Replaced}, Skipped={result.Skipped}, Failed={result.Failed}");
+        return result.Failed > 0 ? 1 : 0;
+    }
+
+    private static async Task NormalizeLogoIfNeededAsync(
+        string kind,
+        string? existingKey,
+        StoreSettingsService settings,
+        ICatalogMediaStorage storage,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(existingKey) || existingKey.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+            return;
+        if (!storage.Exists(existingKey))
+            return;
+
+        await using var stream = storage.OpenRead(existingKey);
+        var newKey = await storage.SaveSettingsLogoAsync(kind, new CatalogImageUpload(stream, stream.Length, existingKey, null), cancellationToken);
+        await settings.SetLogoAsync(kind, newKey, Guid.Empty, cancellationToken);
+        Console.WriteLine($"Normalized {kind} logo: {existingKey} -> {newKey}");
     }
 }

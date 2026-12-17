@@ -1,7 +1,9 @@
-import { encodeCode128B, sanitizeBarcodeText } from "../../../lib/barcode-code128.ts";
+import QRCode from "qrcode";
+import { encodeCode128Auto, sanitizeBarcodeText } from "../../../lib/barcode-code128.ts";
 
 export type StickerSizeKey = "small" | "standard";
 export type StickerMediaKey = "thermal" | "a4";
+export type StickerCodeType = "qr" | "code128";
 
 export interface StickerSizeSpec {
   key: StickerSizeKey;
@@ -72,14 +74,39 @@ function escapeHtml(text: string): string {
     .replaceAll('"', "&quot;");
 }
 
-/** Renders a pure black-on-white Code 128B vector SVG string for print/preview. */
+/** Renders a pure black-on-white Code 128 Auto vector SVG string for print/preview (geometricPrecision prevents bar fusion). */
 export function renderBarcodeSvgMarkup(serial: string): string {
-  const encoded = encodeCode128B(serial);
+  const encoded = encodeCode128Auto(serial);
   if (!encoded) return "";
   const rects = encoded.bars
     .map((bar) => `<rect x="${bar.x}" y="0" width="${bar.width}" height="40" fill="#000"/>`)
     .join("");
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${encoded.totalModules} 40" preserveAspectRatio="none" shape-rendering="crispEdges" class="bars">${rects}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${encoded.totalModules} 40" preserveAspectRatio="none" shape-rendering="geometricPrecision" class="bars"><rect width="${encoded.totalModules}" height="40" fill="#fff"/>${rects}</svg>`;
+}
+
+/** Builds a compact vector QR path + viewBox synchronously so small 25x15mm GPU screw seals scan instantaneously on any phone or 2D scanner. */
+export function buildQrSvgData(serial: string): { viewBoxSize: number; path: string } | null {
+  const clean = sanitizeBarcodeText(serial);
+  if (!clean) return null;
+  const qr = QRCode.create(clean, { errorCorrectionLevel: "M" });
+  const size = qr.modules.size;
+  const quiet = 2;
+  let path = "";
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      if (qr.modules.get(r, c)) {
+        path += `M${c + quiet} ${r + quiet}h1v1h-1z`;
+      }
+    }
+  }
+  return { viewBoxSize: size + quiet * 2, path };
+}
+
+/** Renders a crisp black-on-white QR Code vector SVG string for print/preview. */
+export function renderQrSvgMarkup(serial: string): string {
+  const data = buildQrSvgData(serial);
+  if (!data) return "";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${data.viewBoxSize} ${data.viewBoxSize}" shape-rendering="geometricPrecision" class="qr"><rect width="${data.viewBoxSize}" height="${data.viewBoxSize}" fill="#fff"/><path d="${data.path}" fill="#000"/></svg>`;
 }
 
 /**
@@ -89,21 +116,34 @@ export function renderBarcodeSvgMarkup(serial: string): string {
 export function buildStickerPrintHtml(
   stickers: readonly ExpandedSticker[],
   sizeKey: StickerSizeKey,
-  media: StickerMediaKey
+  media: StickerMediaKey,
+  codeType: StickerCodeType = sizeKey === "small" ? "qr" : "code128"
 ): string {
   const spec = STICKER_SIZES[sizeKey];
   const isThermal = media === "thermal";
+  const isQr = codeType === "qr";
   const pageRule = isThermal
     ? `@page { size: ${spec.widthMm}mm ${spec.heightMm}mm; margin: 0; }`
     : `@page { size: A4 portrait; margin: 8mm; }`;
 
   const cards = stickers
     .map((sticker) => {
-      const svg = renderBarcodeSvgMarkup(sticker.serial);
       const header = spec.key === "small" ? "MAS" : "MOHAMED ALI STORE";
       const meta = spec.showModelLine
         ? [sticker.code, sticker.modelName].filter(Boolean).join(" · ").slice(0, 32)
         : "";
+      if (isQr) {
+        const qrSvg = renderQrSvgMarkup(sticker.serial);
+        return `<div class="sticker sticker-qr">
+          <div class="qr-box">${qrSvg}</div>
+          <div class="qr-info">
+            <div class="brand">${escapeHtml(header)}</div>
+            <div class="serial">${escapeHtml(sticker.serial)}</div>
+            ${meta ? `<div class="meta-line">${escapeHtml(meta)}</div>` : ""}
+          </div>
+        </div>`;
+      }
+      const svg = renderBarcodeSvgMarkup(sticker.serial);
       return `<div class="sticker">
         <div class="brand">${escapeHtml(header)}${meta ? `<span class="meta"> · ${escapeHtml(meta)}</span>` : ""}</div>
         <div class="barcode">${svg}</div>
@@ -111,6 +151,8 @@ export function buildStickerPrintHtml(
       </div>`;
     })
     .join("\n");
+
+  const qrSizeMm = spec.key === "small" ? 12.2 : 16.5;
 
   return `<!doctype html>
 <html lang="en" dir="ltr">
@@ -137,7 +179,32 @@ export function buildStickerPrintHtml(
     overflow: hidden;
     ${isThermal ? "page-break-after: always; break-after: page;" : "border: 0.2mm dashed #cbd5e1; border-radius: 1mm; break-inside: avoid;"}
   }
+  .sticker-qr {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: ${spec.key === "small" ? "1.1mm" : "1.8mm"};
+    padding: ${spec.key === "small" ? "0.8mm 1mm" : "1.2mm 1.6mm"};
+  }
   ${isThermal ? ".sticker:last-child { page-break-after: auto; break-after: auto; }" : ""}
+  .qr-box {
+    width: ${qrSizeMm}mm;
+    height: ${qrSizeMm}mm;
+    flex: 0 0 ${qrSizeMm}mm;
+  }
+  .qr { width: 100%; height: 100%; display: block; }
+  .qr-info {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0.6mm;
+  }
+  .sticker-qr .brand, .sticker-qr .serial { text-align: left; }
+  .sticker-qr .serial { white-space: normal; word-break: break-all; line-height: 1.15; font-size: ${spec.key === "small" ? "5.2" : "6.8"}pt; }
+  .meta-line { font-family: system-ui, -apple-system, sans-serif; font-size: 4.8pt; font-weight: 600; color: #111; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; width: 100%; }
   .brand {
     width: 100%;
     text-align: center;

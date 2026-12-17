@@ -11,6 +11,7 @@ import { DonutChart } from "../kit/DonutChart";
 import { donutSlices } from "../kit/donut-rules";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
+import { PARTNERS_ENABLED } from "../partner-feature";
 import { cairoToday } from "../dashboard/dashboard-rules";
 import { ExpenseForm } from "./ExpenseForm";
 import { ExpensePeriodSwitch } from "./ExpensePeriodSwitch";
@@ -55,7 +56,7 @@ function Body({ from, to, canViewVaults, canManage }: { from: string; to: string
       fetchExpenseTypes(),
       fetchRecurringExpenses(),
       canViewVaults ? fetchMoneyAccounts().catch(() => []) : Promise.resolve([]),
-      fetchPartners().catch(() => [])
+      PARTNERS_ENABLED ? fetchPartners().catch(() => []) : Promise.resolve([])
     ]);
     return { expenses, summary, types, recurring, accounts, partners };
   }, [from, to, canViewVaults]);

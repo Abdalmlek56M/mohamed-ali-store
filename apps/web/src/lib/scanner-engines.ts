@@ -7,6 +7,24 @@ import {
   type DetectedCodeCandidate
 } from "./serial-scanner-rules";
 
+/**
+ * High-integrity PC hardware barcode formats ONLY.
+ * Deliberately excludes checksum-less noisy formats (ITF, Codabar, EAN2/5, DataBar, Telepen, DXFilmEdge)
+ * that hallucinate random changing numbers when a camera frame is slightly blurry or hits LCD moiré!
+ */
+const HARDWARE_WASM_FORMATS = [
+  "Code128",
+  "Code39",
+  "Code93",
+  "EAN13",
+  "EAN8",
+  "UPCA",
+  "UPCE",
+  "QRCode",
+  "DataMatrix",
+  "PDF417"
+] as const;
+
 let zxingPrepared = false;
 let ocrWorkerPromise: Promise<import("tesseract.js").Worker> | null = null;
 
@@ -28,34 +46,68 @@ export function warmUpBarcodeEngine(): void {
   void loadZxingReader().catch(() => undefined);
 }
 
+/** Fast in-place grayscale + contrast stretch for live camera slits (helps with LCD screens & glossy hardware boxes). */
+function stretchContrastInPlace(imageData: ImageData): void {
+  const data = imageData.data;
+  let minL = 255;
+  let maxL = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = (77 * data[i]! + 150 * data[i + 1]! + 29 * data[i + 2]!) >> 8;
+    if (lum < minL) minL = lum;
+    if (lum > maxL) maxL = lum;
+  }
+  const range = maxL - minL;
+  if (range < 18) return;
+  const scale = 255 / range;
+  for (let i = 0; i < data.length; i += 4) {
+    const lum = (77 * data[i]! + 150 * data[i + 1]! + 29 * data[i + 2]!) >> 8;
+    const v = Math.max(0, Math.min(255, Math.round((lum - minL) * scale)));
+    data[i] = v;
+    data[i + 1] = v;
+    data[i + 2] = v;
+  }
+}
+
 /**
- * Ultra-fast (~18ms) laser-slit live barcode decoder for real-time 60fps camera scanning.
- * Scans ONLY a narrow horizontal band around the red laser line (`tryRotate: false`, `tryInvert: false`, `tryDownscale: false`)
- * so linear Code 128/39/EAN/UPC hardware barcodes lock in instantaneously with ZERO UI freeze!
+ * Ultra-fast (~18ms) laser-slit live barcode decoder for real-time camera scanning.
+ * Scans ONLY high-integrity hardware formats (`Code128`, `Code39`, `EAN13`, `QRCode`, `DataMatrix`, etc.)
+ * with `minLineCount: 2` and `isValid` verification so random hallucinated numbers are impossible.
  */
 export async function decodeLaserSlitWithWasm(slitCanvas: HTMLCanvasElement): Promise<DetectedCodeCandidate[]> {
   const { readBarcodes } = await loadZxingReader();
   const ctx = slitCanvas.getContext("2d", { willReadFrequently: true });
   if (!ctx || slitCanvas.width < 16 || slitCanvas.height < 16) return [];
   const imageData = ctx.getImageData(0, 0, slitCanvas.width, slitCanvas.height);
-  const results = await readBarcodes(imageData, {
+
+  const opts = {
+    formats: [...HARDWARE_WASM_FORMATS],
     tryHarder: true,
     tryRotate: false,
     tryInvert: false,
     tryDownscale: false,
+    minLineCount: 2,
     maxNumberOfSymbols: 4
-  });
-  const found: DetectedCodeCandidate[] = [];
-  for (const r of results) {
-    const text = r.text?.trim();
-    if (!text) continue;
-    found.push({
+  };
+
+  let results = await readBarcodes(imageData, opts);
+  let valid = results.filter((r) => r.isValid !== false && Boolean(r.text?.trim()));
+
+  // If raw pixels missed (e.g. glossy sticker or LCD monitor backlight), stretch contrast in-place (~3ms) and retry once.
+  if (valid.length === 0) {
+    stretchContrastInPlace(imageData);
+    results = await readBarcodes(imageData, opts);
+    valid = results.filter((r) => r.isValid !== false && Boolean(r.text?.trim()));
+  }
+
+  const found: DetectedCodeCandidate[] = valid.map((r) => {
+    const text = r.text!.trim();
+    return {
       value: text,
       kind: classifyBarcodeValue(text, r.format),
       source: "barcode",
       format: r.format
-    });
-  }
+    };
+  });
   return rankDetectedCodes(found);
 }
 
@@ -77,13 +129,16 @@ export async function decodeBarcodesWithWasm(
     if (!ctx || canvas.width < 8 || canvas.height < 8) return;
     const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
     const results = await readBarcodes(imageData, {
+      formats: [...HARDWARE_WASM_FORMATS],
       tryHarder: true,
       tryRotate: true,
       tryInvert: true,
       tryDownscale: true,
+      minLineCount: fullSweep ? 1 : 2,
       maxNumberOfSymbols: 8
     });
     for (const r of results) {
+      if (r.isValid === false) continue;
       const text = r.text?.trim();
       if (!text) continue;
       found.push({

@@ -23,18 +23,22 @@ describe("serial-sticker-rules", () => {
     assert.equal(expanded.length, 200);
   });
 
-  it("builds millimeter-accurate thermal roll HTML for GPU screw stickers (25x15mm)", () => {
+  it("builds millimeter-accurate thermal roll HTML for GPU screw stickers (25x15mm) with QR default and geometricPrecision", () => {
     const html = buildStickerPrintHtml([{ serial: "MA-0042-01", code: "MA-0042" }], "small", "thermal");
     assert.ok(html.includes("@page { size: 25mm 15mm; margin: 0; }"));
     assert.ok(html.includes("<svg"));
+    assert.ok(html.includes("sticker-qr"));
+    assert.ok(!html.includes("crispEdges"));
     assert.ok(html.includes("MA-0042-01"));
     assert.equal(STICKER_SIZES.small.widthMm, 25);
     assert.equal(STICKER_SIZES.standard.widthMm, 40);
   });
 
-  it("builds A4 grid sticker HTML with dashed cut guides and escapes HTML characters", () => {
-    const html = buildStickerPrintHtml([{ serial: "SN<1>", modelName: "RTX 4070 & Super" }], "standard", "a4");
+  it("builds A4 grid sticker HTML with Code 128 Auto, dashed cut guides and escapes HTML characters", () => {
+    const html = buildStickerPrintHtml([{ serial: "SN<1>", modelName: "RTX 4070 & Super" }], "standard", "a4", "code128");
     assert.ok(html.includes("@page { size: A4 portrait; margin: 8mm; }"));
+    assert.ok(html.includes("geometricPrecision"));
+    assert.ok(!html.includes("crispEdges"));
     assert.ok(html.includes("SN&lt;1&gt;"));
     assert.ok(html.includes("RTX 4070 &amp; Super"));
   });

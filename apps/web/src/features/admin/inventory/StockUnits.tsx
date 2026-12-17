@@ -11,6 +11,7 @@ import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { PartnersFailed } from "../stock/PartnersFailed";
 import { partnerShare } from "../stock/stock-fields";
 import { loadedPartners, type PartnerSource } from "../stock/use-partners";
+import { PARTNERS_ENABLED } from "../partner-feature";
 import { SerialStickerDialog } from "./SerialStickerDialog";
 import { UnitPartnerDialog } from "./UnitPartnerDialog";
 import { UnitSerialDialog } from "./UnitSerialDialog";
@@ -102,22 +103,24 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
       )
     }
   ];
-  // The cost (for staff who see it) with the partner under it.
-  columns.push({
-    key: "purchase",
-    header: t(showCosts ? "columns.purchase" : "columns.partner"),
-    cell: (unit) => {
-      const partner = loadedPartners(partners).find((entry) => entry.id === unit.partnerId);
-      const cost = showCosts && unit.acquisitionCost !== null ? unit.acquisitionCost : null;
-      if (cost === null && !partner) return none;
-      return (
-        <span className="flex min-w-0 flex-col items-start gap-0.5">
-          {cost === null ? null : <span className="whitespace-nowrap font-bold">{formatEgp(cost, locale)}</span>}
-          {partner ? <span className="text-xs text-ink-muted">{t("partnerShare", { name: partner.name, percent: partnerShare(partner, unit.partnerPercentOverride) })}</span> : null}
-        </span>
-      );
-    }
-  });
+  // The cost (for staff who see it) with the partner under it (only when partners are enabled or costs are visible).
+  if (showCosts || PARTNERS_ENABLED) {
+    columns.push({
+      key: "purchase",
+      header: t(showCosts ? "columns.purchase" : "columns.partner"),
+      cell: (unit) => {
+        const partner = PARTNERS_ENABLED ? loadedPartners(partners).find((entry) => entry.id === unit.partnerId) : undefined;
+        const cost = showCosts && unit.acquisitionCost !== null ? unit.acquisitionCost : null;
+        if (cost === null && !partner) return none;
+        return (
+          <span className="flex min-w-0 flex-col items-start gap-0.5">
+            {cost === null ? null : <span className="whitespace-nowrap font-bold">{formatEgp(cost, locale)}</span>}
+            {partner ? <span className="text-xs text-ink-muted">{t("partnerShare", { name: partner.name, percent: partnerShare(partner, unit.partnerPercentOverride) })}</span> : null}
+          </span>
+        );
+      }
+    });
+  }
   columns.push(actionsColumn((unit) => {
     const idx = item.units.findIndex((entry) => entry.id === unit.id);
     return (

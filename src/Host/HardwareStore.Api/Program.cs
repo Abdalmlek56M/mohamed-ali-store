@@ -177,6 +177,12 @@ if (args.Contains("--bootstrap-owner", StringComparer.Ordinal))
     return;
 }
 
+if (args.Contains("--reapply-watermark", StringComparer.Ordinal))
+{
+    Environment.ExitCode = await WatermarkCliCommand.RunAsync(app.Services);
+    return;
+}
+
 app.UseResponseCompression();
 app.UseExceptionHandler();
 // Empty-body errors (401/403/404/405/429 from auth, routing and rate limiting) get the same ProblemDetails body.

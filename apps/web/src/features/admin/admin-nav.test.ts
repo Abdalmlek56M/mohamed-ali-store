@@ -1,12 +1,17 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { areaFor, firstAreaHref, isCashierOnly, isStaff, visibleNav } from "./admin-nav.ts";
+import { PARTNERS_ENABLED } from "./partner-feature.ts";
 
 describe("visibleNav", () => {
   it("shows only the areas the permissions open and drops empty groups", () => {
     const nav = visibleNav(["Sales.ViewOrders", "Requests.View"]);
     assert.deepEqual(nav.map((group) => group.key), ["sales", "customers"]);
     assert.deepEqual(nav.flatMap((group) => group.areas.map((area) => area.key)), ["orders", "warranties", "returns", "requests"]);
+  });
+  it("hides partners from the sidebar while PARTNERS_ENABLED is false", () => {
+    const keys = visibleNav(["Finance.ViewReports"]).flatMap((group) => group.areas.map((area) => area.key));
+    assert.equal(keys.includes("partners"), PARTNERS_ENABLED);
   });
   it("opens an area with any one of its permissions", () => {
     const keys = visibleNav(["System.ManageBackups"]).flatMap((group) => group.areas.map((area) => area.key));

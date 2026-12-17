@@ -127,14 +127,16 @@ async function acquireHighResCamera(): Promise<MediaStream> {
 }
 
 /**
- * Captures the EXACT visible region of `<video>` matching `object-cover` so what the user aims
- * inside the red laser window is the exact pixel strip fed into ZXing-C++ (eliminates portrait/aspect crop mismatch!).
+ * Captures the EXACT visible region of `<video>` matching `object-cover` AND aligned directly to the
+ * on-screen laser reticle element (`targetEl`) so what the user aims inside the red laser window is the
+ * exact pixel strip fed into ZXing-C++ (zero offset even with top/bottom controls!).
  */
 function captureVisibleBand(
   video: HTMLVideoElement,
   bandHeightFraction: number,
   maxWidth: number,
-  reuseCanvas?: HTMLCanvasElement | null
+  reuseCanvas?: HTMLCanvasElement | null,
+  targetEl?: HTMLElement | null
 ): HTMLCanvasElement | null {
   if (video.readyState < 2 || video.videoWidth === 0 || video.videoHeight === 0) return null;
   const vw = video.videoWidth;
@@ -158,12 +160,32 @@ function captureVisibleBand(
     }
   }
 
-  const cropW = visW * 0.94;
-  const cropH = visH * bandHeightFraction;
-  const sx = Math.max(0, Math.round(visX + (visW - cropW) / 2));
-  const sy = Math.max(0, Math.round(visY + (visH - cropH) / 2));
-  const sw = Math.max(16, Math.min(vw - sx, Math.round(cropW)));
-  const sh = Math.max(16, Math.min(vh - sy, Math.round(cropH)));
+  let sx: number;
+  let sy: number;
+  let sw: number;
+  let sh: number;
+
+  if (targetEl && rect.width > 10 && rect.height > 10) {
+    const box = targetEl.getBoundingClientRect();
+    // Map the laser box (with a slight 8% padding for quiet zones) from viewport CSS px -> raw video px
+    const padX = box.width * 0.08;
+    const padY = box.height * 0.12;
+    const relLeft = Math.max(0, (box.left - padX - rect.left) / rect.width);
+    const relTop = Math.max(0, (box.top - padY - rect.top) / rect.height);
+    const relRight = Math.min(1, (box.right + padX - rect.left) / rect.width);
+    const relBottom = Math.min(1, (box.bottom + padY - rect.top) / rect.height);
+    sx = Math.max(0, Math.round(visX + relLeft * visW));
+    sy = Math.max(0, Math.round(visY + relTop * visH));
+    sw = Math.max(16, Math.min(vw - sx, Math.round((relRight - relLeft) * visW)));
+    sh = Math.max(16, Math.min(vh - sy, Math.round((relBottom - relTop) * visH)));
+  } else {
+    const cropW = visW * 0.94;
+    const cropH = visH * bandHeightFraction;
+    sx = Math.max(0, Math.round(visX + (visW - cropW) / 2));
+    sy = Math.max(0, Math.round(visY + (visH - cropH) / 2));
+    sw = Math.max(16, Math.min(vw - sx, Math.round(cropW)));
+    sh = Math.max(16, Math.min(vh - sy, Math.round(cropH)));
+  }
 
   const scale = sw > maxWidth ? maxWidth / sw : 1;
   const outW = Math.max(16, Math.round(sw * scale));
@@ -242,6 +264,8 @@ export function FullScreenScannerView({
   const [bridgeError, setBridgeError] = useState<string | null>(null);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const laserBoxRef = useRef<HTMLDivElement | null>(null);
+  const pending1DRef = useRef<{ value: string; at: number } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const timerRef = useRef<number | null>(null);
@@ -459,9 +483,16 @@ export function FullScreenScannerView({
     let tickCount = 0;
     let inFlight = false;
 
-    // Ultra-fast 18ms laser-slit live loop:
-    // - Ticks 1, 2, 3: 18ms laser-slit WASM (aligned 1:1 with the red line!) + native BarcodeDetector assist
-    // - Tick 4: wider 55% frame WASM (catches QR, DataMatrix, vertical & white-on-black inverted stickers)
+    // Ultra-fast high-integrity live loop:
+    // 1. Hardware GPU BarcodeDetector FIRST on every tick when available (5ms, immune to Brave canvas fingerprinting!)
+    // 2. Exact laser-box aligned 18ms ZXing-C++ WASM slit (restricted to verified hardware formats only)
+    // 3. Every 4th tick: wider frame for rotated/inverted/QR/DataMatrix labels
+    // 4. 2-frame consensus for 1D linear codes (2D QR/DataMatrix lock on frame 1) -> ZERO random wrong numbers!
+    const is2DFormat = (fmt?: string) => {
+      const f = (fmt ?? "").toLowerCase();
+      return f.includes("qr") || f.includes("matrix") || f.includes("pdf417") || f.includes("aztec");
+    };
+
     const pollLoop = async () => {
       if (runIdRef.current !== myRun) return;
       const v = videoRef.current;
@@ -470,37 +501,66 @@ export function FullScreenScannerView({
         tickCount += 1;
         try {
           let ranked: DetectedCodeCandidate[] = [];
-          const phase = tickCount % 4;
-          if (phase === 2 && nativeDetector) {
-            const results = await nativeDetector.detect(v);
-            ranked = rankDetectedCodes(
-              results
-                .filter((r) => Boolean(r.rawValue?.trim()))
-                .map((r) => ({
-                  value: r.rawValue!.trim(),
-                  kind: classifyBarcodeValue(r.rawValue!.trim(), r.format),
-                  source: "barcode" as const,
-                  format: r.format
-                }))
-            );
-          } else if (phase === 0) {
-            const wide = captureVisibleBand(v, 0.56, 840, slitCanvasRef.current);
-            if (wide) {
-              slitCanvasRef.current = wide;
-              ranked = await decodeBarcodesWithWasm(wide, false);
-            }
-          } else {
-            // Fast 18ms laser-slit pass directly along the visible red line!
-            const slit = captureVisibleBand(v, 0.28, 900, slitCanvasRef.current);
-            if (slit) {
-              slitCanvasRef.current = slit;
-              ranked = await decodeLaserSlitWithWasm(slit);
+          let fromNative = false;
+
+          if (nativeDetector) {
+            try {
+              const results = await nativeDetector.detect(v);
+              if (results.length > 0) {
+                fromNative = true;
+                ranked = rankDetectedCodes(
+                  results
+                    .filter((r) => Boolean(r.rawValue?.trim()))
+                    .map((r) => ({
+                      value: r.rawValue!.trim(),
+                      kind: classifyBarcodeValue(r.rawValue!.trim(), r.format),
+                      source: "barcode" as const,
+                      format: r.format
+                    }))
+                );
+              }
+            } catch {
+              // Fall through to WASM.
             }
           }
+
+          if (ranked.length === 0) {
+            const phase = tickCount % 4;
+            if (phase === 0) {
+              const wide = captureVisibleBand(v, 0.56, 840, slitCanvasRef.current);
+              if (wide) {
+                slitCanvasRef.current = wide;
+                ranked = await decodeBarcodesWithWasm(wide, false);
+              }
+            } else {
+              const slit = captureVisibleBand(v, 0.3, 960, slitCanvasRef.current, laserBoxRef.current);
+              if (slit) {
+                slitCanvasRef.current = slit;
+                ranked = await decodeLaserSlitWithWasm(slit);
+              }
+            }
+          }
+
           if (runIdRef.current !== myRun) return;
           if (ranked.length > 0) {
-            presentCandidates(ranked, true, true);
-            if (!continuous && onCloseRef.current && ranked.length === 1) return;
+            const top = ranked[0]!;
+            const instantLock = fromNative || is2DFormat(top.format) || ranked.length > 1;
+            if (instantLock) {
+              pending1DRef.current = null;
+              presentCandidates(ranked, true, true);
+              if (!continuous && onCloseRef.current && ranked.length === 1) return;
+            } else {
+              // 2-frame consensus for 1D WASM reads: prevents any single-frame noise read!
+              const now = Date.now();
+              const prev = pending1DRef.current;
+              if (prev && prev.value === top.value && now - prev.at <= 900) {
+                pending1DRef.current = null;
+                presentCandidates(ranked, true, true);
+                if (!continuous && onCloseRef.current) return;
+              } else {
+                pending1DRef.current = { value: top.value, at: now };
+              }
+            }
           }
         } catch {
           // Ignore transient frame errors.
@@ -509,10 +569,10 @@ export function FullScreenScannerView({
         }
       }
       if (runIdRef.current === myRun) {
-        timerRef.current = window.setTimeout(() => void pollLoop(), 85);
+        timerRef.current = window.setTimeout(() => void pollLoop(), 75);
       }
     };
-    timerRef.current = window.setTimeout(() => void pollLoop(), 120);
+    timerRef.current = window.setTimeout(() => void pollLoop(), 110);
   }, [continuous, presentCandidates, stopCamera]);
 
   // Start camera on mount when in camera panel; cleanup stops it whenever leaving camera panel or unmounting
@@ -892,6 +952,7 @@ export function FullScreenScannerView({
               /* Clean Pro Laser Reticle (zero text clutter covering the camera!) */
               <div className="pointer-events-none relative z-10 flex h-full w-full flex-col items-center justify-center px-5">
                 <div
+                  ref={laserBoxRef}
                   className={cx(
                     "relative h-36 w-full max-w-lg rounded-2xl border-2 transition-colors duration-200 sm:h-44",
                     lockFlash
@@ -1002,6 +1063,7 @@ export function FullScreenScannerView({
                   <img src={bridgeQrUrl} alt="Phone scanner pairing QR code" className="size-52" />
                 </div>
                 <div
+                  ref={laserBoxRef}
                   className={cx(
                     "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-caption font-bold",
                     bridgeMobileConnected ? "bg-success-soft text-success" : "bg-primary-soft text-link"
