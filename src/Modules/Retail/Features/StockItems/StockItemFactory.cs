@@ -71,4 +71,36 @@ internal static class StockItemFactory
         }
         return items;
     }
+
+    /// <summary>
+    /// Appends units from an identical-lot <c>New</c> receipt line onto an already-created <see cref="StockItem"/>
+    /// in the same purchase receipt (so 10 individually-serialized new CPUs share one storefront listing with quantity 10).
+    /// </summary>
+    public static async Task AppendUnitsToNewLotAsync(RetailDbContext db, StockItem lot, ReceiptLine line, ReceiptSource source,
+        Guid? receiptId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        if (line.AcquisitionCost < 0) throw new RetailException(400, "Acquisition cost cannot be negative.");
+        await PartnerFinancing.EnsureAsync(db, line.PartnerId, line.PartnerPercentOverride, cancellationToken);
+        for (var index = 0; index < line.Quantity; index++)
+            lot.Units.Add(new InventoryUnit
+            {
+                Id = Guid.CreateVersion7(),
+                StockItemId = lot.Id,
+                ProductId = line.ProductId,
+                Name = lot.ModelName,
+                Condition = lot.Condition,
+                SerialNumber = line.Quantity == 1 ? line.SerialNumber?.Trim() : null,
+                SourceName = source.SourceName?.Trim(),
+                SourceType = source.SourceType?.Trim(),
+                PurchaseKind = source.PurchaseKind?.Trim(),
+                PurchaseDate = source.PurchaseDate,
+                AcquisitionCost = line.AcquisitionCost,
+                PartnerPercentOverride = line.PartnerPercentOverride,
+                PartnerId = line.PartnerId,
+                Status = UnitStatus.Available,
+                ReceiptId = receiptId,
+                ReceivedAtUtc = now,
+                CreatedAtUtc = now
+            });
+    }
 }

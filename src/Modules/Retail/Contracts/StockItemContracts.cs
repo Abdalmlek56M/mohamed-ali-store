@@ -24,8 +24,10 @@ public sealed record StockItemUpdate(string? ModelName, Guid? CategoryId, Guid? 
     IReadOnlyDictionary<string, string>? Specs, long RowVersion, ItemPriceOptions? PriceOptions = null, bool ExcludedFromStockValue = false,
     string? Description = null, string? DescriptionEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
 public sealed record StockVisibilityRequest(IReadOnlyList<Guid> Ids, bool Hidden);
-/// <summary>More pieces of an item already in stock: how many, what each cost, and where they came from (optional).</summary>
-public sealed record RestockRequest(int Quantity, decimal UnitCost, string? Source = null);
+/// <summary>More pieces of an item already in stock: how many, what each cost, optional source and per-unit serial numbers.</summary>
+public sealed record RestockRequest(int Quantity, decimal UnitCost, string? Source = null, IReadOnlyList<string>? SerialNumbers = null);
+/// <summary>Assigns, updates, or clears the serial number of one inventory unit.</summary>
+public sealed record UnitSerialRequest(string? SerialNumber);
 
 // Storefront (public). Never cost, serial, partner, internal note, or hidden items.
 public sealed record StoreItemCard(string Code, string Slug, string ModelName, string Condition, Guid? CategoryId, string? WarrantyLabel,

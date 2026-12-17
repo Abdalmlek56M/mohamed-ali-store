@@ -102,11 +102,19 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               />
               <BrandSelect brands={brands} tree={tree} categoryId={line.categoryId} name={field("brandId")} value={line.brandId} onChange={(brandId) => set({ brandId })} error={errorFor("brandId")} onCreated={onBrandCreated} />
               <SelectField
-                label={t("condition")} name={field("condition")} value={line.condition} onChange={(condition) => set({ condition, ...(condition === "New" ? { serialNumber: "" } : {}) })} error={errorFor("condition")}
+                label={t("condition")} name={field("condition")} value={line.condition}
+                onChange={(condition) => set({ condition, ...(condition === "Used" ? { quantity: "1" } : {}) })}
+                error={errorFor("condition")}
                 options={[{ value: "Used", label: t("used") }, { value: "New", label: t("new") }]}
               />
-              {isUsed ? null : <TextField label={t("quantity")} name={field("quantity")} type="number" ltr value={line.quantity} onChange={(quantity) => set({ quantity })} error={errorFor("quantity")} />}
-              {isUsed ? (
+              {isUsed ? null : (
+                <TextField
+                  label={t("quantity")} name={field("quantity")} type="number" ltr value={line.quantity}
+                  onChange={(quantity) => set({ quantity, ...(quantity.trim() !== "1" ? { serialNumber: "" } : {}) })}
+                  error={errorFor("quantity")}
+                />
+              )}
+              {isUsed || line.quantity.trim() === "1" ? (
                 <div className="flex items-end gap-1.5">
                   <div className="min-w-0 flex-1">
                     <TextField

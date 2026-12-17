@@ -47,9 +47,27 @@ public sealed class InventoryUnitService(IDbContextFactory<RetailDbContext> cont
                 Notes = request.Notes?.Trim()
             };
             db.Receipts.Add(receipt);
-            var items = new List<StockItem>();
+            var seenSerials = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             foreach (var line in request.Lines)
-                items.AddRange(await StockItemFactory.CreateAsync(db, line, request.Source, receipt.Id, now, cancellationToken));
+            {
+                var sn = line.SerialNumber?.Trim();
+                if (!string.IsNullOrEmpty(sn) && !seenSerials.Add(sn))
+                    throw new RetailException(400, $"Duplicate serial number '{sn}' in receipt.");
+            }
+            var items = new List<StockItem>();
+            var newLots = new Dictionary<string, StockItem>(StringComparer.Ordinal);
+            foreach (var line in request.Lines)
+            {
+                var lotKey = StockItemRules.NewLotSignature(line);
+                if (lotKey is not null && newLots.TryGetValue(lotKey, out var existingLot))
+                {
+                    await StockItemFactory.AppendUnitsToNewLotAsync(db, existingLot, line, request.Source, receipt.Id, now, cancellationToken);
+                    continue;
+                }
+                var created = await StockItemFactory.CreateAsync(db, line, request.Source, receipt.Id, now, cancellationToken);
+                if (lotKey is not null && created.Count == 1) newLots[lotKey] = created[0];
+                items.AddRange(created);
+            }
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return new ReceiptResult(receipt.Id, items.Select(item => StockItemMapping.ToAdminView(item, now, true, true)).ToList());

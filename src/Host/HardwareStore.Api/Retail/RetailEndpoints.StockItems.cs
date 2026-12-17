@@ -49,6 +49,10 @@ public static partial class RetailEndpoints
         CancellationToken ct) =>
         TypedResults.Ok(await items.RestockAsync(id, request, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
 
+    private static async Task<Ok<UnitView>> SetUnitSerialAsync(Guid id, UnitSerialRequest request, HttpContext context, StockItemAdminService items,
+        CancellationToken ct) =>
+        TypedResults.Ok(await items.SetUnitSerialAsync(id, request, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
+
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> AddStockItemPhotoAsync(Guid id, HttpContext context, StockItemAdminService items,
         ICatalogMediaStorage storage, CatalogMediaOptions options, MediaWatermarkSource watermarks, CancellationToken ct)
     {

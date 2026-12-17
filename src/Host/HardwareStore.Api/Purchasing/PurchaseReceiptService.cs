@@ -39,16 +39,21 @@ public sealed class PurchaseReceiptService(PurchaseService purchases, InventoryU
         var received = await purchases.MarkReceivedAsync(purchase.Id, assemblyId, cancellationToken);
         if (purchase.PaidAmount > 0 && payKind is not null)
             await money.PayPurchaseAsync(purchase.Id, purchase.Code, payKind, purchase.PaidAmount, purchase.PurchaseDate, actorId, cancellationToken);
-        await CopyPhotosAsync(purchase.Lines, receipt.Items, cancellationToken);
+        await CopyPhotosAsync(purchase.Lines, lines, receipt.Items, cancellationToken);
         return new PurchaseReceived(received, receipt);
     }
 
-    /// <summary>Receipt items come in line order, as many per line as <see cref="StockItemRules.UnitsPerItem"/> makes.</summary>
-    private async Task CopyPhotosAsync(IReadOnlyList<PurchaseLineView> lines, IReadOnlyList<StockItemAdminView> items, CancellationToken cancellationToken)
+    /// <summary>Receipt items come in line order, merging identical-lot <c>New</c> lines into a single item.</summary>
+    private async Task CopyPhotosAsync(IReadOnlyList<PurchaseLineView> lines, IReadOnlyList<ReceiptLine> receiptLines,
+        IReadOnlyList<StockItemAdminView> items, CancellationToken cancellationToken)
     {
         var next = 0;
-        foreach (var line in lines)
+        var seenNewLots = new HashSet<string>(StringComparer.Ordinal);
+        for (var i = 0; i < lines.Count; i++)
         {
+            var line = lines[i];
+            var lotKey = StockItemRules.NewLotSignature(receiptLines[i]);
+            if (lotKey is not null && !seenNewLots.Add(lotKey)) continue;
             var count = StockItemRules.UnitsPerItem(line.Condition, line.Quantity).Count;
             var created = items.Skip(next).Take(count).Select(item => item.Id).ToList();
             next += count;
