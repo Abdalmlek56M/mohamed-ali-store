@@ -53,7 +53,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div
-        className="relative aspect-square overflow-hidden rounded-md border border-border bg-photo"
+        className="relative h-[320px] overflow-hidden rounded-lg border-0 bg-photo shadow-xs sm:h-[400px] lg:h-[460px]"
         onTouchStart={swipeStart}
         onTouchEnd={swipeEnd}
         style={{ touchAction: "pan-y" }}
@@ -74,7 +74,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
               priority={selected === 0}
               sizes={MAIN_SIZES}
               style={{ transformOrigin: origin } as CSSProperties}
-              className="object-cover transition-transform duration-200 ease-standard hover:scale-200 motion-reduce:transition-none"
+              className="object-contain p-5 transition-transform duration-300 ease-standard hover:scale-150 motion-reduce:transition-none"
             />
           </button>
         ) : (
@@ -116,7 +116,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                   index === selected ? "border-2 border-primary" : "border border-border hover:border-border-strong"
                 )}
               >
-                <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="80px" className="object-cover" />
+                <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="80px" className="object-contain p-1.5" />
               </button>
             </li>
           ))}

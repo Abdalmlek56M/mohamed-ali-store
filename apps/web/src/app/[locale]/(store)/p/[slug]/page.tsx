@@ -143,9 +143,11 @@ export default async function ProductPage({ params }: Props) {
         ]}
       />
 
-      <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,500px)] lg:gap-10">
-        <ProductGallery photos={item.photos} alt={item.modelName} />
-        <div className="flex min-w-0 flex-col gap-6 rounded-lg border border-border bg-surface p-5 shadow-xs md:p-6 lg:sticky lg:top-24">
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="min-w-0 lg:col-span-6">
+          <ProductGallery photos={item.photos} alt={item.modelName} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-6 overflow-hidden rounded-lg border-0 bg-surface p-5 shadow-xs md:p-6 lg:sticky lg:top-24 lg:col-span-6">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-2">
               {brand ? (

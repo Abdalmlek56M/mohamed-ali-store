@@ -10,24 +10,24 @@ interface BrandTileProps {
   className?: string;
 }
 
-/** Silky UpToDate-inspired brand card: crisp logo mark + brand name, gentle lift and ambient shadow on hover. */
+/** Compact silky brand card: crisp logo mark + brand name, gentle lift and soft shadow on hover. */
 export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
   return (
     <Link
       href={href}
       aria-label={name}
       className={cx(
-        "group/brand flex flex-col items-center justify-center gap-2.5 rounded-md border-0 bg-surface px-4 py-5 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:shadow-md",
+        "group/brand flex h-20 flex-col items-center justify-center gap-1.5 rounded-md border-0 bg-surface px-3 py-3 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:h-22",
         className
       )}
     >
       {logoSrc ? (
-        <span className="relative flex h-9 w-24 items-center justify-center">
+        <span className="relative flex h-7 w-20 items-center justify-center">
           <Image
             src={logoSrc}
             alt=""
             fill
-            sizes="96px"
+            sizes="80px"
             unoptimized={logoSrc.endsWith(".svg")}
             className="object-contain transition-transform duration-300 ease-standard group-hover/brand:scale-105"
           />
@@ -37,7 +37,7 @@ export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
         dir="auto"
         className={cx(
           "max-w-full truncate font-semibold text-text transition-colors duration-300 ease-standard group-hover/brand:text-link",
-          logoSrc ? "text-small tracking-wide" : "font-display text-h4"
+          logoSrc ? "text-caption tracking-wide" : "font-display text-body"
         )}
       >
         {name}

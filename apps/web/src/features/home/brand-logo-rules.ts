@@ -16,7 +16,7 @@ const BRAND_SVG_MAP: readonly [readonly string[], string][] = [
   [["lenovo", "legion"], "/images/brands/lenovo.svg"]
 ];
 
-/** Curated 10-brand flagship showcase used when DB brands have no uploaded logo or to enrich the brand grid. */
+/** Curated flagship brand showcase with official SVGs for the 2-row scrollable Brands bar. */
 export const SHOWCASE_BRANDS: readonly { id: string; name: string; slug: string; logoSrc: string }[] = [
   { id: "showcase-asus", name: "ASUS", slug: "asus", logoSrc: "/images/brands/asus.svg" },
   { id: "showcase-msi", name: "MSI", slug: "msi", logoSrc: "/images/brands/msi.svg" },
@@ -27,7 +27,11 @@ export const SHOWCASE_BRANDS: readonly { id: string; name: string; slug: string;
   { id: "showcase-samsung", name: "SAMSUNG", slug: "samsung", logoSrc: "/images/brands/samsung.svg" },
   { id: "showcase-kingston", name: "Kingston", slug: "kingston", logoSrc: "/images/brands/kingston.svg" },
   { id: "showcase-razer", name: "Razer", slug: "razer", logoSrc: "/images/brands/razer.svg" },
-  { id: "showcase-nzxt", name: "NZXT", slug: "nzxt", logoSrc: "/images/brands/nzxt.svg" }
+  { id: "showcase-nzxt", name: "NZXT", slug: "nzxt", logoSrc: "/images/brands/nzxt.svg" },
+  { id: "showcase-acer", name: "Acer", slug: "acer", logoSrc: "/images/brands/acer.svg" },
+  { id: "showcase-dell", name: "Dell", slug: "dell", logoSrc: "/images/brands/dell.svg" },
+  { id: "showcase-hp", name: "HP", slug: "hp", logoSrc: "/images/brands/hp.svg" },
+  { id: "showcase-lenovo", name: "Lenovo", slug: "lenovo", logoSrc: "/images/brands/lenovo.svg" }
 ];
 
 /** Returns an uploaded brand logo if present, else matches one of the bundled official brand SVGs. */

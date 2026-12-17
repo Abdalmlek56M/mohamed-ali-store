@@ -13,7 +13,7 @@ interface OptionCardProps {
   onPick: (code: string) => void;
 }
 
-/** One model: its photo and name, then one button per condition the store has (new, used). Sits in a `@container` grid: a row in a narrow container, a column in a wide one. */
+/** Sleek horizontal PC Builder option row: crisp contained thumbnail, clear model title, and inline condition/price select pills. */
 export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPick }: OptionCardProps) {
   const t = useTranslations("builder.options");
   const ti = useTranslations("builder.issues");
@@ -31,17 +31,24 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
   }
 
   return (
-    <li className={cx("flex min-w-0 flex-row overflow-hidden rounded-md border bg-surface @2xl:flex-col", chosen ? "border-primary ring-1 ring-primary" : "border-border")}>
-      <PartPhoto storageKey={group.thumbnailStorageKey} sizes="(min-width: 1280px) 280px, 128px" className="w-28 self-stretch @2xl:h-36 @2xl:w-full @2xl:self-auto" />
-      <div className="flex min-w-0 flex-1 flex-col gap-3 p-3">
-        <span dir="auto" className="line-clamp-2 text-body font-medium text-text @2xl:min-h-11">
-          <bdi>{group.modelName}</bdi>
-        </span>
-        <div role="group" aria-label={t("conditionGroup", { model: group.modelName })} className="mt-auto flex flex-col gap-2">
-          {choices.map((choice) => (
-            <OptionChoice key={choice.code} choice={choice} reason={reason(choice)} warrantyVisible={warrantyVisible} onPick={onPick} />
-          ))}
+    <li
+      className={cx(
+        "flex min-w-0 flex-col gap-3 rounded-md border bg-surface p-3 shadow-xs transition-[border-color,box-shadow] duration-300 ease-standard @xl:flex-row @xl:items-center",
+        chosen ? "border-primary ring-4 ring-primary/12" : "border-border/70 hover:border-primary/50 hover:shadow-sm"
+      )}
+    >
+      <div className="flex min-w-0 flex-1 items-center gap-3.5">
+        <PartPhoto storageKey={group.thumbnailStorageKey} sizes="80px" className="size-16 shrink-0 rounded-sm border border-border/50 sm:size-20" />
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <span dir="auto" className="line-clamp-2 text-body font-bold text-text">
+            <bdi>{group.modelName}</bdi>
+          </span>
         </div>
+      </div>
+      <div role="group" aria-label={t("conditionGroup", { model: group.modelName })} className="flex shrink-0 flex-col gap-2 @xl:min-w-64">
+        {choices.map((choice) => (
+          <OptionChoice key={choice.code} choice={choice} reason={reason(choice)} warrantyVisible={warrantyVisible} onPick={onPick} />
+        ))}
       </div>
     </li>
   );

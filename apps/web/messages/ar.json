@@ -6663,6 +6663,8 @@
     "used": "مستعمل",
     "addToWishlist": "أضف للمفضلة",
     "removeFromWishlist": "إزالة من المفضلة",
+    "quickView": "معاينة سريعة",
+    "fullDetails": "كل التفاصيل",
     "viewAll": "عرض الكل",
     "items": "{count, plural, one {منتج واحد} two {منتجان} few {# منتجات} many {# منتجًا} other {# منتج}}",
     "slideOf": "الشريحة {n} من {total}",
