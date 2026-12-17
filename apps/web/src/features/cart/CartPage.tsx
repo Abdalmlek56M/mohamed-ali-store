@@ -38,41 +38,48 @@ export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible,
   const empty = mounted && lines.length === 0;
 
   return (
-    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-6 py-6 md:py-8")}>
       <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
-      <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+        {mounted && count > 0 ? (
+          <span className="inline-flex items-center rounded-full bg-primary-soft/80 px-3 py-1 font-price text-small font-semibold text-link ring-1 ring-link/15">
+            {count}
+          </span>
+        ) : null}
+      </div>
       {!mounted ? (
-        <Skeleton variant="block" className="h-64 w-full rounded-md" />
+        <Skeleton variant="block" className="h-64 w-full rounded-2xl" />
       ) : empty ? (
         <EmptyState
-          className="rounded-md border border-border bg-surface"
+          className="rounded-2xl border-0 bg-surface shadow-xs"
           icon={ShoppingCart}
           title={t("empty")}
           description={t("emptyHint")}
-          action={<Button href="/products">{t("browse")}</Button>}
+          action={<Button href="/products" className="rounded-xl">{t("browse")}</Button>}
         />
       ) : (
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
             {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
-            <section aria-label={t("linesLabel")} className="rounded-md border border-border bg-surface px-4">
+            <section aria-label={t("linesLabel")} className="rounded-2xl border-0 bg-surface px-5 py-1 shadow-sm">
               <CartLines warrantyVisible={warrantyVisible} priceLabels={priceLabels} />
             </section>
             <FreeShipping minimum={freeShippingMinimum} total={subtotal} />
           </div>
-          <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
+          <div className="w-full lg:sticky lg:top-24 lg:w-[400px] lg:shrink-0">
             <OrderSummary
               itemCount={count}
               subtotal={subtotal}
               shipping={freeShippingReached(freeShippingMinimum, subtotal) ? 0 : null}
               total={subtotal}
               action={
-                <div className="flex flex-col gap-2">
-                  <Button href="/checkout" size="lg" fullWidth>
+                <div className="flex flex-col gap-2.5">
+                  <Button href="/checkout" size="lg" fullWidth className="min-h-[46px] rounded-xl">
                     {t("checkout")}
                   </Button>
                   <CartWhatsAppLink number={whatsAppNumber} />
-                  <Button href="/products" variant="ghost" fullWidth>
+                  <Button href="/products" variant="ghost" fullWidth className="rounded-xl">
                     {t("continue")}
                   </Button>
                 </div>

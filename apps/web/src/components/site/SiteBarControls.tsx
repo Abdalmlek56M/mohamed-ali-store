@@ -6,9 +6,11 @@ import { Button } from "@/components/ds/Button";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { persistLocalePreference } from "@/lib/locale-preference";
 import { setTheme, useTheme } from "@/lib/use-theme";
 
-const BAR_BUTTON = "inline-flex items-center gap-1 rounded-xs transition-colors duration-120 ease-standard hover:text-cyan";
+const BAR_BUTTON =
+  "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium tracking-normal text-on-bar transition-colors duration-200 ease-standard hover:bg-white/10 hover:text-cyan";
 
 interface SiteBarControlsProps {
   /** Language switch is shown only when both languages are on. */
@@ -28,6 +30,10 @@ export function SiteBarControls({ englishEnabled, variant, onNavigate }: SiteBar
   const ThemeIcon = theme === "dark" ? Sun : Moon;
   const themeLabel = theme === "dark" ? t("lightTheme") : t("darkTheme");
   const toggleTheme = () => setTheme(theme === "dark" ? "light" : "dark");
+  const chooseOtherLocale = () => {
+    persistLocalePreference(other);
+    onNavigate?.();
+  };
 
   if (variant === "menu") {
     return (
@@ -36,7 +42,7 @@ export function SiteBarControls({ englishEnabled, variant, onNavigate }: SiteBar
           {themeLabel}
         </Button>
         {englishEnabled ? (
-          <Button variant="outline" size="sm" iconStart={Languages} href={pathname} locale={other} hrefLang={other} lang={other} onClick={onNavigate}>
+          <Button variant="outline" size="sm" iconStart={Languages} href={pathname} locale={other} hrefLang={other} lang={other} onClick={chooseOtherLocale}>
             {t("language")}
           </Button>
         ) : null}
@@ -45,16 +51,16 @@ export function SiteBarControls({ englishEnabled, variant, onNavigate }: SiteBar
   }
 
   return (
-    <div className="flex items-center gap-4">
+    <div className="flex items-center gap-1.5">
       {englishEnabled ? (
-        <Link href={pathname} locale={other} hrefLang={other} lang={other} className={BAR_BUTTON}>
-          <Languages className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          {t("language")}
+        <Link href={pathname} locale={other} hrefLang={other} lang={other} onClick={() => persistLocalePreference(other)} className={BAR_BUTTON}>
+          <Languages className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          <span>{t("language")}</span>
         </Link>
       ) : null}
       <button type="button" onClick={toggleTheme} className={BAR_BUTTON}>
-        <ThemeIcon className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-        {themeLabel}
+        <ThemeIcon className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+        <span>{themeLabel}</span>
       </button>
     </div>
   );

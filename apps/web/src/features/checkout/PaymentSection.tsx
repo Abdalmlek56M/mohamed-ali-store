@@ -125,12 +125,12 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
           </div>
         </Alert>
       ) : null}
-      {(isTransfer(selectedMethod) || notes.length > 0) && onReceiptChange ? (
-        <div className="flex flex-col gap-2.5 rounded-md border border-dashed border-border-strong bg-surface-2/60 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {isTransfer(selectedMethod) && onReceiptChange ? (
+        <div className="animate-fade-in flex flex-col gap-3 rounded-2xl border border-dashed border-border-strong bg-surface-2/70 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-col gap-0.5">
               <span className="text-body font-semibold text-text">
-                {isAr ? "إرفاق صورة إيصال التحويل (اختياري الآن)" : "Attach transfer receipt screenshot (optional now)"}
+                {isAr ? "إرفاق صورة إيصال التحويل" : "Attach transfer receipt screenshot"}
               </span>
               <span className="text-caption text-text-3">
                 {isAr
@@ -140,7 +140,7 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
             </div>
             <label
               htmlFor={fileInputId}
-              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-small font-bold text-link transition-colors duration-200 ease-standard hover:bg-primary hover:text-on-primary"
+              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-4 text-small font-bold text-link transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary hover:text-on-primary active:scale-[0.98]"
             >
               <ImagePlus className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
               <span>{receiptFile ? (isAr ? "تغيير الصورة" : "Change image") : (isAr ? "اختيار صورة الإيصال" : "Choose receipt image")}</span>

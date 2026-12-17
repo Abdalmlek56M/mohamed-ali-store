@@ -1,9 +1,8 @@
 "use client";
 
-import { Award, ChevronLeft, ChevronRight, Cpu, LayoutGrid, Pause, Percent, Play, type LucideIcon } from "lucide-react";
+import { Award, ChevronLeft, ChevronRight, Cpu, LayoutGrid, Percent, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from "react";
-import { IconButton } from "./IconButton";
 import { SectionHeader } from "./SectionHeader";
 import { cx, ICON_STROKE } from "./variants";
 
@@ -39,13 +38,12 @@ const AUTO_SCROLL_INTERVAL_MS = 3800;
  * Section header + horizontal scroller with snap points, smooth auto-scroll, mouse drag-to-scroll,
  * and horizontal mouse-wheel scrolling when hovered.
  */
-export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44 sm:w-56", autoScroll = true, className }: ProductRailProps) {
+export function ProductRail({ title, iconKey, href, items, itemClassName = "w-52 sm:w-64", autoScroll = true, className }: ProductRailProps) {
   const t = useTranslations("ds");
   const scroller = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
   const [dragging, setDragging] = useState(false);
   const [hovered, setHovered] = useState(false);
-  const [paused, setPaused] = useState(false);
   const drag = useRef({ active: false, moved: false, startX: 0, startScroll: 0, pointerId: -1 });
 
   const measure = useCallback(() => {
@@ -90,9 +88,9 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44
     return () => el.removeEventListener("wheel", onWheel);
   }, []);
 
-  // Gentle auto-scroll that loops back to start at the end and pauses on hover/drag/user-pause/reduced-motion.
+  // Gentle auto-scroll that loops back to start at the end and pauses on hover/drag/reduced-motion.
   useEffect(() => {
-    if (!autoScroll || paused || hovered || dragging) return;
+    if (!autoScroll || hovered || dragging) return;
     if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     const id = window.setInterval(() => {
       const el = scroller.current;
@@ -109,7 +107,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44
       }
     }, AUTO_SCROLL_INTERVAL_MS);
     return () => window.clearInterval(id);
-  }, [autoScroll, paused, hovered, dragging]);
+  }, [autoScroll, hovered, dragging]);
 
   function scroll(direction: 1 | -1) {
     const el = scroller.current;
@@ -168,17 +166,6 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44
   }
 
   const hasOverflow = !(ends.start && ends.end);
-  const pauseControl =
-    hasOverflow && autoScroll ? (
-      <IconButton
-        icon={paused ? Play : Pause}
-        variant="outline"
-        size="sm"
-        label={paused ? t("scrollNext") : t("scrollPrevious")}
-        aria-pressed={paused}
-        onClick={() => setPaused((p) => !p)}
-      />
-    ) : null;
 
   return (
     <section
@@ -188,7 +175,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44
       onFocusCapture={() => setHovered(true)}
       onBlurCapture={() => setHovered(false)}
     >
-      <SectionHeader title={title} icon={iconKey ? RAIL_ICONS[iconKey] : undefined} href={href} actions={pauseControl} />
+      <SectionHeader title={title} icon={iconKey ? RAIL_ICONS[iconKey] : undefined} href={href} />
       <div className="relative">
         {hasOverflow && !ends.start ? (
           <button

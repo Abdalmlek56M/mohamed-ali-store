@@ -160,7 +160,7 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
           <div className="flex flex-wrap items-center gap-2 pe-8">
             {card.brand ? <span className="text-overline uppercase text-link">{card.brand}</span> : null}
             {card.condition ? (
-              <Badge tone={card.condition === "new" ? "brand" : "neutral"} appearance="soft">
+              <Badge tone={card.condition === "new" ? "brand" : "used"} appearance="soft">
                 {card.condition === "new" ? t("new") : t("used")}
               </Badge>
             ) : null}

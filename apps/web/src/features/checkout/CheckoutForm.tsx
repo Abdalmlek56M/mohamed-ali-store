@@ -1,7 +1,7 @@
 "use client";
 
 import { ShoppingCart, UserRound } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import type { Schemas } from "@mas/api-client";
 import { Alert } from "@/components/ds/Alert";
@@ -13,6 +13,7 @@ import { itemCount } from "@/features/cart/cart-rules";
 import { Link } from "@/i18n/navigation";
 import type { CheckoutSettings, PaymentMethods } from "@/lib/storefront";
 import { FIELD_ORDER, joinFieldNames, type FieldKey } from "./checkout-request";
+import { humanizeCheckoutDetail } from "./checkout-errors";
 import { CheckoutSummary } from "./CheckoutSummary";
 import { CustomerSection } from "./CustomerSection";
 import { ExtrasSection } from "./ExtrasSection";
@@ -34,6 +35,7 @@ interface CheckoutFormProps {
 export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, governorates, warrantyVisible }: CheckoutFormProps) {
   const t = useTranslations("checkout");
   const fieldNames = useTranslations("checkout.fieldNames");
+  const locale = useLocale();
   const session = useSession();
   const [signingIn, setSigningIn] = useState(false);
   const {
@@ -110,13 +112,17 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
                 <Alert tone="danger">
                   {summaryProblem.kind === "invalid" ? (
                     <ul className="flex flex-col gap-1">
-                      {summaryProblem.messages.map((message) => <li key={message}>{message}</li>)}
+                      {summaryProblem.messages.map((message) => (
+                        <li key={message}>{humanizeCheckoutDetail(message, locale)}</li>
+                      ))}
                     </ul>
+                  ) : summaryProblem.kind === "gone" && summaryProblem.detail ? (
+                    <p>{humanizeCheckoutDetail(summaryProblem.detail, locale)}</p>
                   ) : (
                     t(`problems.${summaryProblem.kind}`)
                   )}
-                  {summaryProblem.kind === "gone" ? (
-                    <Link href="/cart" className="mt-1 block font-semibold text-link underline hover:no-underline">{t("backToCart")}</Link>
+                  {summaryProblem.kind === "gone" || summaryProblem.kind === "invalid" ? (
+                    <Link href="/cart" className="mt-1.5 inline-block font-semibold text-link underline hover:no-underline">{t("backToCart")}</Link>
                   ) : null}
                   {summaryProblem.kind === "signIn" ? (
                     <Button variant="outline" size="sm" className="mt-2" onClick={() => setSigningIn(true)}>{t("loginLink")}</Button>

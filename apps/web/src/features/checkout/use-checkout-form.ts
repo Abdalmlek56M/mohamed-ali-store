@@ -20,7 +20,8 @@ import { useQuote } from "./use-quote";
 
 export type CheckoutProblem =
   | { kind: "incomplete"; fields: FieldKey[] }
-  | { kind: "gone" | "signIn" | "failed" }
+  | { kind: "gone"; detail?: string }
+  | { kind: "signIn" | "failed" }
   | { kind: "invalid"; messages: string[] };
 
 const AUTOSAVE_MS = 400;
@@ -124,7 +125,13 @@ export function useCheckoutForm(settings: CheckoutSettings) {
       setBusy(false);
       return;
     }
-    setProblem(outcome.status === "invalid" ? { kind: "invalid", messages: outcome.messages } : { kind: outcome.status });
+    setProblem(
+      outcome.status === "invalid"
+        ? { kind: "invalid", messages: outcome.messages }
+        : outcome.status === "gone"
+          ? { kind: "gone", detail: outcome.detail }
+          : { kind: outcome.status }
+    );
     setBusy(false);
   }
 

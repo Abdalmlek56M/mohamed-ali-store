@@ -6,12 +6,12 @@ import { badRequestOutcome } from "./checkout-errors";
 
 export type OrderOutcome =
   | { status: "placed"; order: Schemas["CustomerOrderView"] }
-  /** 400: the server's field messages (shown as a list). */
+  /** 400 / 422 / 429: the server's field or business-rule messages (shown clearly). */
   | { status: "invalid"; messages: string[] }
   /** 400: the coupon was refused at order time. */
   | { status: "coupon"; problem: CouponProblemKey }
-  /** 409: an item in the cart is gone or sold out. */
-  | { status: "gone" }
+  /** 409: an item in the cart is gone, sold out, or changed. */
+  | { status: "gone"; detail?: string }
   /** 401: guest checkout is off and nobody is signed in. */
   | { status: "signIn" }
   | { status: "failed" };
@@ -22,10 +22,14 @@ export async function submitOrder(request: Schemas["CheckoutRequest"]): Promise<
     return { status: "placed", order: await required(unwrap(browserApi().POST("/api/v1/orders", { body: request }))) };
   } catch (error) {
     if (!(error instanceof ApiError)) return { status: "failed" };
+    const detail = error.problem.detail ?? error.problem.title ?? undefined;
     if (error.status === 401) return { status: "signIn" };
-    if (error.status === 409) return { status: "gone" };
-    if (error.status === 400) {
-      return badRequestOutcome(error.fieldErrors);
+    if (error.status === 409) return { status: "gone", detail };
+    if (error.status === 400 || error.status === 422) {
+      return badRequestOutcome(error.fieldErrors, detail);
+    }
+    if (error.status === 429) {
+      return { status: "invalid", messages: [detail ?? "Too many requests. Please wait a minute and try again."] };
     }
     return { status: "failed" };
   }
