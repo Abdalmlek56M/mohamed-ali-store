@@ -1,7 +1,9 @@
 using System.Threading.Channels;
 using HardwareStore.Modules.Catalog;
+using HardwareStore.Modules.Identity.Persistence;
 using HardwareStore.Modules.Retail;
 using HardwareStore.Modules.Storefront;
+using Microsoft.EntityFrameworkCore;
 
 /// <summary>What one re-apply run did: photos swapped, photos without a kept original, photos that could not be swapped.</summary>
 public sealed record WatermarkReapplyResult(int Replaced, int Skipped, int Failed);
@@ -92,10 +94,23 @@ public static class WatermarkCliCommand
         var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
         var storage = scope.ServiceProvider.GetRequiredService<ICatalogMediaStorage>();
         var reapply = scope.ServiceProvider.GetRequiredService<WatermarkReapplyService>();
+        var identityFactory = scope.ServiceProvider.GetRequiredService<IDbContextFactory<IdentityDbContext>>();
+
+        Guid? actorId;
+        await using (var idb = await identityFactory.CreateDbContextAsync(cancellationToken))
+        {
+            actorId = await idb.UserAccounts
+                .OrderBy(u => u.CreatedAtUtc)
+                .Select(u => (Guid?)u.Id)
+                .FirstOrDefaultAsync(cancellationToken);
+        }
 
         var view = await settings.GetAdminAsync(cancellationToken);
-        await NormalizeLogoIfNeededAsync("store", view.Logos.StoreLogoKey, settings, storage, cancellationToken);
-        await NormalizeLogoIfNeededAsync("watermark", view.Logos.WatermarkLogoKey, settings, storage, cancellationToken);
+        if (actorId is { } validActor)
+        {
+            await NormalizeLogoIfNeededAsync("store", view.Logos.StoreLogoKey, validActor, settings, storage, cancellationToken);
+            await NormalizeLogoIfNeededAsync("watermark", view.Logos.WatermarkLogoKey, validActor, settings, storage, cancellationToken);
+        }
 
         var refreshed = await settings.GetAdminAsync(cancellationToken);
         Console.WriteLine($"Watermark settings: enabled={refreshed.Watermark.Enabled}, position={refreshed.Watermark.Position}, size={refreshed.Watermark.SizePercent}%, opacity={refreshed.Watermark.OpacityPercent}%, logo={refreshed.Logos.WatermarkSourceKey}");
@@ -108,6 +123,7 @@ public static class WatermarkCliCommand
     private static async Task NormalizeLogoIfNeededAsync(
         string kind,
         string? existingKey,
+        Guid actorUserId,
         StoreSettingsService settings,
         ICatalogMediaStorage storage,
         CancellationToken cancellationToken)
@@ -119,7 +135,7 @@ public static class WatermarkCliCommand
 
         await using var stream = storage.OpenRead(existingKey);
         var newKey = await storage.SaveSettingsLogoAsync(kind, new CatalogImageUpload(stream, stream.Length, existingKey, null), cancellationToken);
-        await settings.SetLogoAsync(kind, newKey, Guid.Empty, cancellationToken);
+        await settings.SetLogoAsync(kind, newKey, actorUserId, cancellationToken);
         Console.WriteLine($"Normalized {kind} logo: {existingKey} -> {newKey}");
     }
 }
