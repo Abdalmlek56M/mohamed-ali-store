@@ -270,8 +270,8 @@
   /* Resolved at runtime (see --stack-* below) so Arabic pages can put the Arabic face first. */
   --font-sans: var(--stack-sans);
   --font-display: var(--stack-display);
-  /* Figures only (prices, counts): Montserrat in both languages. */
-  --font-price: var(--font-montserrat), system-ui, sans-serif;
+  /* Figures & mixed specs: Plus Jakarta Sans for Latin/digits, falling directly into IBM Plex Sans Arabic for Arabic text. */
+  --font-price: var(--font-montserrat), var(--font-noto-kufi), system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 
   /* Type scale: text-display ... text-price-sm */
@@ -528,6 +528,7 @@ html[data-theme="dark"] {
 html:lang(ar) {
   --stack-sans: var(--font-noto-kufi), system-ui, sans-serif;
   --stack-display: var(--font-noto-kufi), system-ui, sans-serif;
+  --text-overline--letter-spacing: 0;
 }
 
 body {
@@ -730,7 +731,7 @@ select[data-ds-select]::picker-icon {
 }
 
 @utility price-num {
-  font-family: var(--font-montserrat), sans-serif;
+  font-family: var(--font-montserrat), var(--font-noto-kufi), sans-serif;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
 }
@@ -885,7 +886,7 @@ select[data-ds-select]::picker-icon {
 .ltr-text {
   direction: ltr;
   unicode-bidi: isolate;
-  font-family: var(--font-montserrat), sans-serif;
+  font-family: var(--font-montserrat), var(--font-noto-kufi), sans-serif;
   font-variant-numeric: tabular-nums;
 }
 

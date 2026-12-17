@@ -8,7 +8,7 @@ export function SpecTable({ rows }: { rows: SpecRow[] }) {
         <tbody className="divide-y divide-border/60">
           {rows.map((row) => (
             <tr key={row.key} className="transition-colors duration-150 odd:bg-surface-2/55 hover:bg-primary-soft/30">
-              <th scope="row" className="w-2/5 px-5 py-3.5 text-start align-top text-caption font-bold uppercase tracking-wide text-text-2">
+              <th scope="row" className="w-2/5 px-5 py-3.5 text-start align-top text-caption font-bold text-text-2 ltr:uppercase ltr:tracking-wide rtl:tracking-normal">
                 {row.name}
               </th>
               <td dir="auto" className="px-5 py-3.5 text-start align-top font-price font-semibold tabular-nums text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">

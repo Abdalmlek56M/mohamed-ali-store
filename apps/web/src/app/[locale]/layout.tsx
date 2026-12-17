@@ -21,11 +21,12 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap"
 });
 
-/** Display & tabular price face sharing Plus Jakarta Sans for clean visual unity. */
+/** Display & tabular price face sharing Plus Jakarta Sans (no Arial fallback so Arabic labels like ج.م fall directly into IBM Plex Sans Arabic). */
 const jakartaDisplay = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
   variable: "--font-montserrat",
+  adjustFontFallback: false,
   display: "swap"
 });
 
