@@ -52,6 +52,7 @@ export function contentSecurityPolicy({ sentryDsn, gaId, metaPixelId }: CspSourc
     `style-src 'self' 'unsafe-inline' ${GOOGLE_SIGN_IN}style`,
     `img-src ${img.join(" ")}`,
     "font-src 'self'",
+    "media-src 'self' blob:",
     `connect-src ${connect.join(" ")}`,
     `frame-src ${frame.join(" ")}`,
     "worker-src 'self' blob:",

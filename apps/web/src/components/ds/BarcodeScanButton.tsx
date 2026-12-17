@@ -1,7 +1,7 @@
 "use client";
 
-import { Camera, Check, Flashlight, ScanBarcode, Volume2, VolumeX, X } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Camera, Check, Flashlight, ImagePlus, RefreshCw, ScanBarcode, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
 import { useLocale } from "next-intl";
 import { normalizeScannedSerial, SUPPORTED_BARCODE_FORMATS } from "@/lib/serial-scanner-rules";
 import { Button } from "./Button";
@@ -13,6 +13,7 @@ interface BarcodeDetectorLike {
 
 interface BarcodeDetectorConstructor {
   new (options?: { formats?: readonly string[] }): BarcodeDetectorLike;
+  getSupportedFormats?: () => Promise<string[]>;
 }
 
 interface BarcodeScanButtonProps {
@@ -26,6 +27,8 @@ interface BarcodeScanButtonProps {
   className?: string;
   disabled?: boolean;
 }
+
+type CameraState = "idle" | "starting" | "active" | "unsupported" | "denied" | "no_camera" | "busy" | "insecure" | "error";
 
 /** Plays a crisp short scanner beep using Web Audio API (no external audio assets). */
 function playScanBeep() {
@@ -49,19 +52,86 @@ function playScanBeep() {
   }
 }
 
+/** Acquires a rear camera stream with progressive constraint fallbacks so every mobile & desktop device succeeds. */
+async function acquireCameraStream(): Promise<MediaStream> {
+  const attempts: MediaStreamConstraints[] = [
+    { video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+    { video: { facingMode: "environment" }, audio: false },
+    { video: true, audio: false }
+  ];
+  let lastError: unknown;
+  for (const constraints of attempts) {
+    try {
+      return await navigator.mediaDevices.getUserMedia(constraints);
+    } catch (err) {
+      lastError = err;
+      const name = err instanceof Error ? err.name : "";
+      // Stop immediately on real permission denial or busy hardware — don't prompt multiple times.
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError" || name === "NotReadableError") {
+        throw err;
+      }
+    }
+  }
+  throw lastError;
+}
+
+/** Builds a configured ZXing MultiFormatReader supporting all PC hardware 1D & 2D barcode formats. */
+async function createZxingDecoder() {
+  const zxing = await import("@zxing/library");
+  const hints = new Map();
+  hints.set(zxing.DecodeHintType.POSSIBLE_FORMATS, [
+    zxing.BarcodeFormat.CODE_128,
+    zxing.BarcodeFormat.CODE_39,
+    zxing.BarcodeFormat.CODE_93,
+    zxing.BarcodeFormat.EAN_13,
+    zxing.BarcodeFormat.EAN_8,
+    zxing.BarcodeFormat.UPC_A,
+    zxing.BarcodeFormat.UPC_E,
+    zxing.BarcodeFormat.ITF,
+    zxing.BarcodeFormat.CODABAR,
+    zxing.BarcodeFormat.QR_CODE,
+    zxing.BarcodeFormat.DATA_MATRIX,
+    zxing.BarcodeFormat.PDF_417
+  ]);
+  hints.set(zxing.DecodeHintType.TRY_HARDER, true);
+  const reader = new zxing.MultiFormatReader();
+  reader.setHints(hints);
+  return { reader, zxing };
+}
+
+/** Attempts to decode a barcode from an HTMLCanvasElement (optionally inverted for white-on-black GPU labels). */
+function decodeCanvasWithZxing(
+  canvas: HTMLCanvasElement,
+  decoder: Awaited<ReturnType<typeof createZxingDecoder>>,
+  inverted: boolean
+): string | null {
+  try {
+    const baseSource = new decoder.zxing.HTMLCanvasElementLuminanceSource(canvas);
+    const source = inverted ? new decoder.zxing.InvertedLuminanceSource(baseSource) : baseSource;
+    const bitmap = new decoder.zxing.BinaryBitmap(new decoder.zxing.HybridBinarizer(source));
+    const result = decoder.reader.decode(bitmap);
+    return result?.getText()?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Universal serial/barcode scanner trigger:
- * 1. Camera scanning on ALL browsers: native BarcodeDetector when available, with automatic
- *    `@zxing/browser` fallback (Code 128, Code 39, EAN-13/8, UPC, ITF, Codabar, QR, DataMatrix, PDF417)
- *    so it works reliably on Windows Chrome/Edge, iPhone Safari, Android Chrome, and Firefox.
- * 2. Auto-focused USB/Bluetooth laser/2D HID scanner box with automatic Arabic keyboard layout recovery.
- * 3. Optional `continuous` mode for scanning batches of 10+ CPUs/GPUs without reopening the camera.
+ * 1. Live camera scanning across ALL mobile & desktop browsers (Android Chrome, iPhone Safari, Samsung Internet, Edge, Firefox):
+ *    - Safe progressive `getUserMedia` constraints (never fails on OverconstrainedError)
+ *    - Native `BarcodeDetector` (strictly intersecting `getSupportedFormats()` so Android Chrome never throws TypeError)
+ *    - Automatic canvas-based `@zxing/library` fallback (zero `video.srcObject` re-attach / zero `AbortError`, supports inverted white-on-black GPU labels)
+ * 2. Native phone camera photo capture fallback (`<input type="file" accept="image/*" capture="environment">`) for in-app WebViews or blocked live camera.
+ * 3. Auto-focused USB/Bluetooth HID scanner box with automatic Arabic keyboard layout recovery.
  */
 export function BarcodeScanButton({ onScan, label, continuous = false, className, disabled }: BarcodeScanButtonProps) {
   const locale = useLocale();
   const isAr = locale === "ar";
   const [open, setOpen] = useState(false);
-  const [cameraState, setCameraState] = useState<"idle" | "starting" | "active" | "unsupported" | "denied">("idle");
+  const [cameraState, setCameraState] = useState<CameraState>("idle");
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [photoStatus, setPhotoStatus] = useState<string | null>(null);
   const [engineLabel, setEngineLabel] = useState<string>("");
   const [manualInput, setManualInput] = useState("");
   const [soundOn, setSoundOn] = useState(true);
@@ -70,9 +140,10 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
   const [recentScans, setRecentScans] = useState<string[]>([]);
 
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
-  const rafRef = useRef<number | null>(null);
-  const zxingStopRef = useRef<(() => void) | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const runIdRef = useRef(0);
   const lastCodeRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
   const inputRef = useRef<HTMLInputElement | null>(null);
   const onScanRef = useRef(onScan);
@@ -89,21 +160,17 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
   const buttonLabel = label ?? (isAr ? "مسح الباركود / السيريال" : "Scan barcode / serial");
 
   const stopCamera = useCallback(() => {
-    if (rafRef.current !== null) {
-      cancelAnimationFrame(rafRef.current);
-      rafRef.current = null;
-    }
-    if (zxingStopRef.current) {
-      try {
-        zxingStopRef.current();
-      } catch {
-        // Ignore cleanup errors.
-      }
-      zxingStopRef.current = null;
+    runIdRef.current += 1;
+    if (timerRef.current !== null) {
+      window.clearTimeout(timerRef.current);
+      timerRef.current = null;
     }
     if (streamRef.current) {
       for (const track of streamRef.current.getTracks()) track.stop();
       streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
     }
     setTorchOn(false);
     setTorchSupported(false);
@@ -113,6 +180,9 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
     stopCamera();
     setOpen(false);
     setCameraState("idle");
+    setErrorCode(null);
+    setPhotoStatus(null);
+    setEngineLabel("");
     setManualInput("");
     setRecentScans([]);
     lastCodeRef.current = { code: "", at: 0 };
@@ -135,6 +205,7 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
       if (continuous) {
         setRecentScans((prev) => [normalized, ...prev.filter((item) => item !== normalized)].slice(0, 6));
         setManualInput("");
+        setPhotoStatus(null);
         inputRef.current?.focus();
       } else {
         closeModal();
@@ -142,6 +213,166 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
     },
     [closeModal, continuous]
   );
+
+  const startCamera = useCallback(async () => {
+    stopCamera();
+    const myRun = runIdRef.current;
+    setErrorCode(null);
+    setPhotoStatus(null);
+
+    if (typeof window !== "undefined" && !window.isSecureContext) {
+      setCameraState("insecure");
+      return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setCameraState("unsupported");
+      return;
+    }
+
+    setCameraState("starting");
+    let stream: MediaStream;
+    try {
+      stream = await acquireCameraStream();
+    } catch (err) {
+      if (runIdRef.current !== myRun) return;
+      const name = err instanceof Error ? err.name : String(err);
+      setErrorCode(name || null);
+      if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
+        setCameraState("denied");
+      } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
+        setCameraState("no_camera");
+      } else if (name === "NotReadableError" || name === "TrackStartError") {
+        setCameraState("busy");
+      } else {
+        setCameraState("error");
+      }
+      return;
+    }
+
+    if (runIdRef.current !== myRun) {
+      for (const track of stream.getTracks()) track.stop();
+      return;
+    }
+
+    streamRef.current = stream;
+
+    try {
+      const videoTrack = stream.getVideoTracks()[0];
+      const caps = videoTrack && "getCapabilities" in videoTrack ? (videoTrack.getCapabilities() as { torch?: boolean }) : undefined;
+      if (caps?.torch) setTorchSupported(true);
+    } catch {
+      // Ignore capability inspection failures.
+    }
+
+    // Wait a tick for the modal's <video> element to mount if startCamera was called from the button click.
+    await new Promise((resolve) => window.requestAnimationFrame(resolve));
+    if (runIdRef.current !== myRun) return;
+
+    const video = videoRef.current;
+    if (video) {
+      video.muted = true;
+      video.playsInline = true;
+      video.setAttribute("playsinline", "true");
+      video.setAttribute("autoplay", "true");
+      video.srcObject = stream;
+      await video.play().catch(() => undefined);
+    }
+
+    if (runIdRef.current !== myRun) return;
+    setCameraState("active");
+
+    // Try Engine 1: Native BarcodeDetector — strictly intersecting supported formats so Android Chrome never throws TypeError.
+    let nativeDetector: BarcodeDetectorLike | null = null;
+    const DetectorCtor = (globalThis as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
+    if (DetectorCtor) {
+      try {
+        const supported = typeof DetectorCtor.getSupportedFormats === "function"
+          ? await DetectorCtor.getSupportedFormats()
+          : [];
+        const allowed = supported.length > 0
+          ? SUPPORTED_BARCODE_FORMATS.filter((fmt) => supported.includes(fmt))
+          : [];
+        nativeDetector = allowed.length > 0
+          ? new DetectorCtor({ formats: allowed })
+          : new DetectorCtor();
+      } catch {
+        nativeDetector = null;
+      }
+    }
+
+    if (runIdRef.current !== myRun) return;
+
+    if (nativeDetector) {
+      setEngineLabel(isAr ? "محرك الكاميرا السريع" : "Native Camera Engine");
+      const detector = nativeDetector;
+      const pollNative = async () => {
+        if (runIdRef.current !== myRun) return;
+        const v = videoRef.current;
+        if (v && v.readyState >= 2 && v.videoWidth > 0) {
+          try {
+            const results = await detector.detect(v);
+            const raw = results[0]?.rawValue;
+            if (raw && raw.trim().length > 0) {
+              handleDecoded(raw, true);
+              if (!continuous) return;
+            }
+          } catch {
+            // Frame decode hiccup; keep scanning.
+          }
+        }
+        if (runIdRef.current === myRun) {
+          timerRef.current = window.setTimeout(() => void pollNative(), 140);
+        }
+      };
+      timerRef.current = window.setTimeout(() => void pollNative(), 180);
+      return;
+    }
+
+    // Engine 2: Universal canvas-based ZXing decoder (works on iPhone Safari, Firefox, Edge, Windows Chrome, Samsung Internet).
+    setEngineLabel(isAr ? "محرك ZXing الشامل" : "ZXing Universal Engine");
+    try {
+      const decoder = await createZxingDecoder();
+      if (runIdRef.current !== myRun) return;
+
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      let frameIndex = 0;
+
+      const pollZxing = () => {
+        if (runIdRef.current !== myRun) return;
+        const v = videoRef.current;
+        if (v && ctx && v.readyState >= 2 && v.videoWidth > 0 && v.videoHeight > 0) {
+          const maxW = 960;
+          const scale = v.videoWidth > maxW ? maxW / v.videoWidth : 1;
+          const w = Math.max(1, Math.round(v.videoWidth * scale));
+          const h = Math.max(1, Math.round(v.videoHeight * scale));
+          if (canvas.width !== w || canvas.height !== h) {
+            canvas.width = w;
+            canvas.height = h;
+          }
+          ctx.drawImage(v, 0, 0, w, h);
+          // Alternate normal & inverted frames so white-on-black GPU serial stickers decode too.
+          const inverted = frameIndex % 3 === 2;
+          frameIndex += 1;
+          const raw = decodeCanvasWithZxing(canvas, decoder, inverted);
+          if (raw) {
+            handleDecoded(raw, true);
+            if (!continuous) return;
+          }
+        }
+        if (runIdRef.current === myRun) {
+          timerRef.current = window.setTimeout(pollZxing, 170);
+        }
+      };
+      timerRef.current = window.setTimeout(pollZxing, 220);
+    } catch {
+      // Even if ZXing fails to load, keep the video & photo/USB options alive.
+      setEngineLabel(isAr ? "استخدم السكانر أو تصوير صورة" : "Use USB scanner or snap photo");
+    }
+  }, [continuous, handleDecoded, isAr, stopCamera]);
+
+  // Clean up camera if component unmounts while modal is open.
+  useEffect(() => () => stopCamera(), [stopCamera]);
 
   async function toggleTorch() {
     const track = streamRef.current?.getVideoTracks()[0];
@@ -155,118 +386,87 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
     }
   }
 
-  useEffect(() => {
-    if (!open) return;
+  /** Decodes a barcode from a captured phone camera photo (100% fallback for WebViews & blocked permissions). */
+  async function handlePhotoPick(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
 
-    let cancelled = false;
-    const DetectorCtor = (globalThis as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
+    setPhotoStatus(isAr ? "جاري قراءة الباركود من الصورة..." : "Reading barcode from photo...");
+    try {
+      const url = URL.createObjectURL(file);
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("Image load failed"));
+        el.src = url;
+      });
+      URL.revokeObjectURL(url);
 
-    async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        if (!cancelled) setCameraState("unsupported");
-        return;
-      }
-      setCameraState("starting");
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: {
-            facingMode: { ideal: "environment" },
-            width: { ideal: 1280 },
-            height: { ideal: 720 }
-          },
-          audio: false
-        });
-        if (cancelled) {
-          for (const track of stream.getTracks()) track.stop();
-          return;
-        }
-        streamRef.current = stream;
-
-        const videoTrack = stream.getVideoTracks()[0];
-        const caps = videoTrack && "getCapabilities" in videoTrack ? (videoTrack.getCapabilities() as { torch?: boolean }) : undefined;
-        if (caps?.torch) setTorchSupported(true);
-
-        const video = videoRef.current;
-        if (video) {
-          video.srcObject = stream;
-          await video.play();
-        }
-        if (cancelled) return;
-        setCameraState("active");
-
-        // Engine 1: Native browser BarcodeDetector (fastest when supported)
-        if (DetectorCtor) {
-          setEngineLabel(isAr ? "محرك الكاميرا السريع" : "Native Camera Engine");
-          const detector = new DetectorCtor({ formats: SUPPORTED_BARCODE_FORMATS });
-          const tick = async () => {
-            if (cancelled || !videoRef.current || videoRef.current.readyState < 2) {
-              if (!cancelled) rafRef.current = requestAnimationFrame(() => void tick());
-              return;
-            }
-            try {
-              const results = await detector.detect(videoRef.current);
-              const raw = results[0]?.rawValue;
-              if (raw && raw.trim().length > 0) {
-                handleDecoded(raw, true);
-                if (!continuous) return;
-              }
-            } catch {
-              // Frame decode error; continue scanning next frame.
-            }
-            if (!cancelled) rafRef.current = requestAnimationFrame(() => void tick());
-          };
-          rafRef.current = requestAnimationFrame(() => void tick());
-          return;
-        }
-
-        // Engine 2: Universal ZXing multi-format decoder (Windows Chrome/Edge, iOS Safari, Firefox)
-        setEngineLabel(isAr ? "محرك ZXing الشامل" : "ZXing Universal Engine");
-        const [{ BrowserMultiFormatReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
-          import("@zxing/browser"),
-          import("@zxing/library")
-        ]);
-        if (cancelled || !videoRef.current) return;
-
-        const hints = new Map();
-        hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-          BarcodeFormat.CODE_128,
-          BarcodeFormat.CODE_39,
-          BarcodeFormat.EAN_13,
-          BarcodeFormat.EAN_8,
-          BarcodeFormat.UPC_A,
-          BarcodeFormat.UPC_E,
-          BarcodeFormat.ITF,
-          BarcodeFormat.CODABAR,
-          BarcodeFormat.QR_CODE,
-          BarcodeFormat.DATA_MATRIX,
-          BarcodeFormat.PDF_417
-        ]);
-        hints.set(DecodeHintType.TRY_HARDER, true);
-
-        const reader = new BrowserMultiFormatReader(hints, { delayBetweenScanAttempts: 120 });
-        const controls = await reader.decodeFromStream(stream, videoRef.current, (result) => {
-          if (cancelled || !result) return;
-          const raw = result.getText();
+      // 1. Try native BarcodeDetector first if available
+      const DetectorCtor = (globalThis as unknown as { BarcodeDetector?: BarcodeDetectorConstructor }).BarcodeDetector;
+      if (DetectorCtor) {
+        try {
+          const detector = new DetectorCtor();
+          const results = await detector.detect(img);
+          const raw = results[0]?.rawValue;
           if (raw && raw.trim().length > 0) {
-            handleDecoded(raw, true);
+            setPhotoStatus(null);
+            handleDecoded(raw, false);
+            return;
           }
-        });
-        if (cancelled) {
-          controls.stop();
-          return;
+        } catch {
+          // Fall through to ZXing
         }
-        zxingStopRef.current = () => controls.stop();
-      } catch {
-        if (!cancelled) setCameraState("denied");
       }
-    }
 
+      // 2. Try ZXing at normal, inverted, and 90-degree rotated orientations
+      const decoder = await createZxingDecoder();
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
+      if (!ctx) throw new Error("Canvas unavailable");
+
+      const maxDim = 1400;
+      const scale = Math.max(img.width, img.height) > maxDim ? maxDim / Math.max(img.width, img.height) : 1;
+      const w = Math.max(1, Math.round(img.width * scale));
+      const h = Math.max(1, Math.round(img.height * scale));
+
+      const tryAngle = (deg: 0 | 90) => {
+        if (deg === 0) {
+          canvas.width = w;
+          canvas.height = h;
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.drawImage(img, 0, 0, w, h);
+        } else {
+          canvas.width = h;
+          canvas.height = w;
+          ctx.setTransform(0, 1, -1, 0, h, 0);
+          ctx.drawImage(img, 0, 0, w, h);
+        }
+        return decodeCanvasWithZxing(canvas, decoder, false) ?? decodeCanvasWithZxing(canvas, decoder, true);
+      };
+
+      const decoded = tryAngle(0) ?? tryAngle(90);
+      if (decoded) {
+        setPhotoStatus(null);
+        handleDecoded(decoded, false);
+      } else {
+        setPhotoStatus(
+          isAr
+            ? "لم يتم العثور على باركود واضح في الصورة — قرّب الكاميرا من الباركود وتأكد من الإضاءة."
+            : "No clear barcode found in photo — move closer with good lighting and try again."
+        );
+      }
+    } catch {
+      setPhotoStatus(isAr ? "تعذر قراءة الصورة، حاول مرة أخرى." : "Could not read photo, please try again.");
+    }
+  }
+
+  function openAndStart() {
+    setOpen(true);
+    // Invoke startCamera directly from the tap event so iOS Safari / Samsung Internet grant permission cleanly.
     void startCamera();
-    return () => {
-      cancelled = true;
-      stopCamera();
-    };
-  }, [open, continuous, handleDecoded, isAr, stopCamera]);
+  }
 
   return (
     <>
@@ -275,7 +475,7 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
         variant="outline"
         size="sm"
         disabled={disabled}
-        onClick={() => setOpen(true)}
+        onClick={openAndStart}
         aria-label={buttonLabel}
         title={buttonLabel}
         className={cx("rounded-xl", className)}
@@ -291,7 +491,7 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
           aria-label={buttonLabel}
           className="fixed inset-0 z-50 flex items-center justify-center bg-scrim p-4 backdrop-blur-xs"
         >
-          <div className="flex w-full max-w-md flex-col gap-4 rounded-2xl border border-border bg-surface p-5 shadow-lg">
+          <div className="flex max-h-[92dvh] w-full max-w-md flex-col gap-4 overflow-y-auto rounded-2xl border border-border bg-surface p-5 shadow-lg">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
                 <span className="inline-flex size-9 items-center justify-center rounded-xl bg-primary-soft text-link">
@@ -336,25 +536,65 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
             </div>
 
             <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-border bg-secondary">
-              <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
+              <video ref={videoRef} playsInline autoPlay muted className="h-full w-full object-cover" />
               {cameraState === "active" ? (
                 <>
                   <div className="pointer-events-none absolute inset-4 rounded-xl border-2 border-dashed border-on-primary/50" />
                   <div className="pointer-events-none absolute inset-x-8 top-1/2 h-0.5 -translate-y-1/2 bg-primary shadow-sm" />
                 </>
               ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-surface-2/95 p-4 text-center text-small text-text-2">
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2.5 bg-surface-2/95 p-4 text-center text-small text-text-2">
                   <Camera className="size-6 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                  <p className="m-0">
+                  <p className="m-0 max-w-xs leading-relaxed">
                     {cameraState === "starting"
                       ? isAr ? "جاري فتح الكاميرا..." : "Opening camera..."
                       : cameraState === "denied"
-                        ? isAr ? "تعذر الوصول للكاميرا. يمكنك استخدام جهاز السكانر USB أو Bluetooth أدناه مباشرة." : "Camera permission denied. Use a USB/Bluetooth barcode gun below."
-                        : isAr ? "الكاميرا غير متاحة — وجّه جهاز السكانر USB للخانة أدناه مباشرة." : "Camera unavailable — scan with your USB/Bluetooth scanner below."}
+                        ? isAr
+                          ? "إذن الكاميرا مرفوض من المتصفح. اضغط علامة القفل بجانب الرابط واسمح بالكاميرا، أو استخدم زر «تصوير باركود» أدناه."
+                          : "Camera permission was denied. Allow camera access from the browser address bar lock icon, or tap 'Snap Photo' below."
+                        : cameraState === "busy"
+                          ? isAr ? "الكاميرا مستخدمة في تطبيق آخر. أغلقه ثم اضغط إعادة المحاولة." : "Camera is busy in another app. Close it and retry."
+                          : cameraState === "no_camera"
+                            ? isAr ? "لا توجد كاميرا متصلة — استخدم جهاز السكانر USB أدناه." : "No camera detected — use a USB/Bluetooth scanner below."
+                            : cameraState === "insecure"
+                              ? isAr ? "الكاميرا تتطلب رابط HTTPS آمن." : "Live camera requires HTTPS."
+                              : isAr
+                                ? "الكاميرا المباشرة غير متاحة في هذا المتصفح — يمكنك تصوير الباركود بالزر أدناه أو استخدام سكانر USB."
+                                : "Live camera is unavailable here — tap 'Snap Photo' below or use a USB scanner."}
                   </p>
+                  {errorCode ? <span dir="ltr" className="font-mono text-[10px] text-text-3">{errorCode}</span> : null}
+                  {cameraState !== "starting" ? (
+                    <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                      <Button type="button" variant="outline" size="sm" iconStart={RefreshCw} onClick={() => void startCamera()}>
+                        {isAr ? "إعادة المحاولة" : "Retry camera"}
+                      </Button>
+                      <Button type="button" variant="primary" size="sm" iconStart={ImagePlus} onClick={() => fileInputRef.current?.click()}>
+                        {isAr ? "تصوير باركود" : "Snap Photo"}
+                      </Button>
+                    </div>
+                  ) : null}
                 </div>
               )}
             </div>
+
+            {/* Always-available native phone camera photo capture fallback (works in ALL browsers & in-app WebViews) */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={(e) => void handlePhotoPick(e)}
+              className="hidden"
+            />
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-border bg-surface-2/70 px-3 py-2">
+              <span className="text-caption text-text-2">
+                {isAr ? "لو الكاميرا مش مركزة أو بتستخدم متصفح داخلي:" : "Blurry camera or in-app browser?"}
+              </span>
+              <Button type="button" variant="outline" size="sm" iconStart={ImagePlus} onClick={() => fileInputRef.current?.click()}>
+                {isAr ? "تصوير باركود" : "Snap Photo"}
+              </Button>
+            </div>
+            {photoStatus ? <p className="m-0 text-caption font-semibold text-link">{photoStatus}</p> : null}
 
             {continuous && recentScans.length > 0 ? (
               <div className="flex flex-col gap-1.5 rounded-xl bg-success-soft/70 p-3">
@@ -381,7 +621,6 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
                   ref={inputRef}
                   type="text"
                   dir="ltr"
-                  autoFocus
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
                   onKeyDown={(e) => {
