@@ -243,9 +243,13 @@ public sealed class ReviewService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        await db.ProductReviews
+        var reviews = await db.ProductReviews
             .Where(review => review.UserAccountId == userAccountId && review.ProductId == productId)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+        if (reviews.Count == 0)
+            return;
+        db.ProductReviews.RemoveRange(reviews);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task DeleteStoreReviewAsync(
@@ -253,9 +257,13 @@ public sealed class ReviewService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        await db.StoreReviews
+        var reviews = await db.StoreReviews
             .Where(review => review.UserAccountId == userAccountId)
-            .ExecuteDeleteAsync(cancellationToken);
+            .ToListAsync(cancellationToken);
+        if (reviews.Count == 0)
+            return;
+        db.StoreReviews.RemoveRange(reviews);
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<PagedResult<AdminReviewView>> ListAdminAsync(

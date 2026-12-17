@@ -17,22 +17,28 @@ public sealed class NotifyMeService(
     public async Task<IReadOnlyList<BackInStockMatch>> MatchBackInStockAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var waiting = await db.CustomerRequests.AsNoTracking().Where(NotifyMeRules.OpenFilter).Where(item => item.AvailableItemCode == null)
-            .Select(item => new { item.Id, ModelKey = item.ModelKey!, item.Condition, item.Name, item.Email, item.UserAccountId }).ToListAsync(cancellationToken);
+        var waiting = await db.CustomerRequests.Where(NotifyMeRules.OpenFilter).Where(item => item.AvailableItemCode == null)
+            .ToListAsync(cancellationToken);
         if (waiting.Count == 0) return [];
-        var available = await stock.FindAvailableAsync(waiting.Select(item => item.ModelKey).Distinct().ToList(), cancellationToken);
+        var available = await stock.FindAvailableAsync(waiting.Select(item => item.ModelKey!).Distinct().ToList(), cancellationToken);
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         var matches = new List<BackInStockMatch>();
         foreach (var request in waiting)
         {
-            if (NotifyMeRules.Pick(available.GetValueOrDefault(request.ModelKey), request.Condition) is not { } item) continue;
-            var changed = await db.CustomerRequests.Where(NotifyMeRules.OpenFilter).Where(row => row.Id == request.Id && row.AvailableItemCode == null)
-                .ExecuteUpdateAsync(set => set
-                    .SetProperty(row => row.AvailableItemCode, item.Code)
-                    .SetProperty(row => row.AvailableAtUtc, (DateTimeOffset?)now)
-                    .SetProperty(row => row.UpdatedAtUtc, now)
-                    .SetProperty(row => row.RowVersion, row => row.RowVersion + 1), cancellationToken);
-            if (changed == 1) matches.Add(new BackInStockMatch(request.Name, request.Email, request.UserAccountId, item.Code, item.ModelName));
+            if (NotifyMeRules.Pick(available.GetValueOrDefault(request.ModelKey!), request.Condition) is not { } item) continue;
+            request.AvailableItemCode = item.Code;
+            request.AvailableAtUtc = now;
+            request.UpdatedAtUtc = now;
+            request.RowVersion++;
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+                matches.Add(new BackInStockMatch(request.Name, request.Email, request.UserAccountId, item.Code, item.ModelName));
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                db.Entry(request).State = EntityState.Detached;
+            }
         }
         return matches;
     }

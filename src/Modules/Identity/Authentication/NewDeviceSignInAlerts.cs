@@ -25,11 +25,11 @@ public sealed class NewDeviceSignInAlerts(
     public async Task SetAsync(Guid accountId, bool enabled, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var updated = await db.UserAccounts
-            .Where(account => account.Id == accountId && account.IsActive)
-            .ExecuteUpdateAsync(set => set.SetProperty(account => account.NotifyNewDeviceSignIn, enabled), cancellationToken);
-        if (updated == 0)
-            throw new IdentityException(401, "The account is not active.");
+        var account = await db.UserAccounts
+            .SingleOrDefaultAsync(account => account.Id == accountId && account.IsActive, cancellationToken)
+            ?? throw new IdentityException(401, "The account is not active.");
+        account.NotifyNewDeviceSignIn = enabled;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>Call before the new session is stored, so it does not count as an earlier one.</summary>
