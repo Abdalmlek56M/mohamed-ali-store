@@ -62,7 +62,7 @@ export async function HomeHero({
       size="lg"
       tone="brand"
       icon="builder"
-      imageSrc="/images/categories/motherboard.png"
+      imageSrc="/images/categories/motherboard-v2.png"
       title={t("builder.title")}
       text={t("builder.text")}
       ctaLabel={t("builder.cta")}
@@ -143,7 +143,7 @@ export async function HomeHero({
             size="sm"
             tone="brand"
             icon="builder"
-            imageSrc="/images/categories/motherboard.png"
+            imageSrc="/images/categories/motherboard-v2.png"
             title={t("builder.title")}
             ctaLabel={t("builder.cta")}
             href="/builder"
@@ -154,7 +154,7 @@ export async function HomeHero({
             size="sm"
             tone="brand"
             icon="shop"
-            imageSrc="/images/categories/gpu.png"
+            imageSrc="/images/categories/gpu-v2.png"
             title={t("used.title")}
             ctaLabel={t("used.cta")}
             href="/products?condition=Used"
@@ -165,7 +165,7 @@ export async function HomeHero({
           size="sm"
           tone="light"
           icon="builds"
-          imageSrc="/images/categories/case.png"
+          imageSrc="/images/categories/case-v2.png"
           title={t("builds.title")}
           ctaLabel={t("builds.cta")}
           href="/builds"

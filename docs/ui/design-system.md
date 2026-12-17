@@ -234,3 +234,11 @@ Both themes, LTR and RTL, at 375 / 1024 / 1440.
 | Cyan only on navy (active nav, slider dot) | Cyan text on white |
 | Motion 120-320 ms, one thing moving at a time | Looping, glowing or bouncing effects |
 
+
+
+## Owner UX & Visual Direction Rules (Permanent)
+- **Soft, silky, zero-jolt motion:** Always use `cubic-bezier(0.16, 1, 0.3, 1)` (`ease-standard`), soft borderless/hairline cards (`border-0 shadow-xs hover:shadow-md`), and smooth numeric price roll (`AnimatedPrice`) when totals change.
+- **Original Mohamed Ali identity:** Never clone competitor buttons/patterns verbatim — use Mohamed Ali's soft-tinted pill Add button (`bg-primary-soft text-link hover:bg-primary hover:text-on-primary`), borderless squircle floating card actions (Wishlist + Quick View), and soft brand-tinted translucent banners.
+- **Rich, informative cards & PC Builder:** Product cards and PC Builder options must never look empty — display crisp key spec tags (`Socket`, `Memory`, `Power`, etc.) and live spec quick-filter chips in `/builder`.
+- **Real official hardware & brand assets only:** Use official manufacturer transparent PNGs (never AI-generated category cutouts or colored rectangle placeholders) and crisp official brand SVGs; prioritize brands with logos first and keep vertical baseline alignment uniform.
+- **Visual self-verification:** Before reporting UI work complete, inspect the live deployed pages (Homepage, Product Page RTL/LTR, PC Builder) visually and verify proportions, alignment, and asset loading.

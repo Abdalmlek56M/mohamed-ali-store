@@ -22,8 +22,16 @@ export interface OptionGroup {
   key: string;
   modelName: string;
   thumbnailStorageKey: string | null;
+  specs: Record<string, string>;
   new: Choice | null;
   used: Choice | null;
+}
+
+export interface SpecFilterChip {
+  specKey: string;
+  specLabel: string;
+  value: string;
+  count: number;
 }
 
 function toChoice(option: Option, selectedCodes: ReadonlySet<string>, inBuildPrice: boolean, slotFull: boolean): Choice | null {
@@ -57,7 +65,7 @@ function groupPriority(group: OptionGroup): number {
 
 /**
  * Groups the API's options (one per stock item) by model, omitting unavailable items that are not currently selected,
- * and sorting compatible/pickable groups ahead of incompatible ones. `slotFull` locks every choice that is not already chosen.
+ * carrying model specs, and sorting compatible/pickable groups ahead of incompatible ones.
  */
 export function groupOptions(options: readonly Option[], selectedCodes: ReadonlySet<string>, inBuildPrice: boolean, slotFull = false): OptionGroup[] {
   const groups = new Map<string, OptionGroup>();
@@ -66,12 +74,50 @@ export function groupOptions(options: readonly Option[], selectedCodes: Readonly
     const choice = toChoice(option, selectedCodes, inBuildPrice, slotFull);
     if (!choice) continue;
     const key = option.item.modelName.trim().toLowerCase();
-    const group = groups.get(key) ?? { key, modelName: option.item.modelName, thumbnailStorageKey: null, new: null, used: null };
+    const group = groups.get(key) ?? {
+      key,
+      modelName: option.item.modelName,
+      thumbnailStorageKey: null,
+      specs: {},
+      new: null,
+      used: null
+    };
     group.thumbnailStorageKey ??= option.item.thumbnailStorageKey;
+    if (Object.keys(group.specs).length === 0 && option.item.specs) {
+      group.specs = { ...option.item.specs };
+    }
     const slot = choice.condition === "New" ? "new" : "used";
     const current = group[slot];
     if (!current || better(choice, current)) group[slot] = choice;
     groups.set(key, group);
   }
   return [...groups.values()].sort((a, b) => groupPriority(a) - groupPriority(b));
+}
+
+const PRIORITY_SPEC_KEYS = ["socket", "memory_type", "chipset", "form_factor", "vram_gb", "capacity_gb", "wattage", "interface"];
+
+/** Extracts top quick-filter chips (e.g. AM4, AM5, LGA 1700, DDR4, DDR5) with live item counts from loaded builder options. */
+export function extractSpecFilters(groups: readonly OptionGroup[], specNames: Readonly<Record<string, string>>, maxChips = 8): SpecFilterChip[] {
+  const counts = new Map<string, SpecFilterChip>();
+  for (const group of groups) {
+    for (const [rawKey, rawVal] of Object.entries(group.specs)) {
+      const value = rawVal?.trim();
+      if (!value || value.length > 22) continue;
+      const lowerKey = rawKey.toLowerCase();
+      if (!PRIORITY_SPEC_KEYS.some((k) => lowerKey.includes(k))) continue;
+      const id = `${rawKey}::${value}`;
+      const existing = counts.get(id);
+      if (existing) existing.count += 1;
+      else counts.set(id, { specKey: rawKey, specLabel: specNames[rawKey] ?? rawKey, value, count: 1 });
+    }
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value))
+    .slice(0, maxChips);
+}
+
+/** True when a group matches the selected quick-filter spec chip (or no chip is active). */
+export function matchesSpecFilter(group: OptionGroup, active: { specKey: string; value: string } | null): boolean {
+  if (!active) return true;
+  return group.specs[active.specKey]?.trim() === active.value;
 }
