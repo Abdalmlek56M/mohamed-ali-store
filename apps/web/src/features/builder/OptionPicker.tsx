@@ -12,6 +12,7 @@ import { CONDITIONS, type Condition } from "@/lib/condition";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { showsInBuildPrice } from "./builder-summary";
 import { sortOptionGroups, type OptionSort } from "./builder-view-rules";
+import { formatBuilderSpecValue } from "./build-visual-map-rules";
 import { extractSpecFilters, groupOptions, matchesSpecFilter } from "./option-groups";
 import { OptionCard } from "./OptionCard";
 import { slotLimit, takesSeveralParts } from "./slot-limits";
@@ -95,7 +96,7 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
             return (
               <FilterChip
                 key={`${chip.specKey}:${chip.value}`}
-                label={`${chip.value} (${chip.count})`}
+                label={`${formatBuilderSpecValue(chip.specKey, chip.value)} (${chip.count})`}
                 selected={active}
                 onToggle={() => setSpecFilter(active ? null : { specKey: chip.specKey, value: chip.value })}
               />

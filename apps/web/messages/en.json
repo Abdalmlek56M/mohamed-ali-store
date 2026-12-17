@@ -752,6 +752,14 @@
     "unmatched": "These parts are not available in the same model right now. Choose a replacement:",
     "missing": "Some parts are no longer available.",
     "removeMissing": "Remove Them",
+    "map": {
+      "label": "Interactive build architecture map",
+      "title": "Build Architecture",
+      "subtitle": "Click any component to choose or swap it.",
+      "tapToPick": "Tap to choose",
+      "collapse": "Collapse map",
+      "expand": "Expand map"
+    },
     "slots": {
       "empty": "Not chosen yet",
       "chosen": "chosen",
@@ -1100,6 +1108,16 @@
       "cart": "Cart",
       "checkout": "Checkout",
       "confirmation": "Confirmation"
+    },
+    "wizard": {
+      "navLabel": "Checkout steps",
+      "step1": "Your Info",
+      "step2": "Delivery",
+      "step3": "Payment",
+      "continueDelivery": "Continue to Delivery",
+      "back": "Back",
+      "continuePayment": "Confirm Address & Continue",
+      "backAddress": "Back to Address"
     },
     "empty": "Your cart is empty",
     "browse": "Browse Products",

@@ -94,7 +94,23 @@ export function groupOptions(options: readonly Option[], selectedCodes: Readonly
   return [...groups.values()].sort((a, b) => groupPriority(a) - groupPriority(b));
 }
 
-const PRIORITY_SPEC_KEYS = ["socket", "memory_type", "chipset", "form_factor", "vram_gb", "capacity_gb", "wattage", "interface"];
+const PRIORITY_SPEC_KEYS = [
+  "socket",
+  "memory_type",
+  "chipset",
+  "form_factor",
+  "vram",
+  "vram_gb",
+  "capacity",
+  "capacity_gb",
+  "power_w",
+  "wattage",
+  "storage_type",
+  "efficiency",
+  "gpu_maker",
+  "cooler_type",
+  "interface"
+];
 
 /** Extracts top quick-filter chips (e.g. AM4, AM5, LGA 1700, DDR4, DDR5) with live item counts from loaded builder options. */
 export function extractSpecFilters(groups: readonly OptionGroup[], specNames: Readonly<Record<string, string>>, maxChips = 8): SpecFilterChip[] {
