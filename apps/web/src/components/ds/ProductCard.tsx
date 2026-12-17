@@ -133,9 +133,9 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       type="button"
       aria-label={t("addToCart")}
       onClick={onAddToCart ? () => onAddToCart(product.id) : undefined}
-      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-small font-bold text-link transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary hover:text-on-primary hover:shadow-sm active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-small font-bold text-link transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary hover:text-on-primary hover:shadow-sm active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-9 sm:min-h-0 sm:w-auto"
     >
-      <ShoppingBag className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <ShoppingBag className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
       <span>{t("addShort")}</span>
     </button>
   );
@@ -213,7 +213,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           ) : null}
           {product.stock ? <span className="mas-availability pt-0.5"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
         </div>
-        <div className={cx("flex items-center justify-between gap-2 border-t border-border/60 pt-3", list && "border-t-0 pt-0 sm:w-56 sm:shrink-0")}>
+        <div className={cx("flex flex-col items-stretch gap-2.5 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between", list && "border-t-0 pt-0 sm:w-56 sm:shrink-0")}>
           <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>
             <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
           </span>

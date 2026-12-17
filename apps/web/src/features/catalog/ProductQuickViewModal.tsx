@@ -166,7 +166,7 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
             ) : null}
           </div>
 
-          <h2 dir="auto" className="font-display text-h3 font-bold text-text">
+          <h2 className="text-start font-display text-h3 font-bold text-text">
             <bdi>{card.name}</bdi>
           </h2>
 
