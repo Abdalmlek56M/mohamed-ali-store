@@ -1,40 +1,14 @@
 "use client";
 
 import {
-  Award,
-  Banknote,
-  Boxes,
-  Building2,
-  ClipboardCheck,
-  Cpu,
-  FileSpreadsheet,
-  FileText,
-  FolderTree,
   Globe,
-  Handshake,
-  HelpCircle,
-  History,
-  Image as ImageIcon,
   Inbox,
-  LayoutDashboard,
-  Monitor,
-  Receipt,
+  Moon,
   ScanBarcode,
-  ScrollText,
   Search,
-  Settings2,
-  ShieldCheck,
   ShoppingBag,
-  Sliders,
   Store,
-  Tag,
-  Ticket,
-  Truck,
-  Undo2,
-  UserCog,
-  Users,
-  Vault,
-  type LucideIcon
+  Sun
 } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -44,14 +18,17 @@ import { QuickCreate } from "./QuickCreate";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { IconButton } from "@/components/ds/IconButton";
+import { Kbd } from "@/components/ds/Kbd";
 import { Spinner } from "@/components/ds/Spinner";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { persistLocalePreference } from "@/lib/locale-preference";
 import { setTheme, useTheme } from "@/lib/use-theme";
-import { ADMIN_HOME, CASHIER_HOME, areaFor, canOpen, firstAreaHref, isCashierOnly, isStaff, visibleNav, type AdminAreaKey } from "./admin-nav";
+import { ADMIN_HOME, CASHIER_HOME, areaFor, canOpen, firstAreaHref, isCashierOnly, isStaff, visibleNav } from "./admin-nav";
+import { AREA_ICONS } from "./admin-nav-icons";
 import { AdminUserMenu } from "./AdminUserMenu";
 import { useAdminBadges } from "./badges/use-admin-badges";
 import { nextDensity } from "./kit/density-rules";
@@ -59,39 +36,6 @@ import { ToastProvider } from "./kit/Toast";
 import { useDensity } from "./kit/use-density";
 import { CommandPalette } from "./palette/CommandPalette";
 import { isPaletteShortcut, type PaletteCommand } from "./palette/palette-rules";
-
-const AREA_ICONS: Record<AdminAreaKey, LucideIcon> = {
-  dashboard: LayoutDashboard,
-  pos: ScanBarcode,
-  orders: ShoppingBag,
-  warranties: ShieldCheck,
-  returns: Undo2,
-  customers: Users,
-  offers: Tag,
-  coupons: Ticket,
-  inventory: Boxes,
-  stocktake: ClipboardCheck,
-  builds: Cpu,
-  purchases: Truck,
-  suppliers: Building2,
-  stockImport: FileSpreadsheet,
-  categories: FolderTree,
-  brands: Award,
-  partners: Handshake,
-  expenses: Receipt,
-  payroll: Banknote,
-  accounts: Vault,
-  requests: Inbox,
-  banners: ImageIcon,
-  articles: FileText,
-  faq: HelpCircle,
-  policies: ScrollText,
-  customerBuilds: Monitor,
-  users: UserCog,
-  audit: History,
-  system: Settings2,
-  settings: Sliders
-};
 
 function Blank() {
   return (
@@ -248,12 +192,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 </Link>
               ) : null}
               <QuickCreate permissions={permissions} />
+              <button
+                type="button"
+                aria-label={tPalette("open")}
+                onClick={() => setPaletteOpen(true)}
+                className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl border border-border/80 bg-surface-2/70 px-2.5 text-caption font-medium text-text-2 transition-all duration-200 ease-standard hover:border-border-strong hover:bg-surface-2 hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+              >
+                <Search className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span className="hidden lg:inline">{tPalette("open")}</span>
+                <span className="hidden sm:inline-flex" dir="ltr"><Kbd>Ctrl+K</Kbd></span>
+              </button>
               <IconButton
-                icon={Search}
+                icon={theme === "dark" ? Sun : Moon}
                 size="sm"
                 variant="ghost"
-                label={tPalette("open")}
-                onClick={() => setPaletteOpen(true)}
+                label={t("themeToggle")}
+                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
               />
               {permissions.includes("Sales.CreatePOS") ? (
                 <>

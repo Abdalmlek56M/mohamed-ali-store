@@ -221,14 +221,14 @@ export function Returns() {
 
       {/* Top-level switch: Sales Returns vs Supplier Returns */}
       {canViewSuppliers ? (
-        <div role="tablist" aria-label={t("sectionsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+        <div role="tablist" aria-label={t("sectionsLabel")} className="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-surface-2/80 p-1 ring-1 ring-border/60">
           <button
             type="button"
             role="tab"
             aria-selected={activeTab === "sales"}
             onClick={() => set({ tab: "sales" })}
-            className={`flex h-9 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
-              activeTab === "sales" ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+            className={`flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-small transition-all duration-200 ease-standard ${
+              activeTab === "sales" ? "bg-surface font-semibold text-link shadow-xs ring-1 ring-border/60" : "font-medium text-text-2 hover:text-text"
             }`}
           >
             <Undo2 className="size-4" aria-hidden="true" />
@@ -239,8 +239,8 @@ export function Returns() {
             role="tab"
             aria-selected={activeTab === "suppliers"}
             onClick={() => set({ tab: "suppliers" })}
-            className={`flex h-9 items-center gap-2 whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
-              activeTab === "suppliers" ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+            className={`flex min-h-[40px] items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-small transition-all duration-200 ease-standard ${
+              activeTab === "suppliers" ? "bg-surface font-semibold text-link shadow-xs ring-1 ring-border/60" : "font-medium text-text-2 hover:text-text"
             }`}
           >
             <Building2 className="size-4" aria-hidden="true" />
@@ -250,17 +250,17 @@ export function Returns() {
       ) : null}
 
       {/* Filter bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         {activeTab === "sales" ? (
-          <div role="group" aria-label={t("tabsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+          <div role="group" aria-label={t("tabsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-2xl bg-surface p-1 shadow-2xs ring-1 ring-border/60">
             {statusTabs.map((status) => (
               <button
                 key={status || "all"}
                 type="button"
                 aria-pressed={values.status === status}
                 onClick={() => set({ status })}
-                className={`flex h-9 items-center whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
-                  values.status === status ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+                className={`flex min-h-[38px] items-center whitespace-nowrap rounded-xl px-3 text-small transition-all duration-200 ease-standard ${
+                  values.status === status ? "bg-primary font-semibold text-on-primary shadow-2xs" : "font-medium text-text-2 hover:bg-surface-2 hover:text-text"
                 }`}
               >
                 {t(`statuses.${status || "All"}`)}
@@ -269,15 +269,15 @@ export function Returns() {
           </div>
         ) : <span />}
 
-        <div role="group" aria-label={t("categoryFilterLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+        <div role="group" aria-label={t("categoryFilterLabel")} className="flex max-w-full flex-wrap gap-1 rounded-2xl bg-surface p-1 shadow-2xs ring-1 ring-border/60">
           {categoryTabs.map((cat) => (
             <button
               key={cat || "all-cat"}
               type="button"
               aria-pressed={values.category === cat}
               onClick={() => set({ category: cat })}
-              className={`flex h-8 items-center whitespace-nowrap rounded-sm px-2.5 text-caption transition-colors duration-120 ease-standard ${
-                values.category === cat ? "bg-surface-3 font-semibold text-text" : "font-medium text-text-3 hover:bg-surface-2 hover:text-text"
+              className={`flex min-h-[36px] items-center whitespace-nowrap rounded-xl px-3 text-caption transition-all duration-200 ease-standard ${
+                values.category === cat ? "bg-primary-soft font-semibold text-link" : "font-medium text-text-3 hover:bg-surface-2 hover:text-text"
               }`}
             >
               {t(`categories.${cat || "All"}`)}

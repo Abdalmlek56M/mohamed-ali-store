@@ -13,22 +13,22 @@ export type ButtonSize = "md" | "sm";
 export type ButtonIcon = ComponentType<{ size?: number }>;
 
 const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-sm font-semibold select-none " +
-  "transition-colors duration-120 ease-standard " +
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold select-none " +
+  "transition-all duration-200 ease-standard active:scale-[0.98] " +
   "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus " +
   "disabled:cursor-not-allowed aria-disabled:pointer-events-none";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-primary text-on-primary hover:bg-primary-hover disabled:bg-surface-3 disabled:text-text-3",
-  secondary: "border border-border-strong bg-surface text-text hover:border-text-3 hover:bg-surface-2 disabled:border-border disabled:bg-surface-2 disabled:text-text-3",
-  danger: "bg-danger text-on-status hover:bg-danger/90 disabled:bg-surface-3 disabled:text-text-3",
+  primary: "bg-primary text-on-primary shadow-2xs hover:bg-primary-hover disabled:bg-surface-3 disabled:text-text-3 disabled:shadow-none",
+  secondary: "border border-border-strong/80 bg-surface text-text shadow-2xs hover:border-text-3 hover:bg-surface-2 disabled:border-border disabled:bg-surface-2 disabled:text-text-3 disabled:shadow-none",
+  danger: "bg-danger text-on-status shadow-2xs hover:bg-danger/90 disabled:bg-surface-3 disabled:text-text-3 disabled:shadow-none",
   dangerGhost: "text-danger hover:bg-danger-soft disabled:text-text-3",
   ghost: "text-text-2 hover:bg-surface-3 hover:text-text disabled:text-text-3"
 };
 
 const SIZES: Record<ButtonSize, { label: string; square: string; icon: number }> = {
-  md: { label: "h-10 px-4 text-body", square: "size-10", icon: 18 },
-  sm: { label: "h-8 px-3 text-small", square: "size-8", icon: 16 }
+  md: { label: "min-h-[44px] md:min-h-0 md:h-10 px-4 text-body", square: "size-11 md:size-10", icon: 18 },
+  sm: { label: "min-h-[40px] md:min-h-0 md:h-8 px-3 text-small", square: "size-10 md:size-8", icon: 16 }
 };
 
 /** The classes of a button-looking control (for a `Link`, a file `label` or a `summary`). */

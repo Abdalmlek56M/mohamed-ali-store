@@ -144,6 +144,8 @@ export interface StockItemForm {
   /** The item's cost is left out of the stock value (it stays in stock and sellable). */
   excludedFromStockValue: boolean;
   isHidden: boolean;
+  /** Empty = show all available; non-negative integer string = cap shown quantity in storefront. */
+  maxDisplayedCount: string;
   publishAt?: string;
   unpublishAt?: string;
   internalNote: string;
@@ -167,6 +169,7 @@ export function toItemForm(item: StockItem): StockItemForm {
     hasBox: item.hasBox,
     excludedFromStockValue: item.excludedFromStockValue === true,
     isHidden: item.isHidden,
+    maxDisplayedCount: item.maxDisplayedCount != null ? String(item.maxDisplayedCount) : "",
     publishAt: isoToCairoDateTimeLocal(item.publishAtUtc),
     unpublishAt: isoToCairoDateTimeLocal(item.unpublishAtUtc),
     internalNote: item.internalNote ?? "",
@@ -185,9 +188,32 @@ export function itemModes(form: Pick<StockItemForm, "ownModes" | "modes">, categ
 export const modesOk = (form: Pick<StockItemForm, "ownModes" | "modes">): boolean =>
   !form.ownModes || form.modes.alone || form.modes.withBoard || form.modes.inBuild;
 
-/** The form can be sent: a model name, a price and extras that are not negative, and a way to sell it (the server still decides). */
+/** Parses an optional storefront display cap; empty string means no cap (`null`). */
+export function parseDisplayCap(text: string): number | null {
+  const trimmed = text.trim();
+  if (trimmed === "") return null;
+  if (!/^\d+$/.test(trimmed)) return null;
+  return Number(trimmed);
+}
+
+/** True when display cap is blank (`null`) or a whole number in `0..availableCount` (if max is given). */
+export function displayCapValid(text: string, availableCount?: number): boolean {
+  const trimmed = text.trim();
+  if (trimmed === "") return true;
+  if (!/^\d+$/.test(trimmed)) return false;
+  const value = Number(trimmed);
+  return availableCount === undefined ? value >= 0 : value >= 0 && value <= availableCount;
+}
+
+/** Effective count shown to storefront visitors. */
+export function displayedStockCount(availableCount: number, maxDisplayedCount: number | null | undefined): number {
+  if (maxDisplayedCount == null) return availableCount;
+  return Math.max(0, Math.min(availableCount, maxDisplayedCount));
+}
+
+/** The form can be sent: a model name, a price and extras that are not negative, valid display cap, and a way to sell it (the server still decides). */
 export function itemFormValid(form: StockItemForm): boolean {
-  return form.modelName.trim() !== "" && amountOk(form.price) && finalPriceOk(form.price, form.withBoardExtra) && finalPriceOk(form.price, form.aloneExtra) && modesOk(form);
+  return form.modelName.trim() !== "" && amountOk(form.price) && finalPriceOk(form.price, form.withBoardExtra) && finalPriceOk(form.price, form.aloneExtra) && displayCapValid(form.maxDisplayedCount) && modesOk(form);
 }
 
 /** The update request: the form's fields, the item's own `productId` kept as read, and its `rowVersion`. */
@@ -205,6 +231,7 @@ export function toUpdateRequest(form: StockItemForm, item: StockItem): StockItem
     hasBox: form.hasBox,
     excludedFromStockValue: form.excludedFromStockValue,
     isHidden: form.isHidden,
+    maxDisplayedCount: parseDisplayCap(form.maxDisplayedCount),
     ...(form.publishAt !== undefined ? { publishAtUtc: form.publishAt ? cairoDateTimeLocalToIso(form.publishAt) : null } : {}),
     ...(form.unpublishAt !== undefined ? { unpublishAtUtc: form.unpublishAt ? cairoDateTimeLocalToIso(form.unpublishAt) : null } : {}),
     internalNote: form.internalNote.trim() || null,

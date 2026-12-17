@@ -6,7 +6,7 @@ import { totalsRows } from "./invoice-lines";
 async function TotalRow({ label, amount, strong = false, zeroText }: { label: string; amount: number; strong?: boolean; zeroText?: string }) {
   const locale = await getLocale();
   return (
-    <div className={`flex justify-between gap-6 border-b border-line px-3 py-2 last:border-b-0 ${strong ? "bg-carbon text-base font-bold text-on-carbon [print-color-adjust:exact]" : ""}`}>
+    <div className={`flex justify-between gap-6 border-b border-line px-3 py-2 last:border-b-0 ${strong ? "bg-carbon text-base font-bold text-on-carbon [print-color-adjust:exact] print:border-t-2 print:border-ink print:bg-paper print:text-ink" : ""}`}>
       <dt>{label}</dt>
       <dd className="m-0 whitespace-nowrap font-bold tabular-nums">{amount === 0 && zeroText ? zeroText : formatEgp(amount, locale)}</dd>
     </div>

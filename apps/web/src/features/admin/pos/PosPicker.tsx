@@ -22,8 +22,8 @@ const condition = (value: string) => (value === "New" ? "New" : "Used");
 
 function Result({ children, action }: { children: ReactNode; action: ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-md border border-border bg-surface p-3 transition-colors duration-120 ease-standard hover:border-primary hover:bg-primary-soft">
-      <div className="flex min-w-0 flex-col gap-1">{children}</div>
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 rounded-2xl bg-surface p-3.5 shadow-2xs ring-1 ring-border/60 transition-all duration-200 ease-standard hover:bg-primary-soft/40 hover:ring-primary/50">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">{children}</div>
       {action}
     </li>
   );
@@ -151,16 +151,16 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
           <ChipRadio key={value} name="pos-kind" label={t(`kinds.${value}`)} selected={kind === value} onSelect={() => setKind(value)} />
         ))}
       </div>
-      <div className="flex items-end gap-1.5">
+      <div className="flex items-center gap-2 rounded-2xl bg-primary-soft/35 p-2 ring-1 ring-primary/25">
         <div className="min-w-0 flex-1">
-          <SearchBox label={t("search")} value={query} onChange={setQuery} focusKey="pos-items" onEnter={addFromCode} />
+          <SearchBox label={t("scanHint")} value={query} onChange={setQuery} focusKey="pos-items" onEnter={addFromCode} />
         </div>
         <BarcodeScanButton
           onScan={(code) => {
             setQuery(code);
             void addFromCode(code);
           }}
-          className="mb-0.5 shrink-0"
+          className="min-h-[44px] shrink-0"
         />
       </div>
       {kind === "item" ? <ItemResults query={query} onAdd={onAdd} /> : <BuildResults query={query} onAdd={onAdd} />}

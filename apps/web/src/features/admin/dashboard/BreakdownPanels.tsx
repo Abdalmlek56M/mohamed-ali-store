@@ -10,8 +10,8 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 
 function Bar({ width, tone = "bg-bar" }: { width: number; tone?: string }) {
   return (
-    <span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-full bg-line">
-      <span className={`block h-full rounded-full ${tone}`} style={{ width: `${width}%` }} />
+    <span aria-hidden="true" className="block h-2.5 overflow-hidden rounded-full bg-surface-3">
+      <span className={`block h-full rounded-full transition-all duration-300 ease-standard ${tone}`} style={{ width: `${width}%` }} />
     </span>
   );
 }
@@ -32,8 +32,8 @@ export function TodoPanel({ todo, newRequests }: { todo: DashboardData["todo"]; 
     <Panel title={t("title")}>
       <ul className="m-0 list-none p-0">
         {rows.map((row) => (
-          <li key={row.key} className="border-b border-line last:border-b-0">
-            <Link href={row.href} className="flex min-h-11 items-center gap-2.5 py-2 text-sm hover:underline">
+          <li key={row.key} className="border-b border-border/70 last:border-b-0">
+            <Link href={row.href} className="flex min-h-[44px] items-center gap-2.5 py-2 text-small text-text transition-colors hover:text-link">
               <span className="flex-1">{t(row.key)}</span>
               <StatusBadge tone={row.count > 0 ? "warning" : "neutral"}>{row.count}</StatusBadge>
             </Link>
@@ -50,10 +50,10 @@ function ShareList({ rows }: { rows: readonly { label: string; orders: number }[
   return (
     <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
       {withShares(rows, (row) => row.orders).map((row) => (
-        <li key={row.label} className="grid grid-cols-[minmax(0,130px)_1fr_auto] items-center gap-2.5 text-[13px]">
-          <span className="truncate">{row.label}</span>
+        <li key={row.label} className="grid grid-cols-[minmax(0,130px)_1fr_auto] items-center gap-2.5 text-small">
+          <span className="truncate text-text">{row.label}</span>
           <Bar width={row.width} />
-          <span dir="ltr" className="font-mono text-xs text-ink-muted">{row.percent}%{listSeparator(locale)}{row.orders}</span>
+          <span dir="ltr" className="font-price text-caption text-text-3">{row.percent}%{listSeparator(locale)}{row.orders}</span>
         </li>
       ))}
     </ul>
@@ -95,10 +95,10 @@ export function CategoriesPanel({ rows }: { rows: DashboardData["topCategories"]
       {rows.length ? (
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {withShares(rows, (row) => row.sales).map((row, index) => (
-            <li key={row.categoryId ?? `none-${index}`} className="flex flex-col gap-1.5 text-[13px]">
+            <li key={row.categoryId ?? `none-${index}`} className="flex flex-col gap-1.5 text-small">
               <span className="flex justify-between gap-2">
-                <span className="truncate font-bold">{row.categoryName ?? t("categories.none")}</span>
-                <span className="whitespace-nowrap text-ink-muted">{t("categories.salesMargin", { sales: formatEgp(row.sales, locale), margin: row.marginPercent })}</span>
+                <span className="truncate font-semibold text-text">{row.categoryName ?? t("categories.none")}</span>
+                <span className="whitespace-nowrap font-price text-caption text-text-2">{t("categories.salesMargin", { sales: formatEgp(row.sales, locale), margin: row.marginPercent })}</span>
               </span>
               <Bar width={row.width} tone="bg-primary" />
             </li>
@@ -128,19 +128,19 @@ export function ConditionPanel({ data }: { data: DashboardData }) {
         {data.newVsUsed.map((row) => {
           const condition = parseCondition(row.condition);
           return (
-            <div key={row.condition} className="flex flex-col gap-1 rounded-card bg-paper p-3">
-              <span className="text-[13px] font-bold">{condition ? tCondition(condition) : row.condition}</span>
-              <span className="text-lg font-bold">{formatEgp(row.sales, locale)}</span>
-              <span className="text-xs text-ink-muted">{t("margin", { percent: row.marginPercent })}</span>
+            <div key={row.condition} className="flex flex-col gap-1 rounded-2xl bg-surface-2/80 p-3.5 ring-1 ring-border/50">
+              <span className="text-small font-semibold text-text">{condition ? tCondition(condition) : row.condition}</span>
+              <span className="font-price text-h3 font-bold tabular-nums text-text">{formatEgp(row.sales, locale)}</span>
+              <span className="text-caption text-text-3">{t("margin", { percent: row.marginPercent })}</span>
             </div>
           );
         })}
       </div>
-      <dl className="m-0 flex flex-col text-[13px]">
+      <dl className="m-0 flex flex-col text-small">
         {facts.map((fact) => (
-          <div key={fact.label} className="flex justify-between gap-2 border-b border-line py-2 last:border-b-0">
-            <dt className="text-ink-muted">{fact.label}</dt>
-            <dd className="m-0 text-end font-bold">{fact.value}</dd>
+          <div key={fact.label} className="flex justify-between gap-2 border-b border-border/70 py-2 last:border-b-0">
+            <dt className="text-text-2">{fact.label}</dt>
+            <dd className="m-0 text-end font-price font-semibold text-text">{fact.value}</dd>
           </div>
         ))}
       </dl>

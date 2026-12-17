@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { Badge } from "@/components/ds/Badge";
 import { ConditionBadge } from "@/components/ui/ConditionBadge";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import type { StatusTone } from "@/components/ui/status-badge-rules";
@@ -100,7 +101,19 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
     },
     { key: "category", header: t("columns.category"), cell: forItem((item) => <span className="whitespace-nowrap text-xs text-ink-muted">{categoryPath(tree, item.categoryId) || t("none")}</span>) },
     { key: "condition", header: t("columns.condition"), cell: forItem((item) => <ConditionBadge condition={asCondition(item.condition)} />) },
-    { key: "count", header: t("columns.count"), align: "end", cell: forItem((item) => <span className="font-bold">{item.availableCount}</span>) }
+    {
+      key: "count",
+      header: t("columns.count"),
+      align: "end",
+      cell: forItem((item) => (
+        <span className="inline-flex flex-col items-end gap-1">
+          <span className="font-price font-bold tabular-nums text-text">{item.availableCount}</span>
+          {item.maxDisplayedCount != null && item.maxDisplayedCount < item.availableCount ? (
+            <Badge tone="brand">{t("shownCount", { shown: item.maxDisplayedCount, total: item.availableCount })}</Badge>
+          ) : null}
+        </span>
+      ))
+    }
   ];
 
   if (has("Inventory.ViewCosts")) {

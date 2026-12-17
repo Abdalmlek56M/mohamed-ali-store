@@ -9,17 +9,30 @@ export function InvoiceBackgroundMark({ storeName }: { storeName: string }) {
   );
 }
 
-/** The graphite band at the top of the invoice, closed by an orange rule: the logo and store name, the document title and (for a kind of sale) its kind. */
-export function InvoiceHeader({ storeName, title, kindLabel }: { storeName: string; title: string; kindLabel?: string | null }) {
+/** The graphite band at the top of the invoice (switching to crisp ink-saving B&W on print): logo, store name, title and sale kind. */
+export function InvoiceHeader({ storeName, title, kindLabel, bw = false }: { storeName: string; title: string; kindLabel?: string | null; bw?: boolean }) {
   return (
-    <header className="flex items-center justify-between gap-6 border-b-4 border-orange bg-carbon px-8 py-5 text-on-carbon [print-color-adjust:exact]">
+    <header
+      className={
+        bw
+          ? "flex items-center justify-between gap-6 border-b-2 border-ink bg-surface px-8 py-5 text-ink"
+          : "flex items-center justify-between gap-6 border-b-4 border-orange bg-carbon px-8 py-5 text-on-carbon [print-color-adjust:exact] print:border-b-2 print:border-ink print:bg-surface print:text-ink print:px-0 print:py-4"
+      }
+    >
       <div className="flex min-w-0 flex-col gap-1.5">
-        <Logo width={150} />
-        <span className="text-xs opacity-80">{storeName}</span>
+        {bw ? (
+          <Logo width={150} variant="mono" />
+        ) : (
+          <>
+            <span className="print:hidden"><Logo width={150} /></span>
+            <span className="hidden print:inline-flex"><Logo width={150} variant="mono" /></span>
+          </>
+        )}
+        <span className="text-xs opacity-80 print:opacity-100">{storeName}</span>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1 text-end">
         <span className="text-[28px] leading-tight font-bold">{title}</span>
-        {kindLabel ? <span className="text-sm opacity-80">{kindLabel}</span> : null}
+        {kindLabel ? <span className="text-sm opacity-80 print:opacity-100">{kindLabel}</span> : null}
       </div>
     </header>
   );

@@ -46,8 +46,8 @@ export function PosSummary({ lineCount, preview, previewError, busy, saleError, 
   const coupon = preview?.coupon ?? null;
 
   return (
-    <aside aria-label={t("title")} className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm">
-      <div className="flex flex-col gap-1 rounded-md bg-bar p-4 text-on-bar">
+    <aside aria-label={t("title")} className="flex flex-col gap-4 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-border/60">
+      <div className="flex flex-col gap-1.5 rounded-2xl bg-bar p-4 text-on-bar shadow-xs">
         <span className="text-small text-on-bar-2">{t("total")}</span>
         <span dir="ltr" className="font-price text-[2rem] font-bold leading-none text-start">
           {preview === null ? "—" : egp(preview.total)}

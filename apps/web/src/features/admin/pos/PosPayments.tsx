@@ -5,7 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { IconButton } from "@/components/ds/IconButton";
-import { Select } from "@/components/ds/Select";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { formatEgp } from "@/lib/format";
 import { STORE_PAYMENT_METHODS, type StorePaymentMethod } from "../orders/order-rules";
 import { MoneyInput, usePosError, type SetForm } from "./pos-parts";
@@ -49,48 +49,54 @@ export function PosPayments({ form, set, errors, total }: PosPaymentsProps) {
 
   return (
     <section aria-label={t("title")} className="flex flex-col gap-3">
-      <h2 className="font-display text-h3 text-text">{t("title")}</h2>
-      <ul aria-label={t("methods")} className="m-0 flex list-none flex-col gap-2 p-0">
-        {rows.map((row) => {
-          const Icon = METHOD_ICON[row.method];
-          return (
-            <li key={row.key} className="grid grid-cols-[auto_1fr_auto] items-center gap-2 rounded-md border border-border bg-surface-2 p-2">
-              <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-sm bg-surface text-link">
-                <Icon className="size-5" strokeWidth={1.75} />
-              </span>
-              <div className="grid min-w-0 grid-cols-2 gap-2">
-                <Select
-                  label={t("method")}
-                  hideLabel
-                  value={row.method}
-                  onChange={(event) => patch(row.key, { method: event.target.value as PaymentRow["method"] })}
-                >
-                  {STORE_PAYMENT_METHODS.map((method) => <option key={method} value={method}>{methods(method)}</option>)}
-                </Select>
-                <MoneyInput
-                  label={t("amount")}
-                  placeholder={t("amount")}
-                  value={row.amount}
-                  onChange={(amount) => patch(row.key, { amount })}
-                  invalid={row.amount.trim() !== "" && !moneyValid(row.amount)}
-                  className="w-full min-w-0"
-                />
-              </div>
+      <h2 className="font-display text-h3 font-semibold text-text">{t("title")}</h2>
+      <ul aria-label={t("methods")} className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {rows.map((row) => (
+          <li key={row.key} className="flex flex-col gap-2.5 rounded-2xl bg-surface-2/70 p-3 ring-1 ring-border/60">
+            <div role="group" aria-label={t("method")} className="grid grid-cols-2 gap-1.5">
+              {STORE_PAYMENT_METHODS.map((method) => {
+                const Icon = METHOD_ICON[method];
+                const active = row.method === method;
+                return (
+                  <button
+                    key={method}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => patch(row.key, { method })}
+                    className={`flex min-h-[40px] items-center gap-2 rounded-xl px-2.5 py-1.5 text-start text-caption font-semibold transition-all duration-200 ease-standard ${
+                      active
+                        ? "bg-primary-soft text-link ring-2 ring-primary shadow-2xs"
+                        : "bg-surface text-text-2 ring-1 ring-border/70 hover:bg-surface-3/60 hover:text-text"
+                    }`}
+                  >
+                    <Icon className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    <span className="truncate">{methods(method)}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-2">
+              <MoneyInput
+                label={t("amount")}
+                placeholder={t("amount")}
+                value={row.amount}
+                onChange={(amount) => patch(row.key, { amount })}
+                invalid={row.amount.trim() !== "" && !moneyValid(row.amount)}
+                className="w-full min-w-0 flex-1"
+              />
               {rows.length > 1 ? (
                 <IconButton icon={X} label={t("remove")} variant="ghost" size="sm" onClick={() => setRows(rows.filter((other) => other.key !== row.key))} />
-              ) : (
-                <span aria-hidden className="size-8" />
-              )}
-            </li>
-          );
-        })}
+              ) : null}
+            </div>
+          </li>
+        ))}
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" iconStart={Plus} onClick={() => setRows([...rows, { key: `p${nextKey.current++}`, method: "Cash", amount: "" }])}>{t("add")}</Button>
         {state.kind === "due" ? <Button size="sm" variant="outline" iconStart={WalletCards} onClick={() => setRows(fillRemaining(rows, total ?? 0))}>{t("fill")}</Button> : null}
       </div>
 
-      <dl aria-label={t("summary")} className="m-0 flex flex-col divide-y divide-border rounded-md border border-border px-3 py-1">
+      <dl aria-label={t("summary")} className="m-0 flex flex-col divide-y divide-border/70 rounded-2xl bg-surface-2/50 px-3.5 py-1.5 ring-1 ring-border/60">
         <Line label={t("discount")}>
           <MoneyInput label={t("discount")} placeholder="0" value={form.discount} onChange={(value) => set("discount", value)} invalid={error("discount") !== null} className="w-28 font-normal" />
         </Line>

@@ -19,7 +19,7 @@ export function AccountStatementSheet({ account, onClose }: { account: MoneyAcco
   const { state, reload } = useLoad(load);
 
   const columns: Column<MoneyMovement>[] = [
-    { key: "date", header: t("date"), cell: (movement) => <span dir="ltr" className="whitespace-nowrap text-xs">{formatDate(`${movement.occurredOn}T00:00:00Z`, locale)}</span> },
+    { key: "date", header: t("date"), cell: (movement) => <span dir="ltr" className="whitespace-nowrap font-price text-caption text-text-2">{formatDate(`${movement.occurredOn}T00:00:00Z`, locale)}</span> },
     {
       key: "source", header: t("source"),
       cell: (movement) => {
@@ -27,7 +27,7 @@ export function AccountStatementSheet({ account, onClose }: { account: MoneyAcco
         return (
           <span className="flex flex-col items-start gap-0.5">
             <StatusBadge tone={key === "TransferIn" || key === "TransferOut" ? "info" : "neutral"}>{t(`sources.${key}`)}</StatusBadge>
-            {movement.reference ? <span dir="ltr" className="font-mono text-xs text-ink-muted">{movement.reference}</span> : null}
+            {movement.reference ? <span dir="ltr" className="font-price text-caption text-text-3">{movement.reference}</span> : null}
           </span>
         );
       }
@@ -35,13 +35,13 @@ export function AccountStatementSheet({ account, onClose }: { account: MoneyAcco
     { key: "note", header: t("note"), phoneFull: true, cell: (movement) => <span dir="auto" className="[unicode-bidi:isolate]">{movement.note ?? t("none")}</span> },
     {
       key: "amount", header: t("amount"), align: "end",
-      cell: (movement) => <span dir="ltr" className={`whitespace-nowrap font-bold ${movement.amount < 0 ? "text-error-text" : ""}`}>{formatEgp(movement.amount, locale)}</span>
+      cell: (movement) => <span dir="ltr" className={`whitespace-nowrap font-price font-bold tabular-nums ${movement.amount < 0 ? "text-danger" : "text-text"}`}>{formatEgp(movement.amount, locale)}</span>
     }
   ];
 
   return (
     <EditSheet open={account !== null} title={t("title", { name: account?.name ?? "" })} onClose={onClose}>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-caption text-text-3">{t("hint")}</p>
       <DataTable label={t("title", { name: account?.name ?? "" })} columns={columns} state={state} onRetry={reload} rowKey={(movement) => movement.id} empty={t("empty")} />
     </EditSheet>
   );

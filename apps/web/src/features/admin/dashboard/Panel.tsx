@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 /** A dashboard card with a title, an optional action at the end and an optional footnote. */
 export function Panel({ title, action, note, children }: { title: ReactNode; action?: ReactNode; note?: string; children: ReactNode }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3.5 rounded-md border border-border bg-surface p-5">
+    <section className="flex min-w-0 flex-col gap-4 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60 transition-shadow duration-200 ease-standard">
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <h2 className="font-display text-h3 text-text">{title}</h2>
+        <h2 className="font-display text-h3 font-semibold text-text">{title}</h2>
         {action}
       </div>
       {children}

@@ -1,7 +1,9 @@
 "use client";
 
+import { Receipt, Repeat, ShoppingBag, Percent } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { StatCard } from "@/components/ds/StatCard";
 import { formatDate, formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
@@ -29,20 +31,9 @@ import {
 } from "./expenses-api";
 import { expenseLink, expensePeriodRange, parseExpensePeriod } from "./expense-rules";
 import { EyeIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
 import { Button } from "../kit/Button";
 
 const FILTERS = { period: "month", from: "", to: "" };
-
-function Kpi({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-card border border-line bg-surface p-4">
-      <span className="text-xs text-ink-muted">{label}</span>
-      <b className="text-xl">{value}</b>
-      {note ? <span className="text-xs text-ink-muted">{note}</span> : null}
-    </div>
-  );
-}
 
 function Body({ from, to, canViewVaults, canManage }: { from: string; to: string; canViewVaults: boolean; canManage: boolean }) {
   const t = useTranslations("admin.expenses");
@@ -83,47 +74,47 @@ function Body({ from, to, canViewVaults, canManage }: { from: string; to: string
   }
 
   const columns: Column<Expense>[] = [
-    { key: "date", header: t("columns.date"), cell: (expense) => <span className="whitespace-nowrap text-xs">{formatDate(`${expense.expenseDate}T00:00:00Z`, locale)}</span> },
-    { key: "category", header: t("columns.type"), cell: (expense) => <span className="font-bold">{expense.category}</span> },
-    { key: "note", header: t("columns.note"), cell: (expense) => <span dir="auto" className="block max-w-56 truncate text-sm [unicode-bidi:isolate]">{expense.note ?? t("none")}</span> },
+    { key: "date", header: t("columns.date"), cell: (expense) => <span className="whitespace-nowrap font-price text-caption text-text-2">{formatDate(`${expense.expenseDate}T00:00:00Z`, locale)}</span> },
+    { key: "category", header: t("columns.type"), cell: (expense) => <span className="font-semibold text-text">{expense.category}</span> },
+    { key: "note", header: t("columns.note"), cell: (expense) => <span dir="auto" className="block max-w-56 truncate text-small text-text-2 [unicode-bidi:isolate]">{expense.note ?? t("none")}</span> },
     {
       key: "link", header: t("columns.link"),
       cell: (expense) => {
         const link = expenseLink(expense);
-        return <span className="text-xs text-ink-muted">{link ? linkLabels[link] : t("none")}</span>;
+        return <span className="text-caption text-text-3">{link ? linkLabels[link] : t("none")}</span>;
       }
     },
-    { key: "amount", header: t("columns.amount"), align: "end", cell: (expense) => <span className="whitespace-nowrap font-bold">{formatEgp(expense.amount, locale)}</span> },
-    { key: "paidFrom", header: t("columns.paidFrom"), cell: (expense) => <span className="text-xs text-ink-muted">{paidFrom(expense)}</span> },
+    { key: "amount", header: t("columns.amount"), align: "end", cell: (expense) => <span className="whitespace-nowrap font-price font-bold tabular-nums text-text">{formatEgp(expense.amount, locale)}</span> },
+    { key: "paidFrom", header: t("columns.paidFrom"), cell: (expense) => <span className="text-caption text-text-2">{paidFrom(expense)}</span> },
     {
       key: "receipt", header: t("columns.receipt"),
-      cell: (expense) => expense.hasReceipt ? <Button size="sm" variant="ghost" icon={EyeIcon} onClick={() => setReceiptId(expense.id)}>{t("receipt.open")}</Button> : <span className="text-xs text-ink-muted">{t("none")}</span>
+      cell: (expense) => expense.hasReceipt ? <Button size="sm" variant="ghost" icon={EyeIcon} onClick={() => setReceiptId(expense.id)}>{t("receipt.open")}</Button> : <span className="text-caption text-text-3">{t("none")}</span>
     }
   ];
 
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi label={t("kpi.total")} value={formatEgp(summary.total, locale)} note={change === null ? t("kpi.noComparison") : t("kpi.change", { percent: Math.abs(change) })} />
-        <Kpi label={t("kpi.fixed")} value={formatEgp(summary.fixedMonthly, locale)} note={t("kpi.fixedNote")} />
-        <Kpi label={t("kpi.percentOfSales")} value={summary.percentOfSales === null ? t("none") : `${summary.percentOfSales}%`} />
-        <Kpi label={t("kpi.sales")} value={formatEgp(summary.grossSales, locale)} />
+        <StatCard label={t("kpi.total")} icon={Receipt} value={formatEgp(summary.total, locale)} hint={change === null ? t("kpi.noComparison") : t("kpi.change", { percent: Math.abs(change) })} />
+        <StatCard label={t("kpi.fixed")} icon={Repeat} value={formatEgp(summary.fixedMonthly, locale)} hint={t("kpi.fixedNote")} />
+        <StatCard label={t("kpi.percentOfSales")} icon={Percent} value={summary.percentOfSales === null ? t("none") : `${summary.percentOfSales}%`} />
+        <StatCard label={t("kpi.sales")} icon={ShoppingBag} value={formatEgp(summary.grossSales, locale)} />
       </div>
 
       <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_380px] 2xl:items-start">
         <DataTable label={t("title")} columns={columns} state={{ status: "ready", data: expenses }} onRetry={reload} rowKey={(expense) => expense.id} empty={t("empty")} />
-        <section className={cardClass({ className: "gap-3" })}>
-          <h2 className="m-0 type-section-title">{t("splits.title")}</h2>
-          {slices.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("splits.empty")}</p> : (
+        <section className="flex min-w-0 flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60">
+          <h2 className="m-0 font-display text-h3 font-semibold text-text">{t("splits.title")}</h2>
+          {slices.length === 0 ? <p className="m-0 text-small text-text-3">{t("splits.empty")}</p> : (
             <div className="flex flex-col items-center gap-4">
               <DonutChart slices={slices} centerTop={t("splits.total")} centerBottom={formatEgp(summary.total, locale)} />
-              <ul className="m-0 flex w-full min-w-0 list-none flex-col gap-2 p-0 text-[13px]">
+              <ul className="m-0 flex w-full min-w-0 list-none flex-col gap-2 p-0 text-small">
                 {slices.map((slice) => (
                   <li key={slice.key} className="flex items-center gap-2">
                     <span aria-hidden="true" className="size-3 shrink-0 rounded-full" style={{ backgroundColor: slice.color }} />
                     <span dir="auto" className="min-w-0 flex-1 truncate [unicode-bidi:isolate]">{slice.label}</span>
-                    <span dir="ltr" className="whitespace-nowrap text-xs text-ink-muted">{slice.percent}%</span>
-                    <span className="whitespace-nowrap font-bold">{formatEgp(slice.value, locale)}</span>
+                    <span dir="ltr" className="whitespace-nowrap font-price text-caption text-text-3">{slice.percent}%</span>
+                    <span className="whitespace-nowrap font-price font-bold tabular-nums text-text">{formatEgp(slice.value, locale)}</span>
                   </li>
                 ))}
               </ul>
@@ -154,7 +145,7 @@ export function Expenses() {
     <>
       <PageHeader title={t("title")} />
       <ExpensePeriodSwitch period={period} from={values.from} to={values.to} onChange={set} />
-      {range ? <Body from={range.from} to={range.to} canViewVaults={canViewVaults} canManage={canManage} /> : <p className="m-0 text-sm text-ink-muted">{t("pickRange")}</p>}
+      {range ? <Body from={range.from} to={range.to} canViewVaults={canViewVaults} canManage={canManage} /> : <p className="m-0 text-small text-text-3">{t("pickRange")}</p>}
     </>
   );
 }

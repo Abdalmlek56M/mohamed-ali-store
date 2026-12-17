@@ -3,9 +3,12 @@ import { browserApi } from "@/lib/api/browser";
 import { refreshCatalogCache } from "@/lib/api/refresh-store";
 import { required } from "@/lib/api/required";
 
-export type StockItem = Schemas["StockItemAdminView"];
+/** Temporary extension until `backend-finance` merges `maxDisplayedCount` into the generated OpenAPI schema. */
+export type WithDisplayCap<T> = T & { maxDisplayedCount?: number | null };
+
+export type StockItem = WithDisplayCap<Schemas["StockItemAdminView"]>;
 export type StockUnit = Schemas["StockUnitView"];
-export type StockItemUpdateRequest = Schemas["StockItemUpdateRequest"];
+export type StockItemUpdateRequest = WithDisplayCap<Schemas["StockItemUpdateRequest"]>;
 
 const api = () => browserApi();
 const path = (id: string) => ({ params: { path: { id } } });
@@ -19,10 +22,11 @@ export interface StockItemQuery {
   page: number;
 }
 
-export const fetchStockItems = (query: StockItemQuery) =>
+export const fetchStockItems = (query: StockItemQuery): Promise<{ items: StockItem[]; page: number; pageSize: number; total: number }> =>
   required(unwrap(api().GET("/api/v1/admin/retail/stock-items", { params: { query } })));
 
-export const fetchStockItem = (id: string) => required(unwrap(api().GET("/api/v1/admin/retail/stock-items/{id}", path(id))));
+export const fetchStockItem = (id: string): Promise<StockItem> =>
+  required(unwrap(api().GET("/api/v1/admin/retail/stock-items/{id}", path(id))));
 
 /** What a visitor sees follows the change at once: the store's cached catalog is expired after the API accepted it (a failure there never fails the change). */
 async function thenRefreshStore<T>(change: Promise<T>): Promise<T> {
