@@ -81,22 +81,33 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
       }
       note={t("callNote")}
     >
-      <ul className="flex flex-col gap-3">
+      <ul className="max-h-[360px] divide-y divide-border/60 overflow-y-auto pe-1">
         {lines.map((line) => (
-          <li key={cartLineId(line)} className="flex items-center gap-3">
-            <span className="relative size-12 shrink-0 overflow-hidden rounded-sm bg-photo">
+          <li key={cartLineId(line)} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+            <span className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-photo p-1.5 shadow-2xs">
               {line.thumbnailStorageKey ? (
-                <Image src={mediaUrl(line.thumbnailStorageKey)} alt="" fill sizes="48px" className="object-contain p-1" />
+                <Image src={mediaUrl(line.thumbnailStorageKey)} alt="" fill sizes="56px" className="object-contain p-1.5" />
               ) : (
                 <span className="absolute inset-0 flex items-center justify-center text-text-3">
                   <ImageOff className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
                 </span>
               )}
+              {line.quantity > 1 ? (
+                <span dir="ltr" className="absolute -end-0.5 -top-0.5 inline-flex min-w-5 items-center justify-center rounded-full bg-primary px-1 font-price text-[11px] font-bold leading-5 text-on-primary tabular-nums shadow-xs">
+                  ×{line.quantity}
+                </span>
+              ) : null}
             </span>
-            <span dir="auto" className="line-clamp-2 min-w-0 flex-1 text-small text-text">
-              <bdi>{line.modelName}</bdi>
-              {line.quantity > 1 ? <span className="ms-1 font-price tabular-nums text-text-3">× {line.quantity}</span> : null}
-            </span>
+            <div className="flex min-w-0 flex-1 flex-col gap-1">
+              <span dir="auto" className="line-clamp-2 text-small font-medium leading-snug text-text">
+                <bdi>{line.modelName}</bdi>
+              </span>
+              {line.priceOption && line.priceOption !== "Alone" ? (
+                <span className="inline-flex w-fit items-center rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-text-2">
+                  {line.priceOption}
+                </span>
+              ) : null}
+            </div>
             <Price amount={line.unitPrice * line.quantity} size="sm" className="shrink-0 items-end text-end" />
           </li>
         ))}

@@ -49,6 +49,7 @@ import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { persistLocalePreference } from "@/lib/locale-preference";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { ADMIN_HOME, CASHIER_HOME, areaFor, canOpen, firstAreaHref, isCashierOnly, isStaff, visibleNav, type AdminAreaKey } from "./admin-nav";
 import { AdminUserMenu } from "./AdminUserMenu";
@@ -270,7 +271,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 variant="outline"
                 size="sm"
                 iconStart={Globe}
-                onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
+                onClick={() => {
+                  const nextLocale = locale === "ar" ? "en" : "ar";
+                  persistLocalePreference(nextLocale);
+                  router.replace(pathname, { locale: nextLocale });
+                }}
               >
                 <span className="font-sans font-semibold">{locale === "ar" ? "EN" : "عربي"}</span>
               </Button>

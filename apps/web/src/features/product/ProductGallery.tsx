@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ImageOff, Maximize2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, ImageOff, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState, type CSSProperties, type PointerEvent, type TouchEvent } from "react";
@@ -19,19 +19,28 @@ const SWIPE_MIN = 40;
 const MAIN_SIZES = "(min-width: 1024px) 55vw, 100vw";
 
 /**
- * The product photos: a large white tile with hover zoom (mouse only), thumbnails under it, arrows on desktop and swipe with a
- * "3 / 7" counter on the phone. A click opens the full-screen viewer.
+ * Product photos with explicit user-controlled zoom toggle (never auto-zooms on hover),
+ * smooth thumbnail switcher, swipe on touch, and an interactive Lightbox viewer.
  */
 export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt: string }) {
   const t = useTranslations("product.gallery");
   const [selected, setSelected] = useState(0);
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
   const touchStart = useRef<number | null>(null);
   const count = photos.length;
   const current = photos[selected];
 
-  const move = useCallback((by: number) => setSelected((index) => wrapIndex(index, by, count)), [count]);
+  const move = useCallback((by: number) => {
+    setZoomed(false);
+    setSelected((index) => wrapIndex(index, by, count));
+  }, [count]);
+
+  function selectIndex(index: number) {
+    setZoomed(false);
+    setSelected(index);
+  }
 
   function swipeStart(event: TouchEvent) {
     touchStart.current = event.touches[0]?.clientX ?? null;
@@ -46,6 +55,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
   }
 
   function aim(event: PointerEvent<HTMLButtonElement>) {
+    if (!zoomed) return;
     const box = event.currentTarget.getBoundingClientRect();
     setOrigin(`${(((event.clientX - box.left) / box.width) * 100).toFixed(1)}% ${(((event.clientY - box.top) / box.height) * 100).toFixed(1)}%`);
   }
@@ -53,7 +63,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div
-        className="relative h-[320px] overflow-hidden rounded-lg border-0 bg-photo shadow-xs sm:h-[400px] lg:h-[460px]"
+        className="relative h-[340px] overflow-hidden rounded-2xl border-0 bg-photo shadow-sm sm:h-[420px] lg:h-[480px]"
         onTouchStart={swipeStart}
         onTouchEnd={swipeEnd}
         style={{ touchAction: "pan-y" }}
@@ -61,10 +71,10 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
         {current ? (
           <button
             type="button"
-            aria-label={t("open")}
-            onClick={() => setViewerOpen(true)}
+            aria-label={zoomed ? t("zoomOut") : t("open")}
+            onClick={() => (zoomed ? setZoomed(false) : setViewerOpen(true))}
             onPointerMove={aim}
-            className="absolute inset-0 cursor-zoom-in overflow-hidden"
+            className={cx("absolute inset-0 overflow-hidden", zoomed ? "cursor-zoom-out" : "cursor-pointer")}
           >
             <Image
               key={current.storageKey}
@@ -74,7 +84,10 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
               priority={selected === 0}
               sizes={MAIN_SIZES}
               style={{ transformOrigin: origin } as CSSProperties}
-              className="object-contain p-5 transition-transform duration-300 ease-standard hover:scale-150 motion-reduce:transition-none"
+              className={cx(
+                "object-contain p-6 transition-transform duration-300 ease-standard motion-reduce:transition-none",
+                zoomed ? "scale-[1.85]" : "scale-100"
+              )}
             />
           </button>
         ) : (
@@ -83,19 +96,48 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
           </span>
         )}
         {current ? (
-          <span aria-hidden="true" className="pointer-events-none absolute end-3 top-3 inline-flex size-8 items-center justify-center rounded-sm bg-surface/90 text-text-2 shadow-sm">
-            <Maximize2 className="size-4" strokeWidth={ICON_STROKE} />
-          </span>
+          <div className="absolute end-3 top-3 z-10 flex items-center gap-1.5">
+            <button
+              type="button"
+              aria-label={zoomed ? t("zoomOut") : t("zoomIn")}
+              aria-pressed={zoomed}
+              title={zoomed ? t("zoomOut") : t("zoomIn")}
+              onClick={() => {
+                setOrigin("50% 50%");
+                setZoomed((value) => !value);
+              }}
+              className={cx(
+                "inline-flex size-9 items-center justify-center rounded-full shadow-sm backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard active:scale-95",
+                zoomed
+                  ? "bg-primary text-on-primary"
+                  : "bg-surface/90 text-text-2 hover:bg-primary-soft hover:text-link"
+              )}
+            >
+              {zoomed ? <ZoomOut className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" /> : <ZoomIn className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />}
+            </button>
+            <button
+              type="button"
+              aria-label={t("open")}
+              title={t("open")}
+              onClick={() => {
+                setZoomed(false);
+                setViewerOpen(true);
+              }}
+              className="inline-flex size-9 items-center justify-center rounded-full bg-surface/90 text-text-2 shadow-sm backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-95"
+            >
+              <Maximize2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            </button>
+          </div>
         ) : null}
         {count > 1 ? (
           <>
             <div className="absolute start-3 top-1/2 hidden -translate-y-1/2 md:block">
-              <IconButton icon={ChevronLeft} flipInRtl variant="outline" label={t("previous")} onClick={() => move(-1)} className="shadow-md" />
+              <IconButton icon={ChevronLeft} flipInRtl variant="outline" label={t("previous")} onClick={() => move(-1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
             </div>
             <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 md:block">
-              <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("next")} onClick={() => move(1)} className="shadow-md" />
+              <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("next")} onClick={() => move(1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
             </div>
-            <span dir="ltr" className="pointer-events-none absolute bottom-3 start-1/2 -translate-x-1/2 rounded-full bg-secondary px-2.5 py-0.5 font-price text-caption tabular-nums text-on-secondary">
+            <span dir="ltr" className="pointer-events-none absolute bottom-3 start-1/2 -translate-x-1/2 rounded-full bg-secondary/90 px-3 py-0.5 font-price text-caption tabular-nums text-on-secondary backdrop-blur-xs">
               {selected + 1} / {count}
             </span>
           </>
@@ -103,17 +145,17 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
       </div>
 
       {count > 1 ? (
-        <ul role="list" className="no-scrollbar hidden gap-2 overflow-x-auto py-1 md:flex">
+        <ul role="list" className="no-scrollbar hidden gap-2.5 overflow-x-auto py-1 md:flex">
           {photos.map((photo, index) => (
             <li key={photo.storageKey} className="shrink-0">
               <button
                 type="button"
                 aria-label={t("photo", { number: index + 1 })}
                 aria-pressed={index === selected}
-                onClick={() => setSelected(index)}
+                onClick={() => selectIndex(index)}
                 className={cx(
-                  "relative block size-20 overflow-hidden rounded-sm bg-photo transition-colors duration-120 ease-standard",
-                  index === selected ? "border-2 border-primary" : "border border-border hover:border-border-strong"
+                  "relative block size-20 overflow-hidden rounded-xl bg-photo transition-[transform,border-color,box-shadow] duration-200 ease-standard hover:scale-[1.03]",
+                  index === selected ? "border-2 border-primary shadow-xs" : "border border-border/70 opacity-80 hover:border-border-strong hover:opacity-100"
                 )}
               >
                 <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="80px" className="object-contain p-1.5" />
@@ -123,7 +165,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
         </ul>
       ) : null}
 
-      <ProductGalleryViewer open={viewerOpen} photos={photos} selected={selected} alt={alt} onMove={move} onSelect={setSelected} onClose={() => setViewerOpen(false)} />
+      <ProductGalleryViewer open={viewerOpen} photos={photos} selected={selected} alt={alt} onMove={move} onSelect={selectIndex} onClose={() => setViewerOpen(false)} />
     </div>
   );
 }

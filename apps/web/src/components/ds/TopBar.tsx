@@ -19,13 +19,13 @@ interface TopBarProps {
 }
 
 const ITEM = "inline-flex items-center gap-1.5 whitespace-nowrap";
-const LINK = "rounded-xs transition-colors duration-120 ease-standard hover:text-cyan";
+const LINK = "rounded-full px-2 py-1 transition-colors duration-200 ease-standard hover:bg-white/10 hover:text-cyan";
 
 /** Thin top bar: phone and WhatsApp, address and hours (md and up), social links, language and theme. */
 export function TopBar({ phone, whatsapp, address, addressTitle, addressHref, hours, social, endSlot, className }: TopBarProps) {
   return (
-    <div className={cx("bg-bar-2 text-caption text-on-bar", className)}>
-      <div className={cx(BAR_CONTAINER, "flex h-9 items-center justify-between gap-4")}>
+    <div className={cx("bg-bar-2 text-[13px] font-medium text-on-bar", className)}>
+      <div className={cx(BAR_CONTAINER, "flex h-10 items-center justify-between gap-4")}>
         <div className="flex min-w-0 items-center gap-5">
           {phone ? (
             <a href={phone.href} className={cx(ITEM, LINK)}>

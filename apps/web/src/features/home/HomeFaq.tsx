@@ -21,9 +21,10 @@ export async function HomeFaq({ entries, whatsAppHref }: { entries: FaqEntry[]; 
           </Button>
         ) : null}
       </div>
-      <div className="lg:col-span-2">
+      <div className="rounded-2xl bg-surface px-4 py-2 shadow-xs lg:col-span-2 lg:px-6">
         <Accordion
           name="home-faq"
+          className="border-y-0"
           items={entries.map((entry) => ({ id: entry.id, title: entry.question, content: <p className="whitespace-pre-line">{entry.answer}</p> }))}
         />
       </div>

@@ -34,20 +34,20 @@ export function CheckoutSection({ number, title, children }: { number: number; t
     >
       <span
         aria-hidden="true"
-        className="absolute start-0 top-3 z-10 hidden size-10 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary shadow-sm ring-4 ring-bg md:inline-flex"
+        className="absolute start-0 top-3.5 z-10 hidden size-10 items-center justify-center rounded-full bg-primary font-price text-small font-bold tabular-nums text-on-primary shadow-sm ring-4 ring-bg md:inline-flex"
       >
         {label}
       </span>
-      <div className="rounded-lg border border-border bg-surface shadow-xs">
-        <header className="flex items-center gap-3 border-b border-border px-4 py-3 md:px-5 md:py-4">
-          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-md bg-primary font-price text-small font-semibold tabular-nums text-on-primary md:hidden">
+      <div className="rounded-2xl border-0 bg-surface shadow-sm">
+        <header className="flex items-center gap-3 border-b border-border/60 px-5 py-3.5 md:px-6 md:py-4">
+          <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary font-price text-small font-bold tabular-nums text-on-primary md:hidden">
             {label}
           </span>
           <h2 id={titleId} className="min-w-0 flex-1 font-display text-h3 text-text">
             {title}
           </h2>
         </header>
-        <div className="flex flex-col gap-4 p-4 md:p-5">{children}</div>
+        <div className="flex flex-col gap-4 p-5 md:p-6">{children}</div>
       </div>
     </section>
   );

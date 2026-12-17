@@ -65,9 +65,9 @@ async function loadItems(query: ReturnType<typeof toApiQuery>): Promise<Schemas[
   }
 }
 
-/** `next/image` sizes of a grid card: 2 / 3 / 4 (beside the sidebar) / 5 columns. */
-const CARD_SIZES = "(min-width: 1536px) 18vw, (min-width: 1024px) 22vw, (min-width: 768px) 33vw, 50vw";
-const GRID_CLASS = "grid-cols-2 md:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5";
+/** `next/image` sizes of a grid card: 2 / 3 / 4 spacious columns beside the sidebar. */
+const CARD_SIZES = "(min-width: 1280px) 22vw, (min-width: 768px) 32vw, 50vw";
+const GRID_CLASS = "grid-cols-2 md:grid-cols-3 xl:grid-cols-4";
 
 export default async function ProductsPage({ params, searchParams }: Props) {
   const { locale } = await params;
@@ -124,7 +124,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                 className="rounded-md border border-border bg-surface"
               />
             ) : (
-              <ul className={cx("grid gap-3 md:gap-4", list ? "grid-cols-1" : GRID_CLASS)}>
+              <ul className={cx("grid gap-4 md:gap-5", list ? "grid-cols-1" : GRID_CLASS)}>
                 {models.map((model) => (
                   <li key={model.code}>
                     <StoreProductCard model={model} variant={list ? "list" : "grid"} sizes={list ? undefined : CARD_SIZES} />

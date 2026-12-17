@@ -17,17 +17,17 @@ export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
       href={href}
       aria-label={name}
       className={cx(
-        "group/brand flex h-20 flex-col items-center justify-center gap-1.5 rounded-md border-0 bg-surface px-3 py-3 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:h-22",
+        "group/brand flex h-22 flex-col items-center justify-center gap-1.5 rounded-2xl border-0 bg-surface px-3.5 py-3 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:h-24",
         className
       )}
     >
       {logoSrc ? (
-        <span className="relative flex h-7 w-20 items-center justify-center">
+        <span className="relative flex h-8 w-24 items-center justify-center">
           <Image
             src={logoSrc}
             alt=""
             fill
-            sizes="80px"
+            sizes="96px"
             unoptimized={logoSrc.endsWith(".svg")}
             className="object-contain transition-transform duration-300 ease-standard group-hover/brand:scale-105"
           />

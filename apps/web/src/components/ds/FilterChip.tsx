@@ -13,7 +13,7 @@ interface FilterChipProps {
   className?: string;
 }
 
-const BASE = "inline-flex h-8 items-center gap-1 rounded-sm border text-small font-medium transition-colors duration-120 ease-standard";
+const BASE = "inline-flex h-8 items-center gap-1 rounded-full border text-small font-medium transition-[background-color,border-color,color,transform] duration-200 ease-standard active:scale-[0.98]";
 
 export function FilterChip({ label, onRemove, onToggle, selected = false, disabled = false, className }: FilterChipProps) {
   const t = useTranslations("ds");

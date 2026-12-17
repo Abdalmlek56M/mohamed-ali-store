@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, Eye, Heart, ImageOff, ShoppingBag } from "lucide-react";
+import { ArrowRight, BellRing, Eye, Heart, ImageOff, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -38,12 +38,12 @@ interface ProductCardProps {
   onNotify?: (id: string) => void;
   onToggleWishlist?: (id: string) => void;
   onQuickView?: (id: string) => void;
-  /** `next/image` sizes for the photo; defaults suit a 2-to-6 column grid. */
+  /** `next/image` sizes for the photo; defaults suit a 2-to-4 column grid. */
   sizes?: string;
   className?: string;
 }
 
-const GRID_SIZES = "(min-width: 1536px) 16vw, (min-width: 1280px) 20vw, (min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw";
+const GRID_SIZES = "(min-width: 1280px) 22vw, (min-width: 1024px) 28vw, (min-width: 768px) 33vw, 50vw";
 
 function discountOf(price: number, previous?: number): number {
   return previous !== undefined && previous > price ? Math.round(((previous - price) / previous) * 100) : 0;
@@ -51,8 +51,8 @@ function discountOf(price: number, previous?: number): number {
 
 /**
  * Mohamed Ali signature product card:
- * borderless soft surface, soft squircle floating actions (Wishlist + Quick View),
- * informative spec pills under the title, and a signature soft-tinted pill Add button.
+ * borderless soft surface, refined condition pills, clean spec tags,
+ * generous photo tile, and a sleek circular icon action button (never collides with price).
  */
 export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, sizes, className }: ProductCardProps) {
   const t = useTranslations("ds");
@@ -73,21 +73,38 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       href={product.href}
       tabIndex={-1}
       aria-hidden="true"
-      className={cx("relative block shrink-0 overflow-hidden bg-photo", compact ? "size-16 rounded-sm" : list ? "w-32 self-stretch sm:w-48" : "aspect-[4/3] w-full")}
+      className={cx(
+        "relative block shrink-0 overflow-hidden bg-photo",
+        compact
+          ? "size-16 rounded-xl"
+          : list
+            ? "h-36 w-32 self-center rounded-xl sm:h-40 sm:w-44"
+            : "aspect-[4/3] w-full"
+      )}
     >
       {product.imageSrc ? (
         <Image
           src={product.imageSrc}
           alt=""
           fill
-          sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
-          className={cx("object-contain p-4 transition-transform duration-500 ease-standard group-hover/card:scale-[1.03]", soldOut && "opacity-60")}
+          sizes={sizes ?? (compact ? "64px" : list ? "176px" : GRID_SIZES)}
+          className={cx(
+            "object-contain p-3 transition-transform duration-500 ease-standard group-hover/card:scale-[1.04]",
+            soldOut && "opacity-75 saturate-[0.55]"
+          )}
         />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-3">
           <ImageOff className={compact ? "size-6" : "size-10"} strokeWidth={ICON_STROKE} aria-hidden="true" />
         </span>
       )}
+      {soldOut && !compact ? (
+        <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center px-2">
+          <span className="inline-flex items-center rounded-full bg-surface/90 px-2.5 py-0.5 text-[11px] font-semibold text-text-2 shadow-xs ring-1 ring-border/70 backdrop-blur-md">
+            {t("soldOut")}
+          </span>
+        </span>
+      ) : null}
     </Link>
   );
 
@@ -95,7 +112,10 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     <Link
       href={product.href}
       dir="auto"
-      className={cx("mas-product-title line-clamp-2 font-semibold text-text transition-colors duration-300 ease-standard group-hover/card:text-link", compact ? "text-small" : "min-h-11 text-body")}
+      className={cx(
+        "mas-product-title line-clamp-2 font-semibold leading-snug text-text transition-colors duration-200 ease-standard group-hover/card:text-link",
+        compact ? "text-small" : list ? "text-h4" : "min-h-11 text-body"
+      )}
     >
       <bdi>{product.name}</bdi>
     </Link>
@@ -107,7 +127,10 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         data-mas-product-id={product.id}
         data-mas-price={product.price}
         data-mas-stock={product.stock ?? "in"}
-        className={cx("mas-product-card group/card flex items-center gap-3 rounded-md border-0 bg-surface p-2.5 shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md", className)}
+        className={cx(
+          "mas-product-card group/card flex items-center gap-3 rounded-2xl border-0 bg-surface p-2.5 shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md",
+          className
+        )}
       >
         {photo}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -121,22 +144,28 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
   }
 
   const quickAction = product.cta ? (
-    <Button href={product.cta.href} variant="outline" size="sm" iconEnd={ArrowRight} flipIconEnd className="rounded-xl">
+    <Button href={product.cta.href} variant="outline" size="sm" iconEnd={ArrowRight} flipIconEnd className="rounded-full">
       {product.cta.label}
     </Button>
   ) : soldOut ? (
-    <Button variant="outline" size="sm" iconStart={Bell} onClick={onNotify ? () => onNotify(product.id) : undefined} className="rounded-xl">
-      {t("notifyMe")}
-    </Button>
+    <button
+      type="button"
+      title={t("notifyMe")}
+      aria-label={t("notifyMe")}
+      onClick={onNotify ? () => onNotify(product.id) : undefined}
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-warning-soft text-warning ring-1 ring-warning/25 transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-warning hover:text-on-status hover:shadow-sm active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <BellRing className="size-[18px]" strokeWidth={ICON_STROKE} aria-hidden="true" />
+    </button>
   ) : (
     <button
       type="button"
+      title={t("addToCart")}
       aria-label={t("addToCart")}
       onClick={onAddToCart ? () => onAddToCart(product.id) : undefined}
-      className="inline-flex min-h-[40px] w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-small font-bold text-link transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary hover:text-on-primary hover:shadow-sm active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus sm:h-9 sm:min-h-0 sm:w-auto"
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-soft text-link ring-1 ring-link/15 transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary hover:text-on-primary hover:shadow-md active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
-      <ShoppingBag className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-      <span>{t("addShort")}</span>
+      <ShoppingBag className="size-[18px]" strokeWidth={ICON_STROKE} aria-hidden="true" />
     </button>
   );
 
@@ -145,12 +174,13 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       {onToggleWishlist ? (
         <button
           type="button"
+          title={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
           aria-label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
           aria-pressed={wishlisted}
           onClick={() => onToggleWishlist(product.id)}
           className={cx(
-            "inline-flex size-8 items-center justify-center rounded-xl border-0 text-text-2 shadow-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
-            list ? "bg-surface-2" : "bg-surface/85 backdrop-blur-xs shadow-sm",
+            "inline-flex size-9 items-center justify-center rounded-full border-0 text-text-2 transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
+            list ? "bg-surface-2" : "bg-surface/85 shadow-sm backdrop-blur-md",
             wishlisted && "bg-primary-soft text-link hover:bg-primary-soft hover:text-link [&_svg]:fill-current"
           )}
         >
@@ -160,11 +190,12 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       {onQuickView ? (
         <button
           type="button"
+          title={t("quickView")}
           aria-label={t("quickView")}
           onClick={() => onQuickView(product.id)}
           className={cx(
-            "inline-flex size-8 items-center justify-center rounded-xl border-0 text-text-2 shadow-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
-            list ? "bg-surface-2" : "bg-surface/85 backdrop-blur-xs shadow-sm"
+            "inline-flex size-9 items-center justify-center rounded-full border-0 text-text-2 transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
+            list ? "bg-surface-2" : "bg-surface/85 shadow-sm backdrop-blur-md"
           )}
         >
           <Eye className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -172,6 +203,75 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       ) : null}
     </div>
   ) : null;
+
+  if (list) {
+    return (
+      <article
+        data-mas-product-id={product.id}
+        data-mas-price={product.price}
+        {...(product.previousPrice !== undefined ? { "data-mas-previous-price": product.previousPrice } : {})}
+        data-mas-stock={product.stock ?? "in"}
+        {...(product.condition ? { "data-mas-condition": product.condition } : {})}
+        className={cx(
+          "mas-product-card group/card relative flex flex-col gap-4 overflow-hidden rounded-2xl border-0 bg-surface p-4 shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md sm:flex-row sm:items-center sm:gap-6 sm:p-5",
+          className
+        )}
+      >
+        <div className="relative shrink-0">
+          {photo}
+          <div className="absolute start-2 top-2 flex flex-wrap gap-1.5">
+            {product.condition ? (
+              <Badge tone={product.condition === "new" ? "brand" : "used"} appearance="soft">
+                {product.condition === "new" ? t("new") : t("used")}
+              </Badge>
+            ) : null}
+            {discount > 0 && !soldOut ? (
+              <Badge tone="sale" appearance="soft">
+                <bdi className="font-price">-{discount}%</bdi>
+              </Badge>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex min-w-0 flex-1 flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            {product.brand ? (
+              <span dir="auto" className="text-overline uppercase tracking-wider text-link">
+                {product.brand}
+              </span>
+            ) : null}
+            {name}
+            {specTags.length > 0 ? (
+              <ul role="list" className="flex flex-wrap gap-1.5 pt-1">
+                {specTags.map((tag) => (
+                  <li key={tag} dir="auto" className="rounded-full bg-surface-2 px-2.5 py-0.5 text-caption font-medium text-text-2">
+                    {tag}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="mas-price-final" data-mas-final-price={product.price}>
+                <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} size="md" />
+              </span>
+              {product.stock ? (
+                <span className="mas-availability">
+                  <StockLine status={product.stock} count={product.stockCount} />
+                </span>
+              ) : null}
+            </div>
+            <div className="flex items-center gap-2">
+              {utilityButtons}
+              {quickAction}
+            </div>
+          </div>
+        </div>
+      </article>
+    );
+  }
 
   return (
     <article
@@ -181,15 +281,14 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       data-mas-stock={product.stock ?? "in"}
       {...(product.condition ? { "data-mas-condition": product.condition } : {})}
       className={cx(
-        "mas-product-card group/card relative flex rounded-md border-0 bg-surface shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:shadow-md",
-        list ? "flex-row overflow-hidden" : "flex-col overflow-hidden",
+        "mas-product-card group/card relative flex flex-col overflow-hidden rounded-2xl border-0 bg-surface shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:shadow-md",
         className
       )}
     >
       {photo}
       <div className="absolute start-3 top-3 flex flex-wrap gap-1.5">
         {product.condition ? (
-          <Badge tone={product.condition === "new" ? "brand" : "neutral"} appearance="soft">
+          <Badge tone={product.condition === "new" ? "brand" : "used"} appearance="soft">
             {product.condition === "new" ? t("new") : t("used")}
           </Badge>
         ) : null}
@@ -199,11 +298,11 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           </Badge>
         ) : null}
       </div>
-      {!list ? utilityButtons : null}
-      <div className={cx("flex min-w-0 flex-1 flex-col gap-2.5 p-3.5", list && "sm:flex-row sm:items-center sm:gap-6 sm:px-5")}>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      {utilityButtons}
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
+        <div className="flex min-w-0 flex-col gap-1.5">
           {product.brand ? (
-            <span dir="auto" className="text-overline uppercase text-link">
+            <span dir="auto" className="text-overline uppercase tracking-wider text-link">
               {product.brand}
             </span>
           ) : null}
@@ -211,22 +310,23 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           {specTags.length > 0 ? (
             <ul role="list" className="flex flex-wrap gap-1 pt-0.5">
               {specTags.map((tag) => (
-                <li key={tag} dir="auto" className="rounded-xs bg-surface-2 px-2 py-0.5 text-caption font-medium text-text-2">
+                <li key={tag} dir="auto" className="rounded-full bg-surface-2 px-2 py-0.5 text-caption font-medium text-text-2">
                   {tag}
                 </li>
               ))}
             </ul>
           ) : null}
-          {product.stock ? <span className="mas-availability pt-0.5"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
+          {product.stock ? (
+            <span className="mas-availability pt-0.5">
+              <StockLine status={product.stock} count={product.stockCount} />
+            </span>
+          ) : null}
         </div>
-        <div className={cx("flex flex-col items-stretch gap-2.5 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between", list && "border-t-0 pt-0 sm:shrink-0 sm:gap-3")}>
+        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
           <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>
             <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
           </span>
-          <div className="flex items-center gap-2">
-            {list ? utilityButtons : null}
-            {quickAction}
-          </div>
+          {quickAction}
         </div>
       </div>
     </article>

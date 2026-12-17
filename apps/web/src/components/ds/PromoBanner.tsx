@@ -60,7 +60,7 @@ export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "bui
         aria-label={title}
         className={cx(
           "group/banner relative block w-full overflow-hidden rounded-2xl bg-surface-2 shadow-xs transition-shadow duration-300 ease-standard hover:shadow-md sm:rounded-3xl",
-          size === "lg" ? "aspect-[16/9] sm:aspect-[21/9] max-h-[480px]" : "aspect-[16/7]",
+          size === "lg" ? "aspect-[16/9] sm:aspect-[21/9] lg:aspect-[2.5/1] max-h-[560px]" : "aspect-[16/7]",
           className
         )}
       >
@@ -70,7 +70,7 @@ export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "bui
           fill
           priority={priority}
           sizes="100vw"
-          className="object-cover object-top transition-transform duration-700 ease-standard group-hover/banner:scale-[1.02]"
+          className="object-cover object-center transition-transform duration-700 ease-standard group-hover/banner:scale-[1.02]"
         />
         {ctaLabel ? (
           <span className="pointer-events-none absolute bottom-4 start-4 hidden items-center gap-1.5 rounded-full bg-surface/90 px-4 py-2 text-small font-bold text-text shadow-md backdrop-blur-md transition-transform duration-200 ease-standard group-hover/banner:translate-x-0.5 rtl:group-hover/banner:-translate-x-0.5 sm:bottom-6 sm:start-6 sm:inline-flex">
