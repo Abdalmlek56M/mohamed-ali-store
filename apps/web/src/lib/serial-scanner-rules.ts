@@ -131,15 +131,18 @@ export function extractHardwareSerials(ocrText: string): DetectedCodeCandidate[]
     .map((line) => line.replace(/[—–]/g, "-").replace(/[|[\]{}©™®]/g, " ").trim())
     .filter(Boolean);
 
-  // 1. Explicitly labeled Serial No / S/N / SN (also tolerates clipped "erial No:")
-  const serialLabelRe = /(?:(?:^|\b)s(?:erial)?\s*(?:no\.?|num(?:ber)?|#)?|(?:^|\b)s\s*\/\s*n|(?:^|\b)sn|(?:^|\b)erial\s*no\.?)\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-]{4,28})/i;
+  // 1. Explicitly labeled Serial No / S/N / SN (also tolerates clipped "erial No:" and spaces around hyphens)
+  const serialLabelRe = /(?:(?:^|\b)s(?:erial)?\s*(?:no\.?|num(?:ber)?|#)?|(?:^|\b)s\s*\/\s*n|(?:^|\b)sn|(?:^|\b)erial\s*no\.?)\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-\s]{4,32})/i;
   // 2. Explicitly labeled Part No / P/N (allows spaces around hyphens like "90MB0JG0 - M0XCN0")
-  const partLabelRe = /(?:(?:^|\b)p(?:art)?\s*(?:no\.?|num(?:ber)?|#)?|(?:^|\b)p\s*\/\s*n|(?:^|\b)pn)\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-\s]{4,30})/i;
+  const partLabelRe = /(?:(?:^|\b)p(?:art)?\s*(?:no\.?|num(?:ber)?|#)?|(?:^|\b)p\s*\/\s*n|(?:^|\b)pn)\s*[:.#\-]?\s*([A-Z0-9][A-Z0-9\-\s]{4,32})/i;
 
-  for (const line of lines) {
+  for (const rawLine of lines) {
+    // Rejoin hyphenated codes that OCR split with spaces (e.g. "MAS-261217 - 0001" -> "MAS-261217-0001")
+    const line = rawLine.replace(/([A-Z0-9])\s*-\s*([A-Z0-9])/gi, "$1-$2");
+
     const sMatch = serialLabelRe.exec(line);
     if (sMatch?.[1]) {
-      const value = sMatch[1].replace(/\s+/g, "").toUpperCase();
+      const value = sMatch[1].trim().split(/\s+/)[0]?.replace(/-+$/, "").toUpperCase() ?? "";
       if (/[0-9]/.test(value) && value.length >= 5) {
         found.push({ value, kind: "serial", source: "ocr" });
       }
@@ -147,7 +150,7 @@ export function extractHardwareSerials(ocrText: string): DetectedCodeCandidate[]
 
     const pMatch = partLabelRe.exec(line);
     if (pMatch?.[1]) {
-      const compact = pMatch[1].replace(/\s*-\s*/g, "-").trim().split(/\s+/)[0]?.toUpperCase() ?? "";
+      const compact = pMatch[1].trim().split(/\s+/)[0]?.replace(/-+$/, "").toUpperCase() ?? "";
       if (/[0-9]/.test(compact) && compact.length >= 6) {
         found.push({ value: compact, kind: "part", source: "ocr" });
       }
@@ -155,8 +158,9 @@ export function extractHardwareSerials(ocrText: string): DetectedCodeCandidate[]
   }
 
   // 3. Standalone alphanumeric serial-like tokens (must contain BOTH letters and digits, >= 6 chars)
-  const tokenRe = /\b[A-Z0-9][A-Z0-9\-]{5,26}\b/gi;
-  for (const line of lines) {
+  const tokenRe = /\b[A-Z0-9][A-Z0-9\-]{5,28}\b/gi;
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/([A-Z0-9])\s*-\s*([A-Z0-9])/gi, "$1-$2");
     const matches = line.match(tokenRe) ?? [];
     for (const rawToken of matches) {
       const token = rawToken.replace(/^-+|-+$/g, "").toUpperCase();
@@ -165,6 +169,11 @@ export function extractHardwareSerials(ocrText: string): DetectedCodeCandidate[]
       const hasDigit = /[0-9]/.test(token);
       // Skip dimension specs like 404x217x99mm, weights like 1550G, or URLs
       if (/^\d+(MM|CM|KG|G|W|HZ|MHZ|GHZ|GB|TB|MB|V|A)$/i.test(token)) continue;
+      // Recognize Mohamed Ali internal store codes (MAS-xxxxxx-xxxx, MA-xxxx-xx) as top-priority serials!
+      if (/^(MAS|MA)-[A-Z0-9\-]{4,}$/i.test(token)) {
+        found.push({ value: token, kind: "serial", source: "ocr" });
+        continue;
+      }
       if (hasLetter && hasDigit) {
         const kind = classifyBarcodeValue(token);
         found.push({ value: token, kind: kind === "part" ? "part" : "code", source: "ocr" });
