@@ -140,6 +140,39 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     </button>
   );
 
+  const utilityButtons = onToggleWishlist || onQuickView ? (
+    <div className={cx(list ? "flex items-center gap-1.5" : "absolute end-2.5 top-2.5 flex flex-col gap-1.5")}>
+      {onToggleWishlist ? (
+        <button
+          type="button"
+          aria-label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
+          aria-pressed={wishlisted}
+          onClick={() => onToggleWishlist(product.id)}
+          className={cx(
+            "inline-flex size-8 items-center justify-center rounded-xl border-0 text-text-2 shadow-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
+            list ? "bg-surface-2" : "bg-surface/85 backdrop-blur-xs shadow-sm",
+            wishlisted && "bg-primary-soft text-link hover:bg-primary-soft hover:text-link [&_svg]:fill-current"
+          )}
+        >
+          <Heart className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+        </button>
+      ) : null}
+      {onQuickView ? (
+        <button
+          type="button"
+          aria-label={t("quickView")}
+          onClick={() => onQuickView(product.id)}
+          className={cx(
+            "inline-flex size-8 items-center justify-center rounded-xl border-0 text-text-2 shadow-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
+            list ? "bg-surface-2" : "bg-surface/85 backdrop-blur-xs shadow-sm"
+          )}
+        >
+          <Eye className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+        </button>
+      ) : null}
+    </div>
+  ) : null;
+
   return (
     <article
       data-mas-product-id={product.id}
@@ -166,35 +199,8 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           </Badge>
         ) : null}
       </div>
-      {onToggleWishlist || onQuickView ? (
-        <div className="absolute end-2.5 top-2.5 flex flex-col gap-1.5">
-          {onToggleWishlist ? (
-            <button
-              type="button"
-              aria-label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
-              aria-pressed={wishlisted}
-              onClick={() => onToggleWishlist(product.id)}
-              className={cx(
-                "inline-flex size-8 items-center justify-center rounded-xl border-0 bg-surface/85 text-text-2 shadow-sm backdrop-blur-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
-                wishlisted && "bg-sale-soft text-sale hover:bg-sale-soft hover:text-sale [&_svg]:fill-current"
-              )}
-            >
-              <Heart className="size-4" strokeWidth={1.8} aria-hidden="true" />
-            </button>
-          ) : null}
-          {onQuickView ? (
-            <button
-              type="button"
-              aria-label={t("quickView")}
-              onClick={() => onQuickView(product.id)}
-              className="inline-flex size-8 items-center justify-center rounded-xl border-0 bg-surface/85 text-text-2 shadow-sm backdrop-blur-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90"
-            >
-              <Eye className="size-4" strokeWidth={1.8} aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-      <div className={cx("flex min-w-0 flex-1 flex-col gap-2.5 p-3.5", list && "sm:flex-row sm:items-center sm:gap-6")}>
+      {!list ? utilityButtons : null}
+      <div className={cx("flex min-w-0 flex-1 flex-col gap-2.5 p-3.5", list && "sm:flex-row sm:items-center sm:gap-6 sm:px-5")}>
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           {product.brand ? (
             <span dir="auto" className="text-overline uppercase text-link">
@@ -213,11 +219,14 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           ) : null}
           {product.stock ? <span className="mas-availability pt-0.5"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
         </div>
-        <div className={cx("flex flex-col items-stretch gap-2.5 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between", list && "border-t-0 pt-0 sm:w-56 sm:shrink-0")}>
+        <div className={cx("flex flex-col items-stretch gap-2.5 border-t border-border/60 pt-3 sm:flex-row sm:items-center sm:justify-between", list && "border-t-0 pt-0 sm:shrink-0 sm:gap-3")}>
           <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>
             <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
           </span>
-          {quickAction}
+          <div className="flex items-center gap-2">
+            {list ? utilityButtons : null}
+            {quickAction}
+          </div>
         </div>
       </div>
     </article>

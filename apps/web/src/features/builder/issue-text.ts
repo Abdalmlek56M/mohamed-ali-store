@@ -1,5 +1,6 @@
 import type { Schemas } from "@mas/api-client";
 import type { CategoryNode } from "../../lib/categories.ts";
+import { localizedName } from "../../lib/localized-name.ts";
 
 /** The issue codes the builder rules produce (`BuilderRules.cs`); the wording lives in the `builder.issues` messages. */
 const MESSAGE_KEYS: Record<string, "specMismatch" | "overLimit"> = {
@@ -39,12 +40,12 @@ export function describeIssue(
   };
 }
 
-/** Spec key → display name across the whole category tree (the first definition of a key wins). */
-export function specNameMap(tree: readonly CategoryNode[]): Record<string, string> {
+/** Spec key → localized display name across the whole category tree (uses English on `/en`, Arabic on `/ar`). */
+export function specNameMap(tree: readonly CategoryNode[], locale: string = "ar"): Record<string, string> {
   const names: Record<string, string> = {};
   for (const node of tree) {
-    for (const spec of node.specs) names[spec.key] ??= spec.name;
-    Object.entries(specNameMap(node.children)).forEach(([key, name]) => {
+    for (const spec of node.specs) names[spec.key] ??= localizedName(spec, locale);
+    Object.entries(specNameMap(node.children, locale)).forEach(([key, name]) => {
       names[key] ??= name;
     });
   }

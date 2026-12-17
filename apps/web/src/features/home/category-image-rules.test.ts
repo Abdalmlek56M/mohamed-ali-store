@@ -9,7 +9,7 @@ describe("categoryShowcaseImage", () => {
     assert.equal(categoryShowcaseImage("motherboards"), "/images/categories/motherboard-v2.png");
     assert.equal(categoryShowcaseImage("memory"), "/images/categories/ram-v2.png");
     assert.equal(categoryShowcaseImage("storage"), "/images/categories/storage-v2.png");
-    assert.equal(categoryShowcaseImage("cases"), "/images/categories/case-v2.png");
+    assert.equal(categoryShowcaseImage("cases"), "/images/categories/case-v3.png");
     assert.equal(categoryShowcaseImage("monitors"), "/images/categories/monitor-v2.png");
     assert.equal(categoryShowcaseImage("cooling"), "/images/categories/cooling-v2.png");
     assert.equal(categoryShowcaseImage("power-supplies"), "/images/categories/power-v2.png");

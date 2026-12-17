@@ -100,7 +100,7 @@ export default async function ProductsPage({ params, searchParams }: Props) {
     <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 py-6 md:py-8")}>
       <CatalogHeader state={state} tree={storefront.categoryTree} category={category} title={await catalogTitle(state, category, brand, locale)} total={total} />
       <div className="flex items-start gap-8">
-        <aside aria-label={t("filters.panelLabel")} className="hidden w-72 shrink-0 overflow-hidden rounded-md border border-border bg-surface px-4 lg:block">
+        <aside aria-label={t("filters.panelLabel")} className="hidden w-72 shrink-0 overflow-hidden rounded-2xl border-0 bg-surface px-4 py-2 shadow-xs lg:block">
           <div className="-my-px">{filters}</div>
         </aside>
         <div className="flex min-w-0 flex-1 flex-col gap-4">

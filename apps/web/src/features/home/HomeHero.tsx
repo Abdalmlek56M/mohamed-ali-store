@@ -165,7 +165,7 @@ export async function HomeHero({
           size="sm"
           tone="light"
           icon="builds"
-          imageSrc="/images/categories/case-v2.png"
+          imageSrc="/images/categories/case-v3.png"
           title={t("builds.title")}
           ctaLabel={t("builds.cta")}
           href="/builds"

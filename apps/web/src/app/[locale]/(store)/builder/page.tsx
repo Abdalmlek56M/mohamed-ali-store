@@ -57,7 +57,7 @@ export default async function BuilderPage({ params, searchParams }: Props) {
         <BuilderApp
           start={start}
           slots={slots}
-          specNames={specNameMap(storefront.categoryTree)}
+          specNames={specNameMap(storefront.categoryTree, locale)}
           whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.build }}
           domain={storefront.domain}
           warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)}

@@ -50,7 +50,7 @@ export function ProductIconActions({ code, name, url }: ProductIconActionsProps)
             () => undefined
           );
         }}
-        className={cx("transition-transform duration-150 active:scale-90", saved && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
+        className={cx("rounded-xl border-0 bg-surface-2 shadow-xs transition-transform duration-150 active:scale-90", saved && "bg-primary-soft !text-link [&_svg]:fill-current")}
       />
       <IconButton icon={copied ? Check : Share2} variant="outline" label={copied ? t("linkCopied") : t("share")} onClick={() => void share()} />
     </div>

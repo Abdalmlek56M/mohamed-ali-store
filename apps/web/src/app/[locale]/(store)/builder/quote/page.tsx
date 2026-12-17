@@ -34,5 +34,5 @@ export default async function QuotePage({ params, searchParams }: Props) {
   const slots = localizeSlots(rawSlots ?? [], storefront.categoryTree, locale);
   const slotNames = Object.fromEntries(slots.map((entry) => [entry.slot, entry.name]));
 
-  return <QuoteSheet parts={parts} saved={saved} slotNames={slotNames} specNames={specNameMap(storefront.categoryTree)} domain={storefront.domain ?? ""} />;
+  return <QuoteSheet parts={parts} saved={saved} slotNames={slotNames} specNames={specNameMap(storefront.categoryTree, locale)} domain={storefront.domain ?? ""} />;
 }
