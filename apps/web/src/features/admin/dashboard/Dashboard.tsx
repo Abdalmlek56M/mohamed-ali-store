@@ -7,6 +7,7 @@ import { Button } from "@/components/ds/Button";
 import { formatDate } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { CASHIER_HOME } from "../admin-nav";
+import { PARTNERS_ENABLED } from "../partner-feature";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { PageHeader } from "../kit/PageHeader";
 import { useUrlFilters } from "../kit/use-url-filters";
@@ -74,10 +75,14 @@ function Content({ from, to }: DateRange) {
         <DemandPanel rows={notifyMeDemand} />
       </div>
       <AgingPanel aging={data.stockAging} />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <PartnersPanel rows={data.partnerProfitsThisMonth} />
+      {PARTNERS_ENABLED ? (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <PartnersPanel rows={data.partnerProfitsThisMonth} />
+          <AccountsPanel rows={data.snapshot.accounts} />
+        </div>
+      ) : (
         <AccountsPanel rows={data.snapshot.accounts} />
-      </div>
+      )}
     </>
   );
 }

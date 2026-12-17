@@ -24,7 +24,7 @@ const ARABIC_TO_QWERTY: Record<string, string> = {
   "۵": "5", "۶": "6", "۷": "7", "۸": "8", "۹": "9"
 };
 
-/** Standard 1D & 2D barcode formats used on PC hardware boxes (GPUs, motherboards, RAM, SSDs, CPUs). */
+/** High-integrity 1D & 2D barcode formats used on PC hardware boxes (excludes checksum-less ITF/Codabar to prevent false reads). */
 export const SUPPORTED_BARCODE_FORMATS = [
   "code_128",
   "code_39",
@@ -33,11 +33,9 @@ export const SUPPORTED_BARCODE_FORMATS = [
   "ean_8",
   "upc_a",
   "upc_e",
-  "itf",
   "qr_code",
   "data_matrix",
-  "pdf417",
-  "codabar"
+  "pdf417"
 ] as const;
 
 export type DetectedCodeKind = "serial" | "part" | "ean" | "code";

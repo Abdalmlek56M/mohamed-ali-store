@@ -1,3 +1,5 @@
+import { PARTNERS_ENABLED } from "./partner-feature.ts";
+
 /** The admin areas, their sidebar groups and the permission each needs. Labels live in the `admin.nav` messages. Pure, so it is tested. */
 export type AdminAreaKey =
   | "dashboard" | "pos" | "orders" | "warranties" | "returns" | "customers" | "offers" | "coupons"
@@ -102,6 +104,7 @@ export const ADMIN_NAV: readonly AdminGroup[] = [
 ];
 
 export function canOpen(area: AdminArea, permissions: readonly string[]): boolean {
+  if (area.key === "partners" && !PARTNERS_ENABLED) return false;
   return area.anyOf.some((permission) => permissions.includes(permission));
 }
 

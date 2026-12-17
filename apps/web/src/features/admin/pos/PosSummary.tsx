@@ -9,6 +9,7 @@ import { Kbd } from "@/components/ds/Kbd";
 import { TextField } from "@/components/ds/TextField";
 import { useCouponProblemText } from "@/lib/coupon-problem-text";
 import { formatEgp, joinValues } from "@/lib/format";
+import { PARTNERS_ENABLED } from "../partner-feature";
 import type { PosPreview } from "./pos-api";
 
 interface PosSummaryProps {
@@ -64,9 +65,9 @@ export function PosSummary({ lineCount, preview, previewError, busy, saleError, 
           {preview.deliveryFee > 0 ? <Row label={t("delivery")} value={egp(preview.deliveryFee)} /> : null}
           {preview.costTotal !== null ? <Row label={t("cost")} value={egp(preview.costTotal)} /> : null}
           {preview.profit !== null ? <Row label={t("profit")} value={egp(preview.profit)} tone={preview.profit < 0 ? "danger" : undefined} /> : null}
-          {(preview.partnerShares ?? []).map((share) => (
+          {PARTNERS_ENABLED ? (preview.partnerShares ?? []).map((share) => (
             <Row key={share.partnerId} label={joinValues([t("partners"), share.partnerName], locale)} value={egp(share.amount)} />
-          ))}
+          )) : null}
         </dl>
       ) : null}
 

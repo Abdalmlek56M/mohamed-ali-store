@@ -6,13 +6,15 @@ import { useLocale } from "next-intl";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
-import { encodeCode128B, generateStoreSerialCode } from "@/lib/barcode-code128";
+import { encodeCode128Auto, generateStoreSerialCode } from "@/lib/barcode-code128";
 import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 import { Dialog } from "../kit/Dialog";
 import {
+  buildQrSvgData,
   buildStickerPrintHtml,
   expandStickers,
   STICKER_SIZES,
+  type StickerCodeType,
   type StickerEntry,
   type StickerMediaKey,
   type StickerSizeKey
@@ -68,29 +70,63 @@ function printHtmlDocument(html: string) {
   }, 150);
 }
 
-/** Crisp SVG preview of a single sticker scaled cleanly in the modal. */
+/** Crisp SVG preview of a single sticker scaled cleanly in the modal (no crispEdges bar fusion). */
 function StickerPreview({
   serial,
   code,
   modelName,
-  sizeKey
+  sizeKey,
+  codeType
 }: {
   serial: string;
   code?: string | null;
   modelName?: string | null;
   sizeKey: StickerSizeKey;
+  codeType: StickerCodeType;
 }) {
-  const encoded = useMemo(() => encodeCode128B(serial), [serial]);
+  const encoded = useMemo(() => (codeType === "code128" ? encodeCode128Auto(serial) : null), [serial, codeType]);
+  const qrData = useMemo(() => (codeType === "qr" ? buildQrSvgData(serial) : null), [serial, codeType]);
   const spec = STICKER_SIZES[sizeKey];
   const header = sizeKey === "small" ? "MAS" : "MOHAMED ALI STORE";
   const meta = spec.showModelLine ? [code, modelName].filter(Boolean).join(" · ").slice(0, 32) : "";
+
+  if (codeType === "qr") {
+    return (
+      <div
+        dir="ltr"
+        className={cx(
+          "flex items-center gap-2 overflow-hidden rounded-lg border border-dashed border-border-strong bg-white px-2 py-1.5 text-black shadow-xs",
+          sizeKey === "small" ? "h-[84px] w-[154px]" : "h-[104px] w-[220px]"
+        )}
+      >
+        {qrData ? (
+          <svg
+            viewBox={`0 0 ${qrData.viewBoxSize} ${qrData.viewBoxSize}`}
+            shapeRendering="geometricPrecision"
+            className={cx("shrink-0", sizeKey === "small" ? "size-[68px]" : "size-[84px]")}
+            aria-hidden="true"
+          >
+            <rect width={qrData.viewBoxSize} height={qrData.viewBoxSize} fill="#ffffff" />
+            <path d={qrData.path} fill="#000000" />
+          </svg>
+        ) : (
+          <span className="text-[10px] text-text-3">ASCII only</span>
+        )}
+        <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-start">
+          <span className="w-full truncate font-sans text-[9px] font-extrabold tracking-wider text-black">{header}</span>
+          <span className="w-full break-all font-mono text-[10px] font-bold leading-tight text-black">{serial || "—"}</span>
+          {meta ? <span className="w-full truncate font-sans text-[8px] font-semibold text-black/75">{meta}</span> : null}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
       dir="ltr"
       className={cx(
-        "flex flex-col items-center justify-between overflow-hidden rounded-lg border border-dashed border-border-strong bg-white px-2.5 py-1.5 text-black shadow-xs",
-        sizeKey === "small" ? "h-[78px] w-[132px]" : "h-[96px] w-[196px]"
+        "flex flex-col items-center justify-between overflow-hidden rounded-lg border border-dashed border-border-strong bg-white px-3 py-1.5 text-black shadow-xs",
+        sizeKey === "small" ? "h-[88px] w-[220px]" : "h-[104px] w-[264px]"
       )}
     >
       <div className="w-full truncate text-center font-sans text-[9px] font-extrabold tracking-wider text-black">
@@ -101,12 +137,13 @@ function StickerPreview({
         <svg
           viewBox={`0 0 ${encoded.totalModules} 40`}
           preserveAspectRatio="none"
-          shapeRendering="crispEdges"
-          className={cx("w-full", sizeKey === "small" ? "h-8" : "h-10")}
+          shapeRendering="geometricPrecision"
+          className={cx("w-full", sizeKey === "small" ? "h-9" : "h-11")}
           aria-hidden="true"
         >
+          <rect width={encoded.totalModules} height={40} fill="#ffffff" />
           {encoded.bars.map((bar, idx) => (
-            <rect key={idx} x={bar.x} y={0} width={bar.width} height={40} fill="currentColor" />
+            <rect key={idx} x={bar.x} y={0} width={bar.width} height={40} fill="#000000" />
           ))}
         </svg>
       ) : (
@@ -129,6 +166,7 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
   const locale = useLocale();
   const isAr = locale === "ar";
   const [sizeKey, setSizeKey] = useState<StickerSizeKey>("small");
+  const [codeType, setCodeType] = useState<StickerCodeType>("qr");
   const [media, setMedia] = useState<StickerMediaKey>("thermal");
   const [rows, setRows] = useState<RowState[]>(() => {
     if (initialEntries && initialEntries.length > 0) {
@@ -169,9 +207,14 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
     setRows((current) => (current.length > 1 ? current.filter((row) => row.id !== id) : current));
   }
 
+  function handleSizeChange(next: StickerSizeKey) {
+    setSizeKey(next);
+    setCodeType(next === "small" ? "qr" : "code128");
+  }
+
   function handlePrint() {
     if (expanded.length === 0) return;
-    const html = buildStickerPrintHtml(expanded, sizeKey, media);
+    const html = buildStickerPrintHtml(expanded, sizeKey, media, codeType);
     printHtmlDocument(html);
   }
 
@@ -195,7 +238,7 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                   <button
                     key={key}
                     type="button"
-                    onClick={() => setSizeKey(key)}
+                    onClick={() => handleSizeChange(key)}
                     className={cx(
                       "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
                       active
@@ -253,6 +296,42 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
           </div>
         </div>
 
+        {/* Code Format Selector (QR vs 1D Code 128) */}
+        <div className="flex flex-col gap-1.5">
+          <span className="text-caption font-semibold text-text-2">
+            {isAr ? "نوع الكود على الاستيكر" : "Barcode Format"}
+          </span>
+          <div className="grid grid-cols-2 gap-2">
+            {(["qr", "code128"] as const).map((kind) => {
+              const active = codeType === kind;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  onClick={() => setCodeType(kind)}
+                  className={cx(
+                    "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+                    active
+                      ? "border-primary bg-primary-soft/75 text-link shadow-xs"
+                      : "border-border bg-surface text-text-2 hover:bg-surface-2"
+                  )}
+                >
+                  <span className="text-small font-bold">
+                    {kind === "qr"
+                      ? isAr ? "QR سريع (ممتاز للموبايل والمسامير)" : "Fast QR (Best for Phone & GPU Seal)"
+                      : isAr ? "باركود خطي Code 128 (لليزر والموبايل)" : "1D Code 128 (Laser Gun & Phone)"}
+                  </span>
+                  <span className="text-[11px] opacity-80">
+                    {kind === "qr"
+                      ? isAr ? "يلقط في 0.05 ثانية حتى بالمقاس الصغير" : "Instant lock even on tiny 25×15mm seals"
+                      : isAr ? "مناسب لأجهزة الليزر 1D والعلب" : "Works with every 1D USB/BT laser gun"}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Live Barcode Sticker Preview */}
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface-2/80 p-4">
           <span className="text-caption font-medium text-text-3">
@@ -263,6 +342,7 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
             code={preview.code}
             modelName={preview.modelName}
             sizeKey={sizeKey}
+            codeType={codeType}
           />
         </div>
 

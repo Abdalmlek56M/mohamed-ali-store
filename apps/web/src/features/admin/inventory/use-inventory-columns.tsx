@@ -14,6 +14,7 @@ import { BuildStatusBadge } from "../builds/BuildStatusBadge";
 import { IconButton } from "../kit/Button";
 import type { Column } from "../kit/DataTable";
 import { usePermissions } from "../use-permissions";
+import { PARTNERS_ENABLED } from "../partner-feature";
 import { InventoryShortcuts } from "./InventoryShortcuts";
 import type { StockItem } from "./inventory-api";
 import { categoryPath, expectedProfit, itemCost, itemPartner, photosTooFew, stockAge, stockState, type StockAge, type StockRow } from "./inventory-rules";
@@ -117,7 +118,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
       })
     });
   }
-  if (has("Finance.ViewReports")) {
+  if (PARTNERS_ENABLED && has("Finance.ViewReports")) {
     columns.push({
       key: "partner",
       header: t("columns.partner"),

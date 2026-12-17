@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { encodeCode128B, generateStoreSerialCode, sanitizeBarcodeText } from "./barcode-code128.ts";
+import { encodeCode128Auto, encodeCode128B, generateStoreSerialCode, sanitizeBarcodeText } from "./barcode-code128.ts";
 
 describe("barcode-code128", () => {
   it("encodes store codes and hardware serials with exact ISO Code 128B module geometry", () => {
@@ -15,6 +15,14 @@ describe("barcode-code128", () => {
     assert.ok(last);
     assert.equal(last.x + last.width, 122);
     assert.equal(last.width, 2);
+  });
+
+  it("compresses digit runs in Code 128 Auto to widen bars on compact stickers", () => {
+    const b = encodeCode128B("MAS-261217-0001");
+    const auto = encodeCode128Auto("MAS-261217-0001");
+    assert.ok(b && auto);
+    assert.equal(auto.value, "MAS-261217-0001");
+    assert.ok(auto.totalModules < b.totalModules, `expected ${auto.totalModules} < ${b.totalModules}`);
   });
 
   it("strips non-ASCII characters and returns null on empty input", () => {

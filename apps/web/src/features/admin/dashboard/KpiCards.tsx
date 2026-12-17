@@ -3,6 +3,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { StatCard } from "@/components/ds/StatCard";
 import { formatEgp } from "@/lib/format";
 import type { DashboardData } from "./dashboard-api";
+import { PARTNERS_ENABLED } from "../partner-feature";
 import { changeDirection } from "./dashboard-rules";
 
 /** The six headline numbers: period sales, net profit and orders (against the previous period), and the shop now. */
@@ -22,7 +23,7 @@ export function KpiCards({ data }: { data: DashboardData }) {
   };
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+    <div className={`grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 ${PARTNERS_ENABLED ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}>
       <StatCard
         label={t("sales")}
         value={money(current.grossSales)}
@@ -53,13 +54,15 @@ export function KpiCards({ data }: { data: DashboardData }) {
         icon={Boxes}
         hint={t("atCost")}
       />
-      <StatCard
-        label={t("partnerDues")}
-        value={money(snapshot.partnerDues)}
-        href="/admin/partners"
-        icon={Handshake}
-        hint={t("partnerDuesNote")}
-      />
+      {PARTNERS_ENABLED ? (
+        <StatCard
+          label={t("partnerDues")}
+          value={money(snapshot.partnerDues)}
+          href="/admin/partners"
+          icon={Handshake}
+          hint={t("partnerDuesNote")}
+        />
+      ) : null}
       <StatCard
         label={t("cash")}
         value={money(snapshot.cashAvailable)}
