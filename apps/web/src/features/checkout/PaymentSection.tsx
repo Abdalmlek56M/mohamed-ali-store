@@ -1,7 +1,7 @@
 "use client";
 
-import { Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { Check, Copy, ImagePlus, Trash2 } from "lucide-react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Amount } from "@/components/ds/Amount";
@@ -20,16 +20,21 @@ interface PaymentSectionProps extends SectionProps {
   payment: PaymentMethods;
   settings: CheckoutSettings;
   pickupEnabled: boolean;
+  receiptFile?: File | null;
+  onReceiptChange?: (file: File | null) => void;
 }
 
-/** The enabled payment methods as tiles with their marks, deposit rules, and per-method transfer account/alert box. */
-export function PaymentSection({ form, set, errors, payment, settings, pickupEnabled }: PaymentSectionProps) {
+/** The enabled payment methods as tiles with their marks, deposit rules, transfer account box, and optional receipt upload. */
+export function PaymentSection({ form, set, errors, payment, settings, pickupEnabled, receiptFile = null, onReceiptChange }: PaymentSectionProps) {
   const t = useTranslations("checkout.payment");
   const locale = useLocale();
   const isAr = locale === "ar";
   const error = useFieldError(errors);
+  const fileInputId = useId();
   const [copied, setCopied] = useState(false);
   const notes = upfrontNotes(settings, payment, pickupEnabled && form.fulfillment === "Pickup");
+  const previewUrl = useMemo(() => (receiptFile ? URL.createObjectURL(receiptFile) : null), [receiptFile]);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   const selectedMethod: string | null = form.paymentMethod;
   const methodAccount =
@@ -105,7 +110,7 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
             {methodInstructions ? <TransferInstructions text={methodInstructions} /> : null}
             {settings.transferScreenshotPhone ? (
               <p className="m-0 text-small text-text-2">
-                {isAr ? "بعد التحويل، أرسل صورة إيصال التحويل على واتساب: " : "After transferring, send the payment screenshot on WhatsApp: "}
+                {isAr ? "أو يمكنك إرسال صورة الإيصال على واتساب: " : "Or send the receipt screenshot on WhatsApp: "}
                 <a
                   href={whatsAppUrl(settings.transferScreenshotPhone, isAr ? "إيصال تحويل طلب جديد" : "New order transfer receipt")}
                   target="_blank"
@@ -119,6 +124,50 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
             ) : null}
           </div>
         </Alert>
+      ) : null}
+      {(isTransfer(selectedMethod) || notes.length > 0) && onReceiptChange ? (
+        <div className="flex flex-col gap-2.5 rounded-md border border-dashed border-border-strong bg-surface-2/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-col gap-0.5">
+              <span className="text-body font-semibold text-text">
+                {isAr ? "إرفاق صورة إيصال التحويل (اختياري الآن)" : "Attach transfer receipt screenshot (optional now)"}
+              </span>
+              <span className="text-caption text-text-3">
+                {isAr
+                  ? "ارفع صورة التحويل هنا ليراجعها فريق الإدارة والشحن مباشرة داخل طلبك (أو ارفعها لاحقاً من صفحة التتبع)."
+                  : "Upload your transfer screenshot here so our admin & shipping team can review it directly on your order (or upload later from tracking)."}
+              </span>
+            </div>
+            <label
+              htmlFor={fileInputId}
+              className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-small font-bold text-link transition-colors duration-200 ease-standard hover:bg-primary hover:text-on-primary"
+            >
+              <ImagePlus className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+              <span>{receiptFile ? (isAr ? "تغيير الصورة" : "Change image") : (isAr ? "اختيار صورة الإيصال" : "Choose receipt image")}</span>
+            </label>
+            <input
+              id={fileInputId}
+              type="file"
+              accept="image/*"
+              className="sr-only"
+              onChange={(event) => onReceiptChange(event.target.files?.[0] ?? null)}
+            />
+          </div>
+          {receiptFile && previewUrl ? (
+            <div className="flex items-center gap-3 rounded-sm border border-border bg-surface p-2.5">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={previewUrl} alt="" className="size-16 rounded-xs object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="m-0 truncate text-small font-semibold text-text">{receiptFile.name}</p>
+                <p className="m-0 text-caption text-text-3">{Math.max(1, Math.round(receiptFile.size / 1024))} KB</p>
+              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => onReceiptChange(null)}>
+                <Trash2 className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span>{isAr ? "إزالة" : "Remove"}</span>
+              </Button>
+            </div>
+          ) : null}
+        </div>
       ) : null}
     </CheckoutSection>
   );

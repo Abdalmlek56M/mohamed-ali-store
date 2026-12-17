@@ -55,7 +55,9 @@ public sealed class DataResetService(
             var isReceipt = file.StorageKey.StartsWith("private/receipts/", StringComparison.OrdinalIgnoreCase)
                             || file.StorageKey.Contains("/receipts/", StringComparison.OrdinalIgnoreCase);
             var isRequest = file.StorageKey.StartsWith("private/requests/", StringComparison.OrdinalIgnoreCase)
-                            || file.StorageKey.Contains("/requests/", StringComparison.OrdinalIgnoreCase);
+                            || file.StorageKey.Contains("/requests/", StringComparison.OrdinalIgnoreCase)
+                            || file.StorageKey.StartsWith("private/order-receipts/", StringComparison.OrdinalIgnoreCase)
+                            || file.StorageKey.Contains("/order-receipts/", StringComparison.OrdinalIgnoreCase);
             if (isReceipt && clearFinance) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
             else if (isRequest && clearOrders) await storage.DeleteStorageKeyAsync(file.StorageKey, cancellationToken);
         }

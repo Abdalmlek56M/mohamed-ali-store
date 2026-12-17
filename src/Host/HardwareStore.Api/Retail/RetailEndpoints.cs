@@ -71,6 +71,9 @@ public static partial class RetailEndpoints
         admin.MapPut("/orders/{id:guid}/shipping", SetShippingAsync).RequirePermission("Sales.ApproveOrder");
         admin.MapPut("/orders/{id:guid}/reservation", SetReservationAsync).RequirePermission("Sales.ApproveOrder");
         admin.MapPost("/orders/{id:guid}/unreachable", MarkCustomerUnreachableAsync).RequirePermission("Sales.ApproveOrder");
+        admin.MapGet("/orders/{id:guid}/transfer-receipt", GetOrderTransferReceiptAsync).RequirePermission("Sales.ViewOrders")
+            .Produces<Stream>(StatusCodes.Status200OK, "image/webp");
+        admin.MapPost("/orders/{id:guid}/transfer-receipt/review", ReviewOrderTransferReceiptAsync).RequireAuthorization();
         admin.MapGet("/coupons", ListCouponsAsync).RequirePermission(CouponPermission);
         admin.MapPost("/coupons", CreateCouponAsync).RequirePermission(CouponPermission);
         admin.MapPut("/coupons/{id:guid}", UpdateCouponAsync).RequirePermission(CouponPermission);
@@ -137,6 +140,8 @@ public static partial class RetailEndpoints
         endpoints.MapPost("/api/v1/orders", CreateCustomerOrderAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.Checkout);
         endpoints.MapGet("/api/v1/track/{token}", GetTrackingAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.OrderTracking);
         endpoints.MapPost("/api/v1/track/{token}/rating", RateOrderAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.OrderTracking);
+        endpoints.MapPost("/api/v1/track/{token}/transfer-receipt", UploadOrderTransferReceiptAsync).AllowAnonymous().DisableAntiforgery()
+            .RequireRateLimiting(IdentityRateLimitPolicies.Checkout);
         endpoints.MapGet("/api/v1/orders/mine", ListMyOrdersAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/orders/mine/coupons", ListMyCouponUsesAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/orders/mine/{id:guid}", GetMyOrderAsync).RequireAuthorization();

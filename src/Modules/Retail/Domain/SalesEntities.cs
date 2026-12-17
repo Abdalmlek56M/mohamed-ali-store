@@ -65,6 +65,12 @@ public sealed class StoreOrder
     public string? TermsPolicyVersion { get; set; }
     public string? Notes { get; set; }
     public string? InternalNotes { get; set; }
+    public string? TransferReceiptStorageKey { get; set; }
+    public string? TransferReceiptStatus { get; set; }
+    public DateTimeOffset? TransferReceiptUploadedAtUtc { get; set; }
+    public string? TransferReceiptReviewNote { get; set; }
+    public DateTimeOffset? TransferReceiptReviewedAtUtc { get; set; }
+    public Guid? TransferReceiptReviewedByUserAccountId { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public long RowVersion { get; set; } = 1;

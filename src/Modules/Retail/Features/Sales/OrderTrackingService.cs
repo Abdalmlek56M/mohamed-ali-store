@@ -36,6 +36,84 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
+    public async Task<Guid> FindOrderIdByTokenAsync(string token, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var order = await FindAsync(db, token, tracked: false, cancellationToken);
+        if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
+            throw new RetailException(409, "Transfer receipts can no longer be uploaded for this order.");
+        return order.Id;
+    }
+
+    public async Task<(string? PreviousStorageKey, TrackingView Tracking)> SetTransferReceiptAsync(string token, string storageKey, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var existing = await FindAsync(db, token, tracked: false, cancellationToken);
+            await db.LockOrderAsync(existing.Id, cancellationToken);
+            var order = await FindAsync(db, token, tracked: true, cancellationToken);
+            if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
+                throw new RetailException(409, "Transfer receipts can no longer be uploaded for this order.");
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            var previous = order.TransferReceiptStorageKey;
+            order.TransferReceiptStorageKey = storageKey;
+            order.TransferReceiptStatus = "Pending";
+            order.TransferReceiptUploadedAtUtc = now;
+            order.TransferReceiptReviewNote = null;
+            order.TransferReceiptReviewedAtUtc = null;
+            order.TransferReceiptReviewedByUserAccountId = null;
+            order.UpdatedAtUtc = now;
+            order.RowVersion++;
+            order.Events.Add(OrderMapping.Event("TransferReceipt:Uploaded", null, null, now));
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return (previous, ToView(order, now));
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
+    }
+
+    public async Task<string> GetTransferReceiptKeyAsync(Guid orderId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var key = await db.Orders.AsNoTracking().Where(order => order.Id == orderId)
+            .Select(order => order.TransferReceiptStorageKey).SingleOrDefaultAsync(cancellationToken);
+        return string.IsNullOrWhiteSpace(key) ? throw new RetailException(404, "No transfer receipt has been uploaded for this order.") : key;
+    }
+
+    public async Task<OrderView> ReviewTransferReceiptAsync(Guid orderId, ReviewTransferReceiptRequest request, Guid actorId,
+        bool includeContact, bool includeCosts, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.LockOrderAsync(orderId, cancellationToken);
+            var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.Components)
+                .Include(o => o.Payments).Include(o => o.Events).AsSplitQuery()
+                .SingleOrDefaultAsync(o => o.Id == orderId, cancellationToken) ?? throw NotFound();
+            if (order.RowVersion != request.RowVersion)
+                throw new RetailException(409, "The order was updated by someone else. Refresh and try again.");
+            if (string.IsNullOrWhiteSpace(order.TransferReceiptStorageKey))
+                throw new RetailException(409, "No transfer receipt has been uploaded for this order.");
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            var status = request.Approved ? "Approved" : "Rejected";
+            var note = OrderRules.Optional(request.Note, 300, "Note");
+            order.TransferReceiptStatus = status;
+            order.TransferReceiptReviewNote = note;
+            order.TransferReceiptReviewedAtUtc = now;
+            order.TransferReceiptReviewedByUserAccountId = actorId;
+            order.UpdatedAtUtc = now;
+            order.RowVersion++;
+            order.Events.Add(OrderMapping.Event($"TransferReceipt:{status}", note, actorId, now));
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
+    }
+
     private static async Task<StoreOrder> FindAsync(RetailDbContext db, string token, bool tracked, CancellationToken cancellationToken)
     {
         var value = token?.Trim();
@@ -58,7 +136,8 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
                 order.SatisfactionScore, null, true);
         return new TrackingView(order.Reference, status, order.FulfillmentMethod, timeline, order.CourierName, order.WaybillNumber, order.Area,
             order.Items.Select(item => new TrackingItem(item.Name, item.Code, item.Quantity)).ToList(), order.Total, OrderRules.Remaining(order),
-            OrderRules.UpfrontDue(order), order.DeliveryTime, CanRate(order), order.SatisfactionScore, TrackingRules.MaskPhone(order.PhoneNumber), false);
+            OrderRules.UpfrontDue(order), order.DeliveryTime, CanRate(order), order.SatisfactionScore, TrackingRules.MaskPhone(order.PhoneNumber), false,
+            !string.IsNullOrWhiteSpace(order.TransferReceiptStorageKey), order.TransferReceiptStatus, order.TransferReceiptUploadedAtUtc, order.TransferReceiptReviewNote);
     }
 
     private static RetailException NotFound() => new(404, "The order was not found.");

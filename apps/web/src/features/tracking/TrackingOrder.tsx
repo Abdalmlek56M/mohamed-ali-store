@@ -11,6 +11,7 @@ import { OrderProgress } from "./OrderProgress";
 import { OrderFact, OrderFacts, OrderSection } from "./OrderSection";
 import { OrderWhatsAppLink, type OrderWhatsApp } from "./OrderWhatsAppLink";
 import { RatingForm } from "./RatingForm";
+import { TransferReceiptCard } from "./TransferReceiptCard";
 import { orderStatusKey } from "./tracking-steps";
 
 /**
@@ -84,6 +85,15 @@ export function TrackingOrder({ view, token, whatsApp }: { view: Schemas["Tracki
               <OrderWhatsAppLink whatsApp={whatsApp} reference={view.reference} label={t("ask")} className="self-start" />
             </OrderSection>
 
+            <TransferReceiptCard
+              token={token}
+              open={open}
+              initial={{
+                hasTransferReceipt: view.hasTransferReceipt,
+                transferReceiptStatus: view.transferReceiptStatus,
+                transferReceiptReviewNote: view.transferReceiptReviewNote
+              }}
+            />
             <RatingForm token={token} canRate={view.canRate} score={view.satisfactionScore} />
           </>
         )}

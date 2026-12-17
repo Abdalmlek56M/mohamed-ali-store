@@ -93,7 +93,8 @@ public sealed record OrderView(Guid Id, string Reference, string TrackingToken, 
     string? CourierName, string? WaybillNumber, int? SatisfactionScore, string? SatisfactionComment, string? Notes,
     DateTimeOffset CreatedAtUtc, DateTimeOffset UpdatedAtUtc, long RowVersion, IReadOnlyList<OrderItemView> Items,
     IReadOnlyList<OrderPaymentView> Payments, IReadOnlyList<OrderEventView> Events, string? CouponCode = null, decimal CouponDiscount = 0m, string? WhatsAppNumber = null,
-    decimal DepositAmount = 0m);
+    decimal DepositAmount = 0m, bool HasTransferReceipt = false, string? TransferReceiptStatus = null, DateTimeOffset? TransferReceiptUploadedAtUtc = null,
+    string? TransferReceiptReviewNote = null, DateTimeOffset? TransferReceiptReviewedAtUtc = null);
 /// <summary>
 /// The customer's own order (checkout result, "my orders", "view as customer"): no cost, profit, staff, payment-waiver or blacklist
 /// data. Status and timeline are the customer-facing ones ("Completed" shows as "Delivered").
@@ -102,7 +103,8 @@ public sealed record CustomerOrderView(Guid Id, string Reference, string Trackin
     string CustomerName, string PhoneNumber, string? CustomerEmail, OrderAddress? Address, string PaymentMethod, string PaymentStatus,
     decimal Subtotal, decimal DeliveryFee, string? DeliveryTime, decimal Total, decimal UpfrontAmount, decimal UpfrontDue, decimal PaidAmount,
     decimal Remaining, decimal RefundedAmount, string? CourierName, string? WaybillNumber, int? SatisfactionScore, DateTimeOffset CreatedAtUtc,
-    IReadOnlyList<CustomerOrderItemView> Items, IReadOnlyList<TrackingStep> Timeline, string? CouponCode = null, decimal CouponDiscount = 0m);
+    IReadOnlyList<CustomerOrderItemView> Items, IReadOnlyList<TrackingStep> Timeline, string? CouponCode = null, decimal CouponDiscount = 0m,
+    bool HasTransferReceipt = false, string? TransferReceiptStatus = null, DateTimeOffset? TransferReceiptUploadedAtUtc = null, string? TransferReceiptReviewNote = null);
 public sealed record CustomerOrderItemView(string Name, string? Code, string? ThumbnailStorageKey, int Quantity, decimal UnitPrice,
     decimal LineTotal, decimal DiscountAmount);
 /// <summary>A new website order: the full view (order emails) and the customer's view (the API response).</summary>
@@ -122,6 +124,8 @@ public sealed record BlacklistView(Guid Id, string? Name, string? PhoneNumber, s
 /// </summary>
 public sealed record TrackingView(string Reference, string Status, string FulfillmentMethod, IReadOnlyList<TrackingStep> Timeline,
     string? CourierName, string? WaybillNumber, string? Area, IReadOnlyList<TrackingItem> Items, decimal Total,
-    decimal Remaining, decimal UpfrontDue, string? DeliveryTime, bool CanRate, int? SatisfactionScore, string? MaskedPhone, bool DetailsHidden);
+    decimal Remaining, decimal UpfrontDue, string? DeliveryTime, bool CanRate, int? SatisfactionScore, string? MaskedPhone, bool DetailsHidden,
+    bool HasTransferReceipt = false, string? TransferReceiptStatus = null, DateTimeOffset? TransferReceiptUploadedAtUtc = null, string? TransferReceiptReviewNote = null);
+public sealed record ReviewTransferReceiptRequest(bool Approved, string? Note, long RowVersion);
 public sealed record TrackingStep(string Status, DateTimeOffset At);
 public sealed record TrackingItem(string Name, string? Code, int Quantity);
