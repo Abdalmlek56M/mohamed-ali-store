@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Cairo, Inter, Montserrat } from "next/font/google";
+import { IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
@@ -13,21 +13,26 @@ import { openGraphBase } from "@/lib/seo/page-seo";
 import { siteOrigin } from "@/lib/seo/urls";
 import "../globals.css";
 
-/** Latin UI and body text. */
-const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+/** Modern geometric Latin & figures face (Plus Jakarta Sans). */
+const jakarta = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
+  variable: "--font-inter",
+  display: "swap"
+});
 
-/** The logo face: headings, banner titles and prices. */
-const montserrat = Montserrat({
+/** Display & tabular price face sharing Plus Jakarta Sans for clean visual unity. */
+const jakartaDisplay = Plus_Jakarta_Sans({
   subsets: ["latin"],
   weight: ["500", "600", "700", "800"],
   variable: "--font-montserrat",
   display: "swap"
 });
 
-/** Rich modern Arabic & bilingual face (Cairo); leads the stack across the storefront. */
-const notoKufi = Cairo({
+/** Clean modern Arabic face (IBM Plex Sans Arabic) paired with Plus Jakarta Sans. */
+const plexArabic = IBM_Plex_Sans_Arabic({
   subsets: ["arabic", "latin"],
-  weight: ["400", "500", "600", "700", "800"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-noto-kufi",
   display: "swap"
 });
@@ -69,7 +74,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
       lang={locale}
       dir={localeDirection[locale]}
       data-theme={theme}
-      className={`${inter.variable} ${montserrat.variable} ${notoKufi.variable}`}
+      className={`${jakarta.variable} ${jakartaDisplay.variable} ${plexArabic.variable}`}
       suppressHydrationWarning
     >
       <head>

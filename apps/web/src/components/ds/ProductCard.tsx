@@ -1,4 +1,4 @@
-import { ArrowRight, Bell, Heart, ImageOff, ShoppingCart } from "lucide-react";
+import { ArrowRight, Bell, Heart, ImageOff, Plus } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -49,7 +49,7 @@ function discountOf(price: number, previous?: number): number {
   return previous !== undefined && previous > price ? Math.round(((previous - price) / previous) * 100) : 0;
 }
 
-/** The store's main element: photo on a tile, badges, brand, name, spec, stock, price and the add button. */
+/** Ultra-clean UpToDate-inspired product card: borderless soft white card, crisp badges, hairline footer with price + circular quick-add button. */
 export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, sizes, className }: ProductCardProps) {
   const t = useTranslations("ds");
   const soldOut = product.stock === "out";
@@ -70,7 +70,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           alt=""
           fill
           sizes={sizes ?? (compact ? "64px" : list ? "192px" : GRID_SIZES)}
-          className={cx("object-contain p-3", soldOut && "opacity-60")}
+          className={cx("object-contain p-4 transition-transform duration-500 ease-standard group-hover/card:scale-[1.03]", soldOut && "opacity-60")}
         />
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-3">
@@ -96,7 +96,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         data-mas-product-id={product.id}
         data-mas-price={product.price}
         data-mas-stock={product.stock ?? "in"}
-        className={cx("mas-product-card group/card flex items-center gap-3 rounded-md border-0 bg-surface p-2 shadow-xs transition-shadow duration-200 ease-standard hover:shadow-md", className)}
+        className={cx("mas-product-card group/card flex items-center gap-3 rounded-md border-0 bg-surface p-2.5 shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-0.5 hover:shadow-md", className)}
       >
         {photo}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -109,19 +109,24 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     );
   }
 
-  const action = product.cta ? (
-    <Button href={product.cta.href} variant="outline" fullWidth iconEnd={ArrowRight} flipIconEnd>
+  const quickAction = product.cta ? (
+    <Button href={product.cta.href} variant="outline" size="sm" iconEnd={ArrowRight} flipIconEnd>
       {product.cta.label}
     </Button>
   ) : soldOut ? (
-    <Button variant="outline" fullWidth iconStart={Bell} onClick={onNotify ? () => onNotify(product.id) : undefined}>
+    <Button variant="outline" size="sm" iconStart={Bell} onClick={onNotify ? () => onNotify(product.id) : undefined}>
       {t("notifyMe")}
     </Button>
   ) : (
-    <Button fullWidth iconStart={ShoppingCart} onClick={onAddToCart ? () => onAddToCart(product.id) : undefined}>
-      <span className="sm:hidden">{t("addShort")}</span>
-      <span className="hidden sm:inline">{t("addToCart")}</span>
-    </Button>
+    <button
+      type="button"
+      aria-label={t("addToCart")}
+      title={t("addToCart")}
+      onClick={onAddToCart ? () => onAddToCart(product.id) : undefined}
+      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-on-secondary shadow-sm transition-[background-color,transform,box-shadow] duration-200 ease-standard hover:-translate-y-0.5 hover:bg-primary hover:text-on-primary hover:shadow-md active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+    >
+      <Plus className="size-5" strokeWidth={2.2} aria-hidden="true" />
+    </button>
   );
 
   return (
@@ -132,26 +137,26 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       data-mas-stock={product.stock ?? "in"}
       {...(product.condition ? { "data-mas-condition": product.condition } : {})}
       className={cx(
-        "mas-product-card group/card relative flex rounded-md border-0 bg-surface shadow-xs transition-shadow duration-300 ease-standard hover:shadow-md",
+        "mas-product-card group/card relative flex rounded-md border-0 bg-surface shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:shadow-md",
         list ? "flex-row overflow-hidden" : "flex-col overflow-hidden",
         className
       )}
     >
       {photo}
-      <div className="absolute start-2 top-2 flex flex-wrap gap-1">
+      <div className="absolute start-3 top-3 flex flex-wrap gap-1.5">
         {product.condition ? (
-          <Badge tone={product.condition === "new" ? "brand" : "neutral"} appearance="solid" className="shadow-xs">
+          <Badge tone={product.condition === "new" ? "brand" : "neutral"} appearance="soft">
             {product.condition === "new" ? t("new") : t("used")}
           </Badge>
         ) : null}
         {discount > 0 && !soldOut ? (
-          <Badge tone="sale" appearance="solid" className="shadow-xs">
+          <Badge tone="sale" appearance="soft">
             <bdi className="font-price">-{discount}%</bdi>
           </Badge>
         ) : null}
       </div>
       {onToggleWishlist ? (
-        <div className="absolute end-2 top-2">
+        <div className="absolute end-3 top-3">
           <IconButton
             icon={Heart}
             size="sm"
@@ -159,14 +164,14 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
             label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
             aria-pressed={wishlisted}
             onClick={() => onToggleWishlist(product.id)}
-            className={cx("transition-transform duration-150 active:scale-90", wishlisted && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
+            className={cx("rounded-full bg-surface/90 shadow-xs transition-transform duration-200 ease-standard active:scale-90", wishlisted && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
           />
         </div>
       ) : null}
-      <div className={cx("flex min-w-0 flex-1 flex-col gap-2 p-3", list && "sm:flex-row sm:items-center sm:gap-6")}>
-        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <div className={cx("flex min-w-0 flex-1 flex-col gap-2.5 p-3.5", list && "sm:flex-row sm:items-center sm:gap-6")}>
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
           {product.brand ? (
-            <span dir="auto" className="text-overline uppercase text-text-3">
+            <span dir="auto" className="text-overline uppercase text-link">
               {product.brand}
             </span>
           ) : null}
@@ -178,11 +183,11 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           ) : null}
           {product.stock ? <span className="mas-availability"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
         </div>
-        <div className={cx("flex flex-col gap-3", list && "sm:w-56 sm:shrink-0")}>
-          <span className="mas-price-final" data-mas-final-price={product.price}>
+        <div className={cx("flex items-center justify-between gap-2 border-t border-border/60 pt-3", list && "border-t-0 pt-0 sm:w-56 sm:shrink-0")}>
+          <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>
             <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
           </span>
-          {action}
+          {quickAction}
         </div>
       </div>
     </article>

@@ -3,6 +3,7 @@
 import { Cpu, MessageCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { AnimatedPrice } from "@/components/ds/AnimatedPrice";
 import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { ChoiceTile } from "@/components/ds/ChoiceTile";
@@ -95,13 +96,13 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
         ) : null}
         {count > 1 ? <span className="text-small text-text-3">{t("price.total")}</span> : null}
         <span className="mas-price-final" data-mas-final-price={unitPrice * count}>
-          <Price amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
+          <AnimatedPrice amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
         </span>
       </div>
 
       {choices.length > 0 ? (
-        <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-          <legend className="mb-2 text-h4 text-text">{t("price.legend")}</legend>
+        <fieldset className="m-0 flex flex-col gap-2.5 rounded-md border border-border/60 bg-surface-2/70 p-4">
+          <legend className="mb-1 text-h4 font-bold text-text">{t("price.legend")}</legend>
           {choices.map((choice) => {
             const saving = item.prices.alone - choice.price;
             return (
@@ -124,6 +125,10 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
               />
             );
           })}
+          <div className="mt-1 flex items-center justify-between border-t border-border/70 pt-3">
+            <span className="text-body font-medium text-text-2">{t("price.total")}</span>
+            <AnimatedPrice amount={unitPrice * count} size="xl" soldOut={soldOut} />
+          </div>
         </fieldset>
       ) : null}
 

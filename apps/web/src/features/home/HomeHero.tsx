@@ -60,8 +60,9 @@ export async function HomeHero({
   const fallbackBuilderBanner = (
     <PromoBanner
       size="lg"
-      tone="navy"
+      tone="brand"
       icon="builder"
+      imageSrc="/images/categories/motherboard.png"
       title={t("builder.title")}
       text={t("builder.text")}
       ctaLabel={t("builder.cta")}
@@ -142,6 +143,7 @@ export async function HomeHero({
             size="sm"
             tone="brand"
             icon="builder"
+            imageSrc="/images/categories/motherboard.png"
             title={t("builder.title")}
             ctaLabel={t("builder.cta")}
             href="/builder"
@@ -152,6 +154,7 @@ export async function HomeHero({
             size="sm"
             tone="brand"
             icon="shop"
+            imageSrc="/images/categories/gpu.png"
             title={t("used.title")}
             ctaLabel={t("used.cta")}
             href="/products?condition=Used"
@@ -162,6 +165,7 @@ export async function HomeHero({
           size="sm"
           tone="light"
           icon="builds"
+          imageSrc="/images/categories/case.png"
           title={t("builds.title")}
           ctaLabel={t("builds.cta")}
           href="/builds"

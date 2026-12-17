@@ -1,8 +1,8 @@
 import { Check, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { AnimatedPrice } from "@/components/ds/AnimatedPrice";
 import { Badge, type BadgeTone } from "@/components/ds/Badge";
 import { Divider } from "@/components/ds/Divider";
-import { Price } from "@/components/ds/Price";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { conditionCounts, type Evaluation } from "./builder-summary";
 import { compatibilityStatus, pieceCount, type CompatibilityStatus } from "./builder-view-rules";
@@ -32,7 +32,7 @@ export function BuildFacts({ evaluation, slotNames, specNames }: BuildFactsProps
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
         <span className="text-small text-text-2">{t("total")}</span>
-        <Price amount={evaluation.total} size="xl" />
+        <AnimatedPrice amount={evaluation.total} size="xl" />
         <span className="text-small text-text-3">
           {t("parts")} <bdi className="font-price tabular-nums">{pieceCount(evaluation.parts)}</bdi>
         </span>

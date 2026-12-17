@@ -29,8 +29,8 @@ const SIZES: Record<PromoBannerSize, { box: string; cut: string; title: string; 
 
 const TONES: Record<PromoBannerTone, string> = {
   navy: "bg-bar text-on-bar",
-  brand: "bg-primary text-on-primary",
-  light: "border border-border bg-primary-soft text-text"
+  brand: "bg-primary-soft/80 text-text",
+  light: "bg-surface text-text shadow-xs"
 };
 
 interface PromoBannerProps extends PromoBannerData {
@@ -47,24 +47,34 @@ interface PromoBannerProps extends PromoBannerData {
  * Title, one line and one button on the start side; the photo fills the end side and fades into the banner colour.
  * The top-end corner carries the brand cut.
  */
-export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "builder", size = "md", tone = "navy", priority = false, cut = true, className }: PromoBannerProps) {
+export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "builder", size = "md", tone = "navy", priority = false, className }: PromoBannerProps) {
   const scale = SIZES[size];
   const Icon = ICONS[icon];
   return (
-    <div className={cx("group/banner relative flex items-center overflow-hidden rounded-lg shadow-sm transition-[transform,box-shadow] duration-200 ease-standard hover:shadow-md", TONES[tone], scale.box, cut && scale.cut, className)}>
-      <div className={cx("relative z-10 flex flex-col items-start gap-3.5 sm:w-1/2", imageSrc ? "w-3/5" : "w-full")}>
+    <div className={cx("group/banner relative flex items-center overflow-hidden rounded-lg shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:shadow-md", TONES[tone], scale.box, className)}>
+      <div className={cx("relative z-10 flex flex-col items-start gap-3.5 sm:w-3/5", imageSrc ? "w-3/5" : "w-full")}>
         <h3 className={cx("font-display text-balance leading-tight tracking-tight", scale.title)}>{title}</h3>
-        {text && size !== "sm" ? <p className="max-w-prose text-body opacity-90">{text}</p> : null}
-        <Button href={href} variant={tone === "brand" ? "secondary" : "primary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="shadow-xs">
+        {text && size !== "sm" ? <p className="max-w-prose text-body opacity-85">{text}</p> : null}
+        <Button href={href} variant={tone === "navy" ? "primary" : "secondary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="rounded-full shadow-xs">
           {ctaLabel}
         </Button>
       </div>
       {imageSrc ? (
-        <div className={cx("fade-start absolute inset-y-0 end-0 overflow-hidden", scale.image)}>
-          <Image src={imageSrc} alt="" fill sizes="(min-width: 1024px) 45vw, 60vw" priority={priority} className="object-cover transition-transform duration-500 ease-standard group-hover/banner:scale-105" />
+        <div className={cx("pointer-events-none absolute inset-y-0 end-0 overflow-hidden", !imageSrc.endsWith(".png") && "fade-start", scale.image)}>
+          <Image
+            src={imageSrc}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 45vw, 60vw"
+            priority={priority}
+            className={cx(
+              "transition-transform duration-500 ease-standard group-hover/banner:scale-105",
+              imageSrc.endsWith(".png") ? "object-contain p-4" : "object-cover"
+            )}
+          />
         </div>
       ) : (
-        <div aria-hidden="true" className={cx("absolute inset-y-0 end-0 hidden items-center justify-center opacity-25 transition-transform duration-500 ease-standard group-hover/banner:scale-110 sm:flex", scale.image)}>
+        <div aria-hidden="true" className={cx("absolute inset-y-0 end-0 hidden items-center justify-center opacity-15 transition-transform duration-500 ease-standard group-hover/banner:scale-105 sm:flex", scale.image)}>
           <Icon className={scale.icon} strokeWidth={ICON_STROKE} />
         </div>
       )}
