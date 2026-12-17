@@ -8,8 +8,8 @@ export function cx(...values: ClassValue[]): string {
 
 export type Size = "sm" | "md" | "lg";
 
-/** Icon stroke width of the whole set (design-system.md §4). */
-export const ICON_STROKE = 1.75;
+/** Icon stroke width of the whole set (DESIGN_STANDARD.md §1). */
+export const ICON_STROKE = 1.6;
 
 /** Control heights: sm 32, md 40, lg 48. */
 export const CONTROL_HEIGHT: Record<Size, string> = { sm: "h-8", md: "h-10", lg: "h-12" };
@@ -26,5 +26,8 @@ export const NATIVE_CONTROL_STATE =
 export const WRAPPER_FOCUS =
   "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus";
 
-/** Content column of the storefront: full-width fluid edge-to-edge with balanced page gutters. */
-export const BAR_CONTAINER = "mx-auto w-full max-w-[1920px] px-3 sm:px-5 lg:px-8";
+/** Full-width cinema container for Hero banners so ads command edge-to-edge attention. */
+export const HERO_CONTAINER = "mx-auto w-full max-w-[1920px] px-2 sm:px-4 lg:px-6";
+
+/** Centered spacious content container for product cards, categories, brands, and page sections. */
+export const BAR_CONTAINER = "mx-auto w-full max-w-[1400px] px-4 sm:px-6 lg:px-8";

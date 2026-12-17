@@ -1,5 +1,6 @@
 import { ArrowRight, Cpu, PcCase, Percent, Store, type LucideIcon } from "lucide-react";
 import Image from "next/image";
+import { Link } from "@/i18n/navigation";
 import { Button } from "./Button";
 import { cx, ICON_STROKE } from "./variants";
 
@@ -16,15 +17,15 @@ export interface PromoBannerData {
   text?: string;
   ctaLabel: string;
   href: string;
-  /** Banner photo; without it the end area shows the large `icon` instead. */
+  /** Banner photo; full-bleed uploaded banners render cleanly without dark overlays, while `.png` hardware cutouts float beside text. */
   imageSrc?: string;
   icon?: PromoIconKey;
 }
 
-const SIZES: Record<PromoBannerSize, { box: string; cut: string; title: string; image: string; icon: string }> = {
-  sm: { box: "min-h-40 p-5", cut: "cut-corner", title: "text-h3 font-bold", image: "w-1/2", icon: "size-20" },
-  md: { box: "min-h-56 p-6 md:p-8", cut: "cut-corner", title: "text-h2 font-bold", image: "w-3/5", icon: "size-32" },
-  lg: { box: "min-h-76 p-6 md:min-h-96 md:p-12", cut: "cut-corner-lg", title: "text-display font-bold", image: "w-3/5", icon: "size-48" }
+const SIZES: Record<PromoBannerSize, { box: string; title: string; image: string; icon: string }> = {
+  sm: { box: "min-h-40 p-5", title: "text-h3 font-bold", image: "w-1/2", icon: "size-20" },
+  md: { box: "min-h-56 p-6 md:p-8", title: "text-h2 font-bold", image: "w-3/5", icon: "size-32" },
+  lg: { box: "min-h-72 p-6 md:min-h-96 md:p-12", title: "text-display font-bold", image: "w-3/5", icon: "size-48" }
 };
 
 const TONES: Record<PromoBannerTone, string> = {
@@ -38,39 +39,67 @@ interface PromoBannerProps extends PromoBannerData {
   tone?: PromoBannerTone;
   /** First banner of the page: loads the photo eagerly. */
   priority?: boolean;
-  /** Brand corner cut; off when a parent (the slider) already cuts. */
+  /** Kept optional for backwards compatibility. */
   cut?: boolean;
   className?: string;
 }
 
 /**
- * Title, one line and one button on the start side; the photo fills the end side and fades into the banner colour.
- * The top-end corner carries the brand cut.
+ * Full-bleed cinema image banner (when owner uploads a designed ad image) OR soft brand-tinted promo banner with floating PNG cutout.
  */
 export function PromoBanner({ title, text, ctaLabel, href, imageSrc, icon = "builder", size = "md", tone = "navy", priority = false, className }: PromoBannerProps) {
   const scale = SIZES[size];
   const Icon = ICONS[icon];
+  const isFullArtwork = Boolean(imageSrc && !imageSrc.endsWith(".png"));
+
+  // Owner-uploaded banner artwork: show the full clean image at wide cinema proportions with zero forced dark gradient covering it.
+  if (isFullArtwork && imageSrc) {
+    return (
+      <Link
+        href={href}
+        aria-label={title}
+        className={cx(
+          "group/banner relative block w-full overflow-hidden rounded-2xl bg-surface-2 shadow-xs transition-shadow duration-300 ease-standard hover:shadow-md sm:rounded-3xl",
+          size === "lg" ? "aspect-[16/9] sm:aspect-[21/9] max-h-[480px]" : "aspect-[16/7]",
+          className
+        )}
+      >
+        <Image
+          src={imageSrc}
+          alt={title}
+          fill
+          priority={priority}
+          sizes="100vw"
+          className="object-cover transition-transform duration-700 ease-standard group-hover/banner:scale-[1.02]"
+        />
+        {ctaLabel ? (
+          <span className="pointer-events-none absolute bottom-4 start-4 inline-flex items-center gap-1.5 rounded-full bg-surface/90 px-4 py-2 text-small font-bold text-text shadow-md backdrop-blur-md transition-transform duration-200 ease-standard group-hover/banner:translate-x-0.5 rtl:group-hover/banner:-translate-x-0.5 sm:bottom-6 sm:start-6">
+            <span>{ctaLabel}</span>
+            <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
+          </span>
+        ) : null}
+      </Link>
+    );
+  }
+
   return (
-    <div className={cx("group/banner relative flex items-center overflow-hidden rounded-lg shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:shadow-md", TONES[tone], scale.box, className)}>
+    <div className={cx("group/banner relative flex items-center overflow-hidden rounded-2xl shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:shadow-md sm:rounded-3xl", TONES[tone], scale.box, className)}>
       <div className={cx("relative z-10 flex flex-col items-start gap-3.5 sm:w-3/5", imageSrc ? "w-3/5" : "w-full")}>
         <h3 className={cx("font-display text-balance leading-tight tracking-tight", scale.title)}>{title}</h3>
         {text && size !== "sm" ? <p className="max-w-prose text-body opacity-85">{text}</p> : null}
-        <Button href={href} variant={tone === "navy" ? "primary" : "secondary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="rounded-full shadow-xs">
+        <Button href={href} variant={tone === "navy" ? "primary" : "secondary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="min-h-[44px] rounded-full shadow-xs">
           {ctaLabel}
         </Button>
       </div>
       {imageSrc ? (
-        <div className={cx("pointer-events-none absolute inset-y-0 end-0 overflow-hidden", !imageSrc.endsWith(".png") && "fade-start", scale.image)}>
+        <div className={cx("pointer-events-none absolute inset-y-0 end-0 overflow-hidden", scale.image)}>
           <Image
             src={imageSrc}
             alt=""
             fill
             sizes="(min-width: 1024px) 45vw, 60vw"
             priority={priority}
-            className={cx(
-              "transition-transform duration-500 ease-standard group-hover/banner:scale-105",
-              imageSrc.endsWith(".png") ? "object-contain p-4" : "object-cover"
-            )}
+            className="object-contain p-4 transition-transform duration-500 ease-standard group-hover/banner:scale-105"
           />
         </div>
       ) : (

@@ -33,6 +33,18 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
     return ti(text.key, text.values);
   }
 
+  const formatSpecValue = (key: string, value: string): string => {
+    const trimmed = value.trim();
+    if (!/^\d+(?:\.\d+)?$/.test(trimmed)) return trimmed;
+    const lower = key.toLowerCase();
+    if (lower.includes("power") || lower.includes("tdp") || lower.includes("watt")) return `${trimmed} W`;
+    if (lower.includes("_gb") || lower.includes("vram") || lower.includes("capacity_gb")) return `${trimmed} GB`;
+    if (lower.includes("_mb") || lower.includes("cache")) return `${trimmed} MB`;
+    if (lower.includes("mhz")) return `${trimmed} MHz`;
+    if (lower.includes("ghz")) return `${trimmed} GHz`;
+    return trimmed;
+  };
+
   return (
     <li
       className={cx(
@@ -52,7 +64,7 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
                 <li key={key} className="inline-flex items-center gap-1 rounded-xs bg-surface-2 px-2 py-0.5 text-caption text-text-2">
                   <span className="text-text-3">{specNames[key] ?? key}:</span>
                   <span dir="auto" className="font-semibold text-text">
-                    {value}
+                    {formatSpecValue(key, value)}
                   </span>
                 </li>
               ))}
