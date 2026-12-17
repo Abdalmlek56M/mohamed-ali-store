@@ -85,7 +85,7 @@ export default async function SharedBuildPage({ params }: Props) {
           token={token}
           evaluation={evaluation}
           slotNames={slotNames}
-          specNames={specNameMap(storefront.categoryTree)}
+          specNames={specNameMap(storefront.categoryTree, locale)}
           whatsApp={{ number: whatsAppNumber(storefront.contactLinks), template: storefront.whatsAppTemplates.build }}
           pageUrl={siteUrl(storefront.domain, `/b/${token}`)}
           canSave={!build.isOwner}

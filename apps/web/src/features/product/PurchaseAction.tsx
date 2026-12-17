@@ -26,7 +26,7 @@ export function PurchaseAction({ mode, line, size = "lg", className }: PurchaseA
 
   if (mode === "build") {
     return (
-      <Button href={`/builder?parts=${encodeURIComponent(line.code)}`} size={size} iconStart={Cpu} className={className}>
+      <Button href={`/builder?parts=${encodeURIComponent(line.code)}`} size={size} iconStart={Cpu} className={className ? `min-h-[46px] rounded-xl ${className}` : "min-h-[46px] rounded-xl"}>
         {t("buildOnly.cta")}
       </Button>
     );
@@ -34,7 +34,7 @@ export function PurchaseAction({ mode, line, size = "lg", className }: PurchaseA
   if (mode === "notify") {
     return (
       <>
-        <Button size={size} iconStart={Bell} aria-haspopup="dialog" onClick={() => setNotifyOpen(true)} className={className}>
+        <Button size={size} iconStart={Bell} aria-haspopup="dialog" onClick={() => setNotifyOpen(true)} className={className ? `min-h-[46px] rounded-xl ${className}` : "min-h-[46px] rounded-xl"}>
           {td("notifyMe")}
         </Button>
         <NotifyMeSheet open={notifyOpen} onClose={() => setNotifyOpen(false)} target={{ itemCode: line.code, modelName: line.modelName }} />
@@ -42,7 +42,7 @@ export function PurchaseAction({ mode, line, size = "lg", className }: PurchaseA
     );
   }
   return (
-    <Button size={size} iconStart={ShoppingCart} onClick={() => add(line)} className={className}>
+    <Button size={size} iconStart={ShoppingCart} onClick={() => add(line)} className={className ? `min-h-[46px] rounded-xl ${className}` : "min-h-[46px] rounded-xl"}>
       {td("addToCart")}
     </Button>
   );

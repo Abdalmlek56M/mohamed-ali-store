@@ -5,9 +5,9 @@ import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Button } from "@/components/ds/Button";
-import { ChoiceTile } from "@/components/ds/ChoiceTile";
 import { Sheet } from "@/components/ds/Sheet";
 import { TextField } from "@/components/ds/TextField";
+import { cx, ICON_STROKE } from "@/components/ds/variants";
 import { isEgyptMobile, isEmail } from "./request-fields";
 import { submitRequest, type SubmitOutcome } from "./submit-request";
 
@@ -92,18 +92,27 @@ export function NotifyMeSheet({ open, onClose, target }: NotifyMeSheetProps) {
           </p>
           <div className="flex flex-col gap-1.5">
             <span className="text-small font-medium text-text">{t("condition")}</span>
-            <div role="radiogroup" aria-label={t("condition")} className="grid grid-cols-3 gap-2">
-              {CONDITIONS.map((value) => (
-                <ChoiceTile
-                  key={value}
-                  name="notify-condition"
-                  value={value}
-                  icon={CONDITION_ICONS[value]}
-                  title={t(`conditions.${value}`)}
-                  checked={condition === value}
-                  onChange={() => setCondition(value)}
-                />
-              ))}
+            <div role="radiogroup" aria-label={t("condition")} className="grid grid-cols-3 gap-2 rounded-2xl bg-surface-2 p-1.5">
+              {CONDITIONS.map((value) => {
+                const Icon = CONDITION_ICONS[value];
+                const active = condition === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setCondition(value)}
+                    className={cx(
+                      "inline-flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-caption font-semibold transition-[background-color,color,box-shadow] duration-200 ease-standard",
+                      active ? "bg-primary text-on-primary shadow-xs" : "text-text-2 hover:bg-surface hover:text-link"
+                    )}
+                  >
+                    <Icon className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    <span>{t(`conditions.${value}`)}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
           <TextField
@@ -141,7 +150,7 @@ export function NotifyMeSheet({ open, onClose, target }: NotifyMeSheetProps) {
           {outcome ? (
             <Alert tone="danger">{t(outcome.status === "invalid" ? "errors.invalid" : "errors.failed")}</Alert>
           ) : null}
-          <Button type="submit" variant="primary" loading={busy} fullWidth>
+          <Button type="submit" variant="primary" loading={busy} fullWidth className="min-h-[46px] rounded-xl">
             {t("submit")}
           </Button>
           <p className="text-caption text-text-3">{t("note")}</p>

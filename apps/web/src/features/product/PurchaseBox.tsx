@@ -145,7 +145,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
           <PurchaseAction mode={mode} line={line} className="w-full" />
         </div>
         {whatsAppHref ? (
-          <Button href={whatsAppHref} target="_blank" rel="noreferrer" variant="whatsapp" size="lg" iconStart={MessageCircle} fullWidth>
+          <Button href={whatsAppHref} target="_blank" rel="noreferrer" variant="whatsapp" size="lg" iconStart={MessageCircle} fullWidth className="min-h-[46px] rounded-xl">
             {soldOut ? t("askWhatsApp") : t("orderWhatsApp")}
           </Button>
         ) : null}

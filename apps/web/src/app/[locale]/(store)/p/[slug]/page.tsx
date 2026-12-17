@@ -152,7 +152,7 @@ export default async function ProductPage({ params }: Props) {
             <div className="flex min-w-0 flex-col gap-2">
               {brand ? (
                 <Link href={brandHref(brand.slug)} aria-label={t("brandLink", { brand: brand.name })} dir="auto" className="flex items-center gap-2 self-start text-overline uppercase text-text-3 hover:text-link">
-                  <BrandMark logoStorageKey={brand.logoStorageKey} size="sm" />
+                  <BrandMark logoStorageKey={brand.logoStorageKey} slug={brand.slug} name={brand.name} size="sm" />
                   {brand.name}
                 </Link>
               ) : null}

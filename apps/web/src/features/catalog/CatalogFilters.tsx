@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { categoryPath, effectiveSpecs, type CategoryNode } from "@/lib/categories";
 import { localizedName } from "@/lib/localized-name";
 import type { Brand } from "@/lib/storefront";
+import { resolveBrandLogo } from "@/features/home/brand-logo-rules";
 import { BrandMark } from "./BrandMark";
 import { catalogHref, type CatalogState } from "./catalog-query";
 import { BRAND_PREVIEW, priceBounds, visibleBrands } from "./catalog-filter-rules";
@@ -26,7 +27,7 @@ interface CatalogFiltersProps {
   showSoldOut: boolean;
 }
 
-const ROW = "flex min-h-9 items-center rounded-sm px-2 text-body transition-colors duration-120 ease-standard hover:bg-surface-3";
+const ROW = "flex min-h-9 items-center rounded-xl px-2.5 text-body transition-colors duration-150 ease-standard hover:bg-surface-2";
 
 function CategoryList({ nodes, state, openIds, locale }: { nodes: CategoryNode[]; state: CatalogState; openIds: ReadonlySet<string>; locale: string }) {
   return (
@@ -79,7 +80,12 @@ function BrandFilter({ state, brands }: { state: CatalogState; brands: Brand[] }
   const t = useTranslations("catalog.filters");
   const go = useCatalogNavigate();
   const [expanded, setExpanded] = useState(false);
-  const shown = visibleBrands(brands, state.brand, expanded);
+  const ordered = [...brands].sort((a, b) => {
+    const aHas = resolveBrandLogo(a.slug, a.name, a.logoStorageKey) ? 0 : 1;
+    const bHas = resolveBrandLogo(b.slug, b.name, b.logoStorageKey) ? 0 : 1;
+    return aHas - bHas;
+  });
+  const shown = visibleBrands(ordered, state.brand, expanded);
 
   return (
     <div className="flex flex-col gap-2">
@@ -89,7 +95,7 @@ function BrandFilter({ state, brands }: { state: CatalogState; brands: Brand[] }
           return (
             <li key={brand.id} className="flex items-center justify-between gap-2">
               <Checkbox label={brand.name} checked={selected} onChange={() => go(catalogHref(state, { brand: selected ? null : brand.slug }))} />
-              <BrandMark logoStorageKey={brand.logoStorageKey} size="sm" />
+              <BrandMark logoStorageKey={brand.logoStorageKey} slug={brand.slug} name={brand.name} size="sm" />
             </li>
           );
         })}
@@ -104,12 +110,11 @@ function BrandFilter({ state, brands }: { state: CatalogState; brands: Brand[] }
 }
 
 /**
- * The filter sidebar (also the body of the phone drawer): category tree, condition, price, brand, availability and the spec
- * filters of the chosen category. Every choice is a URL change, so the page stays shareable and indexable.
+ * The filter sidebar (also the body of the phone drawer): category tree, price, brand, availability and the spec
+ * filters of the chosen category (condition New/Used lives in the prominent centered header toggle to avoid duplication).
  */
 export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut }: CatalogFiltersProps) {
   const t = useTranslations("catalog.filters");
-  const tc = useTranslations("common.condition");
   const locale = useLocale();
   const go = useCatalogNavigate();
   const openIds = new Set(categoryId ? categoryPath(tree, categoryId).map((node) => node.id) : []);
@@ -133,23 +138,6 @@ export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut }:
           )
         }]
       : []),
-    {
-      id: "condition",
-      title: t("condition"),
-      defaultOpen: true,
-      content: (
-        <ul className="flex flex-col gap-2">
-          {(["New", "Used"] as const).map((condition) => {
-            const selected = state.condition === condition;
-            return (
-              <li key={condition}>
-                <Checkbox label={tc(condition)} checked={selected} onChange={() => go(catalogHref(state, { condition: selected ? null : condition }))} />
-              </li>
-            );
-          })}
-        </ul>
-      )
-    },
     { id: "price", title: t("price"), defaultOpen: true, content: <PriceFilter key={`${state.min}-${state.max}`} state={state} /> },
     ...(brands.length > 0 ? [{ id: "brand", title: t("brand"), defaultOpen: true, content: <BrandFilter state={state} brands={brands} /> }] : []),
     ...(showSoldOut
