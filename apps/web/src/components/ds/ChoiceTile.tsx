@@ -11,7 +11,7 @@ export interface ChoiceTileProps extends Omit<InputHTMLAttributes<HTMLInputEleme
   trailing?: ReactNode;
 }
 
-/** A radio (or checkbox) card for delivery, payment and sell mode. Selected = 2 px primary border. */
+/** Silky UpToDate-inspired radio/checkbox card with custom indicator dot and soft brand ring glow when selected. */
 export function ChoiceTile({ type = "radio", title, description, icon: Icon, trailing, id: idProp, className, ...rest }: ChoiceTileProps) {
   const generated = useId();
   const id = idProp ?? generated;
@@ -19,20 +19,30 @@ export function ChoiceTile({ type = "radio", title, description, icon: Icon, tra
     <label
       htmlFor={id}
       className={cx(
-        "flex cursor-pointer items-center gap-3 rounded-md border border-border-strong bg-surface p-3 transition-colors duration-120 ease-standard hover:border-text-3",
-        "has-[:checked]:border-primary has-[:checked]:bg-primary-soft has-[:checked]:ring-1 has-[:checked]:ring-primary",
+        "group/choice flex cursor-pointer items-center gap-3.5 rounded-md border border-border bg-surface px-4 py-3.5 transition-[border-color,background-color,box-shadow] duration-300 ease-standard hover:border-border-strong",
+        "has-[:checked]:border-primary has-[:checked]:bg-primary-soft/50 has-[:checked]:ring-4 has-[:checked]:ring-primary/15",
         "has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
         "has-[:disabled]:cursor-not-allowed has-[:disabled]:border-border has-[:disabled]:bg-surface-3 has-[:disabled]:text-text-3",
         className
       )}
     >
       <input {...rest} id={id} type={type} className="peer sr-only" />
-      {Icon ? <Icon className="size-6 shrink-0 text-text-2" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
-      <span className="flex min-w-0 flex-1 flex-col">
+      <span
+        aria-hidden="true"
+        className={cx(
+          "inline-flex size-5 shrink-0 items-center justify-center border-2 border-border-strong bg-surface transition-[border-color,background-color] duration-200 ease-standard",
+          type === "radio" ? "rounded-full" : "rounded-xs",
+          "peer-checked:border-primary peer-checked:bg-primary"
+        )}
+      >
+        <span className="size-2 scale-0 rounded-full bg-on-primary transition-transform duration-200 ease-standard peer-checked:scale-100 group-has-[:checked]/choice:scale-100" />
+      </span>
+      {Icon ? <Icon className="size-5 shrink-0 text-text-2" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body font-semibold text-text peer-disabled:text-text-3">{title}</span>
         {description ? <span className="text-small text-text-3">{description}</span> : null}
       </span>
-      {trailing ? <span className="shrink-0 text-body font-semibold text-text">{trailing}</span> : null}
+      {trailing ? <span className="shrink-0 text-body font-semibold text-link">{trailing}</span> : null}
     </label>
   );
 }

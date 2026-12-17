@@ -5,34 +5,43 @@ import { cx } from "./variants";
 interface BrandTileProps {
   name: string;
   href: string;
-  /** Logo image; without it the brand name is set in the display face. */
+  /** Official brand logo image (SVG or PNG); without it the brand name is rendered cleanly. */
   logoSrc?: string;
   className?: string;
 }
 
+/** Silky UpToDate-inspired brand card: crisp logo mark + brand name, gentle lift and ambient shadow on hover. */
 export function BrandTile({ name, href, logoSrc, className }: BrandTileProps) {
   return (
     <Link
       href={href}
       aria-label={name}
       className={cx(
-        "group/brand relative flex h-24 items-center justify-center rounded-md border-0 bg-surface px-5 shadow-xs transition-shadow duration-300 ease-standard hover:shadow-md sm:h-28",
+        "group/brand flex flex-col items-center justify-center gap-2.5 rounded-md border-0 bg-surface px-4 py-5 text-center shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:-translate-y-1 hover:shadow-md",
         className
       )}
     >
       {logoSrc ? (
-        <Image
-          src={logoSrc}
-          alt=""
-          fill
-          sizes="220px"
-          className="object-contain p-3.5"
-        />
-      ) : (
-        <span dir="auto" className="truncate font-display text-h3 font-bold text-text-2 transition-colors duration-300 group-hover/brand:text-link">
-          {name}
+        <span className="relative flex h-9 w-24 items-center justify-center">
+          <Image
+            src={logoSrc}
+            alt=""
+            fill
+            sizes="96px"
+            unoptimized={logoSrc.endsWith(".svg")}
+            className="object-contain transition-transform duration-300 ease-standard group-hover/brand:scale-105"
+          />
         </span>
-      )}
+      ) : null}
+      <span
+        dir="auto"
+        className={cx(
+          "max-w-full truncate font-semibold text-text transition-colors duration-300 ease-standard group-hover/brand:text-link",
+          logoSrc ? "text-small tracking-wide" : "font-display text-h4"
+        )}
+      >
+        {name}
+      </span>
     </Link>
   );
 }

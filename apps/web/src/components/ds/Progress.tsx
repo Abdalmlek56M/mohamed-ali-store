@@ -30,7 +30,7 @@ export function Progress({ value, label, showLabel = false, tone = "brand", clas
         </div>
       ) : null}
       <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(clamped)} className="h-2 overflow-hidden rounded-full bg-surface-3">
-        <div className={cx("h-full rounded-full transition-all duration-300 ease-standard", FILL[tone])} style={{ width: `${clamped}%` }} />
+        <div className={cx("h-full rounded-full transition-[width] duration-500 ease-standard", FILL[tone])} style={{ width: `${clamped}%` }} />
       </div>
     </div>
   );

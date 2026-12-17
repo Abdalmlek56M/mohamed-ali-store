@@ -72,8 +72,8 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
     <li
       ref={row}
       className={cx(
-        "group/slot scroll-mt-24 overflow-hidden rounded-md border bg-surface transition-[transform,border-color,box-shadow] duration-200 ease-standard",
-        open ? "border-primary shadow-md ring-1 ring-primary" : "border-border hover:border-primary/50 hover:shadow-sm"
+        "group/slot scroll-mt-24 overflow-hidden rounded-md border bg-surface transition-[border-color,box-shadow] duration-300 ease-standard",
+        open ? "border-primary shadow-md ring-4 ring-primary/15" : filled ? "border-primary/45 shadow-xs hover:border-primary hover:shadow-sm" : "border-border hover:border-border-strong hover:shadow-sm"
       )}
     >
       <div className="flex items-center gap-3 p-3.5 sm:p-4">
