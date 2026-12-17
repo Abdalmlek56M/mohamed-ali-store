@@ -90,16 +90,16 @@ export function SettingsScreen() {
           ))}
         </Select>
       </div>
-      <div className="grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start">
-        <nav aria-label={t("sectionsLabel")} className="hidden flex-col gap-1 rounded-md border border-border bg-surface p-2 lg:flex">
+      <div className="grid gap-5 lg:grid-cols-[230px_minmax(0,1fr)] lg:items-start">
+        <nav aria-label={t("sectionsLabel")} className="hidden flex-col gap-1 rounded-2xl bg-surface p-2.5 shadow-xs ring-1 ring-border/60 lg:flex">
           {SETTINGS_SECTIONS.map((key) => (
             <button
               key={key}
               type="button"
               aria-current={key === section ? "page" : undefined}
               onClick={() => choose(key)}
-              className={`h-10 rounded-sm px-3 text-start text-body transition-colors duration-120 ease-standard ${
-                key === section ? "bg-primary-soft font-semibold text-link" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
+              className={`min-h-[40px] rounded-xl px-3.5 text-start text-body transition-all duration-200 ease-standard ${
+                key === section ? "bg-primary-soft font-semibold text-link" : "font-medium text-text-2 hover:bg-surface-3/80 hover:text-text"
               }`}
             >
               {t(`sections.${key}`)}
@@ -111,7 +111,7 @@ export function SettingsScreen() {
           {state.status === "error" ? (
             <ErrorPanel message={t("failed")} retryLabel={t("retry")} onRetry={reload} />
           ) : view ? (
-            <section key={`${section}-${generation}`} className="min-w-0 rounded-md border border-border bg-surface p-5 md:p-6">
+            <section key={`${section}-${generation}`} className="min-w-0 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60 md:p-6">
               <DirtyReportContext.Provider value={setDirty}>
                 <SectionBody section={section} view={view} rates={state.status === "ready" ? state.data.rates.governorates : []} onSaved={onSaved} onStale={onStale} />
               </DirtyReportContext.Provider>

@@ -1,8 +1,9 @@
 "use client";
 
+import { Boxes, Inbox, List, Moon, ScanBarcode, Search, ShoppingBag, Truck, User, type LucideIcon } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { BoxIcon, InboxIcon, ListIcon, MoonIcon, RegisterIcon, SearchIcon, StorageIcon, TruckIcon, UserIcon } from "@/components/ui/icons";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { useRouter } from "@/i18n/navigation";
 import { AREA_ICONS } from "../admin-nav-icons";
 import { searchRecords, type RecordResults } from "./palette-api";
@@ -16,19 +17,19 @@ const SEARCH_DELAY_MS = 250;
 /** Sections in the order they appear; a record kind with no match is left out. */
 const SECTION_ORDER: readonly PaletteKind[] = ["action", "page", "order", "customer", "item", "purchase"];
 
-const ACTION_ICONS: Record<QuickActionKey, typeof BoxIcon> = {
-  newSale: RegisterIcon, newPurchase: TruckIcon, newOrders: BoxIcon, newRequests: InboxIcon, toggleTheme: MoonIcon, toggleDensity: ListIcon
+const ACTION_ICONS: Record<QuickActionKey, LucideIcon> = {
+  newSale: ScanBarcode, newPurchase: Truck, newOrders: ShoppingBag, newRequests: Inbox, toggleTheme: Moon, toggleDensity: List
 };
 
-const KIND_ICONS: Record<Exclude<PaletteKind, "action" | "page">, typeof BoxIcon> = {
-  order: BoxIcon, customer: UserIcon, item: StorageIcon, purchase: TruckIcon
+const KIND_ICONS: Record<Exclude<PaletteKind, "action" | "page">, LucideIcon> = {
+  order: ShoppingBag, customer: User, item: Boxes, purchase: Truck
 };
 
 function EntryIcon({ entry }: { entry: PaletteEntry }) {
   const Icon = entry.kind === "action" && entry.actionKey ? ACTION_ICONS[entry.actionKey]
     : entry.kind === "page" && entry.areaKey ? AREA_ICONS[entry.areaKey]
-      : entry.kind === "action" || entry.kind === "page" ? SearchIcon : KIND_ICONS[entry.kind];
-  return <Icon size={18} />;
+      : entry.kind === "action" || entry.kind === "page" ? Search : KIND_ICONS[entry.kind];
+  return <Icon className="size-[18px] shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />;
 }
 
 interface BodyProps {
@@ -92,8 +93,8 @@ function PaletteBody({ permissions, onClose, onCommand }: BodyProps) {
 
   return (
     <div className="flex max-h-[min(560px,80dvh)] flex-col">
-      <div className="flex items-center gap-2.5 border-b border-line px-4">
-        <span aria-hidden="true" className="text-ink-muted"><SearchIcon size={18} /></span>
+      <div className="flex items-center gap-2.5 border-b border-border px-4">
+        <span aria-hidden="true" className="text-text-3"><Search className="size-[18px]" strokeWidth={ICON_STROKE} /></span>
         <input
           type="search" role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-label={t("title")}
           aria-activedescendant={current >= 0 ? `${listId}-${current}` : undefined}
@@ -112,15 +113,15 @@ function PaletteBody({ permissions, onClose, onCommand }: BodyProps) {
               if (entry) choose(entry);
             }
           }}
-          className="h-14 min-w-0 flex-1 bg-transparent text-base text-ink [appearance:none] outline-none placeholder:text-ink-muted [&::-webkit-search-cancel-button]:hidden"
+          className="h-14 min-w-0 flex-1 bg-transparent text-base text-text [appearance:none] outline-none placeholder:text-text-3 [&::-webkit-search-cancel-button]:hidden"
         />
-        <kbd dir="ltr" className="hidden rounded-sm border border-line px-1.5 font-mono text-[11px] text-ink-muted md:inline">Esc</kbd>
+        <kbd dir="ltr" className="hidden rounded-md border border-border px-1.5 font-mono text-[11px] text-text-3 md:inline">Esc</kbd>
       </div>
 
       <ul id={listId} role="listbox" aria-label={t("title")} className="m-0 min-h-0 flex-1 list-none overflow-y-auto p-2">
         {sections.map((section) => (
           <li key={section.kind} role="presentation" className="flex flex-col">
-            <span className="px-2.5 pb-1 pt-2 text-[11px] font-bold text-ink-muted">{t(`groups.${section.kind}`)}</span>
+            <span className="px-2.5 pb-1 pt-2 text-[11px] font-bold uppercase tracking-wider text-text-3">{t(`groups.${section.kind}`)}</span>
             <ul role="presentation" className="m-0 flex list-none flex-col gap-0.5 p-0">
               {section.entries.map((entry) => {
                 const position = index(entry);
@@ -128,12 +129,12 @@ function PaletteBody({ permissions, onClose, onCommand }: BodyProps) {
                   <li
                     key={entry.id} id={`${listId}-${position}`} role="option" aria-selected={position === current}
                     onMouseMove={() => setActive(position)} onClick={() => choose(entry)}
-                    className={`flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-2.5 py-1.5 ${position === current ? "bg-paper outline-1 -outline-offset-1 outline-focus" : ""}`}
+                    className={`flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl px-3 py-2 transition-colors duration-150 ease-standard ${position === current ? "bg-primary-soft text-link" : "text-text hover:bg-surface-2"}`}
                   >
-                    <span aria-hidden="true" className="text-ink-muted"><EntryIcon entry={entry} /></span>
+                    <span aria-hidden="true" className={position === current ? "text-link" : "text-text-3"}><EntryIcon entry={entry} /></span>
                     <span className="flex min-w-0 flex-1 flex-col">
-                      <span dir="auto" className={`truncate text-sm font-bold [unicode-bidi:isolate] ${entry.kind === "order" || entry.kind === "item" || entry.kind === "purchase" ? "font-mono" : ""}`}>{entry.label}</span>
-                      {entry.hint ? <span dir="auto" className="truncate text-xs text-ink-muted [unicode-bidi:isolate]">{entry.hint}</span> : null}
+                      <span dir="auto" className={`truncate text-small font-semibold [unicode-bidi:isolate] ${entry.kind === "order" || entry.kind === "item" || entry.kind === "purchase" ? "font-price" : ""}`}>{entry.label}</span>
+                      {entry.hint ? <span dir="auto" className="truncate text-caption text-text-3 [unicode-bidi:isolate]">{entry.hint}</span> : null}
                     </span>
                   </li>
                 );
@@ -141,12 +142,12 @@ function PaletteBody({ permissions, onClose, onCommand }: BodyProps) {
             </ul>
           </li>
         ))}
-        {rows.length === 0 && !(searching && records === null) ? <li role="presentation" className="px-3 py-8 text-center text-sm font-bold text-ink-muted">{t("empty")}</li> : null}
-        {searching && records === null ? <li role="presentation" className="px-3 py-3 text-center text-sm text-ink-muted">{t("searching")}</li> : null}
-        {records?.failed ? <li role="presentation" className="px-3 py-2 text-center text-xs font-bold text-error-text">{t("failed")}</li> : null}
+        {rows.length === 0 && !(searching && records === null) ? <li role="presentation" className="px-3 py-8 text-center text-small font-semibold text-text-3">{t("empty")}</li> : null}
+        {searching && records === null ? <li role="presentation" className="px-3 py-3 text-center text-small text-text-3">{t("searching")}</li> : null}
+        {records?.failed ? <li role="presentation" className="px-3 py-2 text-center text-caption font-semibold text-danger">{t("failed")}</li> : null}
       </ul>
 
-      <p className="m-0 hidden gap-4 border-t border-line px-4 py-2 text-xs text-ink-muted md:flex">
+      <p className="m-0 hidden gap-4 border-t border-border px-4 py-2.5 text-caption text-text-3 md:flex">
         <span>{t("hintMove")}</span>
         <span>{t("hintOpen")}</span>
       </p>
@@ -182,7 +183,7 @@ export function CommandPalette({ open, ...body }: CommandPaletteProps) {
       onClick={(event) => {
         if (event.target === event.currentTarget) body.onClose();
       }}
-      className="admin-dialog fixed inset-x-0 top-[6dvh] m-0 mx-auto mb-auto w-[min(640px,calc(100vw-16px))] max-w-none overflow-hidden rounded-panel border-0 bg-surface p-0 text-ink shadow-[0_0_40px_rgba(21,23,27,.25)] backdrop:bg-scrim md:top-[12dvh]"
+      className="fixed inset-x-0 top-[6dvh] m-0 mx-auto mb-auto w-[min(640px,calc(100vw-16px))] max-w-none overflow-hidden rounded-2xl bg-surface p-0 text-text shadow-lg ring-1 ring-border/70 backdrop:bg-scrim md:top-[12dvh]"
     >
       {open ? <PaletteBody {...body} /> : null}
     </dialog>

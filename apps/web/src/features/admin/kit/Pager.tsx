@@ -6,7 +6,7 @@ import { Button } from "@/components/ds/Button";
 import { pagerView, type PageInfo } from "./paging";
 
 const PAGE_BTN =
-  "inline-flex h-9 min-w-9 items-center justify-center rounded-sm px-2.5 font-price text-small font-semibold tabular-nums transition-colors duration-120 ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+  "inline-flex min-h-[44px] min-w-[44px] md:min-h-0 md:h-9 md:min-w-9 items-center justify-center rounded-xl px-2.5 font-price text-small font-semibold tabular-nums transition-all duration-200 ease-standard focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** "21–40 of 135" and the page buttons under a table; hidden when everything fits on one page. */
 export function Pager({ info, onPage }: { info: PageInfo; onPage: (page: number) => void }) {

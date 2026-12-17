@@ -80,18 +80,18 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
             <InvoiceTotals invoice={invoice} />
           </div>
 
-          <div className="flex items-end justify-between gap-8 pt-6 text-xs text-ink-muted">
-            <div className="flex-1 border-t border-dashed border-ink/40 pt-2 text-center">
+          <div className="flex items-end justify-between gap-8 pt-6 text-xs text-ink-muted print:text-ink">
+            <div className="flex-1 border-t border-dashed border-ink/40 pt-2 text-center print:border-ink">
               {branding.storeName}
             </div>
-            <div className="flex-1 border-t border-dashed border-ink/40 pt-2 text-center">
+            <div className="flex-1 border-t border-dashed border-ink/40 pt-2 text-center print:border-ink">
               {invoice.customerName}
             </div>
           </div>
 
           <footer className="flex flex-col gap-2 border-t-2 border-ink pt-3 text-xs">
             <b className="text-[13px]">{t("terms")}</b>
-            <ul className="m-0 flex list-disc flex-col gap-0.5 ps-4 text-ink-muted">
+            <ul className="m-0 flex list-disc flex-col gap-0.5 ps-4 text-ink-muted print:text-ink">
               {terms.map((term) => <li key={term}>{term}</li>)}
             </ul>
             <span className="mt-1 text-center font-bold">{t("thanks")}</span>

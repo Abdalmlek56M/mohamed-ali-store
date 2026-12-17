@@ -9,7 +9,7 @@ import { BoxIcon, EyeIcon } from "@/components/ui/icons";
 import { buttonClass, buttonIconSize } from "../kit/Button";
 import { StockDot } from "@/components/ui/StockDot";
 
-const cell = "border-t border-line px-2 py-2";
+const cell = "border-t border-border/70 px-2.5 py-2.5";
 
 /** Parts customers asked to be told about ("notify me"), with how many are still waiting and whether it is in stock now. */
 export function DemandPanel({ rows }: { rows: AdminDashboard["notifyMeDemand"] }) {
@@ -40,7 +40,7 @@ export function AgingPanel({ aging }: { aging: DashboardData["stockAging"] }) {
   const locale = useLocale();
   return (
     <Panel
-      title={<>{t("title")} <span className="text-sm font-normal text-ink-muted">{t("summary", { count: aging.count, cost: formatEgp(aging.costTotal, locale) })}</span></>}
+      title={<>{t("title")} <span className="text-small font-normal text-text-2">{t("summary", { count: aging.count, cost: formatEgp(aging.costTotal, locale) })}</span></>}
       action={<Link href="/admin/inventory" className={buttonClass({ size: "sm" })}><BoxIcon size={buttonIconSize("sm")} />{t("all")}</Link>}
     >
       {aging.oldest.length ? (
@@ -49,11 +49,11 @@ export function AgingPanel({ aging }: { aging: DashboardData["stockAging"] }) {
             const condition = parseCondition(unit.condition);
             return (
               <tr key={unit.unitId}>
-                <td className={`${cell} font-mono text-xs`}><span dir="ltr">{unit.stockItemCode}</span></td>
+                <td className={`${cell} font-price text-caption`}><span dir="ltr">{unit.stockItemCode}</span></td>
                 <td className={cell}><span dir="ltr">{unit.name}</span></td>
                 <td className={cell}>{condition ? <ConditionBadge condition={condition} /> : unit.condition}</td>
                 <td className={cell}>{t("daysValue", { count: unit.daysInStock })}</td>
-                <td className={`${cell} whitespace-nowrap`}>{formatEgp(unit.cost, locale)}</td>
+                <td className={`${cell} whitespace-nowrap font-price font-semibold tabular-nums`}>{formatEgp(unit.cost, locale)}</td>
               </tr>
             );
           })}
@@ -74,7 +74,7 @@ export function PartnersPanel({ rows }: { rows: DashboardData["partnerProfitsThi
           {rows.map((row) => (
             <tr key={row.partnerId}>
               <td className={cell}>{row.name}</td>
-              <td className={`${cell} whitespace-nowrap font-bold`}>{formatEgp(row.earned, locale)}</td>
+              <td className={`${cell} whitespace-nowrap font-price font-bold tabular-nums`}>{formatEgp(row.earned, locale)}</td>
             </tr>
           ))}
         </PanelTable>
@@ -94,7 +94,7 @@ export function AccountsPanel({ rows }: { rows: DashboardData["snapshot"]["accou
           {rows.map((row) => (
             <tr key={row.id}>
               <td className={cell}>{row.name}</td>
-              <td className={`${cell} whitespace-nowrap font-bold`}>{formatEgp(row.balance, locale)}</td>
+              <td className={`${cell} whitespace-nowrap font-price font-bold tabular-nums`}>{formatEgp(row.balance, locale)}</td>
             </tr>
           ))}
         </PanelTable>

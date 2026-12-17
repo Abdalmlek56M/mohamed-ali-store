@@ -2,9 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { Badge } from "@/components/ds/Badge";
 import { ConditionBadge } from "@/components/ui/ConditionBadge";
 import { ArrowBackIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
@@ -75,31 +75,35 @@ export function StockItemPage({ id }: { id: string }) {
     { label: t("facts.added"), value: formatDate(item.createdAtUtc, locale) }
   ];
 
+  const card = "flex min-w-0 flex-col gap-4 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60";
   return (
     <>
       <PageHeader title={item.code} actions={back} />
-      <section className={cardClass({ className: "gap-4" })}>
+      <section className={card}>
         <div className="flex flex-wrap items-center gap-2">
-          <h2 dir="auto" className="m-0 text-[17px] font-bold [unicode-bidi:isolate]">{item.modelName}</h2>
+          <h2 dir="auto" className="m-0 font-display text-h3 font-semibold text-text [unicode-bidi:isolate]">{item.modelName}</h2>
           <ConditionBadge condition={item.condition === "New" ? "New" : "Used"} />
-          <span className="text-xs text-ink-muted">{item.isPublished ? t("published") : t("notPublished")}</span>
+          <Badge tone={item.isPublished ? "success" : "neutral"}>{item.isPublished ? t("published") : t("notPublished")}</Badge>
+          {item.maxDisplayedCount != null && item.maxDisplayedCount < item.availableCount ? (
+            <Badge tone="brand">{item.maxDisplayedCount} / {item.availableCount}</Badge>
+          ) : null}
         </div>
         <dl className="m-0 grid grid-cols-2 gap-3 sm:grid-cols-3">
           {facts.map((fact) => (
             <div key={fact.label} className="flex flex-col gap-0.5">
-              <dt className="text-xs text-ink-muted">{fact.label}</dt>
-              <dd className="m-0 font-bold">{fact.value}</dd>
+              <dt className="text-caption text-text-3">{fact.label}</dt>
+              <dd className="m-0 font-price font-bold text-text">{fact.value}</dd>
             </div>
           ))}
         </dl>
         <StockItemActions item={item} onChanged={refresh} />
       </section>
-      <section className={cardClass({ className: "gap-4" })}>
+      <section className={card}>
         <StockUnits item={item} partners={partners} canAssign={has("Finance.ManagePartnerAgreements")} canEditStockValue={canEdit && has("Inventory.ViewCosts")} canEditSerial={canEdit} showCosts={has("Inventory.ViewCosts")} onChanged={refresh} onStale={stale} />
       </section>
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-5">
-          <section className={cardClass({ className: "gap-4" })}>
+          <section className={card}>
             <StockItemForm
               key={item.rowVersion} item={item} tree={tree} brands={brands} warrantyLabels={warrantyLabels} canEdit={canEdit} showCosts={has("Inventory.ViewCosts")}
               onSaved={setFresh}

@@ -117,9 +117,9 @@ export async function InvoiceLines({ lines }: { lines: Schemas["InvoiceLineView"
         {WIDTHS.map((width, index) => <col key={index} style={width ? { width } : undefined} />)}
       </colgroup>
       <thead>
-        <tr className="bg-carbon text-on-carbon [print-color-adjust:exact]">
+        <tr className="bg-carbon text-on-carbon [print-color-adjust:exact] print:bg-paper print:text-ink">
           {heads.map((head, index) => (
-            <th key={head} scope="col" className={`border border-carbon px-2 py-2 text-xs font-bold ${align(index)}`}>{head}</th>
+            <th key={head} scope="col" className={`border border-carbon px-2 py-2 text-xs font-bold print:border-ink ${align(index)}`}>{head}</th>
           ))}
         </tr>
       </thead>

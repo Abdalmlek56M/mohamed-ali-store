@@ -9,10 +9,10 @@ import { ICON_STROKE } from "@/components/ds/variants";
 export function LoadingCard({ className = "h-64", label }: { className?: string; label?: string }) {
   return label ? (
     <div role="status" aria-label={label}>
-      <Skeleton className={`w-full rounded-md ${className}`} />
+      <Skeleton className={`w-full rounded-2xl ${className}`} />
     </div>
   ) : (
-    <Skeleton className={`w-full rounded-md ${className}`} />
+    <Skeleton className={`w-full rounded-2xl ${className}`} />
   );
 }
 
@@ -35,7 +35,7 @@ export function ErrorPanel({ message, retryLabel, onRetry }: { message: string; 
 /** Nothing to list: an outline icon in a circle and one line, in a bordered card. */
 export function EmptyPanel({ message, icon: Icon }: { message: string; icon?: ComponentType<{ size?: number }> }) {
   return (
-    <div className="flex flex-col items-center gap-2.5 rounded-md border border-border bg-surface px-4 py-10 text-center text-text-2">
+    <div className="flex flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-12 text-center text-text-2 shadow-xs ring-1 ring-border/60">
       <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-full bg-surface-3 text-text-2">
         {Icon ? <Icon size={22} /> : <Inbox className="size-6" strokeWidth={ICON_STROKE} />}
       </span>

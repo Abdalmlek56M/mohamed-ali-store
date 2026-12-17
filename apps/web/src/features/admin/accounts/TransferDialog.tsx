@@ -52,7 +52,7 @@ export function TransferDialog({ accounts, today, onDone, onClose }: { accounts:
         onClose={() => setConfirming(false)}
       />
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); if (transferValid(form)) setConfirming(true); }}>
-        <p className="m-0 text-sm text-ink-muted">{t("hint")}</p>
+        <p className="m-0 text-small text-text-2">{t("hint")}</p>
         <SelectField label={t("from")} name="from" value={form.from} onChange={(from) => set({ from })} options={options(form.to)} error={submit.errors.fields.fromAccountId} />
         <SelectField label={t("to")} name="to" value={form.to} onChange={(to) => set({ to })} options={options(form.from)} error={submit.errors.fields.toAccountId} />
         <div className="grid gap-3 sm:grid-cols-2">

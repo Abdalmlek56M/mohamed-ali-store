@@ -6,10 +6,10 @@ import { Alert } from "@/components/ds/Alert";
 export function PageHeader({ title, actions }: { title: string; actions?: ReactNode }) {
   const t = useTranslations("admin.shell");
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-4 pb-1">
       <div className="flex min-w-0 flex-col gap-0.5">
-        <span className="text-overline text-text-3">{t("eyebrow")}</span>
-        <h1 className="font-display text-h1 text-text">{title}</h1>
+        <span className="text-[11px] font-bold uppercase tracking-wider text-text-3">{t("eyebrow")}</span>
+        <h1 className="font-display text-h1 font-bold tracking-tight text-text">{title}</h1>
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
     </div>
