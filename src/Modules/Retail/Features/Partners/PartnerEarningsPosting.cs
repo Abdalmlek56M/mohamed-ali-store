@@ -13,11 +13,14 @@ internal static class PartnerEarningsPosting
     public static async Task PostForOrderAsync(RetailDbContext db, StoreOrder order, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
-        var unitIds = order.Items.SelectMany(item => item.Components).Select(component => component.UnitId).Distinct().ToList();
-        var units = await db.Units.AsNoTracking().Where(unit => unitIds.Contains(unit.Id) && unit.PartnerId != null)
+        var allUnitIds = order.Items.SelectMany(item => item.Components).Select(component => component.UnitId).Distinct().ToList();
+        var units = await db.Units.AsNoTracking().Where(unit => allUnitIds.Contains(unit.Id) && unit.PartnerId != null)
             .ToDictionaryAsync(unit => unit.Id, cancellationToken);
         if (units.Count == 0) return;
-        var partnerIds = units.Values.Select(unit => unit.PartnerId!.Value).Distinct().ToList();
+        var partnerIds = units.Values.Select(unit => unit.PartnerId!.Value).Distinct().OrderBy(id => id).ToList();
+        foreach (var partnerId in partnerIds)
+            await db.LockPartnerAsync(partnerId, cancellationToken);
+
         var partners = await db.Partners.AsNoTracking().Where(partner => partnerIds.Contains(partner.Id)).ToDictionaryAsync(partner => partner.Id, cancellationToken);
         var existing = (await db.PartnerEarnings.AsNoTracking()
                 .Where(earning => earning.OrderId == order.Id)
@@ -25,6 +28,19 @@ internal static class PartnerEarningsPosting
                 .ToListAsync(cancellationToken))
             .Select(entry => (entry.OrderItemComponentId, entry.PartnerId))
             .ToHashSet();
+
+        var assemblyIds = order.Items.Select(item => item.AssemblyId).OfType<Guid>().Distinct().ToList();
+        var directExpenses = await db.Expenses.AsNoTracking()
+            .Where(expense => expense.Classification == ExpenseClassification.Direct &&
+                (expense.OrderId == order.Id ||
+                 (expense.UnitId != null && allUnitIds.Contains(expense.UnitId.Value)) ||
+                 (expense.AssemblyId != null && assemblyIds.Contains(expense.AssemblyId.Value))))
+            .ToListAsync(cancellationToken);
+        var expenseTargets = order.Items.SelectMany(item => item.Components.Select(component =>
+            new PartnerRules.OrderComponentExpenseTarget(component.Id, component.UnitId, item.AssemblyId,
+                Math.Max(0m, component.RevenueAmount - component.DiscountAmount)))).ToList();
+        var extraDirectByComponent = PartnerRules.AllocateDirectExpenses(order.Id, expenseTargets, directExpenses);
+
         var added = new List<PartnerEarning>();
         foreach (var item in order.Items)
         {
@@ -34,13 +50,14 @@ internal static class PartnerEarningsPosting
                 var partner = partners[unit.PartnerId!.Value];
                 var percent = PartnerRules.EffectivePercent(unit.PartnerPercentOverride, partner.DefaultPercent);
                 if (percent <= 0 || !existing.Add((component.Id, partner.Id))) continue;
-                var profit = decimal.Round(component.NetProfit, 2);
+                var directExpense = decimal.Round(component.DirectExpenseAmount + extraDirectByComponent.GetValueOrDefault(component.Id, 0m), 2);
+                var profit = PartnerRules.FinancedUnitNetProfit(component.RevenueAmount, component.DiscountAmount, directExpense, component.CostAmount);
                 added.Add(new PartnerEarning
                 {
                     Id = Guid.CreateVersion7(), PartnerId = partner.Id, OrderItemId = item.Id, OrderItemComponentId = component.Id,
                     UnitId = component.UnitId, OrderId = order.Id, Percent = percent, LossSharingEnabled = partner.LossSharingEnabled,
                     RevenueAmount = component.RevenueAmount, DiscountAmount = component.DiscountAmount,
-                    DirectExpenseAmount = component.DirectExpenseAmount, CostAmount = component.CostAmount,
+                    DirectExpenseAmount = directExpense, CostAmount = component.CostAmount,
                     GrossProfit = profit, Amount = PartnerRules.Share(profit, percent, partner.LossSharingEnabled),
                     Status = EarningStatus.Outstanding, CreatedAtUtc = now
                 });
@@ -53,6 +70,10 @@ internal static class PartnerEarningsPosting
     public static async Task SaveAndApplyAsync(RetailDbContext db, IReadOnlyList<PartnerEarning> added, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
+        var partnerIds = added.Select(item => item.PartnerId).Distinct().OrderBy(id => id).ToList();
+        foreach (var partnerId in partnerIds)
+            await db.LockPartnerAsync(partnerId, cancellationToken);
+
         db.PartnerEarnings.AddRange(added);
         foreach (var loss in added.Where(item => item.Amount < 0))
         {
@@ -67,7 +88,7 @@ internal static class PartnerEarningsPosting
             loss.ReversalReason = "Converted to recoverable balance under explicit loss sharing";
         }
         await db.SaveChangesAsync(cancellationToken);
-        foreach (var partnerId in added.Select(item => item.PartnerId).Distinct())
+        foreach (var partnerId in partnerIds)
             await ApplyRecoverableAsync(db, partnerId, cancellationToken);
     }
 
@@ -78,6 +99,16 @@ internal static class PartnerEarningsPosting
     public static async Task ReverseForReturnAsync(RetailDbContext db, OrderReturn orderReturn, OrderItem item, Guid unitId,
         string condition, DateTimeOffset now, CancellationToken cancellationToken)
     {
+        var partnerIds = await db.PartnerEarnings.AsNoTracking()
+            .Where(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId && entry.Status != EarningStatus.Reversed)
+            .Select(entry => entry.PartnerId)
+            .Distinct()
+            .OrderBy(id => id)
+            .ToListAsync(cancellationToken);
+        if (partnerIds.Count == 0) return;
+        foreach (var partnerId in partnerIds)
+            await db.LockPartnerAsync(partnerId, cancellationToken);
+
         var earnings = await db.PartnerEarnings
             .Where(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId)
             .ToListAsync(cancellationToken);
@@ -101,12 +132,13 @@ internal static class PartnerEarningsPosting
             touchedPartners.Add(earning.PartnerId);
         }
         await db.SaveChangesAsync(cancellationToken);
-        foreach (var partnerId in touchedPartners)
+        foreach (var partnerId in touchedPartners.OrderBy(id => id))
             await ApplyRecoverableAsync(db, partnerId, cancellationToken);
     }
 
     private static async Task ApplyRecoverableAsync(RetailDbContext db, Guid partnerId, CancellationToken cancellationToken)
     {
+        await db.LockPartnerAsync(partnerId, cancellationToken);
         var adjustments = await db.PartnerAdjustments
             .Where(item => item.PartnerId == partnerId && item.Status == AdjustmentStatus.Open && item.Amount < 0)
             .OrderBy(item => item.CreatedAtUtc).ToListAsync(cancellationToken);
