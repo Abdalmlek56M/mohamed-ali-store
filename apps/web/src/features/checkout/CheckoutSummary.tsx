@@ -1,7 +1,6 @@
 "use client";
 
 import { ImageOff } from "lucide-react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ds/Alert";
@@ -63,32 +62,35 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
       total={orderTotal(subtotal, discount, shippingFee)}
       dueNow={quote?.upfrontTotal}
       action={
-        <div className="flex flex-col gap-3">
-          <Checkbox
-            name="termsAccepted" checked={form.termsAccepted} onChange={(e) => set("termsAccepted", e.target.checked)} error={error("terms")}
-            label={t.rich(warrantyVisible ? "termsWithWarranty" : "terms", {
-              terms: (chunks) => <Link href="/policies/terms" className={POLICY_LINK}>{chunks}</Link>,
-              warranty: (chunks) => <Link href="/policies/warranty" className={POLICY_LINK}>{chunks}</Link>,
-              returns: (chunks) => <Link href="/policies/returns" className={POLICY_LINK}>{chunks}</Link>
-            })}
-          />
+        <div className="flex flex-col gap-3.5">
+          <div className="rounded-xl bg-surface-2/75 p-3.5 text-small leading-relaxed ring-1 ring-border/60">
+            <Checkbox
+              name="termsAccepted" checked={form.termsAccepted} onChange={(e) => set("termsAccepted", e.target.checked)} error={error("terms")}
+              label={t.rich(warrantyVisible ? "termsWithWarranty" : "terms", {
+                terms: (chunks) => <Link href="/policies/terms" className={POLICY_LINK}>{chunks}</Link>,
+                warranty: (chunks) => <Link href="/policies/warranty" className={POLICY_LINK}>{chunks}</Link>,
+                returns: (chunks) => <Link href="/policies/returns" className={POLICY_LINK}>{chunks}</Link>
+              })}
+            />
+          </div>
           {minimum !== null ? <Alert tone="warning">{t.rich("minimum", { amount: () => <Amount amount={minimum} className="text-text" /> })}</Alert> : null}
           {problem}
-          <Button type="submit" size="lg" fullWidth loading={busy} disabled={minimum !== null}>
+          <Button type="submit" size="lg" fullWidth loading={busy} disabled={minimum !== null} className="min-h-[48px] rounded-xl shadow-sm">
             {t("confirm")}
           </Button>
         </div>
       }
       note={t("callNote")}
     >
-      <ul className="max-h-[360px] divide-y divide-border/60 overflow-y-auto pe-1">
+      <ul className="max-h-[340px] divide-y divide-border/60 overflow-y-auto pe-1">
         {lines.map((line) => (
-          <li key={cartLineId(line)} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
-            <span className="relative size-14 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-photo p-1.5 shadow-2xs">
+          <li key={cartLineId(line)} className="flex items-start gap-3.5 py-3.5 first:pt-0 last:pb-0">
+            <span className="relative flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-photo p-1.5 shadow-2xs">
               {line.thumbnailStorageKey ? (
-                <Image src={mediaUrl(line.thumbnailStorageKey)} alt="" fill sizes="56px" className="object-contain p-1.5" />
+                /* eslint-disable-next-line @next/next/no-img-element */
+                <img src={mediaUrl(line.thumbnailStorageKey)} alt="" loading="lazy" className="max-h-full max-w-full h-auto w-auto rounded-md object-contain" />
               ) : (
-                <span className="absolute inset-0 flex items-center justify-center text-text-3">
+                <span className="flex items-center justify-center text-text-3">
                   <ImageOff className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
                 </span>
               )}
@@ -98,17 +100,21 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
                 </span>
               ) : null}
             </span>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <span dir="auto" className="line-clamp-2 text-small font-medium leading-snug text-text">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span dir="auto" className="line-clamp-2 text-start text-small font-semibold leading-snug text-text">
                 <bdi>{line.modelName}</bdi>
               </span>
-              {line.priceOption && line.priceOption !== "Alone" ? (
-                <span className="inline-flex w-fit items-center rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-text-2">
-                  {line.priceOption}
-                </span>
-              ) : null}
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {line.priceOption && line.priceOption !== "Alone" ? (
+                  <span className="inline-flex w-fit items-center rounded-full bg-primary-soft/70 px-2 py-0.5 text-[11px] font-semibold text-link">
+                    {line.priceOption}
+                  </span>
+                ) : (
+                  <span className="text-[11px] font-medium text-text-3">×{line.quantity}</span>
+                )}
+                <Price amount={line.unitPrice * line.quantity} size="sm" />
+              </div>
             </div>
-            <Price amount={line.unitPrice * line.quantity} size="sm" className="shrink-0 items-end text-end" />
           </li>
         ))}
       </ul>

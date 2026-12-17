@@ -174,7 +174,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
         </div>
       </div>
       <article data-theme="light" className="flex flex-col overflow-hidden rounded-md border border-border bg-surface text-text shadow-xs print:block print:overflow-visible print:rounded-none print:border-0 print:shadow-none">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-primary bg-bar px-5 py-5 text-on-bar sm:px-8 sm:py-6 print:px-5 print:py-4">
+        <header className="flex flex-wrap items-center justify-between gap-4 border-b-4 border-primary bg-bar px-5 py-5 text-on-bar sm:px-8 sm:py-6 print:px-4 print:py-2.5">
           <div className="flex flex-col gap-1.5">
             <BrandLogo size="md" />
             {domain ? (
@@ -188,7 +188,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
             <p className="text-small opacity-80">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</p>
           </div>
         </header>
-        <div className="flex flex-col gap-3 border-b border-border bg-surface-2/60 px-5 py-4 sm:px-8">
+        <div className="flex flex-col gap-3 border-b border-border bg-surface-2/60 px-5 py-4 sm:px-8 print:px-4 print:py-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 dir="auto" className="font-display text-h2">
               <bdi>{quote.title || t("label")}</bdi>
@@ -232,27 +232,27 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
                   const condition = parseCondition(line.condition);
                   return (
                     <tr key={`${line.code}-${line.name}`} className="break-inside-avoid border-b border-border align-middle last:border-b-0 even:bg-surface-2/40 [page-break-inside:avoid]">
-                      <td className="hidden px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums sm:table-cell print:py-2">
+                      <td className="hidden px-2.5 py-3 text-center font-price text-caption text-text-3 tabular-nums sm:table-cell print:py-1">
                         {String(index + 1).padStart(2, "0")}
                       </td>
-                      <td className="px-2 py-2.5 sm:px-3 sm:py-3 print:py-2">
-                        <div className="flex items-center gap-2.5 sm:gap-3">
-                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="hidden size-12 shrink-0 rounded-sm sm:block sm:size-14 print:size-11" />
-                          <div className="flex min-w-0 flex-col gap-1">
-                            {part ? <span className="text-caption text-text-3">{slotNames[part.slot] ?? part.slot}</span> : null}
-                            <span dir="auto" className="text-body font-medium">
+                      <td className="px-2 py-2.5 sm:px-3 sm:py-3 print:py-1">
+                        <div className="flex items-center gap-2.5 sm:gap-3 print:gap-2">
+                          <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="hidden size-12 shrink-0 rounded-sm sm:block sm:size-14 print:size-8" />
+                          <div className="flex min-w-0 flex-col gap-1 print:gap-0">
+                            {part ? <span className="text-caption text-text-3 print:text-[10px]">{slotNames[part.slot] ?? part.slot}</span> : null}
+                            <span dir="auto" className="text-body font-medium print:text-small">
                               <bdi>{line.name}</bdi>
                             </span>
                             {condition ? (
-                              <span>
+                              <span className="print:hidden">
                                 <ConditionTag condition={condition} />
                               </span>
                             ) : null}
                           </div>
                         </div>
                       </td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-center font-price tabular-nums sm:px-3 sm:py-3">{line.quantity}</td>
-                      <td className="whitespace-nowrap px-2 py-2.5 text-end sm:px-3 sm:py-3">
+                      <td className="whitespace-nowrap px-2 py-2.5 text-center font-price tabular-nums sm:px-3 sm:py-3 print:py-1">{line.quantity}</td>
+                      <td className="whitespace-nowrap px-2 py-2.5 text-end sm:px-3 sm:py-3 print:py-1">
                         <Price amount={line.lineTotal} size="md" className="items-end" />
                       </td>
                     </tr>

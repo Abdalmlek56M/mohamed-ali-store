@@ -6,14 +6,14 @@ export type StockStatus = "in" | "low" | "out" | "request";
 const DOT: Record<StockStatus, string> = {
   in: "bg-success",
   low: "bg-success",
-  out: "bg-text-3",
+  out: "bg-danger",
   request: "bg-primary"
 };
 
 const TEXT: Record<StockStatus, string> = {
   in: "text-success",
   low: "text-success",
-  out: "text-text-3",
+  out: "font-semibold text-danger",
   request: "text-link"
 };
 

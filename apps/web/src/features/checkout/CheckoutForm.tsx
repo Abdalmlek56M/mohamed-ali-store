@@ -149,7 +149,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
           void submit(event);
         }}
         noValidate
-        className="flex flex-col gap-6"
+        className="flex flex-col gap-6 pb-24"
       >
         {/* Sleek clickable 3-step progress bar */}
         <nav aria-label={isAr ? "خطوات إتمام الطلب" : "Checkout steps"} className="rounded-2xl bg-surface p-3 shadow-xs sm:p-4">

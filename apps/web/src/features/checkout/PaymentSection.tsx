@@ -69,6 +69,14 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
 
   return (
     <CheckoutSection number={3} title={t("title")}>
+      {settings.transferInstructions ? (
+        <div className="rounded-2xl border border-primary/20 bg-primary-soft/45 p-4 text-start shadow-2xs">
+          <p className="mb-1.5 text-small font-bold text-link">
+            {isAr ? "تعليمات وشروط الدفع" : "Payment Instructions & Terms"}
+          </p>
+          <TransferInstructions text={settings.transferInstructions} />
+        </div>
+      ) : null}
       <div role="radiogroup" aria-label={t("title")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {paymentOptions(payment).map(({ method, mark }) => (
           <ChoiceTile

@@ -1,6 +1,6 @@
 "use client";
 
-import { Award, CircleDollarSign, LayoutGrid, PackageCheck, SlidersHorizontal } from "lucide-react";
+import { Award, ChevronDown, CircleDollarSign, LayoutGrid, PackageCheck, SlidersHorizontal } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Accordion, type AccordionItem } from "@/components/ds/Accordion";
@@ -28,49 +28,119 @@ interface CatalogFiltersProps {
   /** Id of the selected category (the spec filters come from it). */
   categoryId: string | null;
   showSoldOut: boolean;
+  /** Optional map of category slug → available product count. */
+  categoryCounts?: Readonly<Record<string, number>>;
 }
 
 const ROW =
-  "group/cat flex min-h-10 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-body transition-[background-color,color,transform] duration-200 ease-standard hover:bg-surface-2";
+  "group/cat flex min-h-10 flex-1 items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-body transition-[background-color,color,transform] duration-200 ease-standard hover:bg-surface-2";
 
-function CategoryList({ nodes, state, openIds, locale, depth = 0 }: { nodes: CategoryNode[]; state: CatalogState; openIds: ReadonlySet<string>; locale: string; depth?: number }) {
+function CategoryList({
+  nodes,
+  state,
+  openIds,
+  expandedIds,
+  onToggleExpand,
+  categoryCounts,
+  locale,
+  depth = 0
+}: {
+  nodes: CategoryNode[];
+  state: CatalogState;
+  openIds: ReadonlySet<string>;
+  expandedIds: ReadonlySet<string>;
+  onToggleExpand: (id: string) => void;
+  categoryCounts?: Readonly<Record<string, number>>;
+  locale: string;
+  depth?: number;
+}) {
   return (
     <ul className="flex flex-col gap-0.5">
       {nodes.map((node) => {
         const selected = state.category === node.slug;
+        const hasChildren = node.children.length > 0;
+        const isExpanded = openIds.has(node.id) || expandedIds.has(node.id);
         const Icon = CATEGORY_LUCIDE[categoryIconKey(node.slug)];
+        const count = categoryCounts?.[node.slug];
+
         return (
           <li key={node.id}>
-            <Link
-              href={catalogHref(state, { category: selected ? null : node.slug })}
-              aria-current={selected ? "true" : undefined}
-              className={cx(
-                ROW,
-                selected
-                  ? "bg-primary-soft font-semibold text-link shadow-2xs"
-                  : openIds.has(node.id)
-                    ? "font-semibold text-text"
-                    : "text-text-2 hover:text-text"
-              )}
-            >
-              {depth === 0 ? (
-                <span
-                  aria-hidden="true"
-                  className={cx(
-                    "inline-flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200",
-                    selected
-                      ? "bg-primary text-on-primary shadow-2xs"
-                      : "bg-surface-2 text-text-3 group-hover/cat:bg-primary-soft group-hover/cat:text-link"
-                  )}
+            <div className="flex items-center gap-1">
+              <Link
+                href={catalogHref(state, { category: selected ? null : node.slug })}
+                aria-current={selected ? "true" : undefined}
+                className={cx(
+                  ROW,
+                  selected
+                    ? "bg-primary-soft font-semibold text-link shadow-2xs"
+                    : isExpanded
+                      ? "font-semibold text-text"
+                      : "text-text-2 hover:text-text"
+                )}
+              >
+                {depth === 0 ? (
+                  <span
+                    aria-hidden="true"
+                    className={cx(
+                      "inline-flex size-7 shrink-0 items-center justify-center rounded-lg transition-colors duration-200",
+                      selected
+                        ? "bg-primary text-on-primary shadow-2xs"
+                        : "bg-surface-2 text-text-3 group-hover/cat:bg-primary-soft group-hover/cat:text-link"
+                    )}
+                  >
+                    <Icon className="size-4" strokeWidth={ICON_STROKE} />
+                  </span>
+                ) : null}
+                <span className="min-w-0 flex-1 truncate">{localizedName(node, locale)}</span>
+                {count != null && count > 0 ? (
+                  <span
+                    className={cx(
+                      "inline-flex min-w-6 items-center justify-center rounded-full px-1.5 py-0.5 font-price text-[11px] font-bold tabular-nums",
+                      selected ? "bg-primary/15 text-link" : "bg-surface-2 text-text-3"
+                    )}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+              </Link>
+              {hasChildren ? (
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  aria-label={localizedName(node, locale)}
+                  onClick={() => onToggleExpand(node.id)}
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-text-3 transition-colors duration-200 hover:bg-surface-2 hover:text-link"
                 >
-                  <Icon className="size-4" strokeWidth={ICON_STROKE} />
-                </span>
+                  <ChevronDown
+                    className={cx("size-4 transition-transform duration-200 ease-standard", isExpanded && "rotate-180 text-link")}
+                    strokeWidth={ICON_STROKE}
+                    aria-hidden="true"
+                  />
+                </button>
               ) : null}
-              <span className="min-w-0 flex-1 truncate">{localizedName(node, locale)}</span>
-            </Link>
-            {openIds.has(node.id) && node.children.length > 0 ? (
-              <div className="ms-4 mt-0.5 border-s border-border/70 ps-2.5">
-                <CategoryList nodes={node.children} state={state} openIds={openIds} locale={locale} depth={depth + 1} />
+            </div>
+            {hasChildren ? (
+              <div
+                className={cx(
+                  "grid transition-[grid-template-rows,opacity] duration-250 ease-standard motion-reduce:transition-none",
+                  isExpanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                )}
+                aria-hidden={!isExpanded}
+              >
+                <div className="overflow-hidden">
+                  <div className="ms-4 mt-0.5 border-s border-border/70 ps-2.5">
+                    <CategoryList
+                      nodes={node.children}
+                      state={state}
+                      openIds={openIds}
+                      expandedIds={expandedIds}
+                      onToggleExpand={onToggleExpand}
+                      categoryCounts={categoryCounts}
+                      locale={locale}
+                      depth={depth + 1}
+                    />
+                  </div>
+                </div>
               </div>
             ) : null}
           </li>
@@ -106,6 +176,9 @@ function BrandFilter({ state, brands }: { state: CatalogState; brands: Brand[] }
   const go = useCatalogNavigate();
   const [expanded, setExpanded] = useState(false);
   const ordered = [...brands].sort((a, b) => {
+    const aCount = a.availableCount ?? 0;
+    const bCount = b.availableCount ?? 0;
+    if (aCount !== bCount) return bCount - aCount;
     const aHas = resolveBrandLogo(a.slug, a.name, a.logoStorageKey) ? 0 : 1;
     const bHas = resolveBrandLogo(b.slug, b.name, b.logoStorageKey) ? 0 : 1;
     return aHas - bHas;
@@ -117,10 +190,23 @@ function BrandFilter({ state, brands }: { state: CatalogState; brands: Brand[] }
       <ul className="flex flex-col gap-1.5">
         {shown.map((brand) => {
           const selected = state.brand === brand.slug;
+          const count = brand.availableCount ?? 0;
           return (
             <li key={brand.id} className={cx("flex items-center justify-between gap-2 rounded-xl px-2 py-1 transition-colors duration-150", selected ? "bg-primary-soft/60" : "hover:bg-surface-2/80")}>
               <Checkbox label={brand.name} checked={selected} onChange={() => go(catalogHref(state, { brand: selected ? null : brand.slug }))} />
-              <BrandMark logoStorageKey={brand.logoStorageKey} slug={brand.slug} name={brand.name} size="sm" />
+              <span className="flex shrink-0 items-center gap-1.5">
+                {count > 0 ? (
+                  <span
+                    className={cx(
+                      "rounded-full px-1.5 py-0.5 font-price text-[11px] font-semibold tabular-nums",
+                      selected ? "bg-primary text-on-primary" : "bg-surface-2 text-text-3"
+                    )}
+                  >
+                    {count}
+                  </span>
+                ) : null}
+                <BrandMark logoStorageKey={brand.logoStorageKey} slug={brand.slug} name={brand.name} size="sm" />
+              </span>
             </li>
           );
         })}
@@ -135,15 +221,25 @@ function BrandFilter({ state, brands }: { state: CatalogState; brands: Brand[] }
 }
 
 /**
- * The filter sidebar (also the body of the phone drawer): category tree with hardware icons, price, brand, availability and spec
- * filters of the chosen category.
+ * The filter sidebar (also the body of the phone drawer): category tree with hardware icons, item counts & expandable subcategories,
+ * price, brand, availability and dynamic hardware spec filters of the chosen category.
  */
-export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut }: CatalogFiltersProps) {
+export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut, categoryCounts }: CatalogFiltersProps) {
   const t = useTranslations("catalog.filters");
   const locale = useLocale();
   const go = useCatalogNavigate();
   const openIds = new Set(categoryId ? categoryPath(tree, categoryId).map((node) => node.id) : []);
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set(openIds));
   const specs = categoryId ? effectiveSpecs(tree, categoryId, locale).filter((spec) => spec.isFilter && spec.options.length > 0) : [];
+
+  function toggleExpand(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
 
   const items: AccordionItem[] = [
     ...(tree.length > 0
@@ -162,7 +258,15 @@ export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut }:
                   <span>{t("allCategories")}</span>
                 </Link>
               ) : null}
-              <CategoryList nodes={tree} state={state} openIds={openIds} locale={locale} />
+              <CategoryList
+                nodes={tree}
+                state={state}
+                openIds={openIds}
+                expandedIds={expandedIds}
+                onToggleExpand={toggleExpand}
+                categoryCounts={categoryCounts}
+                locale={locale}
+              />
             </div>
           )
         }]

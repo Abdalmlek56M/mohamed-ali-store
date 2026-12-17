@@ -1,7 +1,6 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, ImageOff, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState, type CSSProperties, type PointerEvent, type TouchEvent } from "react";
 import { IconButton } from "@/components/ds/IconButton";
@@ -16,11 +15,10 @@ export interface Photo {
 }
 
 const SWIPE_MIN = 40;
-const MAIN_SIZES = "(min-width: 1024px) 55vw, 100vw";
 
 /**
- * Product photos with explicit user-controlled zoom toggle (never auto-zooms on hover),
- * smooth thumbnail switcher, swipe on touch, and an interactive Lightbox viewer.
+ * Product photos with explicit user-controlled cursor-tracking zoom,
+ * true rounded photo clipping (even for real camera photos), swipe on touch, and an interactive Lightbox viewer.
  */
 export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt: string }) {
   const t = useTranslations("product.gallery");
@@ -77,21 +75,22 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
             onPointerLeave={() => {
               if (zoomed) setOrigin("50% 50%");
             }}
-            className={cx("absolute inset-3 overflow-hidden rounded-xl bg-photo sm:inset-4", zoomed ? "cursor-zoom-out" : "cursor-pointer")}
+            className={cx(
+              "absolute inset-3 flex items-center justify-center overflow-hidden rounded-2xl bg-photo p-3 sm:inset-4 sm:p-4",
+              zoomed ? "cursor-zoom-out" : "cursor-pointer"
+            )}
           >
-            <Image
+            {/* eslint-disable-next-line @next/next/no-img-element -- intrinsic ratio lets border-radius round opaque camera photos cleanly */}
+            <img
               key={current.storageKey}
               src={mediaUrl(current.storageKey)}
               alt={alt}
-              fill
-              priority={selected === 0}
-              sizes={MAIN_SIZES}
               style={{ transformOrigin: origin } as CSSProperties}
               className={cx(
-                "rounded-xl object-contain p-2 motion-reduce:transition-none",
+                "max-h-full max-w-full h-auto w-auto rounded-2xl object-contain motion-reduce:transition-none",
                 zoomed
                   ? "scale-[2.0] transition-[transform-origin] duration-75 ease-out"
-                  : "scale-100 transition-transform duration-300 ease-standard"
+                  : "scale-100 shadow-xs transition-transform duration-300 ease-standard"
               )}
             />
           </button>
@@ -112,9 +111,9 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                 setZoomed((value) => !value);
               }}
               className={cx(
-                "inline-flex size-9 items-center justify-center rounded-full shadow-sm backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard active:scale-95",
+                "inline-flex size-9 items-center justify-center rounded-full shadow-sm ring-1 ring-border/50 backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard active:scale-95",
                 zoomed
-                  ? "bg-primary text-on-primary"
+                  ? "bg-primary text-on-primary ring-primary"
                   : "bg-surface/90 text-text-2 hover:bg-primary-soft hover:text-link"
               )}
             >
@@ -128,7 +127,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                 setZoomed(false);
                 setViewerOpen(true);
               }}
-              className="inline-flex size-9 items-center justify-center rounded-full bg-surface/90 text-text-2 shadow-sm backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-95"
+              className="inline-flex size-9 items-center justify-center rounded-full bg-surface/90 text-text-2 shadow-sm ring-1 ring-border/50 backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-95"
             >
               <Maximize2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
             </button>
@@ -159,11 +158,12 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                 aria-pressed={index === selected}
                 onClick={() => selectIndex(index)}
                 className={cx(
-                  "relative block size-20 overflow-hidden rounded-xl bg-photo transition-[transform,border-color,box-shadow] duration-200 ease-standard hover:scale-[1.03]",
+                  "flex size-20 items-center justify-center overflow-hidden rounded-xl bg-photo p-1.5 transition-[transform,border-color,box-shadow] duration-200 ease-standard hover:scale-[1.03]",
                   index === selected ? "border-2 border-primary shadow-xs" : "border border-border/70 opacity-80 hover:border-border-strong hover:opacity-100"
                 )}
               >
-                <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="80px" className="object-contain p-1.5" />
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={mediaUrl(photo.thumbnailStorageKey)} alt="" loading="lazy" className="max-h-full max-w-full h-auto w-auto rounded-lg object-contain" />
               </button>
             </li>
           ))}

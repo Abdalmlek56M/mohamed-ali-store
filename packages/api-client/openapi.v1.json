@@ -20175,6 +20175,13 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "availableCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },

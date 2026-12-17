@@ -72,7 +72,8 @@
       "view": "View items"
     },
     "brands": {
-      "title": "Brands"
+      "title": "Brands",
+      "products": "{count, plural, =1 {1 product} other {# products}}"
     },
     "faq": {
       "title": "Common Questions",

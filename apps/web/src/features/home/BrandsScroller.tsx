@@ -13,14 +13,16 @@ export interface BrandShowcaseItem {
   name: string;
   href: string;
   logoSrc?: string;
+  countLabel?: string;
 }
 
 /** Compact 2-row horizontally scrollable brand grid with smooth floating arrows and mouse-wheel scroll. */
 export function BrandsScroller({ title, items }: { title: string; items: readonly BrandShowcaseItem[] }) {
   const t = useTranslations("ds");
   const scroller = useRef<HTMLUListElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
-  useHorizontalWheel(scroller);
+  useHorizontalWheel(scroller, viewport);
 
   const measure = useCallback(() => {
     const el = scroller.current;
@@ -55,7 +57,7 @@ export function BrandsScroller({ title, items }: { title: string; items: readonl
   return (
     <section className="flex flex-col gap-4">
       <SectionHeader title={title} icon={Award} href="/products" />
-      <div className="relative">
+      <div ref={viewport} className="relative">
         {hasOverflow && !ends.start ? (
           <button
             type="button"
@@ -84,7 +86,13 @@ export function BrandsScroller({ title, items }: { title: string; items: readonl
         >
           {items.map((brand) => (
             <li key={brand.id}>
-              <BrandTile name={brand.name} href={brand.href} {...(brand.logoSrc ? { logoSrc: brand.logoSrc } : {})} className="h-full" />
+              <BrandTile
+                name={brand.name}
+                href={brand.href}
+                {...(brand.logoSrc ? { logoSrc: brand.logoSrc } : {})}
+                {...(brand.countLabel ? { countLabel: brand.countLabel } : {})}
+                className="h-full"
+              />
             </li>
           ))}
         </ul>

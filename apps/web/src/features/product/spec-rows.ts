@@ -39,9 +39,36 @@ export function localizeSpecValue(value: string, locale?: string): string {
   return value;
 }
 
+/** Formats bare numeric values with human-readable hardware units so cards never show a naked "8" or "500". */
+function formatNumericSpec(def: SpecDef, value: string, locale?: string): string {
+  const k = def.key.toLowerCase();
+  const num = Number(value);
+
+  if (k === "cores") {
+    return locale === "ar" ? `${value} أنوية` : `${value} Cores`;
+  }
+  if (k === "threads") {
+    return locale === "ar" ? `${value} خيوط` : `${value} Threads`;
+  }
+  if (k === "capacity" || k === "capacity_gb") {
+    if (Number.isFinite(num) && num >= 1000 && num % 1000 === 0) {
+      return `${num / 1000} TB`;
+    }
+    return `${value} GB`;
+  }
+  if (def.unit) return `${value} ${def.unit}`;
+  if (k === "vram" || k === "vram_gb") return `${value} GB`;
+  if (k === "speed" || k === "speed_mhz") return `${value} MHz`;
+  if (k === "power_w" || k === "tdp" || k === "wattage") return `${value} W`;
+  if (k === "radiator" || k === "fan_size" || k === "length" || k === "max_length") return `${value} mm`;
+  if (k === "refresh_rate") return `${value} Hz`;
+  if (k === "size_inch") return `${value}"`;
+  return value;
+}
+
 function shown(def: SpecDef, value: string, words: YesNoWords, locale?: string): string {
   if (def.type === YES_NO) return value === "yes" ? words.yes : value === "no" ? words.no : value;
-  if (def.unit && NUMERIC.test(value)) return `${value} ${def.unit}`;
+  if (NUMERIC.test(value)) return formatNumericSpec(def, value, locale);
   return localizeSpecValue(value, locale);
 }
 
@@ -57,17 +84,17 @@ export function specRows(values: Record<string, string>, defs: SpecDef[], words:
 }
 
 /** The longest value a card shows; longer text (a list of ports) stays on the product page. */
-const CARD_VALUE_MAX = 16;
+const CARD_VALUE_MAX = 18;
 
 /**
  * Up to `max` short facts for a catalog card: the specs buyers filter by first, then the rest, in the category's order.
- * Yes/no specs and plain counts without a unit ("6") are left out, since they mean nothing without their label.
+ * Yes/no specs and plain counts without a unit ("6") are left out unless formatted with a clear unit.
  */
 export function cardSpecs(values: Record<string, string>, defs: SpecDef[], max = 3, locale?: string): SpecRow[] {
   const usable = defs.filter((def) => def.type !== YES_NO && !(def.type === "Number" && !def.unit));
   const ranked = [...usable.filter((def) => def.isFilter), ...usable.filter((def) => !def.isFilter)];
   const keys = new Set(ranked.map((def) => def.key));
   return specRows(values, ranked, { yes: "", no: "" }, locale)
-    .filter((row) => keys.has(row.key) && row.value.length <= CARD_VALUE_MAX)
+    .filter((row) => keys.has(row.key) && row.value.length <= CARD_VALUE_MAX && !NUMERIC.test(row.value))
     .slice(0, max);
 }

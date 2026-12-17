@@ -37,10 +37,15 @@ public static partial class CatalogEndpoints
         return node with { Children = children, AvailableCount = total };
     }
 
-    private static Task<IReadOnlyList<BrandView>> GetPublicBrandsAsync(
+    private static async Task<IReadOnlyList<BrandView>> GetPublicBrandsAsync(
         TaxonomyService catalog,
-        CancellationToken cancellationToken) =>
-        catalog.GetActiveBrandsAsync(cancellationToken);
+        StoreItemService storeItems,
+        CancellationToken cancellationToken)
+    {
+        var brands = await catalog.GetActiveBrandsAsync(cancellationToken);
+        var counts = await storeItems.GetAvailableCountsByBrandAsync(cancellationToken);
+        return [.. brands.Select(brand => brand with { AvailableCount = counts.GetValueOrDefault(brand.Id) })];
+    }
 
     private static Task<IReadOnlyList<SpecificationFilterView>> GetPublicSpecificationFiltersAsync(
         ProductSearchService catalog,

@@ -72,7 +72,8 @@
       "view": "عرض المنتجات"
     },
     "brands": {
-      "title": "العلامات التجارية"
+      "title": "العلامات التجارية",
+      "products": "{count, plural, =1 {منتج واحد} =2 {منتجان} few {# منتجات} other {# منتج}}"
     },
     "faq": {
       "title": "أسئلة شائعة",
@@ -1190,7 +1191,7 @@
     },
     "summary": {
       "terms": "أوافق على <terms>الشروط والأحكام</terms> و<returns>سياسة الاسترجاع</returns>.",
-      "termsWithWarranty": "أوافق على <terms>الشروط والأحكام</terms> و<warranty>سياسة الضمان</warranty> و<returns>سياسة الاسترجاع</returns>.",
+      "termsWithWarranty": "أوافق على <terms>الشروط والأحكام</terms>، و <warranty>سياسة الضمان</warranty>، و <returns>سياسة الاسترجاع</returns>.",
       "minimum": "الحد الأدنى لقيمة الطلب <amount>x</amount>. أضف قطعة أخرى للمتابعة.",
       "confirm": "إرسال الطلب",
       "callNote": "بعد إرسال الطلب سنتواصل معك عبر واتساب لتأكيد التفاصيل."

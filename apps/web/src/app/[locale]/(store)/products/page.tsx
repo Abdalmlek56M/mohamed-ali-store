@@ -92,8 +92,24 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const total = result?.total ?? 0;
   const filtered = activeFilters(state).length;
   const list = state.view === "list";
+  const categoryCounts: Record<string, number> = {};
+  const collectCounts = (list: typeof storefront.categories) => {
+    for (const item of list) {
+      if (typeof item.availableCount === "number") categoryCounts[item.slug] = item.availableCount;
+      if (item.children?.length) collectCounts(item.children);
+    }
+  };
+  collectCounts(storefront.categories);
+
   const filters = (
-    <CatalogFilters state={state} tree={storefront.categoryTree} brands={storefront.brands} categoryId={category?.id ?? null} showSoldOut={storefront.showSoldOut} />
+    <CatalogFilters
+      state={state}
+      tree={storefront.categoryTree}
+      brands={storefront.brands}
+      categoryId={category?.id ?? null}
+      showSoldOut={storefront.showSoldOut}
+      categoryCounts={categoryCounts}
+    />
   );
 
   return (

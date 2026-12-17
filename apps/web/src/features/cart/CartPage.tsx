@@ -79,7 +79,7 @@ export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible,
                     {t("checkout")}
                   </Button>
                   <CartWhatsAppLink number={whatsAppNumber} />
-                  <Button href="/products" variant="ghost" fullWidth className="rounded-xl">
+                  <Button href="/products" variant="outline" fullWidth className="min-h-[44px] rounded-xl">
                     {t("continue")}
                   </Button>
                 </div>

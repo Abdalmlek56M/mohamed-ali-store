@@ -15,7 +15,7 @@ export interface ContactLink {
 /** `icon` is the owner-picked key from the ready icon set, null when none was picked. */
 export type MenuCategory = { id: string; name: string; nameEn?: string | null; slug: string; image: string | null; icon: string | null; availableCount?: number; children: MenuCategory[] };
 /** An active brand (catalog filter, product page). */
-export type Brand = { id: string; name: string; slug: string; logoStorageKey: string | null };
+export type Brand = { id: string; name: string; slug: string; logoStorageKey: string | null; availableCount?: number };
 
 export interface PaymentMethods {
   cash: boolean;
@@ -242,7 +242,13 @@ export async function loadStorefront(): Promise<StorefrontData> {
         : [],
       categories: toMenu(categories),
       categoryTree: toTree(categories),
-      brands: brands.map((brand) => ({ id: brand.id, name: brand.name, slug: brand.slug, logoStorageKey: brand.logoStorageKey ?? null }))
+      brands: brands.map((brand) => ({
+        id: brand.id,
+        name: brand.name,
+        slug: brand.slug,
+        logoStorageKey: brand.logoStorageKey ?? null,
+        availableCount: brand.availableCount ?? undefined
+      }))
     };
   } catch (error) {
     logOnce(error);

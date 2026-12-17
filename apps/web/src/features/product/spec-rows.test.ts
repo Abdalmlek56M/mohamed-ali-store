@@ -50,4 +50,21 @@ describe("cardSpecs", () => {
     assert.equal(localizeSpecValue("Liquid", "ar"), "مائي");
     assert.equal(localizeSpecValue("AM5", "ar"), "AM5");
   });
+
+  it("formats bare numeric cores and storage capacities with clear units", () => {
+    const storageDefs = [def("capacity", "Choice", { isFilter: true }), def("interface", "Choice", { isFilter: true })];
+    assert.deepEqual(
+      cardSpecs({ capacity: "500", interface: "NVMe PCIe 4.0" }, storageDefs, 3, "en").map((r) => r.value),
+      ["500 GB", "NVMe PCIe 4.0"]
+    );
+    const coreChoiceDefs = [def("socket", "Choice", { isFilter: true }), def("cores", "Choice", { isFilter: true })];
+    assert.deepEqual(
+      cardSpecs({ socket: "AM5", cores: "8" }, coreChoiceDefs, 3, "en").map((r) => r.value),
+      ["AM5", "8 Cores"]
+    );
+    assert.deepEqual(
+      cardSpecs({ socket: "AM5", cores: "8" }, coreChoiceDefs, 3, "ar").map((r) => r.value),
+      ["AM5", "8 أنوية"]
+    );
+  });
 });

@@ -131,6 +131,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
         <div className="flex min-h-dvh flex-col">
           <SiteHeader
             servicesEnabled={storefront.servicesEnabled}
+            warrantyEnabled={warrantyVisible}
             phone={phone}
             whatsapp={whatsapp}
             address={storefront.pickupAddress ? t("topBar.visitShop") : undefined}
