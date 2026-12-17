@@ -76,23 +76,25 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
       className={cx(
         "relative block shrink-0 overflow-hidden bg-photo",
         compact
-          ? "size-16 rounded-xl"
+          ? "size-16 rounded-xl ring-1 ring-border/50"
           : list
-            ? "h-36 w-32 self-center rounded-xl sm:h-40 sm:w-44"
-            : "aspect-[4/3] w-full"
+            ? "h-36 w-36 self-center rounded-2xl p-2 ring-1 ring-border/60 shadow-2xs sm:h-40 sm:w-44"
+            : "aspect-[4/3] w-full p-2.5"
       )}
     >
       {product.imageSrc ? (
-        <Image
-          src={product.imageSrc}
-          alt=""
-          fill
-          sizes={sizes ?? (compact ? "64px" : list ? "176px" : GRID_SIZES)}
-          className={cx(
-            "object-contain p-3 transition-transform duration-500 ease-standard group-hover/card:scale-[1.04]",
-            soldOut && "opacity-75 saturate-[0.55]"
-          )}
-        />
+        <span className="relative block size-full overflow-hidden rounded-xl bg-photo">
+          <Image
+            src={product.imageSrc}
+            alt=""
+            fill
+            sizes={sizes ?? (compact ? "64px" : list ? "176px" : GRID_SIZES)}
+            className={cx(
+              "object-contain p-1.5 transition-transform duration-500 ease-standard group-hover/card:scale-[1.04]",
+              soldOut && "opacity-75 saturate-[0.55]"
+            )}
+          />
+        </span>
       ) : (
         <span className="absolute inset-0 flex items-center justify-center text-text-3">
           <ImageOff className={compact ? "size-6" : "size-10"} strokeWidth={ICON_STROKE} aria-hidden="true" />

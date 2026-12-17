@@ -50,9 +50,18 @@ export function ProductIconActions({ code, name, url }: ProductIconActionsProps)
             () => undefined
           );
         }}
-        className={cx("rounded-xl border-0 bg-surface-2 shadow-xs transition-transform duration-150 active:scale-90", saved && "bg-primary-soft !text-link [&_svg]:fill-current")}
+        className={cx(
+          "rounded-xl border border-border bg-surface shadow-xs transition-[background-color,border-color,color,transform] duration-200 ease-standard hover:border-link/40 hover:bg-primary-soft/60 hover:text-link active:scale-90",
+          saved && "border-link/40 bg-primary-soft !text-link [&_svg]:fill-current"
+        )}
       />
-      <IconButton icon={copied ? Check : Share2} variant="outline" label={copied ? t("linkCopied") : t("share")} onClick={() => void share()} />
+      <IconButton
+        icon={copied ? Check : Share2}
+        variant="outline"
+        label={copied ? t("linkCopied") : t("share")}
+        onClick={() => void share()}
+        className="rounded-xl border border-border bg-surface shadow-xs transition-[background-color,border-color,color,transform] duration-200 ease-standard hover:border-link/40 hover:bg-primary-soft/60 hover:text-link active:scale-90"
+      />
     </div>
   );
 }

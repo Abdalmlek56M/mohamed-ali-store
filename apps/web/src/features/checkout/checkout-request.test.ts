@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { CartLine } from "../cart/cart-rules.ts";
-import { EMPTY_FORM, FIELD_ORDER, joinFieldNames, toCheckoutRequest, toOrderLines, validateCheckout, type CheckoutFormState, type FieldKey } from "./checkout-request.ts";
+import { EMPTY_FORM, FIELD_ORDER, formatBuildingLine, joinFieldNames, toCheckoutRequest, toOrderLines, validateCheckout, validateCheckoutStep, type CheckoutFormState, type FieldKey } from "./checkout-request.ts";
 
 const item = (overrides: Partial<CartLine> = {}): CartLine => ({
   kind: "Item", code: "MA-0001", modelName: "Ryzen 5 5600", condition: "New", warrantyLabel: null, thumbnailStorageKey: null,
@@ -97,5 +97,14 @@ describe("missing field names", () => {
     assert.equal(joinFieldNames(["phone", "governorate"], names), "رقم الهاتف، المحافظة");
     assert.equal(joinFieldNames([], names), "");
     assert.equal(FIELD_ORDER[0], "name");
+  });
+
+  it("formats optional building, floor, and apartment cleanly and validates wizard steps independently", () => {
+    assert.equal(formatBuildingLine("12", "", ""), "12");
+    assert.equal(formatBuildingLine("12", "3", "8"), "12 · Floor 3 · Apt 8");
+    assert.equal(formatBuildingLine("", "", ""), null);
+    assert.deepEqual(validateCheckoutStep(EMPTY_FORM, 1), ["name", "phone"]);
+    assert.deepEqual(validateCheckoutStep(EMPTY_FORM, 2), ["governorate", "area", "street"]);
+    assert.deepEqual(validateCheckoutStep(EMPTY_FORM, 3), ["paymentMethod", "terms"]);
   });
 });

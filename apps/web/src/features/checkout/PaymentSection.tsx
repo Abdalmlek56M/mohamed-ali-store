@@ -126,33 +126,36 @@ export function PaymentSection({ form, set, errors, payment, settings, pickupEna
         </Alert>
       ) : null}
       {isTransfer(selectedMethod) && onReceiptChange ? (
-        <div className="animate-fade-in flex flex-col gap-3 rounded-2xl border border-dashed border-border-strong bg-surface-2/70 p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col gap-0.5">
-              <span className="text-body font-semibold text-text">
-                {isAr ? "إرفاق صورة إيصال التحويل" : "Attach transfer receipt screenshot"}
-              </span>
-              <span className="text-caption text-text-3">
-                {isAr
-                  ? "ارفع صورة التحويل هنا ليراجعها فريق الإدارة والشحن مباشرة داخل طلبك (أو ارفعها لاحقاً من صفحة التتبع)."
-                  : "Upload your transfer screenshot here so our admin & shipping team can review it directly on your order (or upload later from tracking)."}
-              </span>
-            </div>
-            <label
-              htmlFor={fileInputId}
-              className="inline-flex min-h-[40px] cursor-pointer items-center gap-1.5 rounded-xl bg-primary-soft px-4 text-small font-bold text-link transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary hover:text-on-primary active:scale-[0.98]"
-            >
-              <ImagePlus className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-              <span>{receiptFile ? (isAr ? "تغيير الصورة" : "Change image") : (isAr ? "اختيار صورة الإيصال" : "Choose receipt image")}</span>
-            </label>
-            <input
-              id={fileInputId}
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(event) => onReceiptChange(event.target.files?.[0] ?? null)}
-            />
+        <div className="animate-fade-in flex flex-col gap-3 rounded-2xl border border-primary/20 bg-primary-soft/35 p-4 sm:p-5">
+          <div className="flex flex-col gap-0.5">
+            <span className="text-body font-bold text-text">
+              {isAr ? "إرفاق صورة إيصال التحويل" : "Attach transfer receipt screenshot"}
+            </span>
+            <span className="text-caption text-text-2">
+              {isAr
+                ? "ارفع صورة التحويل هنا ليراجعها فريق الإدارة والشحن مباشرة داخل طلبك."
+                : "Upload your transfer screenshot here so our admin & shipping team can verify it directly on your order."}
+            </span>
           </div>
+          <label
+            htmlFor={fileInputId}
+            className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-primary/35 bg-surface px-4 py-6 text-center transition-[border-color,background-color] duration-200 ease-standard hover:border-primary hover:bg-primary-soft/30"
+          >
+            <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-soft text-link">
+              <ImagePlus className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            </span>
+            <span className="text-body font-bold text-text">
+              {receiptFile ? (isAr ? "تغيير صورة التحويل" : "Change transfer image") : (isAr ? "اضغط لرفع صورة التحويل" : "Click to upload transfer screenshot")}
+            </span>
+            <span className="text-caption text-text-3">JPG · PNG · WebP</span>
+          </label>
+          <input
+            id={fileInputId}
+            type="file"
+            accept="image/*"
+            className="sr-only"
+            onChange={(event) => onReceiptChange(event.target.files?.[0] ?? null)}
+          />
           {receiptFile && previewUrl ? (
             <div className="flex items-center gap-3 rounded-sm border border-border bg-surface p-2.5">
               {/* eslint-disable-next-line @next/next/no-img-element */}

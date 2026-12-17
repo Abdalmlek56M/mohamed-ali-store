@@ -74,7 +74,10 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
             aria-label={zoomed ? t("zoomOut") : t("open")}
             onClick={() => (zoomed ? setZoomed(false) : setViewerOpen(true))}
             onPointerMove={aim}
-            className={cx("absolute inset-0 overflow-hidden", zoomed ? "cursor-zoom-out" : "cursor-pointer")}
+            onPointerLeave={() => {
+              if (zoomed) setOrigin("50% 50%");
+            }}
+            className={cx("absolute inset-3 overflow-hidden rounded-xl bg-photo sm:inset-4", zoomed ? "cursor-zoom-out" : "cursor-pointer")}
           >
             <Image
               key={current.storageKey}
@@ -85,8 +88,10 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
               sizes={MAIN_SIZES}
               style={{ transformOrigin: origin } as CSSProperties}
               className={cx(
-                "object-contain p-6 transition-transform duration-300 ease-standard motion-reduce:transition-none",
-                zoomed ? "scale-[1.85]" : "scale-100"
+                "rounded-xl object-contain p-2 motion-reduce:transition-none",
+                zoomed
+                  ? "scale-[2.0] transition-[transform-origin] duration-75 ease-out"
+                  : "scale-100 transition-transform duration-300 ease-standard"
               )}
             />
           </button>

@@ -74,7 +74,7 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
         )}
       </Link>
       <div className="absolute start-2 top-2 flex flex-wrap gap-1">
-        <Badge tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
+        <Badge tone={condition === "New" ? "brand" : "used"}>{condition === "New" ? td("new") : td("used")}</Badge>
       </div>
       <div className="absolute end-2 top-2">
         <IconButton
@@ -90,7 +90,7 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
               () => undefined
             );
           }}
-          className={cx("transition-transform duration-150 active:scale-90", saved && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
+          className={cx("rounded-full bg-surface/90 shadow-xs backdrop-blur-md transition-transform duration-150 active:scale-90", saved && "border-link/35 bg-primary-soft !text-link [&_svg]:fill-current")}
         />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">

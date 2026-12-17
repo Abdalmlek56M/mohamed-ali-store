@@ -110,32 +110,34 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
       role="dialog"
       aria-modal="true"
       aria-label={card.name}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-scrim/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-scrim/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative grid max-h-[90dvh] w-full max-w-3xl gap-6 overflow-y-auto rounded-lg bg-surface p-5 shadow-lg sm:p-7 md:grid-cols-2">
+      <div className="animate-fade-in relative grid max-h-[92dvh] w-full max-w-3xl gap-4 overflow-y-auto rounded-t-3xl bg-surface p-4 pb-6 shadow-lg sm:gap-6 sm:rounded-3xl sm:p-7 md:grid-cols-2">
         <button
           type="button"
           aria-label={t("close")}
           onClick={onClose}
-          className="absolute end-3.5 top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-full bg-surface-2 text-text-2 transition-colors duration-200 ease-standard hover:bg-surface-3 hover:text-text"
+          className="absolute end-3.5 top-3.5 z-10 inline-flex size-9 items-center justify-center rounded-full bg-surface/90 text-text-2 shadow-sm ring-1 ring-border/70 backdrop-blur-md transition-colors duration-200 ease-standard hover:bg-surface-2 hover:text-text"
         >
           <X className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </button>
 
         {/* Gallery side */}
-        <div className="flex flex-col gap-3">
-          <div className="relative flex h-64 w-full items-center justify-center overflow-hidden rounded-md bg-photo sm:h-72">
+        <div className="flex flex-col gap-2.5">
+          <div className="relative flex h-52 w-full items-center justify-center overflow-hidden rounded-2xl bg-photo p-3 ring-1 ring-border/60 sm:h-72">
             {activePhoto ? (
-              <Image src={activePhoto.full} alt={card.name} fill sizes="(min-width: 768px) 360px, 90vw" className="object-contain p-4" />
+              <span className="relative block size-full overflow-hidden rounded-xl">
+                <Image src={activePhoto.full} alt={card.name} fill sizes="(min-width: 768px) 360px, 92vw" className="object-contain p-1" />
+              </span>
             ) : (
               <ImageOff className="size-12 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
             )}
           </div>
           {photos.length > 1 ? (
-            <ul role="list" className="no-scrollbar flex gap-2 overflow-x-auto py-1">
+            <ul role="list" className="no-scrollbar flex justify-center gap-2 overflow-x-auto py-1 sm:justify-start">
               {photos.map((photo, index) => (
                 <li key={photo.full} className="shrink-0">
                   <button
@@ -143,7 +145,7 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
                     aria-pressed={index === selectedPhoto}
                     onClick={() => setSelectedPhoto(index)}
                     className={cx(
-                      "relative block size-14 overflow-hidden rounded-sm bg-photo transition-[border-color,box-shadow] duration-200 ease-standard",
+                      "relative block size-13 overflow-hidden rounded-xl bg-photo transition-[border-color,box-shadow] duration-200 ease-standard sm:size-14",
                       index === selectedPhoto ? "border-2 border-primary ring-2 ring-primary/15" : "border border-border hover:border-border-strong"
                     )}
                   >
@@ -156,52 +158,52 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
         </div>
 
         {/* Details side */}
-        <div className="flex min-w-0 flex-col gap-3.5 pt-1">
-          <div className="flex flex-wrap items-center gap-2 pe-8">
-            {card.brand ? <span className="text-overline uppercase text-link">{card.brand}</span> : null}
-            {card.condition ? (
-              <Badge tone={card.condition === "new" ? "brand" : "used"} appearance="soft">
-                {card.condition === "new" ? t("new") : t("used")}
-              </Badge>
-            ) : null}
-          </div>
+        <div className="flex min-w-0 flex-col gap-3.5">
+          <div className="flex flex-col gap-2 border-b border-border/60 pb-3">
+            <div className="flex flex-wrap items-center gap-2 pe-8">
+              {card.brand ? <span className="text-overline uppercase tracking-wider text-link">{card.brand}</span> : null}
+              {card.condition ? (
+                <Badge tone={card.condition === "new" ? "brand" : "used"} appearance="soft">
+                  {card.condition === "new" ? t("new") : t("used")}
+                </Badge>
+              ) : null}
+              {card.stock ? <StockLine status={card.stock} count={card.stockCount} /> : null}
+            </div>
 
-          <h2 className="text-start font-display text-h3 font-bold text-text">
-            <bdi>{card.name}</bdi>
-          </h2>
+            <h2 className="text-start font-display text-h3 font-bold leading-snug text-text">
+              <bdi>{card.name}</bdi>
+            </h2>
 
-          <div className="flex flex-wrap items-center gap-3">
             <Price amount={card.price} previousAmount={card.previousPrice} size="xl" soldOut={soldOut} />
-            {card.stock ? <StockLine status={card.stock} count={card.stockCount} /> : null}
           </div>
 
           {description ? (
-            <p className="line-clamp-3 text-small text-text-2">{description}</p>
+            <p className="line-clamp-3 text-start text-small leading-relaxed text-text-2">{description}</p>
           ) : card.spec ? (
-            <p className="text-small text-text-2">{card.spec}</p>
+            <p className="text-start text-small text-text-2">{card.spec}</p>
           ) : null}
 
           {specEntries.length > 0 ? (
-            <dl className="grid grid-cols-2 gap-2.5 rounded-md bg-surface-2/70 p-3.5">
+            <dl className="grid grid-cols-2 gap-2">
               {specEntries.map(([key, value]) => {
                 const formatted = formatQuickSpec(key, value, locale === "ar");
                 return (
-                  <div key={key} className="min-w-0">
-                    <dt className="truncate text-caption text-text-3">{formatted.label}</dt>
-                    <dd dir="auto" className="truncate text-small font-semibold text-text">{formatted.value}</dd>
+                  <div key={key} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-2/80 px-3 py-2 text-start ring-1 ring-border/50">
+                    <dt className="truncate text-[11px] font-medium text-text-3">{formatted.label}</dt>
+                    <dd dir="auto" className="truncate text-small font-bold text-text">{formatted.value}</dd>
                   </div>
                 );
               })}
             </dl>
           ) : null}
 
-          <div className="mt-auto flex flex-wrap items-center gap-2.5 pt-2">
+          <div className="mt-auto flex flex-col gap-2.5 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
             {onAddToCart && !soldOut ? (
-              <>
+              <div className="flex items-center gap-2.5 sm:flex-1">
                 {maxQty > 1 ? <QuantityStepper size="sm" value={quantity} max={maxQty} onChange={setQuantity} /> : null}
                 <Button
                   iconStart={ShoppingCart}
-                  className="flex-1 rounded-full"
+                  className="min-h-[44px] flex-1 rounded-xl"
                   onClick={() => {
                     onAddToCart(quantity);
                     onClose();
@@ -209,9 +211,9 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
                 >
                   {t("addToCart")}
                 </Button>
-              </>
+              </div>
             ) : null}
-            <Button href={card.href} variant="outline" iconEnd={ArrowRight} flipIconEnd className="rounded-full" onClick={onClose}>
+            <Button href={card.href} variant="outline" iconEnd={ArrowRight} flipIconEnd className="min-h-[44px] w-full rounded-xl sm:w-auto" onClick={onClose}>
               {t("fullDetails")}
             </Button>
           </div>

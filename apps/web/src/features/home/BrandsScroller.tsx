@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BrandTile } from "@/components/ds/BrandTile";
 import { SectionHeader } from "@/components/ds/SectionHeader";
+import { useHorizontalWheel } from "@/components/ds/use-horizontal-wheel";
 import { ICON_STROKE } from "@/components/ds/variants";
 
 export interface BrandShowcaseItem {
@@ -19,6 +20,7 @@ export function BrandsScroller({ title, items }: { title: string; items: readonl
   const t = useTranslations("ds");
   const scroller = useRef<HTMLUListElement>(null);
   const [ends, setEnds] = useState({ start: true, end: false });
+  useHorizontalWheel(scroller);
 
   const measure = useCallback(() => {
     const el = scroller.current;
