@@ -415,8 +415,14 @@ public sealed class SalesPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
         Assert.Equal(400, await RetailSales.StatusCodeAsync(() => retail.Payments.AddPaymentAsync(order.Id,
             new OrderPaymentRequest(OrderPaymentMethod.Cash, 1m, null, full.RowVersion), Actor)));
 
-        var cancelled = await retail.StatusAsync(full, OrderStatus.Cancelled);
+        // AUD-012: Paid/partially-paid orders cannot be cancelled directly without refunding first.
+        Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.StatusAsync(full, OrderStatus.Cancelled)));
         Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.Payments.AddPaymentAsync(order.Id,
+            new OrderPaymentRequest(OrderPaymentMethod.Cash, 1m, null, full.RowVersion), Actor)));
+
+        var unpaidOrder = await retail.CheckoutAsync(Checkout([StockLine(item.Id)]));
+        var cancelled = await retail.StatusAsync(unpaidOrder, OrderStatus.Cancelled);
+        Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.Payments.AddPaymentAsync(unpaidOrder.Id,
             new OrderPaymentRequest(OrderPaymentMethod.Cash, 1m, null, cancelled.RowVersion), Actor)));
     }
 

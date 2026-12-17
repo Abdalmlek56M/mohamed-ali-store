@@ -53,8 +53,25 @@ public sealed class OfferAssemblyReference
     public string? PublicTitleEn { get; set; }
     public decimal SalePrice { get; set; }
     public string Status { get; set; } = "Draft";
+    public string StockMode { get; set; } = "Reserved";
     public int Copies { get; set; }
     public string? PhotosJson { get; set; }
+    public string? PlannedPartsJson { get; set; }
+}
+
+public sealed class OfferInventoryUnitReference
+{
+    public Guid Id { get; set; }
+    public Guid StockItemId { get; set; }
+    public Guid? ProductId { get; set; }
+    public decimal AcquisitionCost { get; set; }
+    public required string Status { get; set; }
+}
+
+public sealed class OfferAssemblyUnitReference
+{
+    public Guid AssemblyId { get; set; }
+    public Guid UnitId { get; set; }
 }
 
 public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> options) : DbContext(options)
@@ -67,6 +84,8 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
     public DbSet<WishlistCategoryReference> WishlistCategories => Set<WishlistCategoryReference>();
     public DbSet<OfferStockItemReference> OfferStockItems => Set<OfferStockItemReference>();
     public DbSet<OfferAssemblyReference> OfferAssemblies => Set<OfferAssemblyReference>();
+    public DbSet<OfferInventoryUnitReference> OfferInventoryUnits => Set<OfferInventoryUnitReference>();
+    public DbSet<OfferAssemblyUnitReference> OfferAssemblyUnits => Set<OfferAssemblyUnitReference>();
     public DbSet<ContentArticle> ContentArticles => Set<ContentArticle>();
     public DbSet<ContentArticleRevision> ContentArticleRevisions => Set<ContentArticleRevision>();
     public DbSet<ContentFaq> ContentFaqs => Set<ContentFaq>();
@@ -140,8 +159,29 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
             entity.Property(a => a.PublicTitleEn).HasColumnName("public_title_en");
             entity.Property(a => a.SalePrice).HasColumnName("sale_price");
             entity.Property(a => a.Status).HasColumnName("status");
+            entity.Property(a => a.StockMode).HasColumnName("stock_mode");
             entity.Property(a => a.Copies).HasColumnName("copies");
             entity.Property(a => a.PhotosJson).HasColumnName("photos").HasColumnType("jsonb");
+            entity.Property(a => a.PlannedPartsJson).HasColumnName("planned_parts").HasColumnType("jsonb");
+        });
+
+        model.Entity<OfferInventoryUnitReference>(entity =>
+        {
+            entity.ToTable("inventory_units", table => table.ExcludeFromMigrations());
+            entity.HasKey(u => u.Id);
+            entity.Property(u => u.Id).HasColumnName("id").ValueGeneratedNever();
+            entity.Property(u => u.StockItemId).HasColumnName("stock_item_id");
+            entity.Property(u => u.ProductId).HasColumnName("product_id");
+            entity.Property(u => u.AcquisitionCost).HasColumnName("acquisition_cost");
+            entity.Property(u => u.Status).HasColumnName("status");
+        });
+
+        model.Entity<OfferAssemblyUnitReference>(entity =>
+        {
+            entity.ToTable("assembly_units", table => table.ExcludeFromMigrations());
+            entity.HasKey(au => new { au.AssemblyId, au.UnitId });
+            entity.Property(au => au.AssemblyId).HasColumnName("assembly_id");
+            entity.Property(au => au.UnitId).HasColumnName("unit_id");
         });
 
         StoreSettingsConfiguration.Configure(model);

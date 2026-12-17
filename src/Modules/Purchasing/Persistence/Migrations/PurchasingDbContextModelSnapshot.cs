@@ -374,7 +374,7 @@ namespace HardwareStore.Modules.Purchasing.Persistence.Migrations
                     b.HasOne("HardwareStore.Modules.Purchasing.Purchase", null)
                         .WithMany("Lines")
                         .HasForeignKey("PurchaseId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
 

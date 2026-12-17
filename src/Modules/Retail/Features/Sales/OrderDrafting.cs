@@ -65,10 +65,13 @@ internal static class OrderDrafting
         var row = await query.Select(item => new
             {
                 Item = item,
-                Available = item.Units.Count(unit => unit.Status == UnitStatus.Available)
+                Available = item.Units.Count(unit => unit.Status == UnitStatus.Available),
+                MinCost = item.Units.Where(unit => unit.Status == UnitStatus.Available)
+                    .Select(unit => (decimal?)unit.AcquisitionCost).Min()
             }).SingleOrDefaultAsync(cancellationToken)
             ?? throw new RetailException(409, "An item in the order is no longer available.");
-        if (row.Available < line.Quantity) throw new RetailException(409, $"Only {row.Available} of {row.Item.Code} are available.");
+        var available = store ? row.Available : StockItemRules.DisplayedAvailable(row.Available, row.Item.MaxDisplayedCount);
+        if (available < line.Quantity) throw new RetailException(409, $"Only {available} of {row.Item.Code} are available.");
         var prices = StockItemRules.Prices(row.Item.Price, row.Item.WithBoardExtra, row.Item.AloneExtra);
         // Online, the item (or else its category) decides which prices exist; with none named the customer gets its first one. The store (POS) is free.
         var offered = store ? PriceOptionSet.All : (priceOptions ?? PriceOptionRule.Open).ForItem(row.Item.CategoryId,
@@ -86,8 +89,9 @@ internal static class OrderDrafting
             throw new RetailException(400, "This price option is not offered for the item.");
         if (option == OrderPriceOption.InBuild) inBuildCategories.Add(row.Item.CategoryId);
         decimal? effectiveSalePrice = store ? line.SalePrice : null;
-        if (!store && offerPriceForStockItem?.Invoke(stockItemId, row.Item.ProductId) is decimal offerPrice && offerPrice > 0m && offerPrice < shown)
-            effectiveSalePrice = offerPrice;
+        if (!store && offerPriceForStockItem?.Invoke(stockItemId, row.Item.ProductId) is decimal offerPrice
+            && OfferPriceFloor.EffectiveOfferPrice(offerPrice, row.MinCost, shown) is decimal safeOffer)
+            effectiveSalePrice = safeOffer;
         return Line(row.Item.ModelName, row.Item.Code, row.Item.Photos.FirstOrDefault()?.ThumbnailStorageKey, line.Quantity, shown,
             effectiveSalePrice, stockItemId, null, null);
     }
@@ -107,16 +111,31 @@ internal static class OrderDrafting
             if (assembly.PlannedParts.Count == 0 || assembly.PlannedParts.Any(p => p.StockItemId is null))
                 throw new RetailException(409, "The selected build is no longer available.");
             var stockIds = assembly.PlannedParts.Select(p => p.StockItemId!.Value).Distinct().ToList();
-            var counts = await db.Units.AsNoTracking()
+            var unitStats = await db.Units.AsNoTracking()
                 .Where(u => stockIds.Contains(u.StockItemId) && u.Status == UnitStatus.Available)
                 .GroupBy(u => u.StockItemId)
-                .Select(g => new { StockItemId = g.Key, Count = g.Count() })
-                .ToDictionaryAsync(x => x.StockItemId, x => x.Count, cancellationToken);
+                .Select(g => new { StockItemId = g.Key, Count = g.Count(), MinCost = g.Min(u => u.AcquisitionCost) })
+                .ToDictionaryAsync(x => x.StockItemId, cancellationToken);
+            var counts = unitStats.ToDictionary(kv => kv.Key, kv => kv.Value.Count);
+            if (!store)
+            {
+                var caps = await db.StockItems.AsNoTracking()
+                    .Where(s => stockIds.Contains(s.Id))
+                    .Select(s => new { s.Id, s.MaxDisplayedCount })
+                    .ToDictionaryAsync(x => x.Id, x => x.MaxDisplayedCount, cancellationToken);
+                counts = counts.ToDictionary(
+                    kv => kv.Key,
+                    kv => StockItemRules.DisplayedAvailable(kv.Value, caps.GetValueOrDefault(kv.Key)));
+            }
             if (AssemblyService.ComputeDisplayAvailableCopies(assembly, counts) < 1)
                 throw new RetailException(409, "One or more parts in this build are currently out of stock.");
             decimal? displaySale = store ? line.SalePrice : null;
-            if (!store && offerPriceForAssembly?.Invoke(assemblyId) is decimal displayOffer && displayOffer > 0m && displayOffer < assembly.SalePrice)
-                displaySale = displayOffer;
+            if (!store && offerPriceForAssembly?.Invoke(assemblyId) is decimal displayOffer)
+            {
+                var minBuildCost = assembly.PlannedParts.Sum(p => unitStats.TryGetValue(p.StockItemId!.Value, out var s) ? s.MinCost : 0m);
+                if (OfferPriceFloor.EffectiveOfferPrice(displayOffer, minBuildCost > 0m ? minBuildCost : null, assembly.SalePrice) is decimal safeDisplayOffer)
+                    displaySale = safeDisplayOffer;
+            }
             return [Line(assembly.PublicTitleAr ?? assembly.PublicTitleEn ?? assembly.Name, assembly.Code, photo, 1, assembly.SalePrice,
                 displaySale, null, assemblyId, null)];
         }
@@ -125,8 +144,12 @@ internal static class OrderDrafting
         {
             AssemblyRules.EnsureNoPlannedParts(assembly);
             decimal? buildSale = store ? line.SalePrice : null;
-            if (!store && offerPriceForAssembly?.Invoke(assemblyId) is decimal buildOffer && buildOffer > 0m && buildOffer < assembly.SalePrice)
-                buildSale = buildOffer;
+            if (!store && offerPriceForAssembly?.Invoke(assemblyId) is decimal buildOffer)
+            {
+                var buildCost = assembly.Units.Sum(link => link.Unit.AcquisitionCost);
+                if (OfferPriceFloor.EffectiveOfferPrice(buildOffer, buildCost, assembly.SalePrice) is decimal safeBuildOffer)
+                    buildSale = safeBuildOffer;
+            }
             return [Line(assembly.PublicTitleAr ?? assembly.PublicTitleEn ?? assembly.Name, assembly.Code, photo, 1, assembly.SalePrice,
                 buildSale, null, assemblyId, null)];
         }

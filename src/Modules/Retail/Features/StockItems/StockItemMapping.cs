@@ -19,7 +19,7 @@ internal static class StockItemMapping
                 unit.AssemblyId is Guid assemblyId && builds is not null && builds.TryGetValue(assemblyId, out var build) ? build : null,
                 unit.ExcludedFromStockValue)).ToList(),
         StockItemRules.OwnPriceOptions(item.OffersAlone, item.OffersWithBoard, item.OffersInBuild) is { } own ? new ItemPriceOptions(own.Alone, own.WithBoard, own.InBuild) : null,
-        item.ExcludedFromStockValue, item.Description, item.DescriptionEn, item.PublishAtUtc, item.UnpublishAtUtc);
+        item.ExcludedFromStockValue, item.Description, item.DescriptionEn, item.PublishAtUtc, item.UnpublishAtUtc, item.MaxDisplayedCount);
 
     /// <summary>The builds the units of these items sit in, by build id (one query).</summary>
     public static async Task<Dictionary<Guid, StockBuildRef>> BuildsOfAsync(RetailDbContext db, IEnumerable<StockItem> items, CancellationToken cancellationToken)

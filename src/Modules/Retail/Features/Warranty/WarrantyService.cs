@@ -96,10 +96,26 @@ public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFa
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var warranty = await db.Warranties.SingleOrDefaultAsync(w => w.Id == id, cancellationToken) ?? throw new RetailException(404, "Warranty was not found.");
-        db.WarrantyExtensions.Add(WarrantyRules.Extend(warranty, request.Months, request.Reason, actorId, now));
-        await db.SaveChangesAsync(cancellationToken);
-        return await FullAdminViewAsync(db, warranty, now, cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM warranties WHERE id = {id} FOR UPDATE", cancellationToken);
+            var warranty = await db.Warranties.SingleOrDefaultAsync(w => w.Id == id, cancellationToken) ?? throw new RetailException(404, "Warranty was not found.");
+            if (request.RowVersion is long rowVersion && warranty.RowVersion != rowVersion)
+                throw new RetailException(409, "The warranty was changed by another user.");
+            db.WarrantyExtensions.Add(WarrantyRules.Extend(warranty, request.Months, request.Reason, actorId, now));
+            try
+            {
+                await db.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new RetailException(409, "The warranty was changed by another user.");
+            }
+            await transaction.CommitAsync(cancellationToken);
+            return await FullAdminViewAsync(db, warranty, now, cancellationToken);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     private static async Task<WarrantyAdminView> FullAdminViewAsync(RetailDbContext db, Warranty warranty, DateTimeOffset now, CancellationToken cancellationToken)
