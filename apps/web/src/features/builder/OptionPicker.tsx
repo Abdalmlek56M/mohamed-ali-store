@@ -12,7 +12,7 @@ import { CONDITIONS, type Condition } from "@/lib/condition";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { showsInBuildPrice } from "./builder-summary";
 import { sortOptionGroups, type OptionSort } from "./builder-view-rules";
-import { groupOptions } from "./option-groups";
+import { extractSpecFilters, groupOptions, matchesSpecFilter } from "./option-groups";
 import { OptionCard } from "./OptionCard";
 import { slotLimit, takesSeveralParts } from "./slot-limits";
 import { useOptions } from "./use-options";
@@ -34,26 +34,29 @@ interface OptionPickerProps {
   onPick: (code: string) => void;
 }
 
-/** The slot's options for the chosen parts: search, condition chips, a card per model and "Show More". It lays its grid out by its own width, so a panel and a drawer both fit. */
+/** The slot's options: search, condition chips, live spec quick-filter chips (Socket/DDR/Chipset), and compact horizontal part rows. */
 export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotFull, slotNames, specNames, warrantyVisible, onPick }: OptionPickerProps) {
   const t = useTranslations("builder.options");
   const td = useTranslations("ds");
   const [condition, setCondition] = useState<Condition | null>(null);
+  const [specFilter, setSpecFilter] = useState<{ specKey: string; value: string } | null>(null);
   const [sort, setSort] = useState<OptionSort>("default");
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
   const { options, loading, failed, hasMore, more } = useOptions(slot, partsKey, condition, query);
-  const groups = sortOptionGroups(
+  const allGroups = sortOptionGroups(
     groupOptions(options, selectedCodes, showsInBuildPrice(filledSlots.filter((entry) => entry !== slot), slot), slotFull),
     sort
   );
+  const specChips = extractSpecFilters(allGroups, specNames);
+  const groups = allGroups.filter((group) => matchesSpecFilter(group, specFilter));
   const chips: { value: Condition | null; label: string }[] = [
     { value: null, label: t("all") },
     ...CONDITIONS.map((value) => ({ value, label: value === "New" ? td("new") : td("used") }))
   ];
 
   return (
-    <div className="@container flex flex-col gap-4">
+    <div className="@container flex flex-col gap-3.5">
       <p className="text-small text-text-2">{takesSeveralParts(slot) ? t("hintSeveral", { max: slotLimit(slot).units }) : t("hint")}</p>
       <div className="flex flex-col gap-3 @2xl:flex-row @2xl:items-center">
         <TextField
@@ -85,6 +88,21 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
           <option value="priceDesc">{t("sort.priceDesc")}</option>
         </Select>
       </div>
+      {specChips.length > 0 ? (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {specChips.map((chip) => {
+            const active = specFilter?.specKey === chip.specKey && specFilter?.value === chip.value;
+            return (
+              <FilterChip
+                key={`${chip.specKey}:${chip.value}`}
+                label={`${chip.value} (${chip.count})`}
+                selected={active}
+                onToggle={() => setSpecFilter(active ? null : { specKey: chip.specKey, value: chip.value })}
+              />
+            );
+          })}
+        </div>
+      ) : null}
       {failed ? (
         <p role="alert" className="text-body text-danger">
           {t("failed")}

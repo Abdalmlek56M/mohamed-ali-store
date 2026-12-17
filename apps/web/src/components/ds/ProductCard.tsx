@@ -1,10 +1,9 @@
-import { ArrowRight, Bell, Eye, Heart, ImageOff, Plus } from "lucide-react";
+import { ArrowRight, Bell, Eye, Heart, ImageOff, ShoppingBag } from "lucide-react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
-import { IconButton } from "./IconButton";
 import { Price } from "./Price";
 import { StockLine, type StockStatus } from "./StockLine";
 import { cx, ICON_STROKE } from "./variants";
@@ -50,13 +49,24 @@ function discountOf(price: number, previous?: number): number {
   return previous !== undefined && previous > price ? Math.round(((previous - price) / previous) * 100) : 0;
 }
 
-/** Ultra-clean UpToDate-inspired product card: borderless soft white card, crisp badges, hairline footer with price + circular quick-add button. */
+/**
+ * Mohamed Ali signature product card:
+ * borderless soft surface, soft squircle floating actions (Wishlist + Quick View),
+ * informative spec pills under the title, and a signature soft-tinted pill Add button.
+ */
 export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, sizes, className }: ProductCardProps) {
   const t = useTranslations("ds");
   const soldOut = product.stock === "out";
   const discount = discountOf(product.price, product.previousPrice);
   const compact = variant === "compact";
   const list = variant === "list";
+  const specTags = product.spec
+    ? product.spec
+        .split("·")
+        .map((part) => part.trim())
+        .filter(Boolean)
+        .slice(0, 3)
+    : [];
 
   const photo = (
     <Link
@@ -111,22 +121,22 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
   }
 
   const quickAction = product.cta ? (
-    <Button href={product.cta.href} variant="outline" size="sm" iconEnd={ArrowRight} flipIconEnd>
+    <Button href={product.cta.href} variant="outline" size="sm" iconEnd={ArrowRight} flipIconEnd className="rounded-xl">
       {product.cta.label}
     </Button>
   ) : soldOut ? (
-    <Button variant="outline" size="sm" iconStart={Bell} onClick={onNotify ? () => onNotify(product.id) : undefined}>
+    <Button variant="outline" size="sm" iconStart={Bell} onClick={onNotify ? () => onNotify(product.id) : undefined} className="rounded-xl">
       {t("notifyMe")}
     </Button>
   ) : (
     <button
       type="button"
       aria-label={t("addToCart")}
-      title={t("addToCart")}
       onClick={onAddToCart ? () => onAddToCart(product.id) : undefined}
-      className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-secondary text-on-secondary shadow-sm transition-[background-color,transform,box-shadow] duration-200 ease-standard hover:-translate-y-0.5 hover:bg-primary hover:text-on-primary hover:shadow-md active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-primary-soft px-3.5 text-small font-bold text-link transition-[background-color,color,transform,box-shadow] duration-200 ease-standard hover:bg-primary hover:text-on-primary hover:shadow-sm active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
-      <Plus className="size-5" strokeWidth={2.2} aria-hidden="true" />
+      <ShoppingBag className="size-4 shrink-0" strokeWidth={2} aria-hidden="true" />
+      <span>{t("addShort")}</span>
     </button>
   );
 
@@ -157,44 +167,51 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         ) : null}
       </div>
       {onToggleWishlist || onQuickView ? (
-        <div className="absolute end-3 top-3 flex flex-col gap-1.5">
+        <div className="absolute end-2.5 top-2.5 flex flex-col gap-1.5">
           {onToggleWishlist ? (
-            <IconButton
-              icon={Heart}
-              size="sm"
-              variant="outline"
-              label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
+            <button
+              type="button"
+              aria-label={wishlisted ? t("removeFromWishlist") : t("addToWishlist")}
               aria-pressed={wishlisted}
               onClick={() => onToggleWishlist(product.id)}
-              className={cx("rounded-full bg-surface/90 shadow-xs transition-transform duration-200 ease-standard active:scale-90", wishlisted && "border-sale/40 bg-sale-soft !text-sale [&_svg]:fill-current")}
-            />
+              className={cx(
+                "inline-flex size-8 items-center justify-center rounded-xl border-0 bg-surface/85 text-text-2 shadow-sm backdrop-blur-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90",
+                wishlisted && "bg-sale-soft text-sale hover:bg-sale-soft hover:text-sale [&_svg]:fill-current"
+              )}
+            >
+              <Heart className="size-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
           ) : null}
           {onQuickView ? (
-            <IconButton
-              icon={Eye}
-              size="sm"
-              variant="outline"
-              label={t("quickView")}
+            <button
+              type="button"
+              aria-label={t("quickView")}
               onClick={() => onQuickView(product.id)}
-              className="rounded-full bg-surface/90 shadow-xs transition-transform duration-200 ease-standard hover:border-primary hover:text-link active:scale-90"
-            />
+              className="inline-flex size-8 items-center justify-center rounded-xl border-0 bg-surface/85 text-text-2 shadow-sm backdrop-blur-xs transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-90"
+            >
+              <Eye className="size-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
           ) : null}
         </div>
       ) : null}
       <div className={cx("flex min-w-0 flex-1 flex-col gap-2.5 p-3.5", list && "sm:flex-row sm:items-center sm:gap-6")}>
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           {product.brand ? (
             <span dir="auto" className="text-overline uppercase text-link">
               {product.brand}
             </span>
           ) : null}
           {name}
-          {product.spec ? (
-            <p dir="auto" className="truncate text-small text-text-3">
-              {product.spec}
-            </p>
+          {specTags.length > 0 ? (
+            <ul role="list" className="flex flex-wrap gap-1 pt-0.5">
+              {specTags.map((tag) => (
+                <li key={tag} dir="auto" className="rounded-xs bg-surface-2 px-2 py-0.5 text-caption font-medium text-text-2">
+                  {tag}
+                </li>
+              ))}
+            </ul>
           ) : null}
-          {product.stock ? <span className="mas-availability"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
+          {product.stock ? <span className="mas-availability pt-0.5"><StockLine status={product.stock} count={product.stockCount} /></span> : null}
         </div>
         <div className={cx("flex items-center justify-between gap-2 border-t border-border/60 pt-3", list && "border-t-0 pt-0 sm:w-56 sm:shrink-0")}>
           <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>

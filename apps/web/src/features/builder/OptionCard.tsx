@@ -13,12 +13,15 @@ interface OptionCardProps {
   onPick: (code: string) => void;
 }
 
-/** Sleek horizontal PC Builder option row: crisp contained thumbnail, clear model title, and inline condition/price select pills. */
+/** Sleek horizontal PC Builder option row: crisp contained thumbnail, model title + live spec chips, and inline price/select pills. */
 export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPick }: OptionCardProps) {
   const t = useTranslations("builder.options");
   const ti = useTranslations("builder.issues");
   const choices = [group.new, group.used].filter((choice): choice is Choice => choice !== null);
   const chosen = choices.some((choice) => choice.selected);
+  const specEntries = Object.entries(group.specs)
+    .filter(([, value]) => Boolean(value?.trim()))
+    .slice(0, 4);
 
   function reason(choice: Choice): string | null {
     if (choice.block === "unavailable") return t("unavailable");
@@ -33,16 +36,28 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
   return (
     <li
       className={cx(
-        "flex min-w-0 flex-col gap-3 rounded-md border bg-surface p-3 shadow-xs transition-[border-color,box-shadow] duration-300 ease-standard @xl:flex-row @xl:items-center",
+        "flex min-w-0 flex-col gap-3 rounded-md border bg-surface p-3.5 shadow-xs transition-[border-color,box-shadow] duration-300 ease-standard @xl:flex-row @xl:items-center",
         chosen ? "border-primary ring-4 ring-primary/12" : "border-border/70 hover:border-primary/50 hover:shadow-sm"
       )}
     >
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
         <PartPhoto storageKey={group.thumbnailStorageKey} sizes="80px" className="size-16 shrink-0 rounded-sm border border-border/50 sm:size-20" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <span dir="auto" className="line-clamp-2 text-body font-bold text-text">
             <bdi>{group.modelName}</bdi>
           </span>
+          {specEntries.length > 0 ? (
+            <ul role="list" className="flex flex-wrap gap-1.5">
+              {specEntries.map(([key, value]) => (
+                <li key={key} className="inline-flex items-center gap-1 rounded-xs bg-surface-2 px-2 py-0.5 text-caption text-text-2">
+                  <span className="text-text-3">{specNames[key] ?? key}:</span>
+                  <span dir="auto" className="font-semibold text-text">
+                    {value}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : null}
         </div>
       </div>
       <div role="group" aria-label={t("conditionGroup", { model: group.modelName })} className="flex shrink-0 flex-col gap-2 @xl:min-w-64">

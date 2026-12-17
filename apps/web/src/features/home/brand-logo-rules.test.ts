@@ -3,15 +3,26 @@ import { describe, it } from "node:test";
 import { resolveBrandLogo, SHOWCASE_BRANDS } from "./brand-logo-rules.ts";
 
 describe("resolveBrandLogo", () => {
-  it("prefers an explicitly uploaded logo URL", () => {
-    assert.equal(resolveBrandLogo("asus", "ASUS", "/media/custom-asus.webp"), "/media/custom-asus.webp");
+  it("prefers a real owner-uploaded logo URL over bundled SVGs", () => {
+    assert.equal(resolveBrandLogo("asus", "ASUS", "brands/custom/asus.webp", "/media/brands/custom/asus.webp"), "/media/brands/custom/asus.webp");
+  });
+
+  it("replaces seeded demo placeholder rectangles with crisp official brand SVGs", () => {
+    assert.equal(
+      resolveBrandLogo("intel", "Intel", "brands/01a236ec8d777603ad0577ee94148c3b/59da860aa9c67514842cd64db2f281b4.webp", "/media/old.webp"),
+      "/images/brands/intel.svg"
+    );
+    assert.equal(
+      resolveBrandLogo("lian-li", "Lian Li", "brands/01a236ec8d78714c9bc7a6581bceca7e/f36d08a98fa57627ac8a56eaa6eb38eb.webp", "/media/old.webp"),
+      undefined
+    );
   });
 
   it("matches official bundled SVG logos by slug or brand name", () => {
     assert.equal(resolveBrandLogo("msi", "MSI"), "/images/brands/msi.svg");
     assert.equal(resolveBrandLogo("amd-ryzen", "AMD"), "/images/brands/amd.svg");
-    assert.equal(resolveBrandLogo("intel", "Intel"), "/images/brands/intel.svg");
     assert.equal(resolveBrandLogo("nvidia", "NVIDIA"), "/images/brands/nvidia.svg");
+    assert.equal(resolveBrandLogo("cooler-master", "Cooler Master"), "/images/brands/coolermaster.svg");
   });
 
   it("provides at least 10 flagship showcase brands", () => {
