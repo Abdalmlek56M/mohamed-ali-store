@@ -195,7 +195,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44
             type="button"
             aria-label={t("scrollPrevious")}
             onClick={() => scroll(-1)}
-            className="absolute start-1 top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/95 text-text shadow-md backdrop-blur-xs transition-[transform,border-color,color,box-shadow] duration-300 ease-standard hover:scale-105 hover:border-primary hover:text-link hover:shadow-lg md:inline-flex"
+            className="absolute -start-2 top-[40%] z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-surface/90 text-text shadow-md backdrop-blur-md transition-[transform,color,box-shadow] duration-300 ease-standard hover:scale-105 hover:text-link hover:shadow-lg md:inline-flex"
           >
             <ChevronLeft className="size-5 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
           </button>
@@ -205,7 +205,7 @@ export function ProductRail({ title, iconKey, href, items, itemClassName = "w-44
             type="button"
             aria-label={t("scrollNext")}
             onClick={() => scroll(1)}
-            className="absolute end-1 top-1/2 z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/95 text-text shadow-md backdrop-blur-xs transition-[transform,border-color,color,box-shadow] duration-300 ease-standard hover:scale-105 hover:border-primary hover:text-link hover:shadow-lg md:inline-flex"
+            className="absolute -end-2 top-[40%] z-10 hidden size-10 -translate-y-1/2 items-center justify-center rounded-full border-0 bg-surface/90 text-text shadow-md backdrop-blur-md transition-[transform,color,box-shadow] duration-300 ease-standard hover:scale-105 hover:text-link hover:shadow-lg md:inline-flex"
           >
             <ChevronRight className="size-5 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
           </button>

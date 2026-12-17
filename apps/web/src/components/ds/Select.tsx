@@ -27,7 +27,7 @@ export function Select({ label, hideLabel, helper, error, size = "md", wrapperCl
           aria-invalid={error ? true : undefined}
           aria-describedby={fieldDescribedBy(id, helper, error)}
           style={{ appearance: "none", WebkitAppearance: "none", MozAppearance: "none", backgroundImage: "none", ...rest.style }}
-          className={cx(CONTROL_BASE, NATIVE_CONTROL_STATE, CONTROL_HEIGHT[size], "appearance-none bg-none ps-3.5 pe-10", className)}
+          className={cx(CONTROL_BASE, NATIVE_CONTROL_STATE, CONTROL_HEIGHT[size], "appearance-none bg-none py-0 leading-normal ps-3.5 pe-10", className)}
         >
           {children}
         </select>
