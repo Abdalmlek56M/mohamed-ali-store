@@ -50,6 +50,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         if (request.Quantity is < 1 or > StockItemRules.MaxQuantity)
             throw new RetailException(400, $"Quantity must be between 1 and {StockItemRules.MaxQuantity}.");
         if (request.UnitCost < 0) throw new RetailException(400, "Acquisition cost cannot be negative.");
+        StockItemRules.ValidateMaxDisplayedCount(request.MaxDisplayedCount);
         var source = StockItemRules.CleanNote(request.Source);
         var serials = CleanBatchSerials(request.SerialNumbers, request.Quantity);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -83,6 +84,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
                 ReceivedAtUtc = now,
                 CreatedAtUtc = now
             });
+        if (request.MaxDisplayedCount is { } cap) item.MaxDisplayedCount = cap;
         Touch(item);
         await SaveAsync(db, cancellationToken);
         return StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
@@ -140,6 +142,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         StockItemRules.ValidatePrices(request.Price, request.WithBoardExtra, request.AloneExtra);
         StockItemRules.ValidateWarranty(request.WarrantyLabel, request.WarrantyMonths);
         StockItemRules.ValidatePriceOptions(request.PriceOptions);
+        StockItemRules.ValidateMaxDisplayedCount(request.MaxDisplayedCount);
         var specs = StockItemRules.CleanSpecs(request.Specs);
         var note = StockItemRules.CleanNote(request.InternalNote);
         var description = StockItemRules.CleanDescription(request.Description, "description");
@@ -165,6 +168,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         item.HasBox = request.HasBox;
         item.ExcludedFromStockValue = request.ExcludedFromStockValue;
         item.IsHidden = request.IsHidden;
+        item.MaxDisplayedCount = request.MaxDisplayedCount;
         var publishAt = request.PublishAtUtc?.ToUniversalTime();
         var unpublishAt = request.UnpublishAtUtc?.ToUniversalTime();
         if (publishAt is not null && unpublishAt is not null && unpublishAt <= publishAt)

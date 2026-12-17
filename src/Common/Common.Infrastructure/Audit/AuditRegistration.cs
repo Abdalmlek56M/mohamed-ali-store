@@ -25,6 +25,15 @@ public static class AuditRegistration
     public static IServiceCollection AddAuditRestoreTarget<TContext, TEntity>(this IServiceCollection services, params string[] restorableFields)
         where TContext : DbContext
         where TEntity : class =>
+        services.AddAuditRestoreTarget<TContext, TEntity>(validate: null, restorableFields);
+
+    /// <summary>Allows putting back earlier values of <typeparamref name="TEntity"/> from the audit log, with an optional validator run before saving.</summary>
+    public static IServiceCollection AddAuditRestoreTarget<TContext, TEntity>(
+        this IServiceCollection services,
+        Func<TContext, TEntity, CancellationToken, Task>? validate,
+        params string[] restorableFields)
+        where TContext : DbContext
+        where TEntity : class =>
         services.AddSingleton<IAuditRestoreTarget>(provider =>
-            new DbContextAuditRestoreTarget<TContext, TEntity>(provider.GetRequiredService<IDbContextFactory<TContext>>(), restorableFields));
+            new DbContextAuditRestoreTarget<TContext, TEntity>(provider.GetRequiredService<IDbContextFactory<TContext>>(), restorableFields, validate));
 }

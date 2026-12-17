@@ -34,7 +34,8 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
             var json = JsonSerializer.Serialize(specs);
             items = items.Where(item => EF.Functions.JsonContains(item.Specs, json));
         }
-        if (query.InStock is bool inStock) items = items.Where(item => item.Units.Any(unit => unit.Status == UnitStatus.Available) == inStock);
+        if (query.InStock is bool inStock)
+            items = items.Where(item => ((item.MaxDisplayedCount == null || item.MaxDisplayedCount > 0) && item.Units.Any(unit => unit.Status == UnitStatus.Available)) == inStock);
         if (query.MinPrice is decimal min) items = items.Where(item => item.Price >= min);
         if (query.MaxPrice is decimal max) items = items.Where(item => item.Price <= max);
         var counts = await items.GroupBy(item => item.Condition)
@@ -62,7 +63,7 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await VisibleItems(db, includeScheduled: false)
-            .Where(item => item.CategoryId != null && item.Units.Any(unit => unit.Status == UnitStatus.Available))
+            .Where(item => item.CategoryId != null).Where(StockItemRules.DisplayedInStockFilter)
             .GroupBy(item => item.CategoryId!.Value)
             .Select(group => new { CategoryId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(entry => entry.CategoryId, entry => entry.Count, cancellationToken);
@@ -73,7 +74,7 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await VisibleItems(db, includeScheduled: false)
-            .Where(item => item.BrandId != null && item.Units.Any(unit => unit.Status == UnitStatus.Available))
+            .Where(item => item.BrandId != null).Where(StockItemRules.DisplayedInStockFilter)
             .GroupBy(item => item.BrandId!.Value)
             .Select(group => new { BrandId = group.Key, Count = group.Count() })
             .ToDictionaryAsync(entry => entry.BrandId, entry => entry.Count, cancellationToken);
@@ -99,7 +100,8 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
         var item = row.Item;
         var rule = await RuleAsync(cancellationToken);
         return new StoreItemDetail(item.Code, item.Slug, item.ModelName, item.Condition, item.CategoryId, item.BrandId, item.WarrantyLabel, item.WarrantyMonths,
-            item.HasBox, StockItemRules.Prices(item.Price, item.WithBoardExtra, item.AloneExtra), row.Available, item.Photos, item.Specs,
+            item.HasBox, StockItemRules.Prices(item.Price, item.WithBoardExtra, item.AloneExtra),
+            StockItemRules.DisplayedAvailable(row.Available, item.MaxDisplayedCount), item.Photos, item.Specs,
             rule.ForItem(item.CategoryId, StockItemRules.OwnPriceOptions(item.OffersAlone, item.OffersWithBoard, item.OffersInBuild)).Names,
             item.Description, item.DescriptionEn);
     }
@@ -115,10 +117,12 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
         {
             item.Code, item.Slug, item.ModelName, item.Condition, item.CategoryId, item.BrandId, item.WarrantyLabel, item.Price, item.WithBoardExtra,
             item.AloneExtra, item.CreatedAtUtc, item.Photos, item.Specs, item.OffersAlone, item.OffersWithBoard, item.OffersInBuild,
+            item.MaxDisplayedCount,
             Available = item.Units.Count(unit => unit.Status == UnitStatus.Available)
         }).ToListAsync(cancellationToken);
         return rows.Select(row => new StoreItemCard(row.Code, row.Slug, row.ModelName, row.Condition, row.CategoryId, row.WarrantyLabel,
-            StockItemRules.Prices(row.Price, row.WithBoardExtra, row.AloneExtra), row.Available,
+            StockItemRules.Prices(row.Price, row.WithBoardExtra, row.AloneExtra),
+            StockItemRules.DisplayedAvailable(row.Available, row.MaxDisplayedCount),
             row.Photos.FirstOrDefault()?.ThumbnailStorageKey, row.Photos.Skip(1).FirstOrDefault()?.ThumbnailStorageKey, row.CreatedAtUtc,
             rule.ForItem(row.CategoryId, StockItemRules.OwnPriceOptions(row.OffersAlone, row.OffersWithBoard, row.OffersInBuild)).Names, row.Specs,
             row.BrandId)).ToList();
@@ -127,7 +131,7 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
     /// <summary>Sold-out items stay listed (marked "خلص") but always come after the available ones.</summary>
     private static IQueryable<StockItem> Sorted(IQueryable<StockItem> items, string? sort)
     {
-        var availableFirst = items.OrderByDescending(item => item.Units.Any(unit => unit.Status == UnitStatus.Available));
+        var availableFirst = items.OrderByDescending(item => (item.MaxDisplayedCount == null || item.MaxDisplayedCount > 0) && item.Units.Any(unit => unit.Status == UnitStatus.Available));
         return sort switch
         {
             SortPriceAscending => availableFirst.ThenBy(item => item.Price).ThenByDescending(item => item.CreatedAtUtc),

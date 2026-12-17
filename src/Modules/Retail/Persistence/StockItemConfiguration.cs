@@ -31,6 +31,7 @@ internal sealed class StockItemConfiguration : IEntityTypeConfiguration<StockIte
         {
             t.HasCheckConstraint("ck_stock_items_condition", "condition IN ('New','Used')");
             t.HasCheckConstraint("ck_stock_items_price", "price >= 0");
+            t.HasCheckConstraint("ck_stock_items_max_displayed", "max_displayed_count IS NULL OR max_displayed_count >= 0");
             t.HasCheckConstraint("ck_stock_items_price_options",
                 "(offers_alone IS NULL AND offers_with_board IS NULL AND offers_in_build IS NULL) OR " +
                 "(offers_alone IS NOT NULL AND offers_with_board IS NOT NULL AND offers_in_build IS NOT NULL AND (offers_alone OR offers_with_board OR offers_in_build))");
@@ -60,6 +61,7 @@ internal sealed class StockItemConfiguration : IEntityTypeConfiguration<StockIte
         e.Property(x => x.HasBox).HasColumnName("has_box");
         e.Property(x => x.ExcludedFromStockValue).HasColumnName("excluded_from_stock_value").HasDefaultValue(false);
         e.Property(x => x.IsHidden).HasColumnName("is_hidden");
+        e.Property(x => x.MaxDisplayedCount).HasColumnName("max_displayed_count");
         e.Property(x => x.PublishAtUtc).HasColumnName("publish_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.UnpublishAtUtc).HasColumnName("unpublish_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.InternalNote).HasColumnName("internal_note").HasMaxLength(1000);

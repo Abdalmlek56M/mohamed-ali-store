@@ -86,7 +86,8 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
             var order = await db.Orders.WithDetails().SingleAsync(item => item.Id == id, cancellationToken);
             if (!OrderRules.HoldsReservation(order.Status) || order.ReservedUntilUtc is null || order.ReservedUntilUtc > now) return null;
             var autoReleased = false;
-            if (order.ReservationAutoRelease)
+            var netPaid = decimal.Round(order.PaidAmount - order.RefundedAmount, 2);
+            if (order.ReservationAutoRelease && netPaid <= 0m)
             {
                 await OrderStockAllocator.ReleaseAsync(db, order, cancellationToken);
                 order.Status = OrderStatus.Cancelled;
@@ -97,7 +98,10 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
             else
             {
                 order.ReservationExpiredAtUtc = now;
-                order.Events.Add(OrderMapping.Event("ReservationExpired", null, null, now));
+                var note = order.ReservationAutoRelease && netPaid > 0m
+                    ? $"Paid amount ({netPaid:0.##}) must be refunded before cancelling"
+                    : null;
+                order.Events.Add(OrderMapping.Event("ReservationExpired", note, null, now));
             }
             order.UpdatedAtUtc = now; order.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);

@@ -1,7 +1,7 @@
 namespace HardwareStore.Modules.Retail;
 
 public sealed record WarrantyVoidRequest(string? Reason, long RowVersion);
-public sealed record WarrantyExtendRequest(int Months, string? Reason);
+public sealed record WarrantyExtendRequest(int Months, string? Reason, long? RowVersion = null);
 
 /// <summary>What anyone may see about a warranty: no customer name, full phone, serial, ids or prices.</summary>
 public sealed record WarrantyPublicView(string Code, string Name, string Condition, string? BuildCode, string Label,

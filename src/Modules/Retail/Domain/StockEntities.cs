@@ -36,6 +36,8 @@ public sealed class StockItem
     /// <summary>The owner left this item's cost out of the stock value (it stays in stock and sellable); see <see cref="StockValueRules"/>.</summary>
     public bool ExcludedFromStockValue { get; set; }
     public bool IsHidden { get; set; }
+    /// <summary>Optional cap on how many available units are shown/sellable online; null shows all actual available units.</summary>
+    public int? MaxDisplayedCount { get; set; }
     public DateTimeOffset? PublishAtUtc { get; set; }
     public DateTimeOffset? UnpublishAtUtc { get; set; }
     public string? InternalNote { get; set; }

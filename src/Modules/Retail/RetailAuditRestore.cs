@@ -18,5 +18,13 @@ internal static class RetailAuditRestore
             nameof(Assembly.SellMode), nameof(Assembly.WarrantyLabel), nameof(Assembly.WarrantyMonths), nameof(Assembly.SuitableForAr),
             nameof(Assembly.SuitableForEn))
         .AddAuditRestoreTarget<RetailDbContext, ExpenseType>(nameof(ExpenseType.Name), nameof(ExpenseType.IsActive), nameof(ExpenseType.SortOrder))
-        .AddAuditRestoreTarget<RetailDbContext, Partner>(nameof(Partner.Name), nameof(Partner.Phone), nameof(Partner.DefaultPercent));
+        .AddAuditRestoreTarget<RetailDbContext, Partner>(
+            ValidatePartnerRestoreAsync,
+            nameof(Partner.Name), nameof(Partner.Phone), nameof(Partner.DefaultPercent));
+
+    private static async Task ValidatePartnerRestoreAsync(RetailDbContext db, Partner partner, CancellationToken cancellationToken)
+    {
+        PartnerRules.EnsurePercent(partner.DefaultPercent);
+        await PartnerService.EnsureWholeShopRoomAsync(db, partner, cancellationToken);
+    }
 }

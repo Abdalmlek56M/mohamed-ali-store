@@ -19,8 +19,19 @@ public sealed class PurchasePaymentService(PurchaseService purchases, MoneyAccou
         var method = string.IsNullOrWhiteSpace(request.Method) ? SellerPaymentMethod.Cash : request.Method.Trim();
         if (method is not (SellerPaymentMethod.Cash or SellerPaymentMethod.InstaPay or SellerPaymentMethod.Wallet))
             throw new PurchasingException(400, "The payment method must be Cash, InstaPay or Wallet.");
-        // The money leaves first: a short balance stops the payment (409) before the purchase records it.
-        await money.PaySellerAsync(purchase.Code, method, request.Amount, BusinessDay.Today(timeProvider, businessZone), actorId, cancellationToken);
-        return await purchases.RecordPaymentAsync(purchaseId, request.Amount, request.RowVersion, cancellationToken);
+        // Pay using a dedicated idempotency key; compensate with an append-only reversal if Recording fails.
+        var day = BusinessDay.Today(timeProvider, businessZone);
+        var paymentId = Guid.CreateVersion7();
+        await money.PaySellerAsync(paymentId, purchase.Code, method, request.Amount, day, actorId, cancellationToken);
+        try
+        {
+            return await purchases.RecordPaymentAsync(purchaseId, request.Amount, request.RowVersion, cancellationToken);
+        }
+        catch
+        {
+            try { await money.CompensatePurchaseOutflowAsync(paymentId, purchase.Code, request.Amount, day, actorId, CancellationToken.None); }
+            catch { /* preserve original failure */ }
+            throw;
+        }
     }
 }

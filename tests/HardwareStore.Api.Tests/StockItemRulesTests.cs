@@ -130,4 +130,23 @@ public sealed class StockItemRulesTests
             StockItemRules.CleanDescription(new string('x', StockItemRules.MaxDescriptionLength + 1), "descriptionEn"));
         Assert.Equal(400, error.StatusCode);
     }
+
+    [Theory]
+    [InlineData(10, null, 10)]
+    [InlineData(10, 7, 7)]
+    [InlineData(10, 0, 0)]
+    [InlineData(3, 7, 3)]
+    [InlineData(0, 7, 0)]
+    [InlineData(0, 0, 0)]
+    public void Displayed_available_caps_actual_stock_for_online_storefront(int actual, int? cap, int expected) =>
+        Assert.Equal(expected, StockItemRules.DisplayedAvailable(actual, cap));
+
+    [Fact]
+    public void Max_displayed_count_rejects_negative_values()
+    {
+        StockItemRules.ValidateMaxDisplayedCount(null);
+        StockItemRules.ValidateMaxDisplayedCount(0);
+        StockItemRules.ValidateMaxDisplayedCount(7);
+        Assert.Equal(400, Assert.Throws<RetailException>(() => StockItemRules.ValidateMaxDisplayedCount(-1)).StatusCode);
+    }
 }

@@ -144,15 +144,43 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
     }
 
     /// <summary>Pays the seller a further amount of a received purchase (each payment is its own movement).</summary>
-    public async Task PaySellerAsync(string code, string? method, decimal amount, DateOnly date, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task PaySellerAsync(string code, string? method, decimal amount, DateOnly date, Guid actorId, CancellationToken cancellationToken = default) =>
+        await PaySellerAsync(Guid.CreateVersion7(), code, method, amount, date, actorId, cancellationToken);
+
+    /// <summary>Pays the seller using an explicit idempotency key (<paramref name="paymentId"/>).</summary>
+    public async Task PaySellerAsync(Guid paymentId, string code, string? method, decimal amount, DateOnly date, Guid actorId,
+        CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        if (await db.MoneyMovements.AnyAsync(item => item.Source == MoneySource.Purchase && item.SourceId == paymentId, cancellationToken)) return;
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var entry = new MoneyEntry(MoneySource.Purchase, Guid.CreateVersion7(), MoneyRules.Amount(amount), code, null, date, actorId,
+            var entry = new MoneyEntry(MoneySource.Purchase, paymentId, MoneyRules.Amount(amount), code, null, date, actorId,
                 timeProvider.GetUtcNow().ToUniversalTime());
             await MoneyLedger.PostOutAsync(db, null, MoneyRules.KindForMethod(method), entry, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
+    }
+
+    /// <summary>Posts an append-only compensating inflow if the Purchasing side failed after money left the account.</summary>
+    public async Task CompensatePurchaseOutflowAsync(Guid paymentId, string code, decimal amount, DateOnly date, Guid actorId,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var original = await db.MoneyMovements.AsNoTracking()
+            .SingleOrDefaultAsync(item => item.Source == MoneySource.Purchase && item.SourceId == paymentId, cancellationToken);
+        if (original is null) return;
+        if (await db.MoneyMovements.AnyAsync(item => item.Source == MoneySource.PurchaseReversal && item.SourceId == paymentId, cancellationToken))
+            return;
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var entry = new MoneyEntry(MoneySource.PurchaseReversal, paymentId, MoneyRules.Amount(amount), code,
+                "Compensating reversal: purchase update failed", date, actorId, timeProvider.GetUtcNow().ToUniversalTime());
+            await MoneyLedger.PostInAsync(db, original.AccountId, MoneyAccountKind.Cash, entry, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         }

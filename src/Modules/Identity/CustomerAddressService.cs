@@ -255,7 +255,7 @@ public sealed class CustomerAddressService(
             cancellationToken);
     }
 
-    private static Task ClearDefaultAsync(
+    private static async Task ClearDefaultAsync(
         IdentityDbContext db,
         Guid accountId,
         Guid? exceptId,
@@ -265,11 +265,12 @@ public sealed class CustomerAddressService(
             .Where(address => address.UserAccountId == accountId && address.IsDefault);
         if (exceptId.HasValue)
             query = query.Where(address => address.Id != exceptId.Value);
-        return query.ExecuteUpdateAsync(
-            setters => setters
-                .SetProperty(address => address.IsDefault, false)
-                .SetProperty(address => address.RowVersion, address => address.RowVersion + 1),
-            cancellationToken);
+        var defaults = await query.ToListAsync(cancellationToken);
+        foreach (var address in defaults)
+        {
+            address.IsDefault = false;
+            address.RowVersion++;
+        }
     }
 
     private async Task WriteAuditAsync(

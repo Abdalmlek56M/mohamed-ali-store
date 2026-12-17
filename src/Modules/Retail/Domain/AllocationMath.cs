@@ -10,7 +10,7 @@ internal static class AllocationMath
     public static bool SumsToHundred(IEnumerable<decimal> percents) => Math.Abs(percents.Sum() - 100m) <= 0.01m;
 
     public static decimal Net(decimal revenue, decimal discount, decimal expense, decimal cost) =>
-        decimal.Round(revenue - discount - expense - cost, 2);
+        PartnerRules.FinancedUnitNetProfit(revenue, discount, expense, cost);
 
     public static List<decimal> DefaultAllocations(IReadOnlyList<decimal> prices)
     {

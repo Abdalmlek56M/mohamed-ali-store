@@ -31,8 +31,13 @@ public sealed class StocktakeSession
     public Guid? CompletedByUserAccountId { get; set; }
     public DateTimeOffset? CompletedAtUtc { get; set; }
     public long RowVersion { get; set; } = 1;
+    /// <summary>Snapshot of missing units persisted when the session completes so historical reports never drift.</summary>
+    public List<StocktakeMissingSnapshot> MissingSnapshot { get; set; } = [];
     public List<StocktakeScan> Scans { get; set; } = [];
 }
+
+public sealed record StocktakeMissingSnapshot(Guid UnitId, string StockItemCode, string Name, string Condition,
+    string? SerialNumber, decimal? AcquisitionCost);
 
 /// <summary>One barcode/serial scan recorded inside a stocktake session.</summary>
 public sealed class StocktakeScan

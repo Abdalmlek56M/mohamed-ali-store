@@ -32,7 +32,14 @@ public sealed class AccountRequestService(IDbContextFactory<StorefrontDbContext>
     public async Task<int> MoveAsync(Guid sourceId, Guid targetId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.CustomerRequests.Where(request => request.UserAccountId == sourceId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(request => request.UserAccountId, targetId), cancellationToken);
+        var requests = await db.CustomerRequests.Where(request => request.UserAccountId == sourceId).ToListAsync(cancellationToken);
+        if (requests.Count == 0) return 0;
+        foreach (var request in requests)
+        {
+            request.UserAccountId = targetId;
+            request.RowVersion++;
+        }
+        await db.SaveChangesAsync(cancellationToken);
+        return requests.Count;
     }
 }

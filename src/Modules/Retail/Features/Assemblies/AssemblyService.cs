@@ -327,13 +327,17 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
             ? new Dictionary<Guid, StockItem>()
             : await db.StockItems.AsNoTracking().Where(s => stockItemIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, cancellationToken);
 
-        var availableCounts = stockItemIds.Count == 0
+        var rawAvailableCounts = stockItemIds.Count == 0
             ? new Dictionary<Guid, int>()
             : await db.Units.AsNoTracking()
                 .Where(u => stockItemIds.Contains(u.StockItemId) && u.Status == UnitStatus.Available)
                 .GroupBy(u => u.StockItemId)
                 .Select(g => new { StockItemId = g.Key, Count = g.Count() })
                 .ToDictionaryAsync(x => x.StockItemId, x => x.Count, cancellationToken);
+
+        var displayedCounts = stockItems.ToDictionary(
+            kvp => kvp.Key,
+            kvp => StockItemRules.DisplayedAvailable(rawAvailableCounts.GetValueOrDefault(kvp.Key), kvp.Value.MaxDisplayedCount));
 
         var views = new List<AssemblyPublicView>(rows.Count);
         foreach (var assembly in rows)
@@ -343,7 +347,7 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
                 views.Add(AssemblyMapping.ToPublicView(assembly));
                 continue;
             }
-            var copies = ComputeDisplayAvailableCopies(assembly, availableCounts);
+            var copies = ComputeDisplayAvailableCopies(assembly, displayedCounts);
             if (hideUnavailableDisplayOnly && copies <= 0) continue;
             views.Add(AssemblyMapping.ToPublicView(assembly, stockItems, copies));
         }
@@ -363,6 +367,29 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
             if (possible < minCopies) minCopies = possible;
         }
         return minCopies;
+    }
+
+    /// <summary>Compensating rollback for a newly created draft build when purchase receipt fails downstream.</summary>
+    public async Task RollbackDraftBuildAsync(Guid assemblyId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var assembly = await db.Assemblies.WithUnits().SingleOrDefaultAsync(a => a.Id == assemblyId, cancellationToken);
+            if (assembly is null || assembly.Status != AssemblyStatus.Draft) return;
+            foreach (var link in assembly.Units.ToList())
+            {
+                link.Unit.Status = UnitStatus.Available;
+                link.Unit.AssemblyId = null;
+                link.Unit.RowVersion++;
+            }
+            db.AssemblyUnits.RemoveRange(assembly.Units);
+            db.Assemblies.Remove(assembly);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     private static RetailException BuildNotFound() => new(404, "The build was not found.");

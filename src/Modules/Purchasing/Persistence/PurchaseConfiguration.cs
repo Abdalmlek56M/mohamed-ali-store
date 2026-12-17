@@ -47,6 +47,6 @@ internal sealed class PurchaseConfiguration : IEntityTypeConfiguration<Purchase>
         e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
         e.HasIndex(x => new { x.Status, x.CreatedAtUtc }).HasDatabaseName("ix_purchases_status_created");
-        e.HasMany(x => x.Lines).WithOne().HasForeignKey(line => line.PurchaseId).OnDelete(DeleteBehavior.Cascade);
+        e.HasMany(x => x.Lines).WithOne().HasForeignKey(line => line.PurchaseId).OnDelete(DeleteBehavior.Restrict);
     }
 }
