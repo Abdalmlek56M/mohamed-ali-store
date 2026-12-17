@@ -56,3 +56,13 @@ export const blacklistOrderCustomer = (orderId: string, reason: string) =>
   required(unwrap(api().POST("/api/v1/admin/retail/blacklist", {
     body: { orderId, name: null, phone: null, email: null, address: null, reason }
   })));
+
+/** Same-origin private URL for the customer's uploaded transfer receipt (session cookie applies). */
+export const orderTransferReceiptUrl = (id: string) => `/api/v1/admin/retail/orders/${encodeURIComponent(id)}/transfer-receipt`;
+
+/** Admin or shipping staff approves or rejects the customer's uploaded transfer receipt. */
+export const reviewOrderTransferReceipt = (id: string, approved: boolean, note: string | null, rowVersion: number): Promise<Order> =>
+  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/transfer-receipt/review", {
+    ...path(id),
+    body: { approved, note, rowVersion }
+  }))) as Promise<Order>;

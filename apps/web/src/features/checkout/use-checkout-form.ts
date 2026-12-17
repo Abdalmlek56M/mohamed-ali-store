@@ -15,6 +15,7 @@ import type { AppliedCoupon } from "./CouponBox";
 import type { SetField } from "./form-parts";
 import { saveLastOrder } from "./last-order";
 import { submitOrder } from "./submit-order";
+import { uploadOrderTransferReceipt } from "./upload-receipt";
 import { useQuote } from "./use-quote";
 
 export type CheckoutProblem =
@@ -38,6 +39,7 @@ export function useCheckoutForm(settings: CheckoutSettings) {
   const [placed, setPlaced] = useState(false);
   const [coupon, setCoupon] = useState<(AppliedCoupon & { forTotal: number }) | null>(null);
   const [couponProblem, setCouponProblem] = useState<string | null>(null);
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   // A discount worked out for an older cart total no longer holds: the old code is ignored until it is applied again.
   const appliedCoupon = coupon && coupon.forTotal === subtotal ? coupon : null;
@@ -105,6 +107,9 @@ export function useCheckoutForm(settings: CheckoutSettings) {
     setProblem(null);
     const outcome = await submitOrder(toCheckoutRequest({ ...form, couponCode: appliedCoupon?.code ?? "" }, lines));
     if (outcome.status === "placed") {
+      if (receiptFile) {
+        await uploadOrderTransferReceipt(outcome.order.trackingToken, receiptFile);
+      }
       saveLastOrder(outcome.order);
       clearCheckoutDraft();
       setPlaced(true);
@@ -143,6 +148,8 @@ export function useCheckoutForm(settings: CheckoutSettings) {
     submit,
     setCouponProblem,
     applyCoupon,
-    removeCoupon
+    removeCoupon,
+    receiptFile,
+    setReceiptFile
   };
 }

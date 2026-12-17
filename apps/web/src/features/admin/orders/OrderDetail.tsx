@@ -13,6 +13,7 @@ import { OrderCustomer, OrderDelivery, OrderMoney } from "./OrderCustomer";
 import { OrderFulfillmentActions } from "./OrderFulfillmentActions";
 import { OrderPaymentActions } from "./OrderPaymentActions";
 import { OrderStatusActions } from "./OrderStatusActions";
+import { OrderTransferReceiptCard } from "./OrderTransferReceiptCard";
 import { fetchShippingRates } from "../customers/customers-api";
 import { fetchMoneyAccounts } from "../expenses/expenses-api";
 import { LoadingCard } from "../kit/LoadState";
@@ -136,6 +137,13 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
         <Trail order={order} />
         <OrderStatusActions {...actionProps} />
       </SectionCard>
+      <OrderTransferReceiptCard
+        key={`receipt-${formKey}`}
+        order={order}
+        canReview={has("Finance.VerifyPayment") || has("Sales.ApproveOrder")}
+        onUpdated={actionProps.onUpdated}
+        onStale={actionProps.onStale}
+      />
       {payment ? (
         <SectionCard title={t("payment.title")} icon={WalletIcon}>
           <OrderPaymentActions key={`payment-${formKey}`} {...actionProps} />

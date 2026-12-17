@@ -38,7 +38,8 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
   const [signingIn, setSigningIn] = useState(false);
   const {
     mounted, placed, lines, subtotal, removedNotice, form, set, errors, problem, busy,
-    coupon, couponProblem, couponPhone, minimum, quote, formRef, submit, applyCoupon, setCouponProblem, removeCoupon
+    coupon, couponProblem, couponPhone, minimum, quote, formRef, submit, applyCoupon, setCouponProblem, removeCoupon,
+    receiptFile, setReceiptFile
   } = useCheckoutForm(settings);
 
   const body = (): ReactNode => {
@@ -88,7 +89,10 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
             form={form} set={set} errors={errors} pickupEnabled={pickupEnabled} pickupAddress={pickupAddress}
             governorates={governorates} quote={quote}
           />
-          <PaymentSection form={form} set={set} errors={errors} payment={payment} settings={settings} pickupEnabled={pickupEnabled} />
+          <PaymentSection
+            form={form} set={set} errors={errors} payment={payment} settings={settings} pickupEnabled={pickupEnabled}
+            receiptFile={receiptFile} onReceiptChange={setReceiptFile}
+          />
           <ExtrasSection form={form} set={set} errors={errors} leadSources={settings.leadSources} />
         </div>
         <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">

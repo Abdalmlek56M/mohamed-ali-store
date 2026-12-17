@@ -298,6 +298,35 @@ public static partial class RetailEndpoints
     private static async Task<Ok<TrackingView>> RateOrderAsync(string token, OrderRatingRequest request, OrderTrackingService tracking, CancellationToken ct) =>
         TypedResults.Ok(await tracking.RateAsync(token, request, ct));
 
+    private static async Task<Ok<TrackingView>> UploadOrderTransferReceiptAsync(string token, HttpContext context, OrderTrackingService tracking,
+        ICatalogMediaStorage storage, CatalogMediaOptions options, CancellationToken ct)
+    {
+        var orderId = await tracking.FindOrderIdByTokenAsync(token, ct);
+        var upload = await CatalogEndpoints.ReadSingleImageAsync(context, options, ct);
+        var key = await storage.SavePrivateImageAsync("order-receipts", orderId, upload, ct);
+        string? previous;
+        TrackingView updated;
+        try { (previous, updated) = await tracking.SetTransferReceiptAsync(token, key, ct); }
+        catch { await storage.DeleteStorageKeyAsync(key, CancellationToken.None); throw; }
+        if (previous is not null) await storage.DeleteStorageKeyAsync(previous, ct);
+        return TypedResults.Ok(updated);
+    }
+
+    private static async Task<FileStreamHttpResult> GetOrderTransferReceiptAsync(Guid id, HttpContext context, OrderTrackingService tracking,
+        ICatalogMediaStorage storage, CancellationToken ct) =>
+        PrivateMediaResults.Image(context, storage, await tracking.GetTransferReceiptKeyAsync(id, ct));
+
+    private static async Task<Results<Ok<OrderView>, ForbidHttpResult>> ReviewOrderTransferReceiptAsync(Guid id, ReviewTransferReceiptRequest request,
+        HttpContext context, OrderTrackingService tracking, CancellationToken ct)
+    {
+        if (!context.HasPermission("Finance.VerifyPayment") && !context.HasPermission("Sales.ApproveOrder"))
+            return TypedResults.Forbid();
+        var actorId = context.RequireUserId();
+        var updated = await tracking.ReviewTransferReceiptAsync(id, request, actorId,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts"), ct);
+        return TypedResults.Ok(updated);
+    }
+
     private static async Task<Ok<IReadOnlyList<CustomerOrderView>>> ListMyOrdersAsync(HttpContext context, OrderService orders, CancellationToken ct)
     {
         var accountId = context.RequireUserId();

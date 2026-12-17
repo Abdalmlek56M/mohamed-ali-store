@@ -189,6 +189,12 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.PaymentWaivedAtUtc).HasColumnName("payment_waived_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.PaymentWaivedByUserAccountId).HasColumnName("payment_waived_by_user_account_id");
             e.Property(x => x.PaymentWaiverReason).HasColumnName("payment_waiver_reason").HasMaxLength(500);
+            e.Property(x => x.TransferReceiptStorageKey).HasColumnName("transfer_receipt_storage_key").HasMaxLength(260);
+            e.Property(x => x.TransferReceiptStatus).HasColumnName("transfer_receipt_status").HasMaxLength(24);
+            e.Property(x => x.TransferReceiptUploadedAtUtc).HasColumnName("transfer_receipt_uploaded_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.TransferReceiptReviewNote).HasColumnName("transfer_receipt_review_note").HasMaxLength(300);
+            e.Property(x => x.TransferReceiptReviewedAtUtc).HasColumnName("transfer_receipt_reviewed_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.TransferReceiptReviewedByUserAccountId).HasColumnName("transfer_receipt_reviewed_by_user_account_id");
             e.Property(x => x.Subtotal).HasColumnName("subtotal").HasPrecision(18, 2);
             e.Property(x => x.CouponId).HasColumnName("coupon_id");
             e.HasOne<Coupon>().WithMany().HasForeignKey(x => x.CouponId).OnDelete(DeleteBehavior.Restrict);
