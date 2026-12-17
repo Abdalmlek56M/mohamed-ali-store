@@ -1,9 +1,9 @@
 "use client";
 
-import { Ban, Check, Eye, Plus } from "lucide-react";
+import { Ban, Check, Eye, Plus, Printer } from "lucide-react";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { useCallback, useMemo, useState } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { fetchCategories } from "../categories/categories-api";
@@ -24,6 +24,7 @@ import { fetchStockItems, setItemsHidden, type StockItem } from "./inventory-api
 import { countTooFewPhotos, groupByBuild, photosTooFew, pickedIds, triState, type StockRow } from "./inventory-rules";
 import { InventoryBuilds } from "./InventoryBuilds";
 import { QuickEditSheet } from "./QuickEditSheet";
+import { SerialStickerDialog } from "./SerialStickerDialog";
 import { useInventoryColumns } from "./use-inventory-columns";
 
 const FILTERS = { q: "", category: "", condition: "", stock: "", hidden: "", page: "1" };
@@ -31,6 +32,8 @@ const FILTERS = { q: "", category: "", condition: "", stock: "", hidden: "", pag
 /** ADM-Inventory: the stock list with filters and bulk hide/show, and each row opens the item page. */
 export function Inventory() {
   const t = useTranslations("admin.inventory");
+  const locale = useLocale();
+  const isAr = locale === "ar";
   const toast = useToast();
   const { has } = usePermissions();
   const { values, set } = useUrlFilters(FILTERS);
@@ -40,6 +43,7 @@ export function Inventory() {
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [busy, setBusy] = useState(false);
   const [quickEdit, setQuickEdit] = useState<StockItem | null>(null);
+  const [stickerOpen, setStickerOpen] = useState(false);
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
 
@@ -128,6 +132,9 @@ export function Inventory() {
               xmlHref={datasetExportHref("stock-items", "xml")}
               csvHref={datasetExportHref("stock-items", "csv")}
             />
+            <Button variant="outline" size="sm" iconStart={Printer} onClick={() => setStickerOpen(true)}>
+              {isAr ? "طباعة استيكر" : "Print Sticker"}
+            </Button>
             {has("Purchasing.CreateOrder") ? (
               <Button href="/admin/purchases/new" variant="outline" size="sm" iconStart={Plus}>
                 {t("newPurchase")}
@@ -180,6 +187,7 @@ export function Inventory() {
       ) : null}
       <p className="text-small text-text-3">{t("hiddenNote")}</p>
       <QuickEditSheet item={quickEdit} tree={tree} onClose={() => setQuickEdit(null)} onChanged={reload} />
+      {stickerOpen ? <SerialStickerDialog onClose={() => setStickerOpen(false)} /> : null}
     </>
   );
 }

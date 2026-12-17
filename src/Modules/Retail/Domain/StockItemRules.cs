@@ -132,4 +132,16 @@ public static class StockItemRules
         if (clean.Count > MaxSpecs) throw new RetailException(400, $"An item can have at most {MaxSpecs} specs.");
         return clean;
     }
+
+    /// <summary>Stable key identifying whether two <c>New</c> receipt lines belong to the exact same storefront lot.</summary>
+    public static string? NewLotSignature(ReceiptLine line)
+    {
+        if (StockCondition.Parse(line.Condition) != StockCondition.New) return null;
+        var specs = CleanSpecs(line.Specs);
+        var specsKey = string.Join("|", specs.OrderBy(kv => kv.Key, StringComparer.Ordinal).Select(kv => $"{kv.Key}={kv.Value}"));
+        var modelKey = ModelName.Key(CleanModelName(line.ModelName));
+        var warranty = line.WarrantyLabel?.Trim() ?? string.Empty;
+        var note = CleanNote(line.InternalNote) ?? string.Empty;
+        return $"{modelKey}\u001f{line.CategoryId}\u001f{line.BrandId}\u001f{line.ProductId}\u001f{line.Price}\u001f{line.WithBoardExtra}\u001f{line.AloneExtra}\u001f{warranty}\u001f{line.WarrantyMonths}\u001f{line.HasBox}\u001f{line.IsHidden}\u001f{note}\u001f{specsKey}";
+    }
 }

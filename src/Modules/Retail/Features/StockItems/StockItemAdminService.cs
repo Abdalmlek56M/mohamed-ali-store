@@ -43,7 +43,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         return StockItemMapping.ToAdminView(item, timeProvider.GetUtcNow(), includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
     }
 
-    /// <summary>Adds more new pieces to an item already in stock (same code, same page). A used item is one piece, so it cannot be restocked.</summary>
+    /// <summary>Adds more new pieces to an item already in stock (same code, same page) with optional per-unit serials. A used item is one piece, so it cannot be restocked.</summary>
     public async Task<StockItemAdminView> RestockAsync(Guid id, RestockRequest request, bool includeCosts = false, bool includeSerials = false,
         CancellationToken cancellationToken = default)
     {
@@ -51,11 +51,22 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
             throw new RetailException(400, $"Quantity must be between 1 and {StockItemRules.MaxQuantity}.");
         if (request.UnitCost < 0) throw new RetailException(400, "Acquisition cost cannot be negative.");
         var source = StockItemRules.CleanNote(request.Source);
+        var serials = CleanBatchSerials(request.SerialNumbers, request.Quantity);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var item = await db.StockItems.Include(row => row.Units)
             .SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw ItemNotFound();
         if (item.Condition == StockCondition.Used)
             throw new RetailException(409, "A used item is a single piece. Receive another used piece as a new item.");
+        var nonEmptySerials = serials.Where(s => s is not null).Select(s => s!.ToLowerInvariant()).ToList();
+        if (nonEmptySerials.Count > 0)
+        {
+            var conflict = await db.Units.AsNoTracking()
+                .Where(u => u.SerialNumber != null && nonEmptySerials.Contains(u.SerialNumber.ToLower()))
+                .Select(u => u.SerialNumber)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (conflict is not null)
+                throw new RetailException(409, $"Serial number '{conflict}' is already registered on another unit.");
+        }
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         for (var index = 0; index < request.Quantity; index++)
             item.Units.Add(new InventoryUnit
@@ -65,6 +76,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
                 ProductId = item.ProductId,
                 Name = item.ModelName,
                 Condition = item.Condition,
+                SerialNumber = index < serials.Count ? serials[index] : null,
                 SourceName = source,
                 AcquisitionCost = request.UnitCost,
                 Status = UnitStatus.Available,
@@ -74,6 +86,51 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         Touch(item);
         await SaveAsync(db, cancellationToken);
         return StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
+    }
+
+    /// <summary>Assigns, updates, or clears the serial number of one inventory unit.</summary>
+    public async Task<UnitView> SetUnitSerialAsync(Guid unitId, UnitSerialRequest request, bool includeCosts, bool includeSerials,
+        CancellationToken cancellationToken = default)
+    {
+        var serial = string.IsNullOrWhiteSpace(request.SerialNumber) ? null : request.SerialNumber.Trim();
+        if (serial is not null && serial.Length > 64)
+            throw new RetailException(400, "Serial number must be at most 64 characters.");
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var unit = await db.Units.Include(u => u.StockItem)
+            .SingleOrDefaultAsync(u => u.Id == unitId, cancellationToken) ?? throw new RetailException(404, "The unit was not found.");
+        if (serial is not null)
+        {
+            var lower = serial.ToLowerInvariant();
+            var exists = await db.Units.AsNoTracking()
+                .AnyAsync(u => u.Id != unitId && u.SerialNumber != null && u.SerialNumber.ToLower() == lower, cancellationToken);
+            if (exists)
+                throw new RetailException(409, $"Serial number '{serial}' is already registered on another unit.");
+        }
+        unit.SerialNumber = serial;
+        unit.RowVersion++;
+        Touch(unit.StockItem);
+        await SaveAsync(db, cancellationToken);
+        return InventoryUnitService.MapUnit(unit, includeCosts, includeSerials);
+    }
+
+    private static List<string?> CleanBatchSerials(IReadOnlyList<string>? raw, int quantity)
+    {
+        if (raw is null || raw.Count == 0) return [];
+        if (raw.Count > quantity)
+            throw new RetailException(400, $"Cannot supply {raw.Count} serial numbers for a quantity of {quantity}.");
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var cleaned = new List<string?>(raw.Count);
+        foreach (var entry in raw)
+        {
+            var value = string.IsNullOrWhiteSpace(entry) ? null : entry.Trim();
+            if (value is not null)
+            {
+                if (value.Length > 64) throw new RetailException(400, "Each serial number must be at most 64 characters.");
+                if (!seen.Add(value)) throw new RetailException(400, $"Duplicate serial number '{value}' in batch.");
+            }
+            cleaned.Add(value);
+        }
+        return cleaned;
     }
 
     public async Task<StockItemAdminView> UpdateAsync(Guid id, StockItemUpdate request, bool includeCosts = false,

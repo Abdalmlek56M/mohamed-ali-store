@@ -4,6 +4,7 @@ import { Ban, CalendarPlus } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
 import { ConditionBadge } from "@/components/ui/ConditionBadge";
 import { Link } from "@/i18n/navigation";
@@ -120,7 +121,10 @@ export function Warranties() {
     <>
       <PageHeader title={t("title")} />
       <FilterBar>
-        <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q, page: "1" })} />
+        <div className="flex items-end gap-1.5">
+          <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q, page: "1" })} />
+          <BarcodeScanButton onScan={(code) => set({ q: code, page: "1" })} className="mb-0.5 shrink-0" />
+        </div>
         <FilterSelect
           label={t("columns.status")}
           value={values.status}

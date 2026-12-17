@@ -131,6 +131,7 @@ public static partial class RetailEndpoints
         admin.MapPost("/partners/month-close", CloseMonthAsync).RequirePermission("Finance.ManagePartnerAgreements");
         admin.MapPut("/units/{id:guid}/partner", AssignUnitPartnerAsync).RequirePermission("Finance.ManagePartnerAgreements");
         admin.MapPut("/units/{id:guid}/stock-value", SetUnitStockValueAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapPut("/units/{id:guid}/serial", SetUnitSerialAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/partners/{id:guid}/payouts", PayoutPartnerAsync).RequirePermission("Finance.PostPartnerSettlements");
 
         endpoints.MapGet("/api/v1/store/items", ListStoreItemsAsync).AllowAnonymous();

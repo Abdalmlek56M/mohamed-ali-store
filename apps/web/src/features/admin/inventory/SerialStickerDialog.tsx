@@ -1,0 +1,353 @@
+"use client";
+
+import { Plus, Printer, Trash2, Wand2 } from "lucide-react";
+import { useMemo, useState } from "react";
+import { useLocale } from "next-intl";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
+import { Button } from "@/components/ds/Button";
+import { cx, ICON_STROKE } from "@/components/ds/variants";
+import { encodeCode128B, generateStoreSerialCode } from "@/lib/barcode-code128";
+import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
+import { Dialog } from "../kit/Dialog";
+import {
+  buildStickerPrintHtml,
+  expandStickers,
+  STICKER_SIZES,
+  type StickerEntry,
+  type StickerMediaKey,
+  type StickerSizeKey
+} from "./serial-sticker-rules";
+
+interface SerialStickerDialogProps {
+  /** Optional pre-populated serial rows (e.g. units of a stock item). */
+  initialEntries?: readonly StickerEntry[];
+  /** Optional store code (e.g. MA-0042) used when clicking Auto-Generate. */
+  defaultCode?: string | null;
+  /** Optional model name shown on Standard 40x20mm labels. */
+  defaultModelName?: string | null;
+  onClose: () => void;
+}
+
+interface RowState extends StickerEntry {
+  id: string;
+}
+
+let rowSeq = 0;
+const nextRowId = () => `stk-${++rowSeq}`;
+
+/** Prints an HTML document cleanly via a temporary hidden iframe (no popup blockers). */
+function printHtmlDocument(html: string) {
+  const iframe = document.createElement("iframe");
+  iframe.style.position = "fixed";
+  iframe.style.right = "0";
+  iframe.style.bottom = "0";
+  iframe.style.width = "0";
+  iframe.style.height = "0";
+  iframe.style.border = "0";
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentDocument ?? iframe.contentWindow?.document;
+  if (!doc || !iframe.contentWindow) {
+    document.body.removeChild(iframe);
+    return;
+  }
+  doc.open();
+  doc.write(html);
+  doc.close();
+
+  const win = iframe.contentWindow;
+  window.setTimeout(() => {
+    try {
+      win.focus();
+      win.print();
+    } finally {
+      window.setTimeout(() => {
+        if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
+      }, 1500);
+    }
+  }, 150);
+}
+
+/** Crisp SVG preview of a single sticker scaled cleanly in the modal. */
+function StickerPreview({
+  serial,
+  code,
+  modelName,
+  sizeKey
+}: {
+  serial: string;
+  code?: string | null;
+  modelName?: string | null;
+  sizeKey: StickerSizeKey;
+}) {
+  const encoded = useMemo(() => encodeCode128B(serial), [serial]);
+  const spec = STICKER_SIZES[sizeKey];
+  const header = sizeKey === "small" ? "MAS" : "MOHAMED ALI STORE";
+  const meta = spec.showModelLine ? [code, modelName].filter(Boolean).join(" · ").slice(0, 32) : "";
+
+  return (
+    <div
+      dir="ltr"
+      className={cx(
+        "flex flex-col items-center justify-between overflow-hidden rounded-lg border border-dashed border-border-strong bg-white px-2.5 py-1.5 text-black shadow-xs",
+        sizeKey === "small" ? "h-[78px] w-[132px]" : "h-[96px] w-[196px]"
+      )}
+    >
+      <div className="w-full truncate text-center font-sans text-[9px] font-extrabold tracking-wider text-black">
+        {header}
+        {meta ? <span className="font-semibold"> · {meta}</span> : null}
+      </div>
+      {encoded ? (
+        <svg
+          viewBox={`0 0 ${encoded.totalModules} 40`}
+          preserveAspectRatio="none"
+          shapeRendering="crispEdges"
+          className={cx("w-full", sizeKey === "small" ? "h-8" : "h-10")}
+          aria-hidden="true"
+        >
+          {encoded.bars.map((bar, idx) => (
+            <rect key={idx} x={bar.x} y={0} width={bar.width} height={40} fill="currentColor" />
+          ))}
+        </svg>
+      ) : (
+        <span className="text-[10px] text-text-3">ASCII only</span>
+      )}
+      <div className="w-full truncate text-center font-mono text-[10px] font-bold tracking-wide text-black">
+        {encoded?.value ?? "—"}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Online Serial Sticker Generator & Printer:
+ * - Two compact physical sizes tailored for GPU backplates / warranty screw seals (`25×15 mm`) & parts (`40×20 mm`).
+ * - Supports both Thermal Barcode Roll Printers and standard A4 Adhesive Sticker Sheets.
+ * - Accepts manual/scanned serials OR 1-click auto-generated store codes (`MA-xxxx-01` / `MAS-YYMMDD-XXXX`).
+ */
+export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelName, onClose }: SerialStickerDialogProps) {
+  const locale = useLocale();
+  const isAr = locale === "ar";
+  const [sizeKey, setSizeKey] = useState<StickerSizeKey>("small");
+  const [media, setMedia] = useState<StickerMediaKey>("thermal");
+  const [rows, setRows] = useState<RowState[]>(() => {
+    if (initialEntries && initialEntries.length > 0) {
+      return initialEntries.map((entry) => ({ ...entry, id: nextRowId() }));
+    }
+    return [
+      {
+        id: nextRowId(),
+        serial: generateStoreSerialCode(defaultCode, 1),
+        code: defaultCode ?? null,
+        modelName: defaultModelName ?? null,
+        copies: 1
+      }
+    ];
+  });
+
+  const expanded = useMemo(() => expandStickers(rows), [rows]);
+  const preview = expanded[0] ?? { serial: rows[0]?.serial || "MA-0001-01", code: defaultCode, modelName: defaultModelName };
+
+  function updateRow(id: string, patch: Partial<RowState>) {
+    setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
+  }
+
+  function addRow(serial?: string) {
+    setRows((current) => [
+      ...current,
+      {
+        id: nextRowId(),
+        serial: serial ?? generateStoreSerialCode(defaultCode, current.length + 1),
+        code: defaultCode ?? null,
+        modelName: defaultModelName ?? null,
+        copies: 1
+      }
+    ]);
+  }
+
+  function removeRow(id: string) {
+    setRows((current) => (current.length > 1 ? current.filter((row) => row.id !== id) : current));
+  }
+
+  function handlePrint() {
+    if (expanded.length === 0) return;
+    const html = buildStickerPrintHtml(expanded, sizeKey, media);
+    printHtmlDocument(html);
+  }
+
+  return (
+    <Dialog
+      open
+      onClose={onClose}
+      title={isAr ? "توليد وطباعة استيكر السيريال" : "Generate & Print Serial Stickers"}
+    >
+      <div className="flex flex-col gap-4">
+        {/* Size & Print Media Selectors */}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <span className="text-caption font-semibold text-text-2">
+              {isAr ? "مقاس الاستيكر" : "Sticker Size"}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {(["small", "standard"] as const).map((key) => {
+                const active = sizeKey === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setSizeKey(key)}
+                    className={cx(
+                      "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+                      active
+                        ? "border-primary bg-primary-soft/75 text-link shadow-xs"
+                        : "border-border bg-surface text-text-2 hover:bg-surface-2"
+                    )}
+                  >
+                    <span className="text-small font-bold">
+                      {key === "small"
+                        ? isAr ? "صغير (مسامير/فيجا)" : "Small (GPU Screw)"
+                        : isAr ? "متوسط (قطعة/علبة)" : "Standard (Part/Box)"}
+                    </span>
+                    <span dir="ltr" className="font-price text-[11px] opacity-80">
+                      {STICKER_SIZES[key].widthMm} × {STICKER_SIZES[key].heightMm} mm
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <span className="text-caption font-semibold text-text-2">
+              {isAr ? "نوع الورق / الطابعة" : "Printer / Paper Mode"}
+            </span>
+            <div className="grid grid-cols-2 gap-2">
+              {(["thermal", "a4"] as const).map((key) => {
+                const active = media === key;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => setMedia(key)}
+                    className={cx(
+                      "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+                      active
+                        ? "border-primary bg-primary-soft/75 text-link shadow-xs"
+                        : "border-border bg-surface text-text-2 hover:bg-surface-2"
+                    )}
+                  >
+                    <span className="text-small font-bold">
+                      {key === "thermal"
+                        ? isAr ? "رول حراري" : "Thermal Roll"
+                        : isAr ? "ورق استيكر A4" : "A4 Sticker Sheet"}
+                    </span>
+                    <span className="text-[11px] opacity-80">
+                      {key === "thermal"
+                        ? isAr ? "استيكر بكل ورقة" : "1 label per page"
+                        : isAr ? "شبكة جاهزة للقص" : "Grid with cut guides"}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {/* Live Barcode Sticker Preview */}
+        <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface-2/80 p-4">
+          <span className="text-caption font-medium text-text-3">
+            {isAr ? "معاينة الاستيكر (أبيض وأسود نقي لقراءة السكانر فوراً)" : "Live Sticker Preview (Pure B&W for instant scanner read)"}
+          </span>
+          <StickerPreview
+            serial={preview.serial}
+            code={preview.code}
+            modelName={preview.modelName}
+            sizeKey={sizeKey}
+          />
+        </div>
+
+        {/* Editable / Scannable Serial Rows */}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="text-caption font-semibold text-text-2">
+              {isAr ? `السيريالات المطلوب طباعتها (${expanded.length} استيكر)` : `Serials to Print (${expanded.length} stickers)`}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <BarcodeScanButton
+                continuous
+                onScan={(code) => addRow(code)}
+                label={isAr ? "مسح وإضافة سيريال" : "Scan & add serial"}
+              />
+              <Button type="button" variant="outline" size="sm" iconStart={Plus} onClick={() => addRow()}>
+                {isAr ? "إضافة سطر" : "Add row"}
+              </Button>
+            </div>
+          </div>
+
+          <ul className="m-0 flex max-h-56 list-none flex-col gap-2 overflow-y-auto p-0 pe-1">
+            {rows.map((row, idx) => (
+              <li key={row.id} className="flex flex-wrap items-center gap-1.5 rounded-xl border border-border bg-surface p-2">
+                <span className="w-6 text-center font-price text-caption font-bold text-text-3">#{idx + 1}</span>
+                <input
+                  type="text"
+                  dir="ltr"
+                  value={row.serial}
+                  onChange={(e) => updateRow(row.id, { serial: normalizeScannedSerial(e.target.value) })}
+                  placeholder="MA-0042-01"
+                  aria-label={isAr ? `السيريال رقم ${idx + 1}` : `Serial ${idx + 1}`}
+                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-bg px-2.5 font-mono text-small text-text focus:border-primary focus:outline-none"
+                />
+                <button
+                  type="button"
+                  title={isAr ? "توليد سيريال تلقائي" : "Auto-generate code"}
+                  aria-label={isAr ? "توليد سيريال تلقائي" : "Auto-generate code"}
+                  onClick={() => updateRow(row.id, { serial: generateStoreSerialCode(row.code ?? defaultCode, idx + 1) })}
+                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border bg-surface-2 px-2 text-caption font-semibold text-text-2 transition-colors hover:border-primary hover:text-link"
+                >
+                  <Wand2 className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                  <span className="hidden sm:inline">{isAr ? "تلقائي" : "Auto"}</span>
+                </button>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  dir="ltr"
+                  value={row.copies}
+                  onChange={(e) => updateRow(row.id, { copies: Math.max(1, Math.min(100, Number(e.target.value) || 1)) })}
+                  aria-label={isAr ? "عدد النسخ" : "Copies"}
+                  title={isAr ? "عدد النسخ" : "Copies"}
+                  className="h-9 w-14 rounded-lg border border-border bg-bg px-2 text-center font-price text-small text-text focus:border-primary focus:outline-none"
+                />
+                {rows.length > 1 ? (
+                  <button
+                    type="button"
+                    onClick={() => removeRow(row.id)}
+                    aria-label={isAr ? "حذف السطر" : "Remove row"}
+                    className="inline-flex size-9 items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-danger-soft hover:text-danger"
+                  >
+                    <Trash2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                  </button>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
+          <Button type="button" variant="ghost" onClick={onClose}>
+            {isAr ? "إغلاق" : "Close"}
+          </Button>
+          <Button
+            type="button"
+            variant="primary"
+            iconStart={Printer}
+            disabled={expanded.length === 0}
+            onClick={handlePrint}
+          >
+            {isAr ? `طباعة (${expanded.length} استيكر)` : `Print (${expanded.length})`}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

@@ -4,6 +4,7 @@ import { Search, Undo2, X } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
 import { Select } from "@/components/ds/Select";
 import { TextField } from "@/components/ds/TextField";
@@ -48,13 +49,16 @@ export function ManualReturnDialog({ onClose, onDone }: ManualReturnDialogProps)
   const hasCustomer = Boolean(selected || customerName.trim());
   const valid = parsedRefund !== null && hasItem && hasCustomer && reason.trim() !== "";
 
-  async function runLookup() {
-    const q = lookupQuery.trim();
+  async function runLookup(override?: string) {
+    const q = (override ?? lookupQuery).trim();
     if (!q) return;
     setSearching(true);
     try {
       const list = await lookupReturnUnits(q);
       setCandidates(list);
+      if (list.length === 1 && list[0] && !list[0].hasReturn) {
+        pickCandidate(list[0]);
+      }
     } catch {
       setCandidates([]);
     } finally {
@@ -115,6 +119,13 @@ export function ManualReturnDialog({ onClose, onDone }: ManualReturnDialogProps)
                 }}
               />
             </div>
+            <BarcodeScanButton
+              onScan={(code) => {
+                setLookupQuery(code);
+                void runLookup(code);
+              }}
+              className="mb-0.5 shrink-0"
+            />
             <Button type="button" variant="secondary" iconStart={Search} loading={searching} onClick={() => void runLookup()}>
               {t("lookupAction")}
             </Button>

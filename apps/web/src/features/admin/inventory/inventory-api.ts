@@ -37,7 +37,7 @@ export const updateStockItem = (id: string, body: StockItemUpdateRequest) =>
 export const setItemsHidden = (ids: string[], hidden: boolean) =>
   thenRefreshStore(required(unwrap(api().POST("/api/v1/admin/retail/stock-items/visibility", { body: { ids, hidden } }))));
 
-export const restockStockItem = (id: string, body: { quantity: number; unitCost: number; source: string | null }) =>
+export const restockStockItem = (id: string, body: { quantity: number; unitCost: number; source: string | null; serialNumbers?: string[] | null }) =>
   thenRefreshStore(required(unwrap(api().POST("/api/v1/admin/retail/stock-items/{id}/restock", { ...path(id), body }))));
 
 export const uploadStockPhoto = (id: string, file: File) => {
@@ -60,6 +60,10 @@ export const setUnitPartner = (unitId: string, partnerId: string | null, percent
 /** Leaves one unit out of the stock value, or counts it again. */
 export const setUnitExcluded = (unitId: string, excluded: boolean) =>
   required(unwrap(api().PUT("/api/v1/admin/retail/units/{id}/stock-value", { ...path(unitId), body: { excluded } })));
+
+/** Assigns, updates, or clears the serial number of one inventory unit. */
+export const setUnitSerial = (unitId: string, serialNumber: string | null) =>
+  required(unwrap(api().PUT("/api/v1/admin/retail/units/{id}/serial", { ...path(unitId), body: { serialNumber } })));
 
 /** The warranty labels from the store settings (needs `System.StoreSettings`). */
 export const fetchWarrantyLabels = async () =>

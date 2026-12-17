@@ -14,10 +14,10 @@ internal static class StockItemSearch
         if (string.IsNullOrWhiteSpace(search)) return query;
         var key = ModelName.Key(search);
         var isCode = PublicCode.TryNormalize(search, PublicCode.StockItem, out var code);
-        var serial = search.Trim();
+        var serialLower = search.Trim().ToLowerInvariant();
         return query.Where(item =>
             (isCode && item.Code == code)
             || (key.Length > 0 && item.ModelKey.Contains(key))
-            || (includeSerials && item.Units.Any(unit => unit.SerialNumber == serial)));
+            || (includeSerials && serialLower.Length > 0 && item.Units.Any(unit => unit.SerialNumber != null && unit.SerialNumber.ToLower() == serialLower)));
     }
 }

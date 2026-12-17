@@ -3,6 +3,7 @@
 import { Search, Undo2, X } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
 import { Select } from "@/components/ds/Select";
 import { TextField } from "@/components/ds/TextField";
@@ -60,10 +61,15 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
   const amountOk = parsedAmount !== null && (!needsPositive || parsedAmount > 0);
   const valid = Boolean(sellerId) && Boolean(selectedUnit || itemName.trim()) && amountOk && reason.trim() !== "";
 
-  async function searchUnits() {
+  async function searchUnits(override?: string) {
     setSearchingUnits(true);
     try {
-      setUnitMatches(await fetchSupplierReturnUnits(purchaseId || undefined, unitQuery.trim() || undefined));
+      const q = (override ?? unitQuery).trim() || undefined;
+      const list = await fetchSupplierReturnUnits(purchaseId || undefined, q);
+      setUnitMatches(list);
+      if (list.length === 1 && list[0]) {
+        pickUnit(list[0]);
+      }
     } catch {
       setUnitMatches([]);
     } finally {
@@ -137,6 +143,13 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
                 }}
               />
             </div>
+            <BarcodeScanButton
+              onScan={(code) => {
+                setUnitQuery(code);
+                void searchUnits(code);
+              }}
+              className="mb-0.5 shrink-0"
+            />
             <Button type="button" variant="secondary" iconStart={Search} loading={searchingUnits} onClick={() => void searchUnits()}>
               {t("searchAction")}
             </Button>
