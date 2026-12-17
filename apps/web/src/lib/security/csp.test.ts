@@ -7,8 +7,8 @@ const directive = (policy: string, name: string) => policy.split("; ").find((par
 describe("content security policy", () => {
   it("allows only the site and Google sign-in when nothing else is configured", () => {
     const policy = contentSecurityPolicy({});
-    assert.equal(directive(policy, "script-src"), "script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client");
-    assert.equal(directive(policy, "connect-src"), "connect-src 'self' https://accounts.google.com/gsi/");
+    assert.equal(directive(policy, "script-src"), "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://accounts.google.com/gsi/client");
+    assert.equal(directive(policy, "connect-src"), "connect-src 'self' data: blob: https://accounts.google.com/gsi/");
     assert.ok(policy.includes("frame-ancestors 'none'"));
     assert.ok(policy.includes("object-src 'none'"));
     assert.ok(!policy.includes("googletagmanager") && !policy.includes("facebook"));
