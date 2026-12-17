@@ -10,8 +10,8 @@ export function KeySpecs({ rows }: { rows: SpecRow[] }) {
           key={row.key}
           className="flex min-w-0 flex-col gap-1 rounded-sm border border-border bg-surface-2 px-3.5 py-2.5 transition-colors duration-150 hover:border-border-strong"
         >
-          <dt className="text-overline uppercase text-text-3 [overflow-wrap:anywhere]">{row.name}</dt>
-          <dd dir="auto" className="m-0 font-price text-h4 tabular-nums text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">
+          <dt className="text-overline text-text-3 ltr:uppercase rtl:tracking-normal [overflow-wrap:anywhere]">{row.name}</dt>
+          <dd dir="auto" className="m-0 font-price text-h4 font-bold tabular-nums text-text [overflow-wrap:anywhere] [unicode-bidi:isolate]">
             {row.value}
           </dd>
         </div>

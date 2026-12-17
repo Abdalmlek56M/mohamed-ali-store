@@ -399,9 +399,9 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
         tickCount += 1;
         try {
           let ranked: DetectedCodeCandidate[] = [];
-          // On Android Chrome, native BarcodeDetector runs fast every tick AND ZXing-C++ assists every 3rd tick for dense Code 128 stickers!
-          const useNativeThisTick = Boolean(nativeDetector) && tickCount % 3 !== 0;
-          if (useNativeThisTick && nativeDetector) {
+          // Alternate: Native BarcodeDetector -> ZXing-C++ zoomed center box (2x sharper on small stickers!) -> ZXing-C++ full frame
+          const slot = tickCount % 3;
+          if (nativeDetector && slot === 1) {
             const results = await nativeDetector.detect(v);
             ranked = rankDetectedCodes(
               results
@@ -413,11 +413,12 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
                   format: r.format
                 }))
             );
+          } else if (slot === 2) {
+            const centerFrame = captureVideoFrame(v, 960, true);
+            if (centerFrame) ranked = await decodeBarcodesWithWasm(centerFrame, false);
           } else {
-            const frame = captureVideoFrame(v, 960, false);
-            if (frame) {
-              ranked = await decodeBarcodesWithWasm(frame, false);
-            }
+            const fullFrame = captureVideoFrame(v, 960, false);
+            if (fullFrame) ranked = await decodeBarcodesWithWasm(fullFrame, false);
           }
           if (runIdRef.current !== myRun) return;
           if (ranked.length > 0) {
@@ -721,13 +722,17 @@ export function BarcodeScanButton({ onScan, label, continuous = false, className
               <video ref={videoRef} playsInline autoPlay muted className="h-full w-full object-cover" />
               {cameraState === "active" ? (
                 <>
+                  <div className="pointer-events-none absolute start-2.5 top-2.5 inline-flex items-center gap-1.5 rounded-full bg-secondary/80 px-2.5 py-1 text-[11px] font-semibold text-on-secondary backdrop-blur-xs">
+                    <span className="size-2 animate-pulse rounded-full bg-success" aria-hidden="true" />
+                    <span>{isAr ? "يلقط الباركود تلقائياً..." : "Auto-detecting barcode..."}</span>
+                  </div>
                   <div className="pointer-events-none absolute inset-x-[8%] inset-y-[22%] rounded-xl border-2 border-dashed border-on-primary/70" />
                   <div className="pointer-events-none absolute inset-x-[12%] top-1/2 h-0.5 -translate-y-1/2 bg-danger shadow-sm" />
                   <div className="pointer-events-none absolute inset-x-2 bottom-2 flex justify-center">
                     <span className="rounded-lg bg-secondary/80 px-2.5 py-1 text-[11px] font-medium text-on-secondary backdrop-blur-xs">
                       {isAr
-                        ? "وجّه الخط الأحمر على خطوط الباركود (دقة 100%) — أو النص فقط لـ OCR"
-                        : "Aim red line across BARCODE lines (100% exact) — or printed text for OCR"}
+                        ? "وجّه الخط الأحمر على خطوط الباركود (يلقط لوحده) — أو اضغط OCR للنص"
+                        : "Aim red line on BARCODE lines (auto-detects) — or tap OCR for text"}
                     </span>
                   </div>
                 </>
