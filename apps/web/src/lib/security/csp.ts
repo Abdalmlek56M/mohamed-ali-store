@@ -28,8 +28,8 @@ export function sentryOrigin(dsn: string | undefined): string | null {
 }
 
 export function contentSecurityPolicy({ sentryDsn, gaId, metaPixelId }: CspSources): string {
-  const script = ["'self'", "'unsafe-inline'", `${GOOGLE_SIGN_IN}client`];
-  const connect = ["'self'", GOOGLE_SIGN_IN];
+  const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", `${GOOGLE_SIGN_IN}client`];
+  const connect = ["'self'", "data:", "blob:", GOOGLE_SIGN_IN];
   const img = ["'self'", "data:", "blob:", "https://*.googleusercontent.com"];
   const frame = [GOOGLE_SIGN_IN, "https://www.youtube-nocookie.com", "https://www.youtube.com"];
 
