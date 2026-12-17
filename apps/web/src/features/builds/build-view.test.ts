@@ -27,8 +27,9 @@ describe("buildTitle / buildSuitableFor", () => {
     assert.equal(buildTitle(build({ titleEn: null }), "en"), "جهاز ألعاب");
     assert.equal(buildSuitableFor(build({ suitableForAr: null }), "ar"), "Games");
   });
-  it("uses the code when there is no title and null when nothing suits", () => {
-    assert.equal(buildTitle(build({ titleAr: null, titleEn: "" }), "ar"), "BLD-7");
+  it("uses a neutral localized fallback when there is no title (never exposes internal code) and null when nothing suits", () => {
+    assert.equal(buildTitle(build({ titleAr: null, titleEn: "" }), "ar"), "تجميعة جاهزة");
+    assert.equal(buildTitle(build({ titleAr: null, titleEn: "" }), "en"), "Ready Build");
     assert.equal(buildSuitableFor(build({ suitableForAr: null, suitableForEn: null }), "ar"), null);
   });
 });

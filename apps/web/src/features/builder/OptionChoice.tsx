@@ -27,13 +27,13 @@ export function OptionChoice({ choice, reason, warrantyVisible, onPick }: Option
       disabled={locked}
       onClick={() => onPick(choice.code)}
       className={cx(
-        "group/pick flex w-full flex-col gap-1.5 rounded-md border px-3.5 py-2 text-start transition-[border-color,background-color,box-shadow] duration-200 ease-standard",
+        "group/pick flex min-h-[44px] w-full flex-col justify-center gap-1.5 rounded-xl border px-3.5 py-2 text-start transition-[border-color,background-color,box-shadow,transform] duration-200 ease-standard active:scale-[0.99] motion-reduce:transition-none",
         choice.selected && "border-primary bg-primary-soft/60 ring-2 ring-primary/20",
         !choice.selected && !locked && "border-border bg-surface-2/60 hover:border-primary hover:bg-surface hover:shadow-xs",
         locked && "cursor-not-allowed border-border/60 bg-surface-2/40 opacity-75"
       )}
     >
-      <span className="flex items-center justify-between gap-3">
+      <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="flex min-w-0 flex-wrap items-center gap-1.5">
           <ConditionTag condition={choice.condition} />
           {warrantyVisible && choice.warrantyLabel ? (

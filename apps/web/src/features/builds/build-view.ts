@@ -24,9 +24,9 @@ function localized(locale: string, ar: string | null, en: string | null): string
   return primary?.trim() || other?.trim() || null;
 }
 
-/** Title by locale; a build without any title shows its code. */
+/** Title by locale; a build without any title falls back to a neutral localized label (never exposes internal BLD- codes). */
 export function buildTitle(build: BuildView, locale: string): string {
-  return localized(locale, build.titleAr, build.titleEn) ?? build.code;
+  return localized(locale, build.titleAr, build.titleEn) ?? (locale === "ar" ? "تجميعة جاهزة" : "Ready Build");
 }
 
 export function buildSuitableFor(build: BuildView, locale: string): string | null {

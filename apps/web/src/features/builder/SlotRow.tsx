@@ -70,34 +70,37 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
 
   return (
     <li
+      id={`builder-slot-${slot}`}
       ref={row}
       className={cx(
-        "group/slot scroll-mt-24 overflow-hidden rounded-md border bg-surface transition-[border-color,box-shadow] duration-300 ease-standard",
+        "group/slot scroll-mt-24 overflow-hidden rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-300 ease-standard motion-reduce:transition-none",
         open ? "border-primary shadow-md ring-4 ring-primary/15" : filled ? "border-primary/45 shadow-xs hover:border-primary hover:shadow-sm" : "border-border hover:border-border-strong hover:shadow-sm"
       )}
     >
-      <div className="flex items-center gap-3 p-3.5 sm:p-4">
+      <div className="flex flex-wrap items-center gap-2.5 p-3.5 sm:flex-nowrap sm:gap-3 sm:p-4">
         <span
           className={cx(
-            "inline-flex size-11 shrink-0 items-center justify-center rounded-md transition-colors duration-200 ease-standard",
+            "inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ease-standard",
             filled ? "bg-primary-soft text-link" : "bg-surface-2 text-text-2 group-hover/slot:bg-primary-soft/60 group-hover/slot:text-link"
           )}
         >
           <SlotIcon slot={slot} className="size-5 transition-transform duration-200 group-hover/slot:scale-110" />
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
-          <h3 className="text-h4 text-text">{name}</h3>
+          <h3 className="truncate text-h4 text-text">{name}</h3>
           {status ? <span className="text-small text-text-3">{status}</span> : null}
         </div>
-        {severity ? (
-          <Badge tone={severity === "conflict" ? "danger" : "warning"} icon={TriangleAlert}>
-            {ti(severity)}
-          </Badge>
-        ) : null}
-        <Button variant={open ? "ghost" : "outline"} size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => onToggle(slot)}>
-          <span className="sr-only">{name}: </span>
-          {action}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          {severity ? (
+            <Badge tone={severity === "conflict" ? "danger" : "warning"} icon={TriangleAlert}>
+              {ti(severity)}
+            </Badge>
+          ) : null}
+          <Button variant={open ? "ghost" : "outline"} size="sm" aria-expanded={open} aria-controls={panelId} onClick={() => onToggle(slot)} className="min-h-[38px] rounded-xl px-3.5">
+            <span className="sr-only">{name}: </span>
+            {action}
+          </Button>
+        </div>
       </div>
       {filled ? (
         <ul className="divide-y divide-border border-t border-border">

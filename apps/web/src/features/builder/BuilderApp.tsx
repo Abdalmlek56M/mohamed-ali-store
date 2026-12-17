@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ds/Skeleton";
 import { Link } from "@/i18n/navigation";
 import { fillTemplate, NEW_TAB, siteUrl, whatsAppUrl } from "@/lib/contact";
 import { BuildSummary } from "./BuildSummary";
+import { BuildVisualMap } from "./BuildVisualMap";
 import { MobileBuildBar } from "./MobileBuildBar";
 import { OptionPicker } from "./OptionPicker";
 import { SlotList, type SlotInfo } from "./SlotList";
@@ -86,6 +87,19 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
     setChosen(takesSeveralParts(slot) ? slot : wide ? nextEmptySlot(slots, [...filled, slot]) : null);
   }
 
+  function jumpToSlot(slot: string) {
+    setChosen(slot);
+    if (wide && typeof window !== "undefined") {
+      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      window.requestAnimationFrame(() => {
+        document.getElementById(`builder-slot-${slot}`)?.scrollIntoView({
+          block: "start",
+          behavior: reduced ? "auto" : "smooth"
+        });
+      });
+    }
+  }
+
   const picker =
     openSlot === null ? null : (
       <OptionPicker
@@ -148,7 +162,8 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
         />
       ) : null}
       <div className="flex flex-col items-start gap-6 lg:flex-row">
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
+          <BuildVisualMap slots={slots} evaluation={b.evaluation} openSlot={openSlot} onSelectSlot={jumpToSlot} />
           <SlotList
             slots={slots}
             evaluation={b.evaluation}
@@ -168,11 +183,11 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
             </Link>
           </p>
         </div>
-        <aside aria-label={t("summary.label")} className="hidden w-full rounded-md border border-border bg-surface p-4 lg:sticky lg:top-24 lg:block lg:max-h-dvh lg:w-96 lg:shrink-0 lg:overflow-y-auto">
+        <aside aria-label={t("summary.label")} className="hidden w-full rounded-2xl border border-border/70 bg-surface p-5 shadow-sm lg:sticky lg:top-24 lg:block lg:max-h-[calc(100dvh-7rem)] lg:w-96 lg:shrink-0 lg:overflow-y-auto">
           <BuildSummary {...summary} />
         </aside>
       </div>
-      <MobileBuildBar evaluation={b.evaluation} checking={b.checking} onOpenSummary={() => setSummaryOpen(true)} />
+      <MobileBuildBar evaluation={b.evaluation} slotCount={slots.length} checking={b.checking} onOpenSummary={() => setSummaryOpen(true)} />
       <Drawer open={!wide && openSlot !== null} onClose={() => setChosen(null)} title={t("options.title", { slot: slotNames[openSlot ?? ""] ?? "" })}>
         {wide ? null : picker}
       </Drawer>

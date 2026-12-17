@@ -39,7 +39,7 @@ export async function HomeHero({
     ...(b.text ? { text: b.text } : {}),
     ctaLabel: b.ctaLabel ?? t("viewOffer"),
     href: b.href ?? "/products",
-    ...(b.imageSrc ? { imageSrc: b.imageSrc } : {}),
+    ...(b.imageSrc ? { imageSrc: b.imageSrc, isArtwork: true } : {}),
     ...(b.tone ? { tone: b.tone } : {}),
     icon: "offers"
   }));
@@ -50,7 +50,7 @@ export async function HomeHero({
     ...(slide.text ? { text: slide.text } : {}),
     ctaLabel: t("viewOffer"),
     href: slide.href,
-    ...(slide.imageSrc ? { imageSrc: slide.imageSrc } : {}),
+    ...(slide.imageSrc ? { imageSrc: slide.imageSrc, isArtwork: true } : {}),
     icon: "offers"
   }));
 
@@ -95,7 +95,7 @@ export async function HomeHero({
             {...(lead.text ? { text: lead.text } : {})}
             ctaLabel={lead.ctaLabel ?? t("viewOffer")}
             href={lead.href ?? "/products"}
-            {...(lead.imageSrc ? { imageSrc: lead.imageSrc } : {})}
+            {...(lead.imageSrc ? { imageSrc: lead.imageSrc, isArtwork: lead.isArtwork } : {})}
             priority
             className="h-full"
           />
@@ -106,22 +106,31 @@ export async function HomeHero({
     );
   }
 
-  // Mode 3: Multi-card collage grid (up to 4 banners displayed side by side)
+  // Mode 3: Multi-card collage grid (2, 3, or 4 banners balanced with zero orphan cells)
   if (layout === "collage" && sliderSlides.length >= 2) {
     const featured = sliderSlides.slice(0, 4);
+    const gridClass =
+      featured.length === 2
+        ? "grid gap-4 md:grid-cols-2"
+        : featured.length === 3
+          ? "grid gap-4 md:grid-cols-2 lg:grid-cols-4"
+          : "grid gap-4 md:grid-cols-2 lg:grid-cols-4";
     return (
-      <section aria-label={t("label")} className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      <section aria-label={t("label")} className={gridClass}>
         {featured.map((slide, idx) => (
-          <div key={slide.id} className={idx === 0 ? "md:col-span-2 lg:col-span-2" : "md:col-span-1"}>
+          <div
+            key={slide.id}
+            className={featured.length === 3 && idx === 0 ? "md:col-span-2 lg:col-span-2" : undefined}
+          >
             <PromoBanner
-              size={idx === 0 ? "lg" : "sm"}
+              size={featured.length === 3 && idx === 0 ? "lg" : "sm"}
               tone={slide.tone ?? (idx === 0 ? "navy" : idx % 2 === 1 ? "brand" : "light")}
               icon={slide.icon ?? "offers"}
               title={slide.title}
               {...(slide.text ? { text: slide.text } : {})}
               ctaLabel={slide.ctaLabel ?? t("viewOffer")}
               href={slide.href ?? "/products"}
-              {...(slide.imageSrc ? { imageSrc: slide.imageSrc } : {})}
+              {...(slide.imageSrc ? { imageSrc: slide.imageSrc, isArtwork: slide.isArtwork } : {})}
               priority={idx === 0}
               className="h-full"
             />
