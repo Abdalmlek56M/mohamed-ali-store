@@ -26,6 +26,7 @@ public static partial class RetailEndpoints
         admin.MapPost("/stock-items/{id:guid}/photos", AddStockItemPhotoAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapDelete("/stock-items/{id:guid}/photos", RemoveStockItemPhotoAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPut("/stock-items/{id:guid}/photos/order", ReorderStockItemPhotosAsync).RequirePermission("Inventory.StockAdjust");
+        admin.MapPut("/stock-items/{id:guid}/photos/meta", UpdateStockItemPhotoMetaAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapGet("/stock-import/template", GetStockImportTemplateAsync).RequirePermission(ReceiveGoods)
             .Produces<Stream>(StatusCodes.Status200OK, XlsxContentType);
         admin.MapPost("/stock-import", ImportStockAsync).RequirePermission(ReceiveGoods);
@@ -58,6 +59,7 @@ public static partial class RetailEndpoints
         admin.MapPost("/assemblies/{id:guid}/photos", AddAssemblyPhotoAsync).RequirePermission("Catalog.ManageProducts");
         admin.MapDelete("/assemblies/{id:guid}/photos", RemoveAssemblyPhotoAsync).RequirePermission("Catalog.ManageProducts");
         admin.MapPut("/assemblies/{id:guid}/photos/order", ReorderAssemblyPhotosAsync).RequirePermission("Catalog.ManageProducts");
+        admin.MapPut("/assemblies/{id:guid}/photos/meta", UpdateAssemblyPhotoMetaAsync).RequirePermission("Catalog.ManageProducts");
         admin.MapGet("/orders", ListOrdersAsync).RequirePermission("Sales.ViewOrders");
         admin.MapGet("/orders/{id:guid}", GetOrderDetailAsync).RequirePermission("Sales.ViewOrders");
         admin.MapPost("/pos/preview", PreviewPosSaleAsync).RequirePermission("Sales.CreatePOS");
@@ -138,6 +140,7 @@ public static partial class RetailEndpoints
         endpoints.MapGet("/api/v1/store/item-slugs", async (StoreItemService items, string? after, CancellationToken ct) =>
             TypedResults.Ok(await items.ListPublishedSlugsAsync(after, ct))).AllowAnonymous().CacheOutput("public-catalog");
         endpoints.MapGet("/api/v1/store/items", ListStoreItemsAsync).AllowAnonymous().CacheOutput("public-catalog");
+        endpoints.MapGet("/api/v1/store/items/cards", GetStoreItemCardsAsync).AllowAnonymous().CacheOutput("public-catalog");
         endpoints.MapGet("/api/v1/store/items/{key}", GetStoreItemAsync).AllowAnonymous().CacheOutput("public-catalog");
         endpoints.MapGet("/api/v1/store/assemblies", ListPublishedAssembliesAsync).AllowAnonymous().CacheOutput("public-catalog");
         endpoints.MapGet("/api/v1/store/assemblies/{code}", GetPublishedAssemblyAsync).AllowAnonymous().CacheOutput("public-catalog");

@@ -32,10 +32,35 @@ public static class BannerPlacement
 {
     public const string Hero = "hero";
     public const string Strip = "strip";
+    public const string Side = "side";
+    public const string Section = "section";
 
     public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
     {
-        Hero, Strip
+        Hero, Strip, Side, Section
+    };
+}
+
+public static class BannerDisplayMode
+{
+    public const string Cover = "cover";
+    public const string Contain = "contain";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        Cover, Contain
+    };
+}
+
+public static class BannerOverlayStrength
+{
+    public const string None = "none";
+    public const string Auto = "auto";
+    public const string Strong = "strong";
+
+    public static readonly IReadOnlySet<string> All = new HashSet<string>(StringComparer.Ordinal)
+    {
+        None, Auto, Strong
     };
 }
 
@@ -49,6 +74,13 @@ public sealed class StoreBanner
     public string? CtaLabelAr { get; set; }
     public string? CtaLabelEn { get; set; }
     public string? ImageStorageKey { get; set; }
+    public string? MobileImageStorageKey { get; set; }
+    public int FocalX { get; set; } = 50;
+    public int FocalY { get; set; } = 50;
+    public int MobileFocalX { get; set; } = 50;
+    public int MobileFocalY { get; set; } = 50;
+    public string DisplayMode { get; set; } = BannerDisplayMode.Cover;
+    public string OverlayStrength { get; set; } = BannerOverlayStrength.Auto;
     public string LinkType { get; set; } = BannerLinkType.None;
     public string? LinkTarget { get; set; }
     public string Tone { get; set; } = BannerTone.Navy;
@@ -71,6 +103,13 @@ public sealed record StoreBannerView(
     string? CtaLabelAr,
     string? CtaLabelEn,
     string? ImageStorageKey,
+    string? MobileImageStorageKey,
+    int FocalX,
+    int FocalY,
+    int MobileFocalX,
+    int MobileFocalY,
+    string DisplayMode,
+    string OverlayStrength,
     string LinkType,
     string? LinkTarget,
     string Tone,
@@ -97,7 +136,13 @@ public sealed record StoreBannerInput(
     int SortOrder,
     bool IsActive,
     DateTimeOffset? StartsAtUtc,
-    DateTimeOffset? EndsAtUtc);
+    DateTimeOffset? EndsAtUtc,
+    int FocalX = 50,
+    int FocalY = 50,
+    int MobileFocalX = 50,
+    int MobileFocalY = 50,
+    string? DisplayMode = null,
+    string? OverlayStrength = null);
 
 public sealed record StoreBannerUpdateRequest(
     string? TitleAr,
@@ -114,11 +159,18 @@ public sealed record StoreBannerUpdateRequest(
     bool IsActive,
     DateTimeOffset? StartsAtUtc,
     DateTimeOffset? EndsAtUtc,
-    long RowVersion);
+    long RowVersion,
+    int FocalX = 50,
+    int FocalY = 50,
+    int MobileFocalX = 50,
+    int MobileFocalY = 50,
+    string? DisplayMode = null,
+    string? OverlayStrength = null);
 
 public sealed record StoreBannerReorderRequest(IReadOnlyList<Guid> OrderedIds);
 
 public sealed record BannerImageChange(StoreBannerView Banner, string? PreviousKey);
+public sealed record BannerDeletedKeys(string? DesktopImageKey, string? MobileImageKey);
 
 public static class BannerModelConfiguration
 {
@@ -130,7 +182,10 @@ public static class BannerModelConfiguration
             {
                 table.HasCheckConstraint("ck_store_banners_link_type", "link_type IN ('none','product','category','build','url')");
                 table.HasCheckConstraint("ck_store_banners_tone", "tone IN ('navy','brand','light')");
-                table.HasCheckConstraint("ck_store_banners_placement", "placement IN ('hero','strip')");
+                table.HasCheckConstraint("ck_store_banners_placement", "placement IN ('hero','strip','side','section')");
+                table.HasCheckConstraint("ck_store_banners_display_mode", "display_mode IN ('cover','contain')");
+                table.HasCheckConstraint("ck_store_banners_overlay_strength", "overlay_strength IN ('none','auto','strong')");
+                table.HasCheckConstraint("ck_store_banners_focal", "focal_x BETWEEN 0 AND 100 AND focal_y BETWEEN 0 AND 100 AND mobile_focal_x BETWEEN 0 AND 100 AND mobile_focal_y BETWEEN 0 AND 100");
                 table.HasCheckConstraint("ck_store_banners_window", "starts_at_utc IS NULL OR ends_at_utc IS NULL OR ends_at_utc > starts_at_utc");
             });
             entity.HasKey(b => b.Id);
@@ -142,6 +197,13 @@ public static class BannerModelConfiguration
             entity.Property(b => b.CtaLabelAr).HasColumnName("cta_label_ar").HasMaxLength(80);
             entity.Property(b => b.CtaLabelEn).HasColumnName("cta_label_en").HasMaxLength(80);
             entity.Property(b => b.ImageStorageKey).HasColumnName("image_storage_key").HasMaxLength(300);
+            entity.Property(b => b.MobileImageStorageKey).HasColumnName("mobile_image_storage_key").HasMaxLength(300);
+            entity.Property(b => b.FocalX).HasColumnName("focal_x").HasDefaultValue(50);
+            entity.Property(b => b.FocalY).HasColumnName("focal_y").HasDefaultValue(50);
+            entity.Property(b => b.MobileFocalX).HasColumnName("mobile_focal_x").HasDefaultValue(50);
+            entity.Property(b => b.MobileFocalY).HasColumnName("mobile_focal_y").HasDefaultValue(50);
+            entity.Property(b => b.DisplayMode).HasColumnName("display_mode").HasMaxLength(16).HasDefaultValue(BannerDisplayMode.Cover).IsRequired();
+            entity.Property(b => b.OverlayStrength).HasColumnName("overlay_strength").HasMaxLength(16).HasDefaultValue(BannerOverlayStrength.Auto).IsRequired();
             entity.Property(b => b.LinkType).HasColumnName("link_type").HasMaxLength(16).HasDefaultValue(BannerLinkType.None).IsRequired();
             entity.Property(b => b.LinkTarget).HasColumnName("link_target").HasMaxLength(500);
             entity.Property(b => b.Tone).HasColumnName("tone").HasMaxLength(16).HasDefaultValue(BannerTone.Navy).IsRequired();
@@ -208,6 +270,12 @@ public sealed class BannerService(
             IsActive = norm.IsActive,
             StartsAtUtc = norm.StartsAtUtc,
             EndsAtUtc = norm.EndsAtUtc,
+            FocalX = norm.FocalX,
+            FocalY = norm.FocalY,
+            MobileFocalX = norm.MobileFocalX,
+            MobileFocalY = norm.MobileFocalY,
+            DisplayMode = norm.DisplayMode,
+            OverlayStrength = norm.OverlayStrength,
             CreatedAtUtc = now,
             UpdatedAtUtc = now
         };
@@ -222,7 +290,9 @@ public sealed class BannerService(
             request.TitleAr, request.TitleEn, request.SubtitleAr, request.SubtitleEn,
             request.CtaLabelAr, request.CtaLabelEn, request.LinkType, request.LinkTarget,
             request.Tone, request.Placement, request.SortOrder, request.IsActive,
-            request.StartsAtUtc, request.EndsAtUtc));
+            request.StartsAtUtc, request.EndsAtUtc,
+            request.FocalX, request.FocalY, request.MobileFocalX, request.MobileFocalY,
+            request.DisplayMode, request.OverlayStrength));
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var banner = await db.StoreBanners.SingleOrDefaultAsync(b => b.Id == id, cancellationToken)
             ?? throw new StorefrontException(404, "Banner was not found.");
@@ -242,21 +312,28 @@ public sealed class BannerService(
         banner.IsActive = norm.IsActive;
         banner.StartsAtUtc = norm.StartsAtUtc;
         banner.EndsAtUtc = norm.EndsAtUtc;
+        banner.FocalX = norm.FocalX;
+        banner.FocalY = norm.FocalY;
+        banner.MobileFocalX = norm.MobileFocalX;
+        banner.MobileFocalY = norm.MobileFocalY;
+        banner.DisplayMode = norm.DisplayMode;
+        banner.OverlayStrength = norm.OverlayStrength;
         banner.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
         banner.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
         return Map(banner);
     }
 
-    public async Task<string?> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<BannerDeletedKeys> DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var banner = await db.StoreBanners.SingleOrDefaultAsync(b => b.Id == id, cancellationToken)
             ?? throw new StorefrontException(404, "Banner was not found.");
         var imageKey = banner.ImageStorageKey;
+        var mobileKey = banner.MobileImageStorageKey;
         db.StoreBanners.Remove(banner);
         await db.SaveChangesAsync(cancellationToken);
-        return imageKey;
+        return new BannerDeletedKeys(imageKey, mobileKey);
     }
 
     public async Task<BannerImageChange> SetImageAsync(Guid id, string? storageKey, CancellationToken cancellationToken = default)
@@ -266,6 +343,19 @@ public sealed class BannerService(
             ?? throw new StorefrontException(404, "Banner was not found.");
         var previous = banner.ImageStorageKey;
         banner.ImageStorageKey = storageKey;
+        banner.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
+        banner.RowVersion++;
+        await db.SaveChangesAsync(cancellationToken);
+        return new BannerImageChange(Map(banner), previous);
+    }
+
+    public async Task<BannerImageChange> SetMobileImageAsync(Guid id, string? storageKey, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var banner = await db.StoreBanners.SingleOrDefaultAsync(b => b.Id == id, cancellationToken)
+            ?? throw new StorefrontException(404, "Banner was not found.");
+        var previous = banner.MobileImageStorageKey;
+        banner.MobileImageStorageKey = storageKey;
         banner.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
         banner.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
@@ -298,7 +388,8 @@ public sealed class BannerService(
 
     private static StoreBannerView Map(StoreBanner b) =>
         new(b.Id, b.TitleAr, b.TitleEn, b.SubtitleAr, b.SubtitleEn, b.CtaLabelAr, b.CtaLabelEn,
-            b.ImageStorageKey, b.LinkType, b.LinkTarget, b.Tone, b.Placement, b.SortOrder, b.IsActive,
+            b.ImageStorageKey, b.MobileImageStorageKey, b.FocalX, b.FocalY, b.MobileFocalX, b.MobileFocalY,
+            b.DisplayMode, b.OverlayStrength, b.LinkType, b.LinkTarget, b.Tone, b.Placement, b.SortOrder, b.IsActive,
             b.StartsAtUtc, b.EndsAtUtc, b.CreatedAtUtc, b.UpdatedAtUtc, b.RowVersion);
 
     private static NormalizedBanner Normalize(StoreBannerInput input)
@@ -337,6 +428,14 @@ public sealed class BannerService(
         if (!BannerPlacement.All.Contains(placement))
             throw new StorefrontException(400, "Banner placement is invalid.");
 
+        var displayMode = string.IsNullOrWhiteSpace(input.DisplayMode) ? BannerDisplayMode.Cover : input.DisplayMode.Trim().ToLowerInvariant();
+        if (!BannerDisplayMode.All.Contains(displayMode))
+            throw new StorefrontException(400, "Banner display mode is invalid.");
+
+        var overlayStrength = string.IsNullOrWhiteSpace(input.OverlayStrength) ? BannerOverlayStrength.Auto : input.OverlayStrength.Trim().ToLowerInvariant();
+        if (!BannerOverlayStrength.All.Contains(overlayStrength))
+            throw new StorefrontException(400, "Banner overlay strength is invalid.");
+
         var starts = input.StartsAtUtc?.ToUniversalTime();
         var ends = input.EndsAtUtc?.ToUniversalTime();
         if (starts is not null && ends is not null && ends <= starts)
@@ -344,12 +443,19 @@ public sealed class BannerService(
 
         return new NormalizedBanner(titleAr, titleEn, subtitleAr, subtitleEn, ctaAr, ctaEn,
             linkType, linkTarget, tone, placement, Math.Clamp(input.SortOrder, -1000, 1000),
-            input.IsActive, starts, ends);
+            input.IsActive, starts, ends,
+            Math.Clamp(input.FocalX, 0, 100),
+            Math.Clamp(input.FocalY, 0, 100),
+            Math.Clamp(input.MobileFocalX, 0, 100),
+            Math.Clamp(input.MobileFocalY, 0, 100),
+            displayMode, overlayStrength);
     }
 
     private sealed record NormalizedBanner(
         string TitleAr, string TitleEn, string? SubtitleAr, string? SubtitleEn,
         string? CtaLabelAr, string? CtaLabelEn, string LinkType, string? LinkTarget,
         string Tone, string Placement, int SortOrder, bool IsActive,
-        DateTimeOffset? StartsAtUtc, DateTimeOffset? EndsAtUtc);
+        DateTimeOffset? StartsAtUtc, DateTimeOffset? EndsAtUtc,
+        int FocalX, int FocalY, int MobileFocalX, int MobileFocalY,
+        string DisplayMode, string OverlayStrength);
 }

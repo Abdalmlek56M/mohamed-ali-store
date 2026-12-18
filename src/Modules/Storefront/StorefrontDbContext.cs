@@ -94,6 +94,8 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
     public DbSet<Offer> Offers => Set<Offer>();
     public DbSet<OfferItem> OfferItems => Set<OfferItem>();
     public DbSet<StoreBanner> StoreBanners => Set<StoreBanner>();
+    public DbSet<StorefrontLayoutState> StorefrontLayoutStates => Set<StorefrontLayoutState>();
+    public DbSet<StorefrontLayoutRevision> StorefrontLayoutRevisions => Set<StorefrontLayoutRevision>();
     public DbSet<CustomerRequest> CustomerRequests => Set<CustomerRequest>();
 
     protected override void OnModelCreating(ModelBuilder model)
@@ -185,10 +187,11 @@ public sealed class StorefrontDbContext(DbContextOptions<StorefrontDbContext> op
         });
 
         StoreSettingsConfiguration.Configure(model);
+        StorefrontLayoutConfiguration.Configure(model);
         ContentModelConfiguration.Configure(model);
         OfferModelConfiguration.Configure(model);
         BannerModelConfiguration.Configure(model);
-        model.ExcludeFromAudit(typeof(Favourite), typeof(CustomerNotification), typeof(ContentArticleRevision));
+        model.ExcludeFromAudit(typeof(Favourite), typeof(CustomerNotification), typeof(ContentArticleRevision), typeof(StorefrontLayoutRevision));
         model.ApplySoftDelete();
     }
 }

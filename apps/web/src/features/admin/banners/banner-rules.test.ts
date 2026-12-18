@@ -5,7 +5,9 @@ import {
   bannerFormValid,
   bannerScheduleState,
   cairoDateTimeLocalToIso,
+  clampFocal,
   emptyBannerForm,
+  evaluateBannerImageFit,
   isoToCairoDateTimeLocal,
   resolveBannerHref
 } from "./banner-rules.ts";
@@ -54,5 +56,17 @@ describe("bannerFormValid", () => {
     assert.equal(bannerFormValid({ ...base, linkType: "category", linkTarget: "" }), false);
     assert.equal(bannerFormValid({ ...base, linkType: "category", linkTarget: "gpus" }), true);
     assert.equal(bannerFormValid({ ...base, startsAt: "2026-12-15T10:00", endsAt: "2026-12-14T10:00" }), false);
+  });
+});
+
+describe("banner size & focal rules", () => {
+  it("evaluates recommended dimensions and aspect ratio drift cleanly", () => {
+    assert.equal(evaluateBannerImageFit(1920, 640, "hero", "desktop").status, "good");
+    assert.equal(evaluateBannerImageFit(600, 200, "hero", "desktop").status, "small");
+    assert.equal(evaluateBannerImageFit(1080, 1080, "strip", "desktop").status, "ratioMismatch");
+    assert.equal(evaluateBannerImageFit(1080, 1080, "hero", "mobile").status, "good");
+    assert.equal(clampFocal(-10), 0);
+    assert.equal(clampFocal(150), 100);
+    assert.equal(clampFocal(33.6), 34);
   });
 });

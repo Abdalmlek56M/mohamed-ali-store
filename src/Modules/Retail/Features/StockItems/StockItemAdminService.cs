@@ -260,6 +260,29 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         return item.Photos;
     }
 
+    /// <summary>Updates alt text and real-condition-photo flag on one existing photo.</summary>
+    public async Task<IReadOnlyList<StockItemPhoto>> UpdatePhotoMetaAsync(
+        Guid id, string storageKey, string? altText, bool? isRealConditionPhoto, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var item = await db.StockItems.SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw ItemNotFound();
+        var index = item.Photos.FindIndex(entry => entry.StorageKey == storageKey);
+        if (index < 0) throw new RetailException(404, "The photo was not found.");
+        var cleanAlt = string.IsNullOrWhiteSpace(altText) ? null : altText.Trim();
+        if (cleanAlt is { Length: > 240 })
+            throw new RetailException(400, "Photo alt text must be at most 240 characters.");
+        var existing = item.Photos[index];
+        var updated = existing with
+        {
+            AltText = altText is null ? existing.AltText : cleanAlt,
+            IsRealConditionPhoto = isRealConditionPhoto ?? existing.IsRealConditionPhoto
+        };
+        item.Photos = item.Photos.Select((entry, pos) => pos == index ? updated : entry).ToList();
+        Touch(item);
+        await SaveAsync(db, cancellationToken);
+        return item.Photos;
+    }
+
     /// <summary>Removes the photo from the item and returns it, so the caller can delete the stored files.</summary>
     public async Task<StockItemPhoto> RemovePhotoAsync(Guid id, string storageKey, CancellationToken cancellationToken = default)
     {

@@ -113,6 +113,12 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
     }
   }
 
+  const footerLayout = storefront.layout.footer;
+  const footerTagline =
+    (locale === "ar"
+      ? (footerLayout.taglineAr || footerLayout.taglineEn)
+      : (footerLayout.taglineEn || footerLayout.taglineAr)) ?? t("footer.tagline");
+
   return (
     <MaintenanceGate
       maintenance={storefront.maintenance}
@@ -142,6 +148,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
             englishEnabled={storefront.englishEnabled}
             categories={categories}
             menuCategories={storefront.categories}
+            headerLayout={storefront.layout.header}
           />
           <main className="min-w-0 flex-1">
             {children}
@@ -149,12 +156,12 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
           <Footer
             id="site-footer"
             logoHref="/"
-            tagline={t("footer.tagline")}
+            tagline={footerTagline}
             columns={columns}
             contactTitle={t("footer.contact")}
-            contacts={contacts}
-            social={social}
-            payments={payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
+            contacts={footerLayout.showContactBlock ? contacts : []}
+            social={footerLayout.showSocialLinks ? social : []}
+            payments={footerLayout.showPaymentMarks && payments.length > 0 ? <SitePaymentMarks methods={payments} /> : undefined}
             year={new Date().getFullYear()}
           />
         </div>

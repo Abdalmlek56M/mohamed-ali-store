@@ -9,8 +9,17 @@ public static class StorefrontEndpoints
     public static IEndpointRouteBuilder MapStorefrontEndpoints(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/api/v1/storefront/settings", GetPublicSettingsAsync).AllowAnonymous().CacheOutput("public-settings");
+        endpoints.MapGet("/api/v1/storefront/layout", GetPublicLayoutAsync).AllowAnonymous().CacheOutput("public-settings");
+        endpoints.MapGet("/api/v1/storefront/layout/preview", GetPreviewLayoutAsync).RequireAuthorization();
         endpoints.MapGet("/api/v1/storefront/checkout-quote", QuoteCheckoutAsync).AllowAnonymous();
         endpoints.MapGet("/api/v1/storefront/shipping-rates", GetShippingRatesAsync).AllowAnonymous().CacheOutput("public-settings");
+
+        var customizer = endpoints.MapGroup("/api/v1/admin/storefront/customizer");
+        customizer.MapGet("", GetAdminCustomizerAsync).RequirePermission(SettingsPermission);
+        customizer.MapPut("/draft", SaveCustomizerDraftAsync).RequirePermission(SettingsPermission);
+        customizer.MapPost("/draft/discard", DiscardCustomizerDraftAsync).RequirePermission(SettingsPermission);
+        customizer.MapPost("/publish", PublishCustomizerAsync).RequirePermission(SettingsPermission);
+        customizer.MapPost("/rollback", RollbackCustomizerAsync).RequirePermission(SettingsPermission);
 
         var settings = endpoints.MapGroup("/api/v1/admin/storefront/settings");
         settings.MapGet("", GetAdminSettingsAsync).RequirePermission(SettingsPermission);
@@ -53,6 +62,75 @@ public static class StorefrontEndpoints
     {
         context.Response.Headers.CacheControl = "no-cache";
         return TypedResults.Ok(await settings.GetPublicAsync(cancellationToken));
+    }
+
+    private static async Task<Ok<StorefrontLayoutPublicView>> GetPublicLayoutAsync(
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-cache";
+        return TypedResults.Ok(await customizer.GetPublicAsync(previewDraft: false, cancellationToken));
+    }
+
+    private static async Task<Results<Ok<StorefrontLayoutPublicView>, ForbidHttpResult>> GetPreviewLayoutAsync(
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        if (!context.HasPermission(SettingsPermission) && !context.HasPermission("Storefront.PreviewMaintenance"))
+            return TypedResults.Forbid();
+        return TypedResults.Ok(await customizer.GetPublicAsync(previewDraft: true, cancellationToken));
+    }
+
+    private static async Task<Ok<StorefrontCustomizerAdminView>> GetAdminCustomizerAsync(
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await customizer.GetAdminAsync(cancellationToken));
+    }
+
+    private static async Task<Ok<StorefrontCustomizerAdminView>> SaveCustomizerDraftAsync(
+        StorefrontLayoutDraftRequest request,
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        var actorId = context.RequireUserId();
+        return TypedResults.Ok(await customizer.SaveDraftAsync(request.Config, request.RowVersion, actorId, cancellationToken));
+    }
+
+    private static async Task<Ok<StorefrontCustomizerAdminView>> DiscardCustomizerDraftAsync(
+        StorefrontLayoutDiscardRequest request,
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        var actorId = context.RequireUserId();
+        return TypedResults.Ok(await customizer.DiscardDraftAsync(request.RowVersion, actorId, cancellationToken));
+    }
+
+    private static async Task<Ok<StorefrontCustomizerAdminView>> PublishCustomizerAsync(
+        StorefrontLayoutPublishRequest request,
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        var actorId = context.RequireUserId();
+        return TypedResults.Ok(await customizer.PublishAsync(request.Config, request.Note, request.RowVersion, actorId, cancellationToken));
+    }
+
+    private static async Task<Ok<StorefrontCustomizerAdminView>> RollbackCustomizerAsync(
+        StorefrontLayoutRollbackRequest request,
+        HttpContext context,
+        StorefrontCustomizerService customizer,
+        CancellationToken cancellationToken)
+    {
+        var actorId = context.RequireUserId();
+        return TypedResults.Ok(await customizer.RollbackAsync(request.TargetVersion, request.RowVersion, actorId, cancellationToken));
     }
 
     private static async Task<Ok<CheckoutQuoteView>> QuoteCheckoutAsync(

@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using SkiaSharp;
 
 namespace HardwareStore.Modules.Catalog;
@@ -28,7 +29,8 @@ public sealed record ProcessedCatalogImage(
     byte[] Thumbnail,
     int ThumbnailWidth,
     int ThumbnailHeight,
-    byte[] Original);
+    byte[] Original,
+    string? OriginalSha256 = null);
 
 public sealed record CatalogStoredMedia(
     string StorageKey,
@@ -38,7 +40,8 @@ public sealed record CatalogStoredMedia(
     int Height,
     int ThumbnailWidth,
     int ThumbnailHeight,
-    long FileSizeBytes);
+    long FileSizeBytes,
+    string? ContentHash = null);
 
 /// <summary>The logo drawn on stored images (full size and thumbnail, never the kept original).</summary>
 public sealed record ImageWatermark(byte[] Logo, string Position, int OpacityPercent, int SizePercent);
@@ -152,6 +155,7 @@ public sealed class SkiaCatalogImageProcessor(CatalogMediaOptions options) : ICa
             DrawWatermark(full, logo, watermark);
             DrawWatermark(thumbnail, logo, watermark);
         }
+        var sha256 = Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
         return new ProcessedCatalogImage(
             EncodeWebp(full, options.WebpQuality),
             full.Width,
@@ -159,7 +163,8 @@ public sealed class SkiaCatalogImageProcessor(CatalogMediaOptions options) : ICa
             EncodeWebp(thumbnail, options.WebpQuality),
             thumbnail.Width,
             thumbnail.Height,
-            bytes);
+            bytes,
+            sha256);
     }
 
     private static SKBitmap DecodeLogo(ImageWatermark watermark) =>
@@ -331,7 +336,8 @@ public sealed class LocalCatalogMediaStorage(
             processed.Height,
             processed.ThumbnailWidth,
             processed.ThumbnailHeight,
-            processed.Image.LongLength);
+            processed.Image.LongLength,
+            processed.OriginalSha256);
     }
 
     public async Task<string> SaveAssetImageAsync(
@@ -433,7 +439,8 @@ public sealed class LocalCatalogMediaStorage(
             processed.Height,
             processed.ThumbnailWidth,
             processed.ThumbnailHeight,
-            processed.Image.LongLength);
+            processed.Image.LongLength,
+            processed.OriginalSha256);
     }
 
     public Stream OpenRead(string storageKey)

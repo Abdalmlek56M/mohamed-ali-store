@@ -46,6 +46,10 @@ public sealed class StoreChanges
         if (path.StartsWithSegments("/api/v1/admin/catalog")) return Area.Catalog | Area.Settings;
         if (path.StartsWithSegments("/api/v1/admin/storefront/settings", out var settingSegment))
             return AffectsCatalogSettings(settingSegment) ? Area.Catalog | Area.Settings : Area.Settings;
+        if (path.StartsWithSegments("/api/v1/admin/storefront/customizer", out var customizerSegment))
+            return customizerSegment.StartsWithSegments("/publish") || customizerSegment.StartsWithSegments("/rollback")
+                ? Area.Settings | Area.Content
+                : Area.None;
         if (path.StartsWithSegments(retail + "stock-items") || path.StartsWithSegments(retail + "assemblies") ||
             path.StartsWithSegments(retail + "stock-import") || path.StartsWithSegments(retail + "supplier-returns") ||
             path.StartsWithSegments(retail + "units") ||

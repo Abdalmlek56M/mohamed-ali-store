@@ -239,6 +239,29 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         return assembly.Photos;
     }
 
+    /// <summary>Updates alt text and real-condition-photo flag on one existing build photo.</summary>
+    public async Task<IReadOnlyList<StockItemPhoto>> UpdatePhotoMetaAsync(
+        Guid id, string storageKey, string? altText, bool? isRealConditionPhoto, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var assembly = await LoadForPhotosAsync(db, id, cancellationToken);
+        var index = assembly.Photos.FindIndex(entry => entry.StorageKey == storageKey);
+        if (index < 0) throw new RetailException(404, "The photo was not found.");
+        var cleanAlt = string.IsNullOrWhiteSpace(altText) ? null : altText.Trim();
+        if (cleanAlt is { Length: > 240 })
+            throw new RetailException(400, "Photo alt text must be at most 240 characters.");
+        var existing = assembly.Photos[index];
+        var updated = existing with
+        {
+            AltText = altText is null ? existing.AltText : cleanAlt,
+            IsRealConditionPhoto = isRealConditionPhoto ?? existing.IsRealConditionPhoto
+        };
+        assembly.Photos = assembly.Photos.Select((entry, pos) => pos == index ? updated : entry).ToList();
+        AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
+        await AssemblyEditing.SaveAsync(db, cancellationToken);
+        return assembly.Photos;
+    }
+
     /// <summary>Removes the photo from the build and returns it, so the caller can delete the stored files.</summary>
     public async Task<StockItemPhoto> RemovePhotoAsync(Guid id, string storageKey, CancellationToken cancellationToken = default)
     {

@@ -105,6 +105,18 @@ public sealed class StoreAdminDatabase(string connectionString)
             TimeProvider.System);
     }
 
+    public StorefrontCustomizerService CreateCustomizerService()
+    {
+        var auditFactory = new TestAuditFactory(connectionString);
+        return new StorefrontCustomizerService(
+            new TestStorefrontFactory(connectionString),
+            new SecurityAuditWriter(auditFactory),
+            TimeProvider.System);
+    }
+
+    public BannerService CreateBannerService() =>
+        new(new TestStorefrontFactory(connectionString), TimeProvider.System);
+
     public WarehouseDirectoryService CreateWarehouseService()
     {
         var auditFactory = new TestAuditFactory(connectionString);

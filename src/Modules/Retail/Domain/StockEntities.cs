@@ -65,7 +65,14 @@ public sealed class StockItemOldSlug
     public Guid StockItemId { get; init; }
 }
 
-public sealed record StockItemPhoto(string StorageKey, string ThumbnailStorageKey);
+public sealed record StockItemPhoto(
+    string StorageKey,
+    string ThumbnailStorageKey,
+    string? AltText = null,
+    string? ContentHash = null,
+    int? Width = null,
+    int? Height = null,
+    bool IsRealConditionPhoto = false);
 
 /// <summary>A photo with the id of the stock item or build that shows it.</summary>
 public sealed record OwnedPhoto(Guid OwnerId, StockItemPhoto Photo);

@@ -9,22 +9,46 @@ import { NotifyMeSheet } from "@/features/requests/NotifyMeSheet";
 import type { ItemCardModel } from "./item-card-rules";
 import { ProductQuickViewModal } from "./ProductQuickViewModal";
 
+export interface CardDisplayOptions {
+  showSpecs?: boolean;
+  showBrand?: boolean;
+  showQuickView?: boolean;
+}
+
 /**
  * A store item as a design-system product card (grid or list) with Quick View modal, wishlist heart,
  * and quick-add / notify / builder actions.
  */
-export function StoreProductCard({ model, sizes, variant }: { model: ItemCardModel; sizes?: string; variant?: ProductCardVariant }) {
+export function StoreProductCard({
+  model,
+  sizes,
+  variant,
+  displayOptions
+}: {
+  model: ItemCardModel;
+  sizes?: string;
+  variant?: ProductCardVariant;
+  displayOptions?: CardDisplayOptions;
+}) {
   const t = useTranslations("catalog.card");
   const { add } = useCart();
   const saved = useSyncExternalStore(favouriteStore.subscribe, favouriteStore.getSnapshot, favouriteStore.getServerSnapshot).includes(model.code);
   const [notifyOpen, setNotifyOpen] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const { action, card } = model;
+  const showSpecs = displayOptions?.showSpecs ?? true;
+  const showBrand = displayOptions?.showBrand ?? true;
+  const showQuickView = displayOptions?.showQuickView ?? true;
+  const effectiveCard = {
+    ...card,
+    ...(showSpecs ? {} : { specs: undefined }),
+    ...(showBrand ? {} : { brand: undefined })
+  };
 
   return (
     <>
       <ProductCard
-        product={action.kind === "build" ? { ...card, cta: { href: action.href, label: t("buildIt") } } : card}
+        product={action.kind === "build" ? { ...effectiveCard, cta: { href: action.href, label: t("buildIt") } } : effectiveCard}
         wishlisted={saved}
         onToggleWishlist={() => {
           const nextSaved = !saved;
@@ -33,14 +57,14 @@ export function StoreProductCard({ model, sizes, variant }: { model: ItemCardMod
             () => undefined
           );
         }}
-        onQuickView={() => setQuickViewOpen(true)}
+        onQuickView={showQuickView ? () => setQuickViewOpen(true) : undefined}
         onAddToCart={action.kind === "cart" ? () => add(action.line) : undefined}
         onNotify={action.kind === "notify" ? () => setNotifyOpen(true) : undefined}
         variant={variant}
         sizes={sizes}
         className="h-full w-full"
       />
-      {quickViewOpen ? (
+      {showQuickView && quickViewOpen ? (
         <ProductQuickViewModal
           open={quickViewOpen}
           model={model}

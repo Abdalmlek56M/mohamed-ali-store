@@ -20,7 +20,7 @@ import { StockItemActions } from "./StockItemActions";
 import { StockItemForm } from "./StockItemForm";
 import { StockItemHistory } from "./StockItemHistory";
 import { StockUnits } from "./StockUnits";
-import { deleteStockPhoto, fetchStockItem, fetchWarrantyLabels, reorderStockPhotos, uploadStockPhoto } from "./inventory-api";
+import { deleteStockPhoto, fetchStockItem, fetchWarrantyLabels, reorderStockPhotos, updateStockPhotoMeta, uploadStockPhoto } from "./inventory-api";
 import type { StockItem } from "./inventory-api";
 
 /** `/admin/inventory/[id]`: one stock item's control page: actions, details form, photos, units and change history. */
@@ -113,9 +113,16 @@ export function StockItemPage({ id }: { id: string }) {
         </div>
         <div className="flex min-w-0 flex-col gap-5">
           <PhotoGallery
-            photos={item.photos} name={item.modelName} canManage={canEdit} minPhotos={3} onChanged={refresh}
-            upload={(file) => uploadStockPhoto(item.id, file)} remove={(storageKey) => deleteStockPhoto(item.id, storageKey)}
+            photos={item.photos}
+            name={item.modelName}
+            canManage={canEdit}
+            isUsedItem={item.condition === "Used"}
+            minPhotos={3}
+            onChanged={refresh}
+            upload={(file, opts) => uploadStockPhoto(item.id, file, opts)}
+            remove={(storageKey) => deleteStockPhoto(item.id, storageKey)}
             reorder={(keys) => reorderStockPhotos(item.id, keys)}
+            updateMeta={(storageKey, meta) => updateStockPhotoMeta(item.id, storageKey, meta)}
           />
           {has("System.ViewAuditLogs") ? <StockItemHistory key={item.rowVersion} itemId={item.id} /> : null}
         </div>

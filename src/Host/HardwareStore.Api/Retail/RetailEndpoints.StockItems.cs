@@ -54,16 +54,22 @@ public static partial class RetailEndpoints
         TypedResults.Ok(await items.SetUnitSerialAsync(id, request, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
 
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> AddStockItemPhotoAsync(Guid id, HttpContext context, StockItemAdminService items,
-        ICatalogMediaStorage storage, CatalogMediaOptions options, MediaWatermarkSource watermarks, CancellationToken ct)
+        ICatalogMediaStorage storage, CatalogMediaOptions options, MediaWatermarkSource watermarks, CancellationToken ct,
+        string? altText = null, bool isRealConditionPhoto = false)
     {
         await items.GetAsync(id, false, false, ct);
         var upload = await CatalogEndpoints.ReadSingleImageAsync(context, options, ct);
         var stored = await storage.SaveImageAsync(id, Guid.CreateVersion7(), upload, await watermarks.ForPhotosAsync(ct), ct);
-        return TypedResults.Ok(await items.AddPhotoAsync(id, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey), ct));
+        var cleanAlt = string.IsNullOrWhiteSpace(altText) ? null : altText.Trim()[..Math.Min(altText.Trim().Length, 240)];
+        var photo = new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey, cleanAlt, stored.ContentHash, stored.Width, stored.Height, isRealConditionPhoto);
+        return TypedResults.Ok(await items.AddPhotoAsync(id, photo, ct));
     }
 
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> ReorderStockItemPhotosAsync(Guid id, PhotoOrderRequest request, StockItemAdminService items, CancellationToken ct) =>
         TypedResults.Ok(await items.ReorderPhotosAsync(id, request.StorageKeys, ct));
+
+    private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> UpdateStockItemPhotoMetaAsync(Guid id, PhotoMetaRequest request, StockItemAdminService items, CancellationToken ct) =>
+        TypedResults.Ok(await items.UpdatePhotoMetaAsync(id, request.StorageKey, request.AltText, request.IsRealConditionPhoto, ct));
 
     private static async Task<NoContent> RemoveStockItemPhotoAsync(Guid id, string storageKey, StockItemAdminService items,
         ICatalogMediaStorage storage, CancellationToken ct)
@@ -126,6 +132,33 @@ public static partial class RetailEndpoints
         return filters;
     }
 
+    private static async Task<Ok<IReadOnlyList<StoreItemCard>>> GetStoreItemCardsAsync(
+        HttpContext context, StoreItemService items, OfferService offers, StoreReadCache readCache, CancellationToken ct, string[]? code = null)
+    {
+        var requested = (code ?? [])
+            .Select(c => c?.Trim() ?? string.Empty)
+            .Where(c => c.Length > 0 && c.Length <= 40)
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Take(24)
+            .ToArray();
+        if (requested.Length == 0) return TypedResults.Ok<IReadOnlyList<StoreItemCard>>([]);
+
+        var cards = await items.GetCardsAsync(requested, ct);
+        var byCode = cards.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
+        var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
+        var activeOffers = canPreview ? await offers.GetActiveOfferMapAsync(ct) : await readCache.GetActiveOffersAsync(offers, ct);
+        var ordered = new List<StoreItemCard>(cards.Count);
+        foreach (var wanted in requested)
+        {
+            if (!byCode.TryGetValue(wanted, out var card)) continue;
+            var match = activeOffers.FindStockItemByCode(card.Code);
+            ordered.Add(match is not null && match.OfferPrice < card.Prices.Alone
+                ? card with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc }
+                : card);
+        }
+        return TypedResults.Ok<IReadOnlyList<StoreItemCard>>(ordered);
+    }
+
     private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, HttpContext context, StoreItemService items, OfferService offers, StoreReadCache readCache, CancellationToken ct)
     {
         var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
@@ -144,3 +177,4 @@ public sealed record StockItemUpdateRequest(string? ModelName, Guid? CategoryId,
     bool ExcludedFromStockValue = false, string? Description = null, string? DescriptionEn = null,
     DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null, int? MaxDisplayedCount = null);
 public sealed record StockVisibilityResult(int Updated);
+public sealed record PhotoMetaRequest(string StorageKey, string? AltText = null, bool? IsRealConditionPhoto = null);

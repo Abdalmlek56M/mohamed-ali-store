@@ -41,3 +41,14 @@ export async function loadCategoryRails(categories: readonly MenuCategory[], cat
   const rails = await Promise.all(top.map(async (category) => ({ category, items: await newestItems(itemCount, { categoryId: category.id }) })));
   return rails.filter((rail) => rail.items.length > 0);
 }
+
+/** Loads manually selected store item cards by code (preserving admin-chosen order). */
+export async function loadCardsByCodes(codes: readonly string[]): Promise<Schemas["StoreItemCard"][]> {
+  const clean = codes.map((c) => c.trim()).filter(Boolean).slice(0, 24);
+  if (clean.length === 0) return [];
+  try {
+    return await required(unwrap(createServerApi().GET("/api/v1/store/items/cards", { params: { query: { code: clean } } })));
+  } catch {
+    return [];
+  }
+}

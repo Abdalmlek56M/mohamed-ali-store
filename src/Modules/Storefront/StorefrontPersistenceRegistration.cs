@@ -18,6 +18,7 @@ public static class StorefrontPersistenceRegistration
         services.AddAuditedDbContextFactory<StorefrontDbContext>(connectionString);
         services.AddStorefrontAuditRestore();
         services.AddScoped<StoreSettingsService>();
+        services.AddScoped<StorefrontCustomizerService>();
         services.AddScoped<FavouriteService>();
         services.AddScoped<CustomerNotificationService>();
         services.AddScoped<ContentArticleService>();

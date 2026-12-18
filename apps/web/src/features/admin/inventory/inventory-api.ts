@@ -33,10 +33,19 @@ export const setItemsHidden = (ids: string[], hidden: boolean) =>
 export const restockStockItem = (id: string, body: { quantity: number; unitCost: number; source: string | null; serialNumbers?: string[] | null }) =>
   required(unwrap(api().POST("/api/v1/admin/retail/stock-items/{id}/restock", { ...path(id), body })));
 
-export const uploadStockPhoto = (id: string, file: File) => {
+export const uploadStockPhoto = (id: string, file: File, opts?: { altText?: string; isRealConditionPhoto?: boolean }) => {
   const form = new FormData();
   form.set("image", file);
-  return required(unwrap(api().POST("/api/v1/admin/retail/stock-items/{id}/photos", { ...path(id), ...multipart(form) })));
+  return required(unwrap(api().POST("/api/v1/admin/retail/stock-items/{id}/photos", {
+    params: {
+      path: { id },
+      query: {
+        ...(opts?.altText ? { altText: opts.altText } : {}),
+        ...(opts?.isRealConditionPhoto ? { isRealConditionPhoto: true } : {})
+      }
+    },
+    ...multipart(form)
+  })));
 };
 
 export const deleteStockPhoto = (id: string, storageKey: string) =>
@@ -45,6 +54,13 @@ export const deleteStockPhoto = (id: string, storageKey: string) =>
 /** Saves the photos in this order (every storage key once); the first is the main photo. */
 export const reorderStockPhotos = (id: string, storageKeys: string[]) =>
   required(unwrap(api().PUT("/api/v1/admin/retail/stock-items/{id}/photos/order", { ...path(id), body: { storageKeys } })));
+
+/** Updates alt text and real-condition-photo badge on one stock item photo. */
+export const updateStockPhotoMeta = (id: string, storageKey: string, meta: { altText?: string | null; isRealConditionPhoto?: boolean }) =>
+  required(unwrap(api().PUT("/api/v1/admin/retail/stock-items/{id}/photos/meta", {
+    ...path(id),
+    body: { storageKey, altText: meta.altText ?? null, isRealConditionPhoto: meta.isRealConditionPhoto ?? null }
+  })));
 
 /** `partnerId` null removes the partner from the unit; `percent` null uses the partner's default. */
 export const setUnitPartner = (unitId: string, partnerId: string | null, percent: number | null, rowVersion: number) =>

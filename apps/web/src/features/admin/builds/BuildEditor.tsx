@@ -19,7 +19,7 @@ import { BuildParts } from "./BuildParts";
 import { BuildPlannedParts } from "./BuildPlannedParts";
 import { BuildStatusBadge } from "./BuildStatusBadge";
 import { BuildSummary } from "./BuildSummary";
-import { deleteBuildPhoto, fetchBuild, reorderBuildPhotos, uploadBuildPhoto, type Build } from "./builds-api";
+import { deleteBuildPhoto, fetchBuild, reorderBuildPhotos, updateBuildPhotoMeta, uploadBuildPhoto, type Build } from "./builds-api";
 import { Badge } from "@/components/ds/Badge";
 import { isLocked, stockModeKey } from "./build-rules";
 import { ArrowBackIcon } from "@/components/ds/icons";
@@ -96,9 +96,14 @@ export function BuildEditor({ id }: { id: string }) {
         <div className="flex min-w-0 flex-col gap-4">
           <BuildSummary build={build} />
           <PhotoGallery
-            photos={build.photos} name={build.name} canManage={canEdit} onChanged={refresh}
-            upload={(file) => uploadBuildPhoto(build.id, file)} remove={(storageKey) => deleteBuildPhoto(build.id, storageKey)}
+            photos={build.photos}
+            name={build.name}
+            canManage={canEdit}
+            onChanged={refresh}
+            upload={(file, opts) => uploadBuildPhoto(build.id, file, opts)}
+            remove={(storageKey) => deleteBuildPhoto(build.id, storageKey)}
             reorder={(keys) => reorderBuildPhotos(build.id, keys)}
+            updateMeta={(storageKey, meta) => updateBuildPhotoMeta(build.id, storageKey, meta)}
           />
         </div>
       </div>

@@ -182,7 +182,7 @@ describe("stock age", () => {
 });
 
 describe("items that are shown but not listed", () => {
-  const withPhotos = (count: number) => ({ photos: Array.from({ length: count }, (_, index) => ({ storageKey: `k${index}`, thumbnailStorageKey: `t${index}` })) });
+  const withPhotos = (count: number) => ({ photos: Array.from({ length: count }, (_, index) => ({ storageKey: `k${index}`, thumbnailStorageKey: `t${index}`, isRealConditionPhoto: false })) });
 
   it("needs three photos to be listed", () => {
     assert.equal(MIN_PHOTOS_TO_PUBLISH, 3);

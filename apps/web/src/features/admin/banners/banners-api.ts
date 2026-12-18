@@ -34,3 +34,15 @@ export const uploadBannerImage = (id: string, file: File) => {
 
 export const removeBannerImage = (id: string) =>
   required(unwrap(api().DELETE("/api/v1/admin/content/banners/{id}/image", { params: { path: { id } } })));
+
+export const uploadBannerMobileImage = (id: string, file: File) => {
+  const form = new FormData();
+  form.set("image", file);
+  return required(unwrap(api().PUT("/api/v1/admin/content/banners/{id}/mobile-image", {
+    params: { path: { id } },
+    ...multipart(form)
+  })));
+};
+
+export const removeBannerMobileImage = (id: string) =>
+  required(unwrap(api().DELETE("/api/v1/admin/content/banners/{id}/mobile-image", { params: { path: { id } } })));

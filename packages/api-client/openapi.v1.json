@@ -1652,6 +1652,50 @@
         }
       }
     },
+    "/api/v1/store/items/cards": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StoreItemCard"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/store/items/{key}": {
       "get": {
         "tags": [
@@ -2658,6 +2702,70 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/storefront/layout": {
+      "get": {
+        "tags": [
+          "storefront"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontLayoutPublicView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefront/layout/preview": {
+      "get": {
+        "tags": [
+          "storefront"
+        ],
+        "description": "Signed-in user.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontLayoutPublicView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/storefront/checkout-quote": {
@@ -7780,6 +7888,96 @@
         ]
       }
     },
+    "/api/v1/admin/content/banners/{id}/mobile-image": {
+      "put": {
+        "tags": [
+          "admin/content"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "admin/content"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreBannerView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/media/assets": {
       "get": {
         "tags": [
@@ -9256,6 +9454,21 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "altText",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isRealConditionPhoto",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -9357,6 +9570,65 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PhotoOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockItemPhoto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/stock-items/{id}/photos/meta": {
+      "put": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Inventory.StockAdjust\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoMetaRequest"
               }
             }
           },
@@ -10784,6 +11056,21 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "altText",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isRealConditionPhoto",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
           }
         ],
         "responses": {
@@ -10885,6 +11172,65 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PhotoOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/StockItemPhoto"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/assemblies/{id}/photos/meta": {
+      "put": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Catalog.ManageProducts\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoMetaRequest"
               }
             }
           },
@@ -17305,6 +17651,221 @@
         ]
       }
     },
+    "/api/v1/admin/storefront/customizer": {
+      "get": {
+        "tags": [
+          "admin/storefront"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontCustomizerAdminView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/storefront/customizer/draft": {
+      "put": {
+        "tags": [
+          "admin/storefront"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontLayoutDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontCustomizerAdminView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/storefront/customizer/draft/discard": {
+      "post": {
+        "tags": [
+          "admin/storefront"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontLayoutDiscardRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontCustomizerAdminView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/storefront/customizer/publish": {
+      "post": {
+        "tags": [
+          "admin/storefront"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontLayoutPublishRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontCustomizerAdminView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/storefront/customizer/rollback": {
+      "post": {
+        "tags": [
+          "admin/storefront"
+        ],
+        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontLayoutRollbackRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontCustomizerAdminView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/storefront/settings": {
       "get": {
         "tags": [
@@ -21209,6 +21770,37 @@
           }
         }
       },
+      "CatalogLayoutConfig": {
+        "type": "object",
+        "properties": {
+          "cardVariant": {
+            "type": "string",
+            "default": "grid"
+          },
+          "showSpecsOnCard": {
+            "type": "boolean",
+            "default": true
+          },
+          "showBrandOnCard": {
+            "type": "boolean",
+            "default": true
+          },
+          "showQuickView": {
+            "type": "boolean",
+            "default": true
+          },
+          "desktopGridColumns": {
+            "type": "integer",
+            "format": "int32",
+            "default": 4
+          },
+          "mobileGridColumns": {
+            "type": "integer",
+            "format": "int32",
+            "default": 2
+          }
+        }
+      },
       "CatalogMediaAuditView": {
         "required": [
           "referencedKeyCount",
@@ -24084,6 +24676,83 @@
           }
         }
       },
+      "CustomizerSectionConfig": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "default": "builtIn"
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          },
+          "mobileVisible": {
+            "type": "boolean",
+            "default": true
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceMode": {
+            "type": "string",
+            "default": "auto"
+          },
+          "categorySlug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "condition": {
+            "type": "string",
+            "default": "all"
+          },
+          "itemCodes": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "itemLimit": {
+            "type": "integer",
+            "format": "int32",
+            "default": 12
+          },
+          "columnsDesktop": {
+            "type": "integer",
+            "format": "int32",
+            "default": 4
+          },
+          "columnsMobile": {
+            "type": "integer",
+            "format": "int32",
+            "default": 2
+          },
+          "layoutStyle": {
+            "type": "string",
+            "default": "rail"
+          }
+        }
+      },
       "DashboardAccountBalance": {
         "required": [
           "id",
@@ -25354,6 +26023,35 @@
           }
         }
       },
+      "FooterLayoutConfig": {
+        "type": "object",
+        "properties": {
+          "showContactBlock": {
+            "type": "boolean",
+            "default": true
+          },
+          "showPaymentMarks": {
+            "type": "boolean",
+            "default": true
+          },
+          "showSocialLinks": {
+            "type": "boolean",
+            "default": true
+          },
+          "taglineAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "taglineEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "GoogleLinkRequest": {
         "required": [
           "idToken"
@@ -25414,6 +26112,91 @@
           },
           "nameEn": {
             "type": "string"
+          }
+        }
+      },
+      "HeaderLayoutConfig": {
+        "type": "object",
+        "properties": {
+          "showTopBar": {
+            "type": "boolean",
+            "default": true
+          },
+          "showAnnouncement": {
+            "type": "boolean",
+            "default": false
+          },
+          "announcementTextAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "announcementTextEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stickyHeader": {
+            "type": "boolean",
+            "default": true
+          },
+          "navLinks": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HeaderNavLinkConfig"
+            }
+          }
+        }
+      },
+      "HeaderNavLinkConfig": {
+        "required": [
+          "key"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "visible": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      },
+      "HomepageLayoutConfig": {
+        "type": "object",
+        "properties": {
+          "heroLayout": {
+            "type": "string",
+            "default": "split"
+          },
+          "mobileHeroLayout": {
+            "type": "string",
+            "default": "inherit"
+          },
+          "stripColumnsDesktop": {
+            "type": "integer",
+            "format": "int32",
+            "default": 2
+          },
+          "stripColumnsMobile": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "sections": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CustomizerSectionConfig"
+            }
           }
         }
       },
@@ -28838,6 +29621,29 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PhotoMetaRequest": {
+        "required": [
+          "storageKey"
+        ],
+        "type": "object",
+        "properties": {
+          "storageKey": {
+            "type": "string"
+          },
+          "altText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isRealConditionPhoto": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -33427,6 +34233,36 @@
           },
           "thumbnailStorageKey": {
             "type": "string"
+          },
+          "altText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contentHash": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "width": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "height": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "isRealConditionPhoto": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -34168,6 +35004,38 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "focalX": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "focalY": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "mobileFocalX": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "mobileFocalY": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "displayMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "overlayStrength": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -34290,6 +35158,38 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "focalX": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "focalY": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "mobileFocalX": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "mobileFocalY": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "displayMode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "overlayStrength": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -34303,6 +35203,13 @@
           "ctaLabelAr",
           "ctaLabelEn",
           "imageStorageKey",
+          "mobileImageStorageKey",
+          "focalX",
+          "focalY",
+          "mobileFocalX",
+          "mobileFocalY",
+          "displayMode",
+          "overlayStrength",
           "linkType",
           "linkTarget",
           "tone",
@@ -34356,6 +35263,34 @@
               "null",
               "string"
             ]
+          },
+          "mobileImageStorageKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "focalX": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "focalY": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mobileFocalX": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "mobileFocalY": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "displayMode": {
+            "type": "string"
+          },
+          "overlayStrength": {
+            "type": "string"
           },
           "linkType": {
             "type": "string"
@@ -34503,6 +35438,250 @@
             "items": {
               "$ref": "#/components/schemas/HomepageSection"
             }
+          }
+        }
+      },
+      "StorefrontCustomizerAdminView": {
+        "required": [
+          "published",
+          "draft",
+          "hasDraft",
+          "publishedVersion",
+          "publishedAtUtc",
+          "draftUpdatedAtUtc",
+          "rowVersion",
+          "revisions"
+        ],
+        "type": "object",
+        "properties": {
+          "published": {
+            "$ref": "#/components/schemas/StorefrontLayoutConfig"
+          },
+          "draft": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorefrontLayoutConfig"
+              }
+            ]
+          },
+          "hasDraft": {
+            "type": "boolean"
+          },
+          "publishedVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "draftUpdatedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "revisions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StorefrontLayoutRevisionSummary"
+            }
+          }
+        }
+      },
+      "StorefrontLayoutConfig": {
+        "type": "object",
+        "properties": {
+          "header": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HeaderLayoutConfig"
+              }
+            ]
+          },
+          "homepage": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/HomepageLayoutConfig"
+              }
+            ]
+          },
+          "catalog": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CatalogLayoutConfig"
+              }
+            ]
+          },
+          "footer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FooterLayoutConfig"
+              }
+            ]
+          }
+        }
+      },
+      "StorefrontLayoutDiscardRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StorefrontLayoutDraftRequest": {
+        "required": [
+          "config",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/StorefrontLayoutConfig"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StorefrontLayoutPublicView": {
+        "required": [
+          "config",
+          "version",
+          "isDraftPreview",
+          "publishedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/StorefrontLayoutConfig"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isDraftPreview": {
+            "type": "boolean"
+          },
+          "publishedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "StorefrontLayoutPublishRequest": {
+        "required": [
+          "config",
+          "note",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "config": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/StorefrontLayoutConfig"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "StorefrontLayoutRevisionSummary": {
+        "required": [
+          "id",
+          "versionNumber",
+          "note",
+          "publishedByUserId",
+          "publishedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "versionNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedByUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "publishedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "StorefrontLayoutRollbackRequest": {
+        "required": [
+          "targetVersion",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "targetVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },

@@ -27,11 +27,13 @@ interface MainHeaderProps {
   cart: HeaderCounter & { total?: number; onOpen?: () => void };
   /** Forces the compact (56 px) state; leave unset to compact after scrolling. */
   compact?: boolean;
+  /** Sticks the header to the top on scroll (default true). */
+  sticky?: boolean;
   className?: string;
 }
 
 /** 76 px sticky header: logo, big search, account, wishlist and cart. Compacts to 56 px on scroll. */
-export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, searchCategories, searchAction, onSearch, account, wishlist, cart, compact, className }: MainHeaderProps) {
+export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, searchCategories, searchAction, onSearch, account, wishlist, cart, compact, sticky = true, className }: MainHeaderProps) {
   const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
@@ -44,7 +46,7 @@ export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, 
   const small = compact ?? scrolled;
 
   return (
-    <header className={cx("sticky top-0 z-40 border-b border-border bg-surface transition-shadow duration-200 ease-standard", small && "shadow-sm", className)}>
+    <header className={cx(sticky ? "sticky top-0 z-40" : "relative z-30", "border-b border-border bg-surface transition-shadow duration-200 ease-standard", small && sticky && "shadow-sm", className)}>
       <div className={cx(BAR_CONTAINER, "flex items-center justify-between gap-6 transition-[height] duration-200 ease-standard", small ? "h-14" : "h-19")}>
         <Link href={logoHref} className="shrink-0 rounded-sm text-text">
           <BrandLogo size={small ? "sm" : "md"} />

@@ -143,16 +143,22 @@ public static partial class RetailEndpoints
         TypedResults.Ok(await parts.ReplacePartAsync(id, unitId, request, context.HasPermission(ViewCosts), ct));
 
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> AddAssemblyPhotoAsync(Guid id, HttpContext context, AssemblyService assemblies,
-        ICatalogMediaStorage storage, CatalogMediaOptions options, MediaWatermarkSource watermarks, CancellationToken ct)
+        ICatalogMediaStorage storage, CatalogMediaOptions options, MediaWatermarkSource watermarks, CancellationToken ct,
+        string? altText = null, bool isRealConditionPhoto = false)
     {
         await assemblies.GetAsync(id, false, ct);
         var upload = await CatalogEndpoints.ReadSingleImageAsync(context, options, ct);
         var stored = await storage.SaveImageAsync(id, Guid.CreateVersion7(), upload, await watermarks.ForPhotosAsync(ct), ct);
-        return TypedResults.Ok(await assemblies.AddPhotoAsync(id, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey), ct));
+        var cleanAlt = string.IsNullOrWhiteSpace(altText) ? null : altText.Trim()[..Math.Min(altText.Trim().Length, 240)];
+        var photo = new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey, cleanAlt, stored.ContentHash, stored.Width, stored.Height, isRealConditionPhoto);
+        return TypedResults.Ok(await assemblies.AddPhotoAsync(id, photo, ct));
     }
 
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> ReorderAssemblyPhotosAsync(Guid id, PhotoOrderRequest request, AssemblyService assemblies, CancellationToken ct) =>
         TypedResults.Ok(await assemblies.ReorderPhotosAsync(id, request.StorageKeys, ct));
+
+    private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> UpdateAssemblyPhotoMetaAsync(Guid id, PhotoMetaRequest request, AssemblyService assemblies, CancellationToken ct) =>
+        TypedResults.Ok(await assemblies.UpdatePhotoMetaAsync(id, request.StorageKey, request.AltText, request.IsRealConditionPhoto, ct));
 
     private static async Task<NoContent> RemoveAssemblyPhotoAsync(Guid id, string storageKey, AssemblyService assemblies,
         ICatalogMediaStorage storage, CancellationToken ct)

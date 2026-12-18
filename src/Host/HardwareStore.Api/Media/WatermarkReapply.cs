@@ -40,7 +40,15 @@ public sealed class WatermarkReapplyService(StockItemAdminService items, Assembl
             await using var original = storage.OpenRead(originalKey);
             stored = await storage.SaveImageAsync(owned.OwnerId, Guid.CreateVersion7(),
                 new CatalogImageUpload(original, original.Length, null, null), watermark, cancellationToken);
-            if (await replace(owned.OwnerId, owned.Photo.StorageKey, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey), cancellationToken))
+            var replacement = owned.Photo with
+            {
+                StorageKey = stored.StorageKey,
+                ThumbnailStorageKey = stored.ThumbnailStorageKey,
+                Width = stored.Width,
+                Height = stored.Height,
+                ContentHash = stored.ContentHash ?? owned.Photo.ContentHash
+            };
+            if (await replace(owned.OwnerId, owned.Photo.StorageKey, replacement, cancellationToken))
                 return Outcome.Replaced;
             await storage.DeleteAsync(stored.StorageKey, cancellationToken);
             return Outcome.Skipped;

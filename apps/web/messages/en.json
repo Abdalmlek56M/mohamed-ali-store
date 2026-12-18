@@ -622,7 +622,8 @@
       "next": "Next photo",
       "zoomIn": "Zoom in",
       "zoomOut": "Zoom out",
-      "close": "Close the photo viewer"
+      "close": "Close the photo viewer",
+      "realPhoto": "Real photo of this unit"
     },
     "price": {
       "legend": "How will you buy it?",
@@ -1925,7 +1926,8 @@
         "returns": "Returns",
         "stocktake": "Stocktake",
         "banners": "Banners",
-        "payroll": "Payroll & Salaries"
+        "payroll": "Payroll & Salaries",
+        "customizer": "Storefront customizer"
       }
     },
     "kit": {
@@ -3581,7 +3583,37 @@
         "preview": "Preview as the customer sees it",
         "previewTitle": "Photo preview",
         "main": "Main photo",
-        "photoNumber": "Photo {number}"
+        "photoNumber": "Photo {number}",
+        "specHint": "WebP up to 2000×2000 · original preserved",
+        "addMulti": "Add photos",
+        "markRealDefault": "Mark new uploads as real condition photos",
+        "usedPhotoHint": "Shown to customers as real photos of this used item.",
+        "minPhotosWarning": "At least {min} photos are required before publishing ({current} of {min} uploaded).",
+        "lowResWarning": "{count} photo(s) are below 600 px and may appear blurry on product pages.",
+        "duplicateWarning": "{count} selected file(s) already exist in this gallery.",
+        "skipDuplicates": "Skip duplicates",
+        "uploadAnyway": "Upload anyway",
+        "queueProgress": "Uploaded {done} of {total}",
+        "retryFailed": "Retry failed ({count})",
+        "clearQueue": "Dismiss upload list",
+        "queueStates": {
+          "queued": "Queued",
+          "uploading": "Uploading...",
+          "done": "Done",
+          "failed": "Failed"
+        },
+        "batchDone": "{count} photo(s) uploaded.",
+        "realBadge": "Real photo",
+        "editMeta": "Edit photo details",
+        "metaDialogTitle": "Photo details",
+        "altFieldLabel": "Alt text (accessibility & SEO)",
+        "altFieldPlaceholder": "e.g. Front view showing ports and cooling fan",
+        "realPhotoFieldLabel": "Real photo of this actual unit",
+        "saveMeta": "Save details",
+        "metaSaved": "Photo details saved.",
+        "cancel": "Cancel",
+        "zoomIn": "Zoom in",
+        "zoomOut": "Zoom out"
       },
       "units": {
         "title": "{count, plural, one {# unit} other {# units}}",
@@ -6379,7 +6411,9 @@
       },
       "placements": {
         "hero": "Hero Banner",
-        "strip": "Promo Strip"
+        "strip": "Promo Strip",
+        "side": "Hero Side Card",
+        "section": "Product Section Banner"
       },
       "tones": {
         "navy": "Dark Navy",
@@ -6414,11 +6448,66 @@
         "linkTarget": "Target (slug / code / URL)",
         "startsAt": "Start date & time (optional)",
         "endsAt": "End date & time (optional)",
-        "isActive": "Banner active"
+        "isActive": "Banner active",
+        "displayMode": "Artwork framing",
+        "overlayStrength": "Text overlay contrast"
       },
       "deleteConfirm": {
         "title": "Delete banner",
         "body": "This removes the banner and its uploaded image from the homepage."
+      },
+      "openCustomizer": "Storefront customizer",
+      "previewDraftHint": "Inactive draft",
+      "uploadDesktop": "Desktop image",
+      "replaceDesktop": "Replace desktop",
+      "uploadMobile": "Mobile image",
+      "replaceMobile": "Replace mobile",
+      "focalLabel": "Focal point: {x}%, {y}%",
+      "focalClickHint": "Click thumbnail to set focal point",
+      "filters": {
+        "all": "All ({count})"
+      },
+      "devices": {
+        "desktop": "Desktop",
+        "mobile": "Mobile"
+      },
+      "badges": {
+        "desktopArt": "Desktop art",
+        "mobileArt": "Mobile art"
+      },
+      "artwork": {
+        "desktop": "Desktop artwork",
+        "mobile": "Mobile artwork",
+        "saveFirst": "Save the banner first to upload artwork."
+      },
+      "displayModes": {
+        "cover": "Fill frame (cover with focal point)",
+        "contain": "Show full image (contain)"
+      },
+      "overlayStrengths": {
+        "none": "No text overlay",
+        "auto": "Automatic contrast",
+        "strong": "Strong bottom text bar"
+      },
+      "crop": {
+        "title": "Crop & focal point",
+        "targets": {
+          "desktop": "Desktop artwork",
+          "mobile": "Mobile artwork"
+        },
+        "recommended": "Recommended size",
+        "warningSmall": "This image is smaller than recommended ({recommended}) and may look soft.",
+        "warningRatio": "Aspect ratio differs from the recommended slot ({recommended}). Use the recommended crop for best fit.",
+        "clickHint": "Click anywhere on the image to set the focal point",
+        "pickFocal": "Set banner focal point",
+        "cropMode": "Framing mode",
+        "modes": {
+          "recommended": "Crop to recommended ratio ({size})",
+          "original": "Keep original dimensions"
+        },
+        "zoom": "Zoom",
+        "cancel": "Cancel",
+        "applyAndUpload": "Apply & upload"
       }
     },
     "payroll": {
@@ -6501,6 +6590,200 @@
         "note": "Note",
         "empty": "No salary payments recorded yet.",
         "close": "Close"
+      }
+    },
+    "customizer": {
+      "title": "Storefront customizer",
+      "status": {
+        "live": "Published",
+        "draft": "Draft saved",
+        "unsaved": "Unsaved edits"
+      },
+      "actions": {
+        "saveDraft": "Save draft",
+        "updatePreview": "Save & update preview",
+        "discard": "Discard draft",
+        "publish": "Publish",
+        "history": "History",
+        "retry": "Retry",
+        "cancel": "Cancel",
+        "moveUp": "Move up",
+        "moveDown": "Move down",
+        "expand": "Configure section",
+        "collapse": "Collapse section",
+        "show": "Show",
+        "hide": "Hide"
+      },
+      "tabs": {
+        "label": "Customizer areas",
+        "homepage": "Homepage",
+        "header": "Header",
+        "catalog": "Cards",
+        "footer": "Footer",
+        "hub": "Store hub"
+      },
+      "homepage": {
+        "heroLayout": "Desktop hero layout",
+        "mobileHeroLayout": "Mobile hero layout",
+        "stripDesktopCols": "Strip banners (desktop)",
+        "stripMobileCols": "Strip banners (mobile)",
+        "sectionsTitle": "Homepage sections",
+        "addSection": "Add section",
+        "customBadge": "Custom",
+        "dragSection": "Reorder {name}",
+        "heroLayouts": {
+          "split": "Slider + side cards",
+          "fullSlider": "Full-width slider",
+          "static": "Single static hero",
+          "collage": "Multi-card collage"
+        },
+        "mobileHeroLayouts": {
+          "inherit": "Match desktop",
+          "fullSlider": "Full-width slider",
+          "static": "Single static hero"
+        }
+      },
+      "builtInSections": {
+        "hero": "Hero banners",
+        "categories": "Shop by category",
+        "stripBanners": "Promotional strip banners",
+        "offers": "Active offers",
+        "categoryRails": "Category product rails",
+        "latest": "New arrivals",
+        "readyBuilds": "Ready PC builds",
+        "features": "Store highlights",
+        "brands": "Brands strip",
+        "faq": "Frequently asked questions"
+      },
+      "section": {
+        "untitled": "Custom collection",
+        "visibleDesktop": "Show on desktop",
+        "visibleMobile": "Show on mobile",
+        "toggleDesktop": "Toggle desktop visibility",
+        "toggleMobile": "Toggle mobile visibility",
+        "titleAr": "Section title (Arabic)",
+        "titleEn": "Section title (English)",
+        "sourceMode": "Product source",
+        "sources": {
+          "auto": "Automatic (newest in stock)",
+          "category": "Specific category",
+          "manual": "Manual selection"
+        },
+        "layoutStyle": "Section layout",
+        "layouts": {
+          "rail": "Horizontal rail",
+          "grid": "Product grid",
+          "compact": "Compact list"
+        },
+        "category": "Category",
+        "pickCategory": "Select a category...",
+        "condition": "Condition filter",
+        "conditions": {
+          "all": "All conditions",
+          "New": "New only",
+          "Used": "Used only"
+        },
+        "manualItems": "Selected products ({count}/{max})",
+        "manualEmpty": "Search below to pick specific products for this section.",
+        "removeItem": "Remove {code}",
+        "searchItems": "Search published products",
+        "searchPlaceholder": "Model name or code...",
+        "search": "Search",
+        "addItem": "Add",
+        "added": "Added",
+        "itemLimit": "Max items",
+        "columnsDesktop": "Desktop columns",
+        "columnsMobile": "Mobile columns",
+        "delete": "Remove custom section"
+      },
+      "header": {
+        "showTopBar": "Show top contact bar",
+        "stickyHeader": "Keep header sticky on scroll",
+        "showAnnouncement": "Show top announcement bar",
+        "announcementAr": "Announcement text (Arabic)",
+        "announcementEn": "Announcement text (English)",
+        "navLinksTitle": "Navigation menu order",
+        "links": {
+          "builds": "Ready Builds",
+          "builder": "PC Builder",
+          "new": "New",
+          "used": "Used",
+          "offers": "Offers",
+          "warranty": "Warranty",
+          "sell": "Sell Your Device"
+        }
+      },
+      "catalog": {
+        "cardVariant": "Default catalog layout",
+        "variants": {
+          "grid": "Standard grid cards",
+          "compact": "Compact list cards"
+        },
+        "desktopColumns": "Desktop grid columns",
+        "mobileColumns": "Mobile grid columns",
+        "showSpecs": "Show key specs on cards",
+        "showBrand": "Show brand name on cards",
+        "showQuickView": "Enable Quick View modal"
+      },
+      "footer": {
+        "showContact": "Show contact details block",
+        "showPayments": "Show payment method marks",
+        "showSocial": "Show social media links",
+        "taglineAr": "Custom footer tagline (Arabic)",
+        "taglineEn": "Custom footer tagline (English)"
+      },
+      "hub": {
+        "bannersTitle": "Banners & ad slots",
+        "bannersBody": "Manage desktop/mobile banner artwork, crop, focal points, and schedules.",
+        "identityTitle": "Store identity & logos",
+        "identityBody": "Update store logo, contact links, WhatsApp hours, and languages.",
+        "buildsTitle": "Ready PC builds",
+        "buildsBody": "Manage showcased builds, pricing, and build photos.",
+        "offersTitle": "Offers & promotions",
+        "offersBody": "Schedule price discounts and featured offer rails.",
+        "documentsTitle": "Invoices & documents",
+        "documentsBody": "Configure invoice header, footer notes, and print details.",
+        "watermarkTitle": "Photo watermark settings",
+        "watermarkBody": "Control watermark logo, placement, opacity, and bulk reapply."
+      },
+      "preview": {
+        "mobile": "Mobile",
+        "tablet": "Tablet",
+        "desktop": "Desktop",
+        "refresh": "Refresh preview",
+        "openNewTab": "Open draft preview in new tab",
+        "saveHint": "You have unsaved edits. Save draft to refresh the live preview without affecting customers.",
+        "frameTitle": "Storefront live preview"
+      },
+      "publishDialog": {
+        "title": "Publish storefront layout?",
+        "body": "This replaces the live storefront layout for all visitors and records a version you can roll back to anytime.",
+        "noteLabel": "Change note (optional)",
+        "notePlaceholder": "e.g. Added Used GPUs showcase and updated hero slider",
+        "confirm": "Publish live"
+      },
+      "discardDialog": {
+        "title": "Discard unpublished draft?",
+        "body": "All unpublished edits will be reverted to the current live storefront layout."
+      },
+      "history": {
+        "title": "Published versions",
+        "subtitle": "Restore any previous storefront layout with one click.",
+        "empty": "No published revisions recorded yet.",
+        "current": "Live",
+        "restore": "Rollback"
+      },
+      "rollbackDialog": {
+        "title": "Roll back to version v{version}?",
+        "body": "This publishes the saved snapshot from that version as the new live layout and clears any unpublished draft."
+      },
+      "messages": {
+        "loadFailed": "Could not load storefront customizer.",
+        "saveFailed": "Could not save layout changes.",
+        "draftSaved": "Draft saved and preview updated.",
+        "draftDiscarded": "Draft discarded.",
+        "published": "Storefront layout v{version} published live.",
+        "rolledBack": "Rolled back to v{version}."
       }
     }
   },

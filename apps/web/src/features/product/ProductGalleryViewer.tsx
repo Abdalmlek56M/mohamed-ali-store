@@ -110,7 +110,7 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
               <Image
                 key={current.storageKey}
                 src={mediaUrl(current.storageKey)}
-                alt={alt}
+                alt={current.altText?.trim() || alt}
                 fill
                 sizes="(min-width: 1024px) 896px, 92vw"
                 className={cx("object-contain p-6 transition-transform duration-300 ease-standard motion-reduce:transition-none", zoomed ? "scale-175" : "scale-100")}

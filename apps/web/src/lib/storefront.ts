@@ -5,6 +5,7 @@ import { createServerApi } from "./api/server";
 import { freeShippingMinimum } from "@/features/cart/free-shipping";
 import { defaultHomepageSections, resolveHomepageSections, type HomepageSectionForm } from "@/features/admin/settings/controls-rules";
 import type { CategoryNode, PriceLabels } from "./categories";
+import { defaultStorefrontLayout, normalizeStorefrontLayout, type StorefrontLayout } from "./storefront-layout";
 
 export interface ContactLink {
   platform: string;
@@ -94,6 +95,10 @@ export interface StorefrontData {
   heroLayout: "split" | "fullSlider" | "static" | "collage";
   /** Optional custom ordered list of category slugs shown as homepage product rails (empty = automatic). */
   featuredCategorySlugs: string[];
+  /** Unified storefront customizer layout (header, homepage, catalog, footer). */
+  layout: StorefrontLayout;
+  /** Published layout version number. */
+  layoutVersion: number;
   categories: MenuCategory[];
   /** Every effectively active category with ids and specs (catalog filters, breadcrumbs, spec names). */
   categoryTree: CategoryNode[];
@@ -126,6 +131,8 @@ const FALLBACK: StorefrontData = {
   homepageSections: defaultHomepageSections(),
   heroLayout: "split",
   featuredCategorySlugs: [],
+  layout: defaultStorefrontLayout(),
+  layoutVersion: 1,
   categories: [],
   categoryTree: [],
   brands: []
@@ -173,13 +180,15 @@ function toContactLinks(links: Schemas["ContactLink"][]): ContactLink[] {
 export const loadStorefront = cache(async function loadStorefront(forIndex = false): Promise<StorefrontData> {
   try {
     const api = createServerApi({ forIndex });
-    const [settings, categories, brands] = await Promise.all([
+    const [settings, categories, brands, layoutView] = await Promise.all([
       unwrap(api.GET("/api/v1/storefront/settings")),
       unwrap(api.GET("/api/v1/catalog/categories")),
-      unwrap(api.GET("/api/v1/catalog/brands"))
+      unwrap(api.GET("/api/v1/catalog/brands")),
+      unwrap(api.GET("/api/v1/storefront/layout")).catch(() => null)
     ]);
     if (!settings || !categories || !brands) throw new Error("Empty storefront response.");
     const info = settings.storeInfo;
+    const layout = normalizeStorefrontLayout(layoutView?.config);
     return {
       storeName: info.name || FALLBACK.storeName,
       announcementText: settings.controls.announcementText?.trim() || null,
@@ -241,6 +250,8 @@ export const loadStorefront = cache(async function loadStorefront(forIndex = fal
       featuredCategorySlugs: Array.isArray((settings.controls as { featuredCategorySlugs?: unknown }).featuredCategorySlugs)
         ? ((settings.controls as { featuredCategorySlugs?: string[] }).featuredCategorySlugs ?? [])
         : [],
+      layout,
+      layoutVersion: layoutView?.version ?? 1,
       categories: toMenu(categories),
       categoryTree: toTree(categories),
       brands: brands.map((brand) => ({
@@ -256,3 +267,15 @@ export const loadStorefront = cache(async function loadStorefront(forIndex = fal
     return FALLBACK;
   }
 });
+
+/** Loads the unpublished customizer draft layout for an authorized staff member (never cached). */
+export async function loadStorefrontPreviewLayout(cookie: string | undefined): Promise<{ layout: StorefrontLayout; isDraftPreview: boolean } | null> {
+  if (!cookie) return null;
+  try {
+    const view = await unwrap(createServerApi({ fresh: true, cookie }).GET("/api/v1/storefront/layout/preview"));
+    if (!view) return null;
+    return { layout: normalizeStorefrontLayout(view.config), isDraftPreview: view.isDraftPreview };
+  } catch {
+    return null;
+  }
+}

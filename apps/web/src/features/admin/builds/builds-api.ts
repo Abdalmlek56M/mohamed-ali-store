@@ -57,10 +57,19 @@ export const replacePart = (id: string, unitId: string, replacementUnitId: strin
     body: { replacementUnitId, rowVersion, otherRowVersion: otherRowVersion ?? null }
   })));
 
-export const uploadBuildPhoto = (id: string, file: File) => {
+export const uploadBuildPhoto = (id: string, file: File, opts?: { altText?: string; isRealConditionPhoto?: boolean }) => {
   const form = new FormData();
   form.set("image", file);
-  return required(unwrap(api().POST("/api/v1/admin/retail/assemblies/{id}/photos", { ...path(id), ...multipart(form) })));
+  return required(unwrap(api().POST("/api/v1/admin/retail/assemblies/{id}/photos", {
+    params: {
+      path: { id },
+      query: {
+        ...(opts?.altText ? { altText: opts.altText } : {}),
+        ...(opts?.isRealConditionPhoto ? { isRealConditionPhoto: true } : {})
+      }
+    },
+    ...multipart(form)
+  })));
 };
 
 export const deleteBuildPhoto = (id: string, storageKey: string) =>
@@ -69,6 +78,13 @@ export const deleteBuildPhoto = (id: string, storageKey: string) =>
 /** Saves the build's photos in this order (every storage key once); the first is the main photo. */
 export const reorderBuildPhotos = (id: string, storageKeys: string[]) =>
   required(unwrap(api().PUT("/api/v1/admin/retail/assemblies/{id}/photos/order", { ...path(id), body: { storageKeys } })));
+
+/** Updates alt text and real-condition-photo badge on one build photo. */
+export const updateBuildPhotoMeta = (id: string, storageKey: string, meta: { altText?: string | null; isRealConditionPhoto?: boolean }) =>
+  required(unwrap(api().PUT("/api/v1/admin/retail/assemblies/{id}/photos/meta", {
+    ...path(id),
+    body: { storageKey, altText: meta.altText ?? null, isRealConditionPhoto: meta.isRealConditionPhoto ?? null }
+  })));
 
 /** Adds identical builds made from this one; each has its own new parts (same models, costs and partners). Returns the new builds. */
 export const copyBuild = (id: string, count: number) =>

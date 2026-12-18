@@ -23,6 +23,10 @@ public sealed class StoreChangesTests
     [InlineData("/api/v1/admin/content/offers", Catalog | Content)]
     [InlineData("/api/v1/admin/storefront/settings/payment", Catalog | Settings)]
     [InlineData("/api/v1/admin/storefront/settings/invoice", Settings)]
+    [InlineData("/api/v1/admin/storefront/customizer/draft", None)]
+    [InlineData("/api/v1/admin/storefront/customizer/draft/discard", None)]
+    [InlineData("/api/v1/admin/storefront/customizer/publish", Settings | Content)]
+    [InlineData("/api/v1/admin/storefront/customizer/rollback", Settings | Content)]
     public void Invalidations_follow_business_events(string path, StoreChanges.Area expected) =>
         Assert.Equal(expected, StoreChanges.Affected(path));
 

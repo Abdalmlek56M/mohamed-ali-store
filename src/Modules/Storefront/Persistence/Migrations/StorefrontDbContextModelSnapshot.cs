@@ -980,9 +980,29 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
                         .HasColumnType("character varying(80)")
                         .HasColumnName("cta_label_en");
 
+                    b.Property<string>("DisplayMode")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("cover")
+                        .HasColumnName("display_mode");
+
                     b.Property<DateTimeOffset?>("EndsAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("ends_at_utc");
+
+                    b.Property<int>("FocalX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(50)
+                        .HasColumnName("focal_x");
+
+                    b.Property<int>("FocalY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(50)
+                        .HasColumnName("focal_y");
 
                     b.Property<string>("ImageStorageKey")
                         .HasMaxLength(300)
@@ -1007,6 +1027,31 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasDefaultValue("none")
                         .HasColumnName("link_type");
+
+                    b.Property<int>("MobileFocalX")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(50)
+                        .HasColumnName("mobile_focal_x");
+
+                    b.Property<int>("MobileFocalY")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(50)
+                        .HasColumnName("mobile_focal_y");
+
+                    b.Property<string>("MobileImageStorageKey")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("mobile_image_storage_key");
+
+                    b.Property<string>("OverlayStrength")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("auto")
+                        .HasColumnName("overlay_strength");
 
                     b.Property<string>("Placement")
                         .IsRequired()
@@ -1074,14 +1119,108 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
 
                     b.ToTable("store_banners", null, t =>
                         {
+                            t.HasCheckConstraint("ck_store_banners_display_mode", "display_mode IN ('cover','contain')");
+
+                            t.HasCheckConstraint("ck_store_banners_focal", "focal_x BETWEEN 0 AND 100 AND focal_y BETWEEN 0 AND 100 AND mobile_focal_x BETWEEN 0 AND 100 AND mobile_focal_y BETWEEN 0 AND 100");
+
                             t.HasCheckConstraint("ck_store_banners_link_type", "link_type IN ('none','product','category','build','url')");
 
-                            t.HasCheckConstraint("ck_store_banners_placement", "placement IN ('hero','strip')");
+                            t.HasCheckConstraint("ck_store_banners_overlay_strength", "overlay_strength IN ('none','auto','strong')");
+
+                            t.HasCheckConstraint("ck_store_banners_placement", "placement IN ('hero','strip','side','section')");
 
                             t.HasCheckConstraint("ck_store_banners_tone", "tone IN ('navy','brand','light')");
 
                             t.HasCheckConstraint("ck_store_banners_window", "starts_at_utc IS NULL OR ends_at_utc IS NULL OR ends_at_utc > starts_at_utc");
                         });
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Storefront.StorefrontLayoutRevision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ConfigJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("config_json");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)")
+                        .HasColumnName("note");
+
+                    b.Property<DateTimeOffset>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<Guid?>("PublishedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_user_id");
+
+                    b.Property<int>("VersionNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("version_number");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VersionNumber")
+                        .IsUnique()
+                        .HasDatabaseName("ux_storefront_layout_revisions_version");
+
+                    b.ToTable("storefront_layout_revisions", (string)null);
+
+                    b.HasAnnotation("Mas:AuditExcluded", true);
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Storefront.StorefrontLayoutState", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DraftJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("draft_json");
+
+                    b.Property<DateTimeOffset?>("DraftUpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("draft_updated_at_utc");
+
+                    b.Property<Guid?>("DraftUpdatedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("draft_updated_by_user_id");
+
+                    b.Property<DateTimeOffset>("PublishedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("published_at_utc");
+
+                    b.Property<Guid?>("PublishedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("published_by_user_id");
+
+                    b.Property<string>("PublishedJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("published_json");
+
+                    b.Property<int>("PublishedVersion")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(1)
+                        .HasColumnName("published_version");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("row_version");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("storefront_layout_state", (string)null);
                 });
 
             modelBuilder.Entity("HardwareStore.Modules.Storefront.StoreSettings", b =>

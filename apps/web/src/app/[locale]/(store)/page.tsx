@@ -1,5 +1,6 @@
 import type { Schemas } from "@mas/api-client";
 import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -16,8 +17,8 @@ import { HomeFaq } from "@/features/home/HomeFaq";
 import { HomeHero, type HeroBannerSlide } from "@/features/home/HomeHero";
 import { featureFacts, runningOffers, toOfferProducts, toOfferSlides, toReadyBuildCards } from "@/features/home/home-rules";
 import { toItemCard, type CardContext, type ItemCardModel } from "@/features/catalog/item-card-rules";
-import { ItemRail, OffersRail } from "@/features/home/ItemRails";
-import { loadBanners, loadCategoryRails, loadHomeBuilds, loadOffers } from "@/features/home/load-home";
+import { CustomProductSection, ItemRail, OffersRail } from "@/features/home/ItemRails";
+import { loadBanners, loadCardsByCodes, loadCategoryRails, loadHomeBuilds, loadOffers } from "@/features/home/load-home";
 import { mediaUrl } from "@/lib/media";
 import { NewArrivals } from "@/features/home/NewArrivals";
 import { newestItems } from "@/features/home/newest-items";
@@ -31,7 +32,8 @@ import { organizationId, pageSeo } from "@/lib/seo/page-seo";
 import { BRAND_NAME, BRAND_NAME_AR } from "@/lib/seo/brand";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/structured-data";
 import { absoluteUrl, localizedPath } from "@/lib/seo/urls";
-import { loadStorefront, type StorefrontData } from "@/lib/storefront";
+import { loadStorefront, loadStorefrontPreviewLayout, type StorefrontData } from "@/lib/storefront";
+import { sectionVisibilityClass, stripBannerGridClass, type CustomizerSection } from "@/lib/storefront-layout";
 
 const FAQ_LIMIT = 5;
 
@@ -68,13 +70,24 @@ function cardsFor(items: Schemas["StoreItemCard"][], context: CardContext): Item
   return items.flatMap((item) => toItemCard(item, context) ?? []);
 }
 
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  const { locale } = await params;
+export default async function HomePage({
+  params,
+  searchParams
+}: {
+  params: Promise<{ locale: string }>;
+  searchParams: Promise<{ preview?: string }>;
+}) {
+  const [{ locale }, query] = await Promise.all([params, searchParams]);
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
+
+  const wantsDraftPreview = query.preview === "draft";
+  const cookie = wantsDraftPreview ? ((await headers()).get("cookie") ?? undefined) : undefined;
+
   const storefrontLoad = loadStorefront();
-  const [storefront, faqs, offers, banners, builds, shipping, latest, latestNew, latestUsed, rails] = await Promise.all([
+  const [storefront, previewOverride, faqs, offers, banners, builds, shipping, latest, latestNew, latestUsed, rails] = await Promise.all([
     storefrontLoad,
+    wantsDraftPreview ? loadStorefrontPreviewLayout(cookie) : Promise.resolve(null),
     loadGeneralFaqs(FAQ_LIMIT),
     loadOffers(),
     loadBanners(),
@@ -93,6 +106,37 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       return loadCategoryRails(store.categories, CATEGORY_RAIL_COUNT, CATEGORY_RAIL_ITEMS);
     })
   ]);
+
+  const activeLayout = previewOverride?.layout ?? storefront.layout;
+  const isDraftPreview = previewOverride?.isDraftPreview ?? false;
+  const homepage = activeLayout.homepage;
+  const cardOptions = {
+    showSpecs: activeLayout.catalog.showSpecsOnCard,
+    showBrand: activeLayout.catalog.showBrandOnCard,
+    showQuickView: activeLayout.catalog.showQuickView
+  };
+
+  // Load items for any visible custom productCollection sections in parallel.
+  const customSections = homepage.sections.filter(
+    (s) => s.type === "productCollection" && (s.visible || s.mobileVisible)
+  );
+  const categoryBySlugMap = new Map(storefront.categories.map((c) => [c.slug.toLowerCase(), c]));
+  const customItemsEntries = await Promise.all(
+    customSections.map(async (section): Promise<[string, Schemas["StoreItemCard"][]]> => {
+      if (section.sourceMode === "manual") {
+        const cards = await loadCardsByCodes(section.itemCodes);
+        return [section.id, cards.slice(0, section.itemLimit)];
+      }
+      const cond = section.condition === "New" || section.condition === "Used" ? section.condition : undefined;
+      if (section.sourceMode === "category" && section.categorySlug) {
+        const cat = categoryBySlugMap.get(section.categorySlug.toLowerCase());
+        if (cat) return [section.id, await newestItems(section.itemLimit, { categoryId: cat.id, condition: cond })];
+      }
+      return [section.id, await newestItems(section.itemLimit, { condition: cond })];
+    })
+  );
+  const customItemsById = new Map(customItemsEntries);
+
   const number = whatsAppNumber(storefront.contactLinks);
   const general = storefront.whatsAppTemplates.general;
   const [t, th] = await Promise.all([getTranslations("meta"), getTranslations("home")]);
@@ -110,11 +154,20 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
       ...(ctaLabel ? { ctaLabel } : {}),
       ...(href ? { href } : {}),
       ...(b.imageStorageKey ? { imageSrc: mediaUrl(b.imageStorageKey) } : {}),
+      ...(b.mobileImageStorageKey ? { mobileImageSrc: mediaUrl(b.mobileImageStorageKey) } : {}),
+      focalX: b.focalX,
+      focalY: b.focalY,
+      mobileFocalX: b.mobileFocalX,
+      mobileFocalY: b.mobileFocalY,
+      displayMode: b.displayMode === "contain" ? "contain" : "cover",
+      overlayStrength: b.overlayStrength === "none" || b.overlayStrength === "strong" ? b.overlayStrength : "auto",
       tone
     };
   };
-  const heroBanners = banners.filter((b) => b.placement !== "strip").map(mapBanner);
+  const heroBanners = banners.filter((b) => b.placement === "hero").map(mapBanner);
+  const sideBanners = banners.filter((b) => b.placement === "side").map(mapBanner);
   const stripBanners = banners.filter((b) => b.placement === "strip").map(mapBanner);
+  const sectionBanners = banners.filter((b) => b.placement === "section").map(mapBanner);
 
   const context: CardContext = {
     tree: storefront.categoryTree,
@@ -126,7 +179,7 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
   const payments = enabledPaymentMethods(storefront.payment);
   const facts = featureFacts(storefront, shipping?.governorates.length ?? 0, payments.length);
 
-  // Pick a real product photo for each category card on "Shop by Category" (Al-Betar visual showcase style).
+  // Pick a real product photo for each category card on "Shop by Category".
   const categoryImages: Record<string, string> = {};
   for (const rail of rails) {
     const firstPhoto = rail.items.find((it) => it.thumbnailStorageKey)?.thumbnailStorageKey;
@@ -138,29 +191,61 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
     }
   }
 
-  const sectionNode = (key: string) => {
-    switch (key) {
+  const renderSection = (section: CustomizerSection) => {
+    const visClass = sectionVisibilityClass(section.visible, section.mobileVisible);
+    if (visClass === null) return null;
+
+    if (section.type === "productCollection") {
+      const items = customItemsById.get(section.id) ?? [];
+      const models = cardsFor(items, context);
+      if (models.length === 0) return null;
+      const cat = section.categorySlug ? categoryBySlugMap.get(section.categorySlug.toLowerCase()) : undefined;
+      const customTitle = locale === "ar"
+        ? (section.titleAr || section.titleEn || (cat ? localizedName(cat, locale) : th("latest.title")))
+        : (section.titleEn || section.titleAr || (cat ? localizedName(cat, locale) : th("latest.title")));
+      const href = section.sourceMode === "category" && cat
+        ? categoryCatalogHref(cat.slug)
+        : section.condition === "New"
+          ? "/products?condition=New"
+          : section.condition === "Used"
+            ? "/products?condition=Used"
+            : "/products";
+      const node = (
+        <CustomProductSection
+          title={customTitle}
+          href={href}
+          models={models}
+          layoutStyle={section.layoutStyle}
+          columnsDesktop={section.columnsDesktop}
+          columnsMobile={section.columnsMobile}
+          cardOptions={cardOptions}
+        />
+      );
+      return visClass ? <div key={section.id} className={visClass}>{node}</div> : <div key={section.id}>{node}</div>;
+    }
+
+    let content = null;
+    switch (section.id) {
       case "hero":
-        return <HomeHero key="hero" slides={toOfferSlides(running, locale)} banners={heroBanners} layout={storefront.heroLayout} />;
+        content = (
+          <HomeHero
+            slides={toOfferSlides(running, locale)}
+            banners={heroBanners}
+            sideBanners={sideBanners}
+            layout={homepage.heroLayout}
+            mobileLayout={homepage.mobileHeroLayout}
+          />
+        );
+        break;
       case "features":
-        return <FeatureStrip key="features" facts={facts} />;
+        content = <FeatureStrip facts={facts} />;
+        break;
       case "categories":
-        return <CategoryShelf key="categories" categories={storefront.categories} categoryImages={categoryImages} />;
+        content = <CategoryShelf categories={storefront.categories} categoryImages={categoryImages} />;
+        break;
       case "stripBanners":
-        return stripBanners.length > 0 ? (
-          <section
-            key="stripBanners"
-            className={cx(
-              "grid gap-4",
-              stripBanners.length === 1
-                ? "grid-cols-1"
-                : stripBanners.length === 2
-                  ? "grid-cols-1 md:grid-cols-2"
-                  : stripBanners.length === 3
-                    ? "grid-cols-1 md:grid-cols-3"
-                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4"
-            )}
-          >
+        content = stripBanners.length > 0 ? (
+          <section className={stripBannerGridClass(stripBanners.length, homepage.stripColumnsDesktop, homepage.stripColumnsMobile)}>
             {stripBanners.map((b) => (
               <div key={b.id} className="min-w-0">
                 <PromoBanner
@@ -170,7 +255,15 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {...(b.text ? { text: b.text } : {})}
                   ctaLabel={b.ctaLabel ?? th(b.href === "/builder" ? "hero.builder.cta" : "hero.details")}
                   href={b.href ?? null}
-                  {...bannerVisual(b.href, b.imageSrc)}
+                  {...bannerVisual(b.href, b.imageSrc ?? b.mobileImageSrc)}
+                  {...(b.imageSrc ? { imageSrc: b.imageSrc } : {})}
+                  {...(b.mobileImageSrc ? { mobileImageSrc: b.mobileImageSrc } : {})}
+                  focalX={b.focalX}
+                  focalY={b.focalY}
+                  mobileFocalX={b.mobileFocalX}
+                  mobileFocalY={b.mobileFocalY}
+                  displayMode={b.displayMode}
+                  overlayStrength={b.overlayStrength}
                   icon="offers"
                   className="h-full"
                 />
@@ -178,43 +271,84 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
             ))}
           </section>
         ) : null;
+        break;
       case "offers":
-        return <OffersRail key="offers" title={th("offers.title")} viewLabel={th("offers.view")} products={toOfferProducts(running)} />;
+        content = <OffersRail title={th("offers.title")} viewLabel={th("offers.view")} products={toOfferProducts(running)} />;
+        break;
       case "categoryRails":
-        return rails.length > 0 ? (
-          <div key="categoryRails" className="flex flex-col gap-8 md:gap-12">
-            {rails.map(({ category, items }) => (
-              <ItemRail key={category.id} title={localizedName(category, locale)} href={categoryCatalogHref(category.slug)} models={cardsFor(items, context)} />
+        content = rails.length > 0 ? (
+          <div className="flex flex-col gap-8 md:gap-12">
+            {rails.map(({ category, items }, railIndex) => (
+              <div key={category.id} className="flex flex-col gap-8">
+                <ItemRail title={localizedName(category, locale)} href={categoryCatalogHref(category.slug)} models={cardsFor(items, context)} cardOptions={cardOptions} />
+                {sectionBanners[railIndex] ? (
+                  <PromoBanner
+                    size="md"
+                    tone={sectionBanners[railIndex]!.tone}
+                    title={sectionBanners[railIndex]!.title}
+                    {...(sectionBanners[railIndex]!.text ? { text: sectionBanners[railIndex]!.text } : {})}
+                    ctaLabel={sectionBanners[railIndex]!.ctaLabel ?? th("hero.details")}
+                    href={sectionBanners[railIndex]!.href ?? null}
+                    {...bannerVisual(sectionBanners[railIndex]!.href, sectionBanners[railIndex]!.imageSrc ?? sectionBanners[railIndex]!.mobileImageSrc)}
+                    {...(sectionBanners[railIndex]!.imageSrc ? { imageSrc: sectionBanners[railIndex]!.imageSrc } : {})}
+                    {...(sectionBanners[railIndex]!.mobileImageSrc ? { mobileImageSrc: sectionBanners[railIndex]!.mobileImageSrc } : {})}
+                    focalX={sectionBanners[railIndex]!.focalX}
+                    focalY={sectionBanners[railIndex]!.focalY}
+                    mobileFocalX={sectionBanners[railIndex]!.mobileFocalX}
+                    mobileFocalY={sectionBanners[railIndex]!.mobileFocalY}
+                    displayMode={sectionBanners[railIndex]!.displayMode}
+                    overlayStrength={sectionBanners[railIndex]!.overlayStrength}
+                    icon="offers"
+                  />
+                ) : null}
+              </div>
             ))}
           </div>
         ) : null;
+        break;
       case "latest":
-        return <NewArrivals key="latest" all={cardsFor(latest, context)} fresh={cardsFor(latestNew, context)} used={cardsFor(latestUsed, context)} />;
+        content = <NewArrivals all={cardsFor(latest, context)} fresh={cardsFor(latestNew, context)} used={cardsFor(latestUsed, context)} />;
+        break;
       case "readyBuilds":
-        return <ReadyBuilds key="readyBuilds" builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} showPromo={running.length > 0} />;
+        content = <ReadyBuilds builds={toReadyBuildCards(builds, locale, READY_BUILDS_COUNT)} showPromo={running.length > 0} />;
+        break;
       case "brands":
-        return <BrandsRail key="brands" brands={storefront.brands} />;
+        content = <BrandsRail brands={storefront.brands} />;
+        break;
       case "faq":
-        return <HomeFaq key="faq" entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />;
+        content = <HomeFaq entries={faqs} whatsAppHref={number ? whatsAppUrl(number, fillTemplate(general, {})) : null} />;
+        break;
       default:
         return null;
     }
+
+    if (!content) return null;
+    return visClass ? <div key={section.id} className={visClass}>{content}</div> : <div key={section.id}>{content}</div>;
   };
 
-  const visibleSections = storefront.homepageSections.filter((s) => s.visible);
-  const heroFirst = visibleSections[0]?.key === "hero";
-  const restSections = heroFirst ? visibleSections.slice(1) : visibleSections;
+  const activeSections = homepage.sections.filter((s) => s.visible || s.mobileVisible);
+  const heroFirstSection = activeSections[0]?.id === "hero" ? activeSections[0] : null;
+  const restSections = heroFirstSection ? activeSections.slice(1) : activeSections;
 
   return (
     <>
       <JsonLd data={[organization(storefront, locale, t("description")), websiteJsonLd({ name: BRAND_NAME, alternateName: BRAND_NAME_AR, url: absoluteUrl(localizedPath(locale, "/")) })]} />
-      {heroFirst ? (
+      {isDraftPreview ? (
+        <div role="status" className="border-b border-warning/40 bg-warning-soft text-center text-small font-semibold text-warning-ink">
+          <div className={cx(BAR_CONTAINER, "py-1.5")}>
+            {locale === "ar"
+              ? "وضع معاينة المسودة — هذه التعديلات غير منشورة للعملاء بعد."
+              : "Draft Preview Mode — these layout changes are not published to customers yet."}
+          </div>
+        </div>
+      ) : null}
+      {heroFirstSection ? (
         <div className={cx(HERO_CONTAINER, "pt-3 pb-2 sm:pt-4")}>
-          {sectionNode("hero")}
+          {renderSection(heroFirstSection)}
         </div>
       ) : null}
       <div className={cx(BAR_CONTAINER, "flex flex-col gap-8 py-6 md:gap-12 md:py-8")}>
-        {restSections.map((s) => sectionNode(s.key))}
+        {restSections.map((s) => renderSection(s))}
       </div>
     </>
   );

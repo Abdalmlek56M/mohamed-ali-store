@@ -19,6 +19,18 @@ export interface PromoBannerData {
   href: string | null;
   /** Banner photo; full-bleed uploaded banners render cleanly without dark overlays, while `.png` hardware cutouts float beside text. */
   imageSrc?: string;
+  /** Optional mobile-specific artwork rendered on small viewports (< 640px). */
+  mobileImageSrc?: string;
+  /** Desktop focal point X/Y (0..100, default 50). */
+  focalX?: number;
+  focalY?: number;
+  /** Mobile focal point X/Y (0..100, default 50). */
+  mobileFocalX?: number;
+  mobileFocalY?: number;
+  /** Artwork framing mode: "cover" (fills frame using focal point) or "contain" (shows full artwork uncropped). */
+  displayMode?: "cover" | "contain";
+  /** Optional contrast scrim strength when artwork carries overlay text ("none" | "auto" | "strong"). */
+  overlayStrength?: "none" | "auto" | "strong";
   /** Set true when `imageSrc` is a full-bleed banner artwork (even if PNG), false for hardware cutouts. */
   isArtwork?: boolean;
   icon?: PromoIconKey;
@@ -49,27 +61,81 @@ interface PromoBannerProps extends PromoBannerData {
 /**
  * Full-bleed cinema image banner (when owner uploads a designed ad image) OR soft brand-tinted promo banner with floating PNG cutout.
  */
-export function PromoBanner({ title, text, ctaLabel, href, imageSrc, isArtwork, icon = "builder", size = "md", tone = "navy", priority = false, className }: PromoBannerProps) {
+export function PromoBanner({
+  title,
+  text,
+  ctaLabel,
+  href,
+  imageSrc,
+  mobileImageSrc,
+  focalX = 50,
+  focalY = 50,
+  mobileFocalX = 50,
+  mobileFocalY = 50,
+  displayMode = "cover",
+  overlayStrength = "auto",
+  icon = "builder",
+  isArtwork,
+  size = "md",
+  tone = "navy",
+  priority = false,
+  className
+}: PromoBannerProps) {
   const scale = SIZES[size];
   const Icon = ICONS[icon];
-  const isFullArtwork = Boolean(imageSrc && (isArtwork ?? (!imageSrc.endsWith(".png") && !imageSrc.startsWith("/images/categories/"))));
+  const primaryImage = imageSrc ?? mobileImageSrc;
+  const isFullArtwork = Boolean(primaryImage && (isArtwork ?? (!primaryImage.endsWith(".png") && !primaryImage.startsWith("/images/categories/"))));
 
-  // Owner-uploaded banner artwork: show the full clean image at wide cinema proportions with zero forced dark gradient covering it.
-  if (isFullArtwork && imageSrc) {
+  // Owner-uploaded banner artwork: responsive desktop + mobile artwork with focal point framing.
+  if (isFullArtwork && primaryImage) {
+    const hasMobileVariant = Boolean(mobileImageSrc && imageSrc);
+    const fitClass = displayMode === "contain" ? "object-contain" : "object-cover";
+    const aspectClass =
+      size === "lg"
+        ? hasMobileVariant
+          ? "aspect-[4/3] sm:aspect-[21/9]"
+          : "aspect-[16/9] sm:aspect-[21/9]"
+        : hasMobileVariant
+          ? "aspect-[16/6] sm:aspect-[16/7]"
+          : "aspect-[16/7]";
     const frame = cx(
       "relative block w-full overflow-hidden rounded-2xl bg-surface-2 shadow-xs sm:rounded-3xl",
-      size === "lg" ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[16/7]",
+      aspectClass,
       className
     );
+    const desktopStyle = { objectPosition: `${focalX}% ${focalY}%` };
+    const mobileStyle = { objectPosition: `${mobileFocalX}% ${mobileFocalY}%` };
     const artwork = (
-      <Image
-        src={imageSrc}
-        alt={title}
-        fill
-        priority={priority}
-        sizes={size === "lg" ? "100vw" : "(min-width: 1024px) 50vw, 100vw"}
-        className="object-contain"
-      />
+      <>
+        {imageSrc ? (
+          <Image
+            src={imageSrc}
+            alt={title}
+            fill
+            priority={priority}
+            sizes={size === "lg" ? "100vw" : "(min-width: 1024px) 50vw, 100vw"}
+            style={desktopStyle}
+            className={cx(fitClass, hasMobileVariant && "hidden sm:block")}
+          />
+        ) : null}
+        {mobileImageSrc ? (
+          <Image
+            src={mobileImageSrc}
+            alt={title}
+            fill
+            priority={priority}
+            sizes="100vw"
+            style={mobileStyle}
+            className={cx(fitClass, hasMobileVariant && "sm:hidden")}
+          />
+        ) : null}
+        {overlayStrength === "strong" ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bar/80 via-bar/35 to-transparent p-4 text-on-bar sm:p-6">
+            <p className="m-0 font-display text-h4 font-bold text-on-bar sm:text-h3">{title}</p>
+            {text ? <p className="m-0 mt-1 line-clamp-2 max-w-prose text-small text-on-bar/90">{text}</p> : null}
+          </div>
+        ) : null}
+      </>
     );
     return href ? (
       <Link href={href} aria-label={ctaLabel ? `${title} · ${ctaLabel}` : title} className={frame}>

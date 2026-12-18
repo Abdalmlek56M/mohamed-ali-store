@@ -25,6 +25,7 @@ import { categoryBySlug } from "@/lib/categories";
 import { routing } from "@/i18n/routing";
 import { fillTemplate, whatsAppNumber, whatsAppUrl } from "@/lib/contact";
 import { loadStorefront } from "@/lib/storefront";
+import { responsiveGridClass } from "@/lib/storefront-layout";
 import { pageSeo } from "@/lib/seo/page-seo";
 
 interface Props {
@@ -67,7 +68,6 @@ async function loadItems(query: ReturnType<typeof toApiQuery>): Promise<Schemas[
 
 /** `next/image` sizes of a grid card: 2 / 3 / 4 spacious columns beside the sidebar. */
 const CARD_SIZES = "(min-width: 1280px) 22vw, (min-width: 768px) 32vw, 50vw";
-const GRID_CLASS = "grid-cols-2 md:grid-cols-3 xl:grid-cols-4";
 
 export default async function ProductsPage({ params, searchParams }: Props) {
   const { locale } = await params;
@@ -91,7 +91,14 @@ export default async function ProductsPage({ params, searchParams }: Props) {
   const models = (result?.items ?? []).flatMap((item) => toItemCard(item, context) ?? []);
   const total = result?.total ?? 0;
   const filtered = activeFilters(state).length;
-  const list = state.view === "list";
+  const catalogLayout = storefront.layout.catalog;
+  const list = state.view === "list" || (state.view !== "grid" && catalogLayout.cardVariant === "compact");
+  const gridClass = responsiveGridClass(catalogLayout.desktopGridColumns, catalogLayout.mobileGridColumns);
+  const cardOptions = {
+    showSpecs: catalogLayout.showSpecsOnCard,
+    showBrand: catalogLayout.showBrandOnCard,
+    showQuickView: catalogLayout.showQuickView
+  };
   const categoryCounts: Record<string, number> = {};
   const collectCounts = (list: typeof storefront.categories) => {
     for (const item of list) {
@@ -140,10 +147,10 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                 className="rounded-md border border-border bg-surface"
               />
             ) : (
-              <ul className={cx("grid gap-4 md:gap-5", list ? "grid-cols-1" : GRID_CLASS)}>
+              <ul className={cx("grid gap-4 md:gap-5", list ? "grid-cols-1" : gridClass)}>
                 {models.map((model) => (
                   <li key={model.code}>
-                    <StoreProductCard model={model} variant={list ? "list" : "grid"} sizes={list ? undefined : CARD_SIZES} />
+                    <StoreProductCard model={model} variant={list ? "list" : "grid"} sizes={list ? undefined : CARD_SIZES} displayOptions={cardOptions} />
                   </li>
                 ))}
               </ul>

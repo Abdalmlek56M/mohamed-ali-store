@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, ImageOff, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
+import { Camera, ChevronLeft, ChevronRight, ImageOff, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState, type CSSProperties, type PointerEvent, type TouchEvent } from "react";
+import { Badge } from "@/components/ds/Badge";
 import { IconButton } from "@/components/ds/IconButton";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
 import { mediaUrl } from "@/lib/media";
@@ -12,6 +13,8 @@ import { wrapIndex } from "./product-rules";
 export interface Photo {
   storageKey: string;
   thumbnailStorageKey: string;
+  altText?: string | null;
+  isRealConditionPhoto?: boolean;
 }
 
 const SWIPE_MIN = 40;
@@ -84,7 +87,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
             <img
               key={current.storageKey}
               src={mediaUrl(current.storageKey)}
-              alt={alt}
+              alt={current.altText?.trim() || alt}
               style={{ transformOrigin: origin } as CSSProperties}
               className={cx(
                 "max-h-full max-w-full h-auto w-auto rounded-2xl object-contain motion-reduce:transition-none",
@@ -99,6 +102,13 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
             <ImageOff className="size-16" strokeWidth={ICON_STROKE} aria-hidden="true" />
           </span>
         )}
+        {current?.isRealConditionPhoto ? (
+          <div className="pointer-events-none absolute start-3 top-3 z-10">
+            <Badge tone="success" appearance="solid" icon={Camera} className="shadow-xs">
+              {t("realPhoto")}
+            </Badge>
+          </div>
+        ) : null}
         {current ? (
           <div className="absolute end-3 top-3 z-10 flex items-center gap-1.5">
             <button

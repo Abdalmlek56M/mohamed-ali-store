@@ -20,6 +20,8 @@ public static class BannerEndpoints
         admin.MapPost("/reorder", ReorderAsync).RequirePermission(ContentPermission);
         admin.MapPut("/{id:guid}/image", UploadImageAsync).RequirePermission(ContentPermission);
         admin.MapDelete("/{id:guid}/image", RemoveImageAsync).RequirePermission(ContentPermission);
+        admin.MapPut("/{id:guid}/mobile-image", UploadMobileImageAsync).RequirePermission(ContentPermission);
+        admin.MapDelete("/{id:guid}/mobile-image", RemoveMobileImageAsync).RequirePermission(ContentPermission);
         return endpoints;
     }
 
@@ -60,9 +62,11 @@ public static class BannerEndpoints
         ICatalogMediaStorage storage,
         CancellationToken cancellationToken)
     {
-        var previousKey = await banners.DeleteAsync(id, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(previousKey))
-            await storage.DeleteStorageKeyAsync(previousKey, cancellationToken);
+        var deleted = await banners.DeleteAsync(id, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(deleted.DesktopImageKey))
+            await storage.DeleteStorageKeyAsync(deleted.DesktopImageKey, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(deleted.MobileImageKey))
+            await storage.DeleteStorageKeyAsync(deleted.MobileImageKey, cancellationToken);
         return TypedResults.NoContent();
     }
 
@@ -97,6 +101,36 @@ public static class BannerEndpoints
         CancellationToken cancellationToken)
     {
         var change = await banners.SetImageAsync(id, null, cancellationToken);
+        if (!string.IsNullOrWhiteSpace(change.PreviousKey))
+            await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
+        return TypedResults.Ok(change.Banner);
+    }
+
+    private static async Task<Ok<StoreBannerView>> UploadMobileImageAsync(
+        Guid id,
+        HttpContext context,
+        BannerService banners,
+        ICatalogMediaStorage storage,
+        CatalogMediaOptions options,
+        CancellationToken cancellationToken)
+    {
+        var upload = await CatalogEndpoints.ReadSingleImageAsync(context, options, cancellationToken);
+        var key = await storage.SaveAssetImageAsync("banners", id, Guid.NewGuid(), upload, cancellationToken);
+        BannerImageChange change;
+        try { change = await banners.SetMobileImageAsync(id, key, cancellationToken); }
+        catch { await storage.DeleteStorageKeyAsync(key, CancellationToken.None); throw; }
+        if (!string.IsNullOrWhiteSpace(change.PreviousKey))
+            await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
+        return TypedResults.Ok(change.Banner);
+    }
+
+    private static async Task<Ok<StoreBannerView>> RemoveMobileImageAsync(
+        Guid id,
+        BannerService banners,
+        ICatalogMediaStorage storage,
+        CancellationToken cancellationToken)
+    {
+        var change = await banners.SetMobileImageAsync(id, null, cancellationToken);
         if (!string.IsNullOrWhiteSpace(change.PreviousKey))
             await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
         return TypedResults.Ok(change.Banner);

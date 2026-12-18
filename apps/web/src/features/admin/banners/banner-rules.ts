@@ -7,10 +7,71 @@ export type BannerLinkType = (typeof BANNER_LINK_TYPES)[number];
 export const BANNER_TONES = ["navy", "brand", "light"] as const;
 export type BannerTone = (typeof BANNER_TONES)[number];
 
-export const BANNER_PLACEMENTS = ["hero", "strip"] as const;
+export const BANNER_PLACEMENTS = ["hero", "strip", "side", "section"] as const;
 export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
+export const BANNER_DISPLAY_MODES = ["cover", "contain"] as const;
+export type BannerDisplayMode = (typeof BANNER_DISPLAY_MODES)[number];
+
+export const BANNER_OVERLAY_STRENGTHS = ["none", "auto", "strong"] as const;
+export type BannerOverlayStrength = (typeof BANNER_OVERLAY_STRENGTHS)[number];
+
 export type BannerScheduleState = "inactive" | "scheduled" | "live" | "expired";
+export type BannerTargetDevice = "desktop" | "mobile";
+
+export interface BannerSizeSpec {
+  width: number;
+  height: number;
+  label: string;
+}
+
+/** Recommended artwork dimensions per placement (matches docs/07-delivery-plan.md). */
+export const BANNER_SIZE_GUIDE: Record<BannerPlacement, Record<BannerTargetDevice, BannerSizeSpec>> = {
+  hero: {
+    desktop: { width: 1920, height: 640, label: "1920×640 / 1440×720" },
+    mobile: { width: 1080, height: 1080, label: "1080×1080" }
+  },
+  side: {
+    desktop: { width: 900, height: 600, label: "900×600" },
+    mobile: { width: 1080, height: 1080, label: "1080×1080" }
+  },
+  strip: {
+    desktop: { width: 1920, height: 320, label: "1920×320" },
+    mobile: { width: 1080, height: 400, label: "1080×400" }
+  },
+  section: {
+    desktop: { width: 1440, height: 480, label: "1440×480" },
+    mobile: { width: 1080, height: 540, label: "1080×540" }
+  }
+};
+
+export type BannerFitStatus = "good" | "small" | "ratioMismatch";
+
+/** Evaluates how closely an uploaded image matches the recommended dimensions & aspect ratio for its slot. */
+export function evaluateBannerImageFit(
+  width: number,
+  height: number,
+  placement: BannerPlacement,
+  target: BannerTargetDevice
+): { status: BannerFitStatus; spec: BannerSizeSpec } {
+  const spec = BANNER_SIZE_GUIDE[placement][target];
+  if (width <= 0 || height <= 0) return { status: "small", spec };
+  if (width < spec.width * 0.5 || height < spec.height * 0.5) {
+    return { status: "small", spec };
+  }
+  const actualRatio = width / height;
+  const targetRatio = spec.width / spec.height;
+  const drift = Math.abs(actualRatio - targetRatio) / targetRatio;
+  if (drift > 0.45) {
+    return { status: "ratioMismatch", spec };
+  }
+  return { status: "good", spec };
+}
+
+export function clampFocal(value: number): number {
+  if (!Number.isFinite(value)) return 50;
+  return Math.max(0, Math.min(100, Math.round(value)));
+}
 
 /** A designed upload fills its slot. Text-only builder campaigns can use the store's own part illustration. */
 export function bannerVisual(href?: string | null, artwork?: string) {
@@ -103,6 +164,12 @@ export interface BannerFormState {
   isActive: boolean;
   startsAt: string;
   endsAt: string;
+  focalX: number;
+  focalY: number;
+  mobileFocalX: number;
+  mobileFocalY: number;
+  displayMode: BannerDisplayMode;
+  overlayStrength: BannerOverlayStrength;
 }
 
 export function emptyBannerForm(nextOrder = 0): BannerFormState {
@@ -118,9 +185,15 @@ export function emptyBannerForm(nextOrder = 0): BannerFormState {
     tone: "navy",
     placement: "hero",
     sortOrder: String(nextOrder),
-    isActive: true,
+    isActive: false,
     startsAt: "",
-    endsAt: ""
+    endsAt: "",
+    focalX: 50,
+    focalY: 50,
+    mobileFocalX: 50,
+    mobileFocalY: 50,
+    displayMode: "cover",
+    overlayStrength: "auto"
   };
 }
 
@@ -139,7 +212,13 @@ export function bannerToForm(banner: StoreBanner): BannerFormState {
     sortOrder: String(banner.sortOrder),
     isActive: banner.isActive,
     startsAt: isoToCairoDateTimeLocal(banner.startsAtUtc),
-    endsAt: isoToCairoDateTimeLocal(banner.endsAtUtc)
+    endsAt: isoToCairoDateTimeLocal(banner.endsAtUtc),
+    focalX: clampFocal(banner.focalX),
+    focalY: clampFocal(banner.focalY),
+    mobileFocalX: clampFocal(banner.mobileFocalX),
+    mobileFocalY: clampFocal(banner.mobileFocalY),
+    displayMode: banner.displayMode === "contain" ? "contain" : "cover",
+    overlayStrength: banner.overlayStrength === "none" || banner.overlayStrength === "strong" ? banner.overlayStrength : "auto"
   };
 }
 
@@ -161,7 +240,13 @@ export function formToBannerInput(form: BannerFormState): StoreBannerInput {
     sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
     isActive: form.isActive,
     startsAtUtc: form.startsAt ? cairoDateTimeLocalToIso(form.startsAt) : null,
-    endsAtUtc: form.endsAt ? cairoDateTimeLocalToIso(form.endsAt) : null
+    endsAtUtc: form.endsAt ? cairoDateTimeLocalToIso(form.endsAt) : null,
+    focalX: clampFocal(form.focalX),
+    focalY: clampFocal(form.focalY),
+    mobileFocalX: clampFocal(form.mobileFocalX),
+    mobileFocalY: clampFocal(form.mobileFocalY),
+    displayMode: form.displayMode,
+    overlayStrength: form.overlayStrength
   };
 }
 
