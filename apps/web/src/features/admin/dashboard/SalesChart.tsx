@@ -58,7 +58,7 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
       </div>
 
       <div aria-hidden="true" className="flex gap-2">
-        <div className="relative w-10 shrink-0 font-mono text-[11px] text-ink-muted">
+        <div className="relative w-10 shrink-0 font-mono text-[11px] text-text-3">
           {ticks.map((value) => (
             <span key={value} dir="ltr" className="absolute end-0 translate-y-1/2" style={{ bottom: `${tickPosition(value)}%` }}>{compact.format(value)}</span>
           ))}
@@ -66,14 +66,14 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
         <div className="min-w-0 flex-1">
           <div className="relative h-56">
             {ticks.map((value) => (
-              <span key={value} className={`absolute inset-x-0 border-t ${value === 0 ? "border-ink-muted" : "border-line"}`} style={{ bottom: `${tickPosition(value)}%` }} />
+              <span key={value} className={`absolute inset-x-0 border-t ${value === 0 ? "border-ink-muted" : "border-border"}`} style={{ bottom: `${tickPosition(value)}%` }} />
             ))}
             <div className="absolute inset-0 flex">
               {points.map((point) => (
                 <div key={point.date} className="group relative h-full flex-1 px-[1px]">
                   <span className="absolute start-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-ink-muted" style={barStyle(point.grossSales, zero, range)} />
                   <span className="absolute end-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-primary" style={barStyle(point.netItemProfit, zero, range)} />
-                  <div className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-control bg-bar px-2.5 py-1.5 text-xs text-on-bar group-hover:block rtl:translate-x-1/2">
+                  <div className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-xl bg-bar px-2.5 py-1.5 text-xs text-on-bar group-hover:block rtl:translate-x-1/2">
                     <b className="block">{shortDate(point.date)}</b>
                     {t("sales")}: {formatEgp(point.grossSales, locale)}<br />
                     {t("profit")}: {formatEgp(point.netItemProfit, locale)}
@@ -82,7 +82,7 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
               ))}
             </div>
           </div>
-          <div className="flex pt-1 font-mono text-[11px] text-ink-muted">
+          <div className="flex pt-1 font-mono text-[11px] text-text-3">
             {points.map((point, index) => (
               <span key={point.date} className="flex-1 text-center">{index % labelEvery === 0 ? shortDate(point.date) : ""}</span>
             ))}

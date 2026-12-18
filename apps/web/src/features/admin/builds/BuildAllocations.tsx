@@ -39,7 +39,7 @@ export function BuildAllocations({ canEdit, ...action }: BuildActionProps & { ca
       }}
     >
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <fieldset disabled={!canEdit} className="m-0 grid min-w-0 gap-3 border-0 p-0 sm:grid-cols-2 xl:grid-cols-3">
         {build.units.map((part) => (
           <label key={part.unitId} className="flex min-w-0 flex-col gap-1.5 text-[13px] font-bold">
@@ -47,7 +47,7 @@ export function BuildAllocations({ canEdit, ...action }: BuildActionProps & { ca
             <input
               type="text" inputMode="decimal" dir="ltr" name={`allocation-${part.stockItemCode}`} value={form[part.unitId] ?? ""}
               onChange={(event) => setForm((current) => ({ ...current, [part.unitId]: latinNumber(event.target.value) }))}
-              className="h-11 w-full rounded-control border border-input-line bg-surface px-3 text-start text-sm font-normal text-ink"
+              className="h-11 w-full rounded-xl border border-input-line bg-surface px-3 text-start text-sm font-normal text-text"
             />
           </label>
         ))}

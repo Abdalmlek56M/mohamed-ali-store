@@ -64,12 +64,12 @@ export function SpecFields({ categoryId, values, onChange, namePrefix, error }: 
   };
 
   return (
-    <fieldset className="m-0 flex min-w-0 flex-col gap-3 rounded-control border border-line p-3">
+    <fieldset className="m-0 flex min-w-0 flex-col gap-3 rounded-xl border border-border p-3">
       <legend className="px-1 text-sm font-bold">{t("title")}</legend>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{schema.map(field)}</div>
       {dropped.length > 0 ? (
-        <p role="status" className="m-0 rounded-control bg-primary-soft px-3 py-2 text-xs">
+        <p role="status" className="m-0 rounded-xl bg-primary-soft px-3 py-2 text-xs">
           <span className="font-bold">{t("old")}</span>{" "}
           <span dir="auto" className="[unicode-bidi:isolate]">{joinValues(dropped.map(([key, value]) => `${key}: ${value}`), locale)}</span>
         </p>

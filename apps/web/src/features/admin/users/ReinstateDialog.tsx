@@ -36,7 +36,7 @@ export function ReinstateDialog({ restriction, onClose, onDone }: { restriction:
 
   return (
     <Dialog open onClose={onClose} title={t("reinstate")}>
-      <p className="m-0 text-sm text-ink-muted">{t("confirm.reinstate")}</p>
+      <p className="m-0 text-sm text-text-3">{t("confirm.reinstate")}</p>
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <TextAreaField label={t("reinstateReason")} name="reason" value={reason} onChange={setReason} error={submit.errors.fields.reason} maxLength={1000} />
         <FormMessage message={submit.errors.general} />

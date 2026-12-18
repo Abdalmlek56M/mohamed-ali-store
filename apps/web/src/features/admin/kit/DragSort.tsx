@@ -79,7 +79,7 @@ export function DragItem({ id, as: Tag = "li", handle = false, disabled = false,
       {handle && !disabled ? (
         <span
           ref={setActivatorNodeRef} title={label} {...listeners} {...(onStep ? gripKeyboard(label, onStep) : { "aria-hidden": true })}
-          className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-control text-ink-muted focus-visible:outline-2 focus-visible:outline-focus"
+          className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center rounded-xl text-text-3 focus-visible:outline-2 focus-visible:outline-focus"
         >
           <GripIcon size={16} />
         </span>

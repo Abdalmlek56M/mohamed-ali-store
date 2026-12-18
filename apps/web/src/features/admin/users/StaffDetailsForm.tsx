@@ -34,7 +34,7 @@ export function StaffDetailsForm({ user, onSaved }: { user: StaffUser; onSaved: 
 
   return (
     <form className="flex min-w-0 flex-col gap-3" onSubmit={(event) => { event.preventDefault(); if (valid) void save(); }}>
-      <p className="m-0 text-sm text-ink-muted">{t("emailNote")} <span dir="ltr" className="break-all font-mono text-xs text-ink">{user.email}</span></p>
+      <p className="m-0 text-sm text-text-3">{t("emailNote")} <span dir="ltr" className="break-all font-mono text-xs text-text">{user.email}</span></p>
       <TextField label={t("fullName")} name="fullName" value={fullName} onChange={setFullName} error={submit.errors.fields.fullName} />
       <TextField label={t("phone")} name="phoneNumber" type="tel" ltr value={phone} onChange={setPhone} error={submit.errors.fields.phoneNumber} />
       <FormMessage message={formMessage(submit.errors, ["fullName", "phoneNumber"])} />

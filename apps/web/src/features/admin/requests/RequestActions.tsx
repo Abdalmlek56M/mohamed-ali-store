@@ -38,7 +38,7 @@ export function RequestActions({ request, canManage, canConvert, onSaved, onStal
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
       <h3 className="m-0 text-[15px] font-bold">{t("actions.title")}</h3>
       <div className="flex flex-wrap gap-2">
         {canFollow(request.status) ? (
@@ -67,7 +67,7 @@ export function RequestActions({ request, canManage, canConvert, onSaved, onStal
           </Button>
         ) : null}
       </div>
-      {request.purchaseCode ? <p className="m-0 text-sm text-ink-muted">{t("convert.purchase", { code: request.purchaseCode })}</p> : null}
+      {request.purchaseCode ? <p className="m-0 text-sm text-text-3">{t("convert.purchase", { code: request.purchaseCode })}</p> : null}
       {submit.dialog}
       <ConfirmDialog
         open={converting} title={t("convert.title")} body={t("convert.body")} confirmLabel={t("convert.button")}

@@ -54,7 +54,7 @@ export function PartnerFields({ source, partnerId, percent, onChange, keepId = n
         />
       ) : null}
       {nobody ? (
-        <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-control bg-primary-soft px-3 py-2 ${WIDE}`}>
+        <div role="status" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl bg-primary-soft px-3 py-2 ${WIDE}`}>
           <p className="m-0 min-w-0 flex-1 basis-60 text-sm">{list(choices.length === 0 ? "none" : "nobody")}</p>
           <span className="flex flex-wrap gap-2">
             {/* A new tab, so what is typed in this form stays. */}

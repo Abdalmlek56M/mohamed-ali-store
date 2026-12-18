@@ -31,11 +31,11 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             join order in db.Orders.AsNoTracking() on item.OrderId equals order.Id
             join unit in db.Units.AsNoTracking().Include(u => u.StockItem) on component.UnitId equals unit.Id
             where (order.Status == OrderStatus.Delivered || order.Status == OrderStatus.Completed)
-                && (EF.Functions.ILike(unit.SerialNumber ?? "", pattern, LikePattern.Escape)
+                && ((includeSerials && EF.Functions.ILike(unit.SerialNumber ?? "", pattern, LikePattern.Escape))
                     || EF.Functions.ILike(unit.StockItem.Code, pattern, LikePattern.Escape)
                     || EF.Functions.ILike(unit.Name, pattern, LikePattern.Escape)
                     || EF.Functions.ILike(order.Reference, pattern, LikePattern.Escape)
-                    || EF.Functions.ILike(order.PhoneNumber, pattern, LikePattern.Escape)
+                    || (includeContact && EF.Functions.ILike(order.PhoneNumber, pattern, LikePattern.Escape))
                     || EF.Functions.ILike(order.CustomerName, pattern, LikePattern.Escape))
             orderby order.CreatedAtUtc descending
             select new
@@ -69,7 +69,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             returnedUnits.Contains(m.Id))).ToList();
     }
 
-    public async Task<ReturnView> CreateReturnAsync(ReturnCreateRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<ReturnView> CreateReturnAsync(ReturnCreateRequest request, Guid actorId, bool includeContact = true, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Reason))
             throw new RetailException(400, "A return reason is required.");
@@ -114,7 +114,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             order.UpdatedAtUtc = now; order.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return MapReturn(entity);
+            return MapReturn(entity, includeContact);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -219,7 +219,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<ReturnView> InspectReturnAsync(Guid id, ReturnInspectRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<ReturnView> InspectReturnAsync(Guid id, ReturnInspectRequest request, Guid actorId, bool includeContact = true, CancellationToken cancellationToken = default)
     {
         var condition = request.Condition?.Trim();
         if (condition is not ("New" or "Used" or "Open Box" or "Scrap"))
@@ -280,12 +280,12 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
 
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return MapReturn(entity);
+            return MapReturn(entity, includeContact);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<ReturnView> RejectReturnAsync(Guid id, ReturnRejectRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<ReturnView> RejectReturnAsync(Guid id, ReturnRejectRequest request, Guid actorId, bool includeContact = true, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -313,7 +313,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             }
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return MapReturn(entity);
+            return MapReturn(entity, includeContact);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

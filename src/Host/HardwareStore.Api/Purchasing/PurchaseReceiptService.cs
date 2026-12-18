@@ -12,7 +12,7 @@ public sealed record PurchaseReceived(PurchaseView Purchase, ReceiptResult Items
 public sealed class PurchaseReceiptService(PurchaseService purchases, InventoryUnitService inventory, AssemblyService assemblies,
     StoreSettingsService settings, CategorySpecService categorySpecs, MoneyAccountService money, StockPhotoCopyService photoCopies)
 {
-    public async Task<PurchaseReceived> ReceiveAsync(Guid purchaseId, Guid actorId, CancellationToken cancellationToken)
+    public async Task<PurchaseReceived> ReceiveAsync(Guid purchaseId, Guid actorId, bool includeCosts = true, bool includeSerials = true, CancellationToken cancellationToken = default)
     {
         var purchase = await purchases.GetDraftAsync(purchaseId, cancellationToken);
         var payKind = purchase.PayFromCash ? MoneyMethodOf(purchase.PaymentMethod) : null;
@@ -28,7 +28,6 @@ public sealed class PurchaseReceiptService(PurchaseService purchases, InventoryU
                 line.HasBox, line.IsHidden, line.InternalNote, specs, line.PartnerId, line.BrandId));
         }
         var source = new ReceiptSource(purchase.Seller.Name, purchase.Seller.Kind, purchase.Kind, purchase.PurchaseDate);
-        var hadReceiptBefore = await inventory.HasReceiptForPurchaseAsync(purchase.Id, cancellationToken);
         Guid? createdReceiptId = null;
         Guid? createdAssemblyId = null;
         var markedReceived = false;
@@ -36,8 +35,8 @@ public sealed class PurchaseReceiptService(PurchaseService purchases, InventoryU
         PurchaseView received;
         try
         {
-            receipt = await inventory.ReceiveAsync(new ReceiveRequest(purchase.Id, purchase.Notes, source, lines), actorId, cancellationToken);
-            if (!hadReceiptBefore) createdReceiptId = receipt.ReceiptId;
+            receipt = await inventory.ReceiveAsync(new ReceiveRequest(purchase.Id, purchase.Notes, source, lines), actorId, cancellationToken, includeCosts, includeSerials);
+            if (receipt.CreatedNow) createdReceiptId = receipt.ReceiptId;
             if (purchase.KeepAsBuild)
             {
                 var unitIds = receipt.Items.SelectMany(item => item.Units).Select(unit => unit.Id).ToList();

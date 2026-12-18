@@ -135,7 +135,15 @@ export function Returns() {
         canInspect(orderReturn) ? (
           <span className="flex flex-wrap gap-1.5">
             <Button size="sm" variant="primary" iconStart={ClipboardCheck} onClick={() => setInspecting(orderReturn)}>{t("inspect.action")}</Button>
-            <Button size="sm" variant="ghost" iconStart={Ban} onClick={() => setRejecting(orderReturn)}>{t("reject.action")}</Button>
+            <Button
+              size="sm"
+              variant="outline"
+              iconStart={Ban}
+              onClick={() => setRejecting(orderReturn)}
+              className="border-danger/35 bg-danger-soft/45 text-danger hover:border-danger hover:bg-danger-soft"
+            >
+              {t("reject.action")}
+            </Button>
           </span>
         ) : null
       )

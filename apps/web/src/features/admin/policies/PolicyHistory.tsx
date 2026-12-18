@@ -12,13 +12,13 @@ export function PolicyHistory({ versions }: { versions: readonly Policy[] }) {
   return (
     <section className="flex flex-col gap-2">
       <h3 className="m-0 text-[15px] font-bold">{t("history")}</h3>
-      {versions.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("noVersions")}</p> : (
+      {versions.length === 0 ? <p className="m-0 text-sm text-text-3">{t("noVersions")}</p> : (
         <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
           {versions.map((version) => (
             <li key={version.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="font-bold">{t("version", { version: version.versionNumber })}</span>
               <PolicyStatusBadge status={version.status} />
-              <span dir="ltr" className="font-mono text-xs text-ink-muted">{formatDateTimeFull(version.publishedAtUtc ?? version.updatedAtUtc, locale)}</span>
+              <span dir="ltr" className="font-mono text-xs text-text-3">{formatDateTimeFull(version.publishedAtUtc ?? version.updatedAtUtc, locale)}</span>
             </li>
           ))}
         </ul>

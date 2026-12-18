@@ -45,7 +45,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             var pattern = LikePattern.Contains(search.Trim());
             query = query.Where(u => EF.Functions.ILike(u.Name, pattern, LikePattern.Escape)
                 || EF.Functions.ILike(u.StockItem.Code, pattern, LikePattern.Escape)
-                || EF.Functions.ILike(u.SerialNumber ?? "", pattern, LikePattern.Escape)
+                || (includeSerials && EF.Functions.ILike(u.SerialNumber ?? "", pattern, LikePattern.Escape))
                 || EF.Functions.ILike(u.SourceName ?? "", pattern, LikePattern.Escape));
         }
 
@@ -63,12 +63,12 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             u.ReceiptId is Guid r && receiptPurchases.TryGetValue(r, out var p) ? p : null)).ToList();
     }
 
-    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateCommand command, Guid actorId, CancellationToken cancellationToken = default) =>
-        (await CreateTrackedAsync(command, actorId, cancellationToken)).View;
+    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateCommand command, Guid actorId, bool includeSerials = true, CancellationToken cancellationToken = default) =>
+        (await CreateTrackedAsync(command, actorId, includeSerials, cancellationToken)).View;
 
     /// <summary>Creates a supplier return while locking the target inventory unit and returning its prior status for cross-module compensation.</summary>
     public async Task<(SupplierReturnView View, string? PreviousUnitStatus)> CreateTrackedAsync(SupplierReturnCreateCommand command, Guid actorId,
-        CancellationToken cancellationToken = default)
+        bool includeSerials = true, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.Reason))
             throw new RetailException(400, "A return reason is required.");
@@ -156,7 +156,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             db.SupplierReturns.Add(entity);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return (Map(entity), previousUnitStatus);
+            return (Map(entity, includeSerials), previousUnitStatus);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -196,9 +196,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             : throw new RetailException(400, "Settlement must be DeductFromOwed, RefundToAccount, or CreditNote.");
     }
 
-    private static SupplierReturnView Map(SupplierReturn e) => Map(e, includeSerials: true);
-
-    private static SupplierReturnView Map(SupplierReturn e, bool includeSerials) => new(e.Id, e.SellerId, e.SellerName, e.PurchaseId,
+    private static SupplierReturnView Map(SupplierReturn e, bool includeSerials = true) => new(e.Id, e.SellerId, e.SellerName, e.PurchaseId,
         e.PurchaseCode, e.UnitId, e.ItemCode, e.ItemName, includeSerials ? e.SerialNumber : null, e.Category, e.Settlement, e.RefundAmount,
         e.RefundAccountId, e.Reason, e.Notes, e.CreatedByUserAccountId, e.CreatedAtUtc);
 }

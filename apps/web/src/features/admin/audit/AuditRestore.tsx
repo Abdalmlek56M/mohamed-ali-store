@@ -29,7 +29,7 @@ export function AuditRestore({ id, onRestored }: { id: string; onRestored: () =>
   }
 
   return (
-    <div className="flex flex-col items-start gap-2 border-t border-line pt-3">
+    <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
       <Button variant="danger" icon={UndoIcon} disabled={submit.busy} onClick={() => setConfirming(true)}>{t("button")}</Button>
       <FormMessage message={submit.errors.general ?? Object.values(submit.errors.fields)[0] ?? null} />
       {submit.dialog}

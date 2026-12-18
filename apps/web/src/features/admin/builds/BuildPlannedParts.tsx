@@ -45,15 +45,15 @@ export function BuildPlannedParts({ canEdit, lookups, ...action }: BuildActionPr
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
         {rows.length > 0 ? (
-          <span className="text-sm"><span className="text-ink-muted">{t("total")}</span> <span className="font-bold">{formatEgp(plannedTotal(rows), locale)}</span></span>
+          <span className="text-sm"><span className="text-text-3">{t("total")}</span> <span className="font-bold">{formatEgp(plannedTotal(rows), locale)}</span></span>
         ) : null}
       </div>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <fieldset disabled={!canEdit} className="m-0 flex min-w-0 flex-col gap-3 border-0 p-0">
-        {rows.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("empty")}</p> : null}
+        {rows.length === 0 ? <p className="m-0 text-sm text-text-3">{t("empty")}</p> : null}
         <ul className="m-0 flex list-none flex-col gap-3 p-0">
           {rows.map((row, index) => (
-            <li key={row.key} className="grid items-start gap-3 rounded-control border border-line bg-paper p-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
+            <li key={row.key} className="grid items-start gap-3 rounded-xl border border-border bg-surface-2 p-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto]">
               <div className="flex min-w-0 flex-col gap-1">
                 <ModelInput
                   name={`planned${index}-name`} value={row.name} categoryId={row.categoryId} error={field(index, "name")}
@@ -61,7 +61,7 @@ export function BuildPlannedParts({ canEdit, lookups, ...action }: BuildActionPr
                   onPick={(suggestion) => change(row.key, (current) => pickPlannedModel(current, suggestion))}
                 />
                 {row.stockItemCode ? (
-                  <span className="flex items-center gap-1 text-xs font-bold text-ink-muted"><BoxIcon size={14} />{t("linked", { code: row.stockItemCode })}</span>
+                  <span className="flex items-center gap-1 text-xs font-bold text-text-3"><BoxIcon size={14} />{t("linked", { code: row.stockItemCode })}</span>
                 ) : null}
               </div>
               <CategorySelect tree={lookups.tree} name={`planned${index}-category`} value={row.categoryId} onChange={(categoryId) => change(row.key, (current) => ({ ...current, categoryId }))} />

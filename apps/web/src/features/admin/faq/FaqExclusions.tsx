@@ -25,9 +25,9 @@ export function FaqExclusions({ categories, currentCategoryId, categoryIds, item
   const names = new Map(flattenTree(categories, new Set()).map(({ node }) => [node.id, node.name]));
 
   return (
-    <div className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3">
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-3">
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-56 flex-1">
           <SelectField
@@ -42,7 +42,7 @@ export function FaqExclusions({ categories, currentCategoryId, categoryIds, item
       {categoryIds.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {categoryIds.map((id) => (
-            <li key={id} className="flex items-center gap-1 rounded-control border border-input-line bg-surface px-2 py-1 text-xs">
+            <li key={id} className="flex items-center gap-1 rounded-xl border border-input-line bg-surface px-2 py-1 text-xs">
               {names.get(id) ?? id}
               <button type="button" onClick={() => onChange({ excludedCategoryIds: removeValue(categoryIds, id) })} aria-label={t("remove", { name: names.get(id) ?? id })} className="text-error-text">×</button>
             </li>
@@ -53,7 +53,7 @@ export function FaqExclusions({ categories, currentCategoryId, categoryIds, item
       {itemCodes.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {itemCodes.map((value) => (
-            <li key={value} className="flex items-center gap-1 rounded-control border border-input-line bg-surface px-2 py-1 font-mono text-xs">
+            <li key={value} className="flex items-center gap-1 rounded-xl border border-input-line bg-surface px-2 py-1 font-mono text-xs">
               {value}
               <button type="button" onClick={() => onChange({ excludedItemCodes: removeValue(itemCodes, value) })} aria-label={t("remove", { name: value })} className="text-error-text">×</button>
             </li>

@@ -95,6 +95,8 @@ public static partial class RetailEndpoints
     private static async Task<Ok<AssemblyView>> AddNewAssemblyPartAsync(Guid id, AssemblyNewPartBody request, HttpContext context,
         AssemblyPartService parts, BuildPartPurchaseService boughtParts, StoreSettingsService settings, CategorySpecService categorySpecs, CancellationToken ct)
     {
+        if ((request.PartnerId is not null || request.PartnerPercentOverride is not null) && !context.HasPermission("Finance.ManagePartnerAgreements"))
+            throw new ApiProblemException(StatusCodes.Status403Forbidden, "Assigning a financing partner requires Finance.ManagePartnerAgreements.");
         if (request.SellerId is Guid sellerId)
         {
             if (!context.HasPermission("Purchasing.CreateOrder") || !context.HasPermission("Purchasing.ReceiveGoods"))
@@ -106,6 +108,8 @@ public static partial class RetailEndpoints
                 new BuildPartSource(sellerId, request.PaymentMethod, request.PaidAmount, request.PayFromCash), context.HasPermission(ViewCosts),
                 context.RequireUserId(), ct));
         }
+        if (!context.HasPermission("Inventory.StockAdjust"))
+            throw new ApiProblemException(StatusCodes.Status403Forbidden, "Adding an unpurchased part directly into stock requires Inventory.StockAdjust.");
 
         var (label, months) = WarrantyChoice.Resolve(await WarrantyChoice.LoadOptionsAsync(settings, ct), request.WarrantyLabel);
         var specs = await categorySpecs.CheckValuesAsync(request.CategoryId, request.Specs ?? [], ct);
@@ -123,6 +127,8 @@ public static partial class RetailEndpoints
     private static async Task<Ok<AssemblyView>> UpdateAssemblyPartAsync(Guid id, Guid unitId, AssemblyPartBody request, HttpContext context,
         AssemblyPartService parts, StoreSettingsService settings, CancellationToken ct)
     {
+        if ((request.PartnerId is not null || request.PartnerPercentOverride is not null) && !context.HasPermission("Finance.ManagePartnerAgreements"))
+            throw new ApiProblemException(StatusCodes.Status403Forbidden, "Changing a part's financing partner requires Finance.ManagePartnerAgreements.");
         var (label, months) = WarrantyChoice.Resolve(await WarrantyChoice.LoadOptionsAsync(settings, ct), request.WarrantyLabel);
         var update = new AssemblyPartUpdateRequest(request.PartPrice, label, months, request.PartnerPercentOverride, request.PartnerId, request.RowVersion);
         return TypedResults.Ok(await parts.UpdatePartAsync(id, unitId, update, context.HasPermission(ViewCosts), ct));

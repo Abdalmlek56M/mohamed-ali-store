@@ -150,8 +150,8 @@ public static partial class RetailEndpoints
             context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
-    private static async Task<Ok<IReadOnlyList<PosCustomerView>>> SearchPosCustomersAsync(PosService pos, CancellationToken ct, string? search = null) =>
-        TypedResults.Ok(await pos.SearchCustomersAsync(search, ct));
+    private static async Task<Ok<IReadOnlyList<PosCustomerView>>> SearchPosCustomersAsync(HttpContext context, PosService pos, CancellationToken ct, string? search = null) =>
+        TypedResults.Ok(await pos.SearchCustomersAsync(search, context.HasPermission("Sales.ViewCustomerContact"), ct));
 
     private static async Task EnsureLeadSourceAsync(StoreSettingsService settings, string? leadSource, CancellationToken ct)
     {
@@ -205,7 +205,7 @@ public static partial class RetailEndpoints
     private static async Task<Ok<ReturnView>> CreateReturnAsync(ReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await returns.CreateReturnAsync(request, actorId, ct));
+        return TypedResults.Ok(await returns.CreateReturnAsync(request, actorId, context.HasPermission("Sales.ViewCustomerContact"), ct));
     }
 
     private static async Task<Results<Ok<ReturnView>, ForbidHttpResult>> CreateManualReturnAsync(ManualReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
@@ -226,7 +226,7 @@ public static partial class RetailEndpoints
         ReturnService returns, OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        var result = await returns.InspectReturnAsync(id, request, actorId, ct);
+        var result = await returns.InspectReturnAsync(id, request, actorId, context.HasPermission("Sales.ViewCustomerContact"), ct);
         await OrderEmails.QueueReturnAsync(outbox, links, orders, result, ReturnEmailMessage.Approved, ct);
         return TypedResults.Ok(result);
     }
@@ -235,7 +235,7 @@ public static partial class RetailEndpoints
         ReturnService returns, OrderService orders, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        var result = await returns.RejectReturnAsync(id, request, actorId, ct);
+        var result = await returns.RejectReturnAsync(id, request, actorId, context.HasPermission("Sales.ViewCustomerContact"), ct);
         await OrderEmails.QueueReturnAsync(outbox, links, orders, result, ReturnEmailMessage.Rejected, ct);
         return TypedResults.Ok(result);
     }
@@ -256,7 +256,7 @@ public static partial class RetailEndpoints
     private static async Task<Ok<SupplierReturnView>> CreateSupplierReturnAsync(SupplierReturnCreateRequest request, HttpContext context, SupplierReturnCoordinator coordinator, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await coordinator.CreateAsync(request, actorId, ct));
+        return TypedResults.Ok(await coordinator.CreateAsync(request, actorId, context.HasPermission("Inventory.ViewSerials"), ct));
     }
 
     /// <summary>

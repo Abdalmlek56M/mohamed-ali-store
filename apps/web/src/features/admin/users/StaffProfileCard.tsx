@@ -14,7 +14,7 @@ import type { StaffProfile } from "./users-api";
 function Row({ label, value, mono = false }: { label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex justify-between gap-4 text-sm">
-      <dt className="shrink-0 text-ink-muted">{label}</dt>
+      <dt className="shrink-0 text-text-3">{label}</dt>
       <dd dir={mono ? "ltr" : "auto"} className={`m-0 min-w-0 text-end ${mono ? "break-all font-mono text-[13px]" : ""}`}>{value}</dd>
     </div>
   );
@@ -54,14 +54,14 @@ export function StaffProfileCard({ profile, roleNames }: { profile: StaffProfile
         <Row label={t("activeSessions")} value={String(account.activeSessions)} />
       </dl>
 
-      <dl className="m-0 flex flex-col gap-2.5 border-t border-line pt-3">
+      <dl className="m-0 flex flex-col gap-2.5 border-t border-border pt-3">
         <Row label={t("orderCount")} value={String(sales.stats.orderCount)} />
         <Row label={t("totalSpent")} value={formatEgp(sales.stats.totalSpent, locale)} />
       </dl>
 
-      <div className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
+      <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
         <b>{t("customerRecord")}</b>
-        {records.length === 0 ? <span className="text-ink-muted">{t("noCustomerRecord")}</span> : null}
+        {records.length === 0 ? <span className="text-text-3">{t("noCustomerRecord")}</span> : null}
         {records.map((customer) => has("Customers.View") ? (
           <Link key={customer.id} href={`/admin/customers/${customer.id}`} className="font-bold text-link hover:underline">
             {customer.name}{listSeparator(locale)}<span dir="ltr" className="font-mono text-xs">{customer.personCode}</span>
@@ -69,7 +69,7 @@ export function StaffProfileCard({ profile, roleNames }: { profile: StaffProfile
         ) : (
           <span key={customer.id} className="font-bold">{customer.name}{listSeparator(locale)}<span dir="ltr" className="font-mono text-xs">{customer.personCode}</span></span>
         ))}
-        {!ownRecord && records.length > 0 ? <span className="text-xs text-ink-muted">{t("linkRule")}</span> : null}
+        {!ownRecord && records.length > 0 ? <span className="text-xs text-text-3">{t("linkRule")}</span> : null}
       </div>
     </section>
   );

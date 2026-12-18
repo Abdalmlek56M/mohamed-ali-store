@@ -72,8 +72,8 @@ export function ShippingForm({ view, rates, onSaved, onStale }: SectionProps & {
                   return (
                     <label
                       key={rate.code}
-                      className={`inline-flex items-center gap-1.5 rounded-control border px-2 py-1 text-xs ${
-                        selected ? "border-carbon bg-primary text-on-primary" : usedElsewhere ? "border-line bg-paper text-ink-muted" : "border-input-line bg-surface"
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-2 py-1 text-xs ${
+                        selected ? "border-carbon bg-primary text-on-primary" : usedElsewhere ? "border-border bg-surface-2 text-text-3" : "border-input-line bg-surface"
                       }`}
                     >
                       <input
@@ -86,7 +86,7 @@ export function ShippingForm({ view, rates, onSaved, onStale }: SectionProps & {
                   );
                 })}
               </div>
-              <span className="text-xs text-ink-muted">{t("governoratesHint")}</span>
+              <span className="text-xs text-text-3">{t("governoratesHint")}</span>
             </div>
           )}
         />

@@ -8,11 +8,17 @@ public sealed record StaffProfile(AdminIdentityUser User, StaffAccountView Accou
 /// <summary>Composes the staff profile across Identity and Retail; each module only supplies its own data.</summary>
 public sealed class StaffProfileComposer(IdentityAdministrationService users, StaffCustomerLinkService links, CustomerSalesService sales)
 {
-    public async Task<StaffProfile> GetAsync(Guid id, bool includeSerial, CancellationToken cancellationToken)
+    private static readonly CustomerSalesView EmptySales = new(
+        new CustomerOrderStats(0, 0m, null, null, null, null), [], [], false, []);
+
+    public async Task<StaffProfile> GetAsync(Guid id, bool includeSerial, bool includeSales = true, CancellationToken cancellationToken = default)
     {
         var user = await users.GetUserAsync(id, cancellationToken) ?? throw new IdentityException(404, "The user was not found.");
         var account = await users.GetStaffAccountAsync(id, cancellationToken) ?? throw new IdentityException(404, "The user was not found.");
-        return new StaffProfile(user, account, await sales.GetAsync(id, user.PhoneNumber, user.Email, includeSerial, cancellationToken),
+        var customerSales = includeSales
+            ? await sales.GetAsync(id, user.PhoneNumber, user.Email, includeSerial, cancellationToken)
+            : EmptySales;
+        return new StaffProfile(user, account, customerSales,
             await links.CustomersOfStaffAsync(id, cancellationToken));
     }
 }

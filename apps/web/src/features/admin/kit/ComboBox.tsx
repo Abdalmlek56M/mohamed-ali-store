@@ -115,33 +115,33 @@ export function ComboBox({ label, name, value, options, onChange, placeholder, e
           }}
           onClick={openList}
           onKeyDown={onKeyDown}
-          className={`h-11 w-full rounded-control border bg-surface px-3 text-sm font-normal text-ink ${error ? "border-error" : "border-input-line"}`}
+          className={`h-11 w-full rounded-xl border bg-surface px-3 text-sm font-normal text-text ${error ? "border-danger" : "border-input-line"}`}
         />
         {open ? (
           <ul
             id={listId} role="listbox" aria-label={label}
             onMouseDown={(event) => event.preventDefault()}
-            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-control border border-input-line bg-surface p-1 shadow-lift"
+            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-xl border border-input-line bg-surface p-1 shadow-lift"
           >
             {visible.map((option, index) => (
               <li
                 key={option.value} id={optionId(index)} role="option" aria-selected={option.value === value} dir="auto"
                 onClick={() => choose(option)}
-                className={`flex min-h-11 cursor-pointer items-center rounded-control px-2.5 text-start text-sm ${index === activeRow ? "bg-paper font-bold" : "hover:bg-paper"}`}
+                className={`flex min-h-11 cursor-pointer items-center rounded-xl px-2.5 text-start text-sm ${index === activeRow ? "bg-surface-2 font-bold" : "hover:bg-surface-2"}`}
               >
                 {option.label}
-                {option.note ? <span className="ms-auto ps-2 text-xs font-normal text-ink-muted">{option.note}</span> : null}
+                {option.note ? <span className="ms-auto ps-2 text-xs font-normal text-text-3">{option.note}</span> : null}
               </li>
             ))}
             {showCreate ? (
               <li
                 id={createId} role="option" aria-selected={false} onClick={create} dir="auto"
-                className={`flex min-h-11 cursor-pointer items-center rounded-control px-2.5 text-start text-sm text-link ${activeRow === visible.length ? "bg-paper font-bold" : "hover:bg-paper"}`}
+                className={`flex min-h-11 cursor-pointer items-center rounded-xl px-2.5 text-start text-sm text-link ${activeRow === visible.length ? "bg-surface-2 font-bold" : "hover:bg-surface-2"}`}
               >
                 {t("create", { text: typed })}
               </li>
             ) : null}
-            {visible.length === 0 && !showCreate ? <li role="presentation" className="px-2.5 py-2 text-sm font-normal text-ink-muted">{t("empty")}</li> : null}
+            {visible.length === 0 && !showCreate ? <li role="presentation" className="px-2.5 py-2 text-sm font-normal text-text-3">{t("empty")}</li> : null}
           </ul>
         ) : null}
       </div>

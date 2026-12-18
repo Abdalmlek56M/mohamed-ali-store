@@ -16,6 +16,8 @@ public static partial class RetailEndpoints
     private static async Task<Ok<ExpenseView>> CreateExpenseAsync(ExpenseCreateRequest request, HttpContext context,
         ExpenseService expenses, CancellationToken ct)
     {
+        if (request.PaidByPartnerId is not null && !context.HasPermission("Finance.PostPartnerSettlements"))
+            throw new ApiProblemException(StatusCodes.Status403Forbidden, "Recording an expense paid by a partner requires Finance.PostPartnerSettlements.");
         var actorId = context.RequireUserId();
         return TypedResults.Ok(await expenses.CreateExpenseAsync(request, actorId, ct));
     }

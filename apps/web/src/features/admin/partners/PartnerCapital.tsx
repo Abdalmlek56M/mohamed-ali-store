@@ -54,8 +54,8 @@ export function PartnerCapital({ partnerId, today, accounts, canPost, onChanged 
       key: "amount", header: t("columns.amount"), align: "end",
       cell: (entry) => <span className={`whitespace-nowrap font-bold ${entry.kind === "Withdrawal" ? "text-error-text" : ""}`}>{formatEgp(entry.amount, locale)}</span>
     },
-    { key: "method", header: t("columns.method"), cell: (entry) => (entry.method ? methods(payMethodKey(entry.method)) : <span className="text-ink-muted">{t("none")}</span>) },
-    { key: "note", header: t("columns.note"), cell: (entry) => (entry.note ? <span dir="auto" className="[unicode-bidi:isolate]">{entry.note}</span> : <span className="text-ink-muted">{t("none")}</span>) }
+    { key: "method", header: t("columns.method"), cell: (entry) => (entry.method ? methods(payMethodKey(entry.method)) : <span className="text-text-3">{t("none")}</span>) },
+    { key: "note", header: t("columns.note"), cell: (entry) => (entry.note ? <span dir="auto" className="[unicode-bidi:isolate]">{entry.note}</span> : <span className="text-text-3">{t("none")}</span>) }
   ];
 
   return (
@@ -64,7 +64,7 @@ export function PartnerCapital({ partnerId, today, accounts, canPost, onChanged 
       <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(entry) => entry.id} empty={t("empty")} />
       {canPost ? (
         <form
-          className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3"
+          className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-3"
           onSubmit={(event) => {
             event.preventDefault();
             void save();
@@ -80,7 +80,7 @@ export function PartnerCapital({ partnerId, today, accounts, canPost, onChanged 
             <MoneyFields form={form} accounts={accounts} prefix="capital" errors={errors} onChange={(patch) => set(patch)} />
             <TextField label={t("note")} name="capitalNote" value={form.note} onChange={(note) => set({ note })} error={errors.note} />
           </div>
-          <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+          <p className="m-0 text-xs text-text-3">{t("hint")}</p>
           <FormMessage message={formMessage(submit.errors, SHOWN_FIELDS)} />
           <Button type="submit" variant="primary" icon={SaveIcon} className="self-start" loading={submit.busy} disabled={!capitalValid(form)}>{t("save")}</Button>
         </form>

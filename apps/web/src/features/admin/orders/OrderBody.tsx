@@ -11,83 +11,100 @@ import { BoxIcon, CartIcon, ClockIcon } from "@/components/ui/icons";
 import { Button } from "../kit/Button";
 import { SectionCard } from "../kit/SectionCard";
 
-const TABLE = "data-table w-full min-w-[600px] border-collapse text-sm";
-const TH = "whitespace-nowrap px-2 py-2 text-start text-[13px] font-bold text-ink-muted";
-const TD = "px-2 py-2 align-middle";
-
-/** The lines of the order: what was sold, at what price. */
+/** The lines of the order rendered as clean, zero-overflow stacked cards inside the Order Drawer. */
 export function OrderItems({ order }: { order: Order }) {
   const t = useTranslations("admin.orders.detail.items");
   const locale = useLocale();
   return (
     <SectionCard title={t("title")} icon={CartIcon}>
-      <div className="-mx-2 overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th scope="col" className={TH}>{t("name")}</th>
-              <th scope="col" className={TH}>{t("code")}</th>
-              <th scope="col" className={TH}>{t("quantity")}</th>
-              <th scope="col" className={TH}>{t("price")}</th>
-              <th scope="col" className={TH}>{t("discount")}</th>
-              <th scope="col" className={TH}>{t("total")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {order.items.map((item) => (
-              <tr key={item.id} className="border-t border-line">
-                <td className={TD}><span dir="auto" className="[unicode-bidi:isolate]">{item.name}</span></td>
-                <td className={TD}><span dir="ltr" className="font-mono text-xs">{item.code}</span></td>
-                <td className={TD}>{item.quantity}</td>
-                <td className={`${TD} whitespace-nowrap`}>{formatEgp(item.unitPrice, locale)}</td>
-                <td className={`${TD} whitespace-nowrap`}>{item.discountAmount > 0 ? formatEgp(item.discountAmount, locale) : "—"}</td>
-                <td className={`${TD} whitespace-nowrap font-bold`}>{formatEgp(item.lineTotal, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {order.items.map((item) => (
+          <li
+            key={item.id}
+            className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface-2/50 p-3"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div dir="auto" className="break-words text-small font-bold text-text [unicode-bidi:isolate]">
+                  {item.name}
+                </div>
+                <div className="mt-0.5 flex flex-wrap items-center gap-2 text-caption text-text-3">
+                  <span dir="ltr" className="font-mono font-semibold">{item.code}</span>
+                  <span>·</span>
+                  <span dir="ltr" className="font-price tabular-nums">
+                    {item.quantity} × {formatEgp(item.unitPrice, locale)}
+                  </span>
+                </div>
+              </div>
+              <div className="shrink-0 text-end">
+                <div className="whitespace-nowrap font-price text-small font-bold text-text tabular-nums">
+                  {formatEgp(item.lineTotal, locale)}
+                </div>
+                {item.discountAmount > 0 ? (
+                  <div className="whitespace-nowrap font-price text-[11px] font-semibold text-success tabular-nums">
+                    -{formatEgp(item.discountAmount, locale)}
+                  </div>
+                ) : null}
+              </div>
+            </div>
+          </li>
+        ))}
+      </ul>
     </SectionCard>
   );
 }
 
-/** The physical pieces reserved or sold for the order. */
-export function OrderUnits({ units, onReturn }: { units: readonly OrderUnit[]; /** Present when the staff may open a return for this order: the button of each unit that can still be returned. */ onReturn?: (unit: OrderUnit) => void }) {
+/** The physical pieces reserved or sold for the order, as clean mobile-friendly unit cards. */
+export function OrderUnits({
+  units,
+  onReturn
+}: {
+  units: readonly OrderUnit[];
+  /** Present when the staff may open a return for this order: the button of each unit that can still be returned. */
+  onReturn?: (unit: OrderUnit) => void;
+}) {
   const t = useTranslations("admin.orders.detail.units");
   const statuses = useTranslations("admin.inventory.units.status");
   if (units.length === 0) return null;
   return (
     <SectionCard title={t("title")} icon={BoxIcon}>
-      <div className="-mx-2 overflow-x-auto">
-        <table className={TABLE}>
-          <thead>
-            <tr>
-              <th scope="col" className={TH}>{t("code")}</th>
-              <th scope="col" className={TH}>{t("name")}</th>
-              <th scope="col" className={TH}>{t("condition")}</th>
-              <th scope="col" className={TH}>{t("serial")}</th>
-              <th scope="col" className={TH}>{t("status")}</th>
-              {onReturn ? <th scope="col" className={TH}><span className="sr-only">{t("return")}</span></th> : null}
-            </tr>
-          </thead>
-          <tbody>
-            {units.map((unit) => (
-              <tr key={unit.unitId} className="border-t border-line">
-                <td className={TD}><span dir="ltr" className="font-mono text-xs">{unit.stockItemCode}</span></td>
-                <td className={TD}><span dir="auto" className="[unicode-bidi:isolate]">{unit.name}</span></td>
-                <td className={TD}>{unit.condition === "New" || unit.condition === "Used" ? <ConditionBadge condition={unit.condition} /> : unit.condition}</td>
-                <td className={TD}><span dir="ltr" className="font-mono text-xs">{unit.serialNumber ?? "—"}</span></td>
-                <td className={TD}><span className="whitespace-nowrap">{statuses(unitStatusKey(unit.status))}</span></td>
-                {onReturn ? (
-                  <td className={TD}>
-                    {unit.hasReturn ? <span className="whitespace-nowrap text-xs text-text-2">{t("returned")}</span> : unit.status === "Sold" ? <Button size="sm" onClick={() => onReturn(unit)}>{t("return")}</Button> : null}
-                  </td>
+      <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
+        {units.map((unit) => (
+          <li
+            key={unit.unitId}
+            className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface-2/50 p-3"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="min-w-0 flex-1">
+                <div dir="auto" className="break-words text-small font-bold text-text [unicode-bidi:isolate]">
+                  {unit.name}
+                </div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span dir="ltr" className="font-mono text-caption font-semibold text-text-3">{unit.stockItemCode}</span>
+                  {unit.condition === "New" || unit.condition === "Used" ? <ConditionBadge condition={unit.condition} /> : null}
+                  {unit.serialNumber ? (
+                    <span dir="ltr" className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-2 ring-1 ring-border/70">
+                      S/N {unit.serialNumber}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-caption font-semibold text-text-2 ring-1 ring-border/70">
+                {statuses(unitStatusKey(unit.status))}
+              </span>
+            </div>
+            {onReturn ? (
+              <div className="flex items-center justify-end border-t border-border/60 pt-2">
+                {unit.hasReturn ? (
+                  <span className="text-caption font-semibold text-text-3">{t("returned")}</span>
+                ) : unit.status === "Sold" ? (
+                  <Button size="sm" variant="secondary" onClick={() => onReturn(unit)}>{t("return")}</Button>
                 ) : null}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
     </SectionCard>
   );
 }
@@ -122,14 +139,14 @@ export function OrderTimeline({ order }: { order: Order }) {
 
   return (
     <SectionCard title={t("detail.timeline.title")} icon={ClockIcon}>
-      {order.events.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("detail.timeline.empty")}</p> : (
-        <ol className="relative m-0 flex list-none flex-col gap-4 p-0 ps-5 before:absolute before:bottom-1 before:start-[6px] before:top-1 before:w-px before:bg-line">
+      {order.events.length === 0 ? <p className="m-0 text-small text-text-3">{t("detail.timeline.empty")}</p> : (
+        <ol className="relative m-0 flex list-none flex-col gap-4 p-0 ps-5 before:absolute before:bottom-1 before:start-[6px] before:top-1 before:w-px before:bg-border">
           {orderTimeline(order.events).map((event, index) => (
             <li key={`${event.createdAtUtc}-${index}`} className="relative min-w-0">
-              <span aria-hidden="true" className="absolute -start-[18px] top-1.5 size-2.5 rounded-full bg-primary-text ring-4 ring-surface" />
-              <p className="m-0 text-sm font-bold">{label(event)}</p>
-              {showsNote(event) ? <p dir="auto" className="m-0 mt-0.5 text-xs text-ink-muted [unicode-bidi:isolate]">{event.notes}</p> : null}
-              <p className="m-0 mt-0.5 text-xs text-ink-muted"><time dir="ltr" dateTime={event.createdAtUtc}>{formatDateTime(event.createdAtUtc, locale)}</time></p>
+              <span aria-hidden="true" className="absolute -start-[18px] top-1.5 size-2.5 rounded-full bg-primary ring-4 ring-surface" />
+              <p className="m-0 text-small font-bold text-text">{label(event)}</p>
+              {showsNote(event) ? <p dir="auto" className="m-0 mt-0.5 text-caption text-text-2 [unicode-bidi:isolate]">{event.notes}</p> : null}
+              <p className="m-0 mt-0.5 text-caption text-text-3"><time dir="ltr" dateTime={event.createdAtUtc}>{formatDateTime(event.createdAtUtc, locale)}</time></p>
             </li>
           ))}
         </ol>

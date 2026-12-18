@@ -88,7 +88,7 @@ export function CouponForm({ coupon, takenCodes, onSaved, onStale, onCancel, onD
         <DateField label={t("fields.startDate")} name="startDate" value={form.startDate} onChange={(startDate) => set({ startDate })} />
         <DateField label={t("fields.endDate")} name="endDate" value={form.endDate} onChange={(endDate) => set({ endDate })} error={endsBeforeStart(form) ? t("endBeforeStart") : fieldError("endsAtUtc")} />
       </div>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
         <CheckRow label={t("fields.oncePerCustomer")} checked={form.oncePerCustomer} onChange={(oncePerCustomer) => set({ oncePerCustomer })} />
         <CheckRow label={t("fields.isActive")} checked={form.isActive} onChange={(isActive) => set({ isActive })} />
@@ -102,7 +102,7 @@ export function CouponForm({ coupon, takenCodes, onSaved, onStale, onCancel, onD
         ) : null}
         {coupon ? null : <Button variant="ghost" onClick={onCancel}>{kit("cancel")}</Button>}
       </div>
-      {coupon && !canDelete(coupon) ? <p className="m-0 text-xs text-ink-muted">{t("usedNote")}</p> : null}
+      {coupon && !canDelete(coupon) ? <p className="m-0 text-xs text-text-3">{t("usedNote")}</p> : null}
       {submit.dialog}
       <ConfirmDialog open={deleting} title={t("delete")} body={t("deleteBody")} confirmLabel={t("delete")} danger onClose={() => setDeleting(false)} onConfirm={remove} />
     </form>

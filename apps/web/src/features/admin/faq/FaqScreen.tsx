@@ -56,14 +56,14 @@ export function FaqScreen() {
       cell: (faq) => (
         <button type="button" aria-current={faq.id === activeId ? "true" : undefined} onClick={() => select(faq.id)} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${faq.id === activeId ? "text-link" : ""}`}>
           <span dir="auto" className="max-w-72 truncate font-bold [unicode-bidi:isolate]">{faq.questionAr}</span>
-          {faq.topic ? <span className="text-xs text-ink-muted">{faq.topic}</span> : null}
+          {faq.topic ? <span className="text-xs text-text-3">{faq.topic}</span> : null}
         </button>
       )
     },
     { key: "scope", header: t("columns.scope"), cell: (faq) => <span className="whitespace-nowrap text-sm">{scopeText(faq)}</span> },
     {
       key: "excluded", header: t("columns.excluded"), align: "end",
-      cell: (faq) => <span className="text-xs text-ink-muted">{faq.excludedCategoryIds.length + faq.excludedItemCodes.length || t("none")}</span>
+      cell: (faq) => <span className="text-xs text-text-3">{faq.excludedCategoryIds.length + faq.excludedItemCodes.length || t("none")}</span>
     },
     { key: "status", header: t("columns.status"), cell: (faq) => <FaqStatusBadge status={faq.status} /> },
     actionsColumn((faq) => <RowAction kind="edit" subject={faq.questionAr} current={faq.id === activeId} onClick={() => select(faq.id)} />)
@@ -99,7 +99,7 @@ export function FaqScreen() {
             ) : selected ? (
               <FaqForm key={`${selected.id}-${selected.rowVersion}`} faq={selected} categories={data.categories} onSaved={(saved) => { set({ id: saved.id }); reload(); }} onDeleted={() => { set({ id: "" }); reload(); }} onStale={reload} onCancel={() => set({ id: "" })} />
             ) : (
-              <p className="m-0 text-sm text-ink-muted">{t("emptyEditor")}</p>
+              <p className="m-0 text-sm text-text-3">{t("emptyEditor")}</p>
             )}
           </section>
         </div>

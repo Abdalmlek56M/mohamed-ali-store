@@ -14,9 +14,9 @@ export function PermissionPicker({ codes, selected, onChange }: { codes: readonl
         const key = groupTitleKey(group.prefix);
         const all = groupSelected(group, selected);
         return (
-          <fieldset key={group.prefix} className="m-0 flex min-w-0 flex-col gap-1 rounded-control border border-line bg-paper p-3">
+          <fieldset key={group.prefix} className="m-0 flex min-w-0 flex-col gap-1 rounded-xl border border-border bg-surface-2 p-3">
             <legend className="px-1 text-sm font-bold">{key ? t(`groups.${key}`) : group.prefix}</legend>
-            <label className="flex min-h-11 items-center gap-3 text-xs font-bold text-ink-muted">
+            <label className="flex min-h-11 items-center gap-3 text-xs font-bold text-text-3">
               <input type="checkbox" checked={all} onChange={(event) => onChange(setGroup(group, selected, event.target.checked))} className="h-5 w-5 accent-primary" />
               {t("selectGroup")}
             </label>
@@ -27,7 +27,7 @@ export function PermissionPicker({ codes, selected, onChange }: { codes: readonl
                   <input type="checkbox" checked={selected.includes(code)} onChange={(event) => onChange(toggle(selected, code, event.target.checked))} className="h-5 w-5 accent-primary" />
                   <span className="flex min-w-0 flex-col">
                     {readable ? <span>{readable}</span> : null}
-                    <span dir="ltr" className="font-mono text-[11px] text-ink-muted [overflow-wrap:anywhere]">{code}</span>
+                    <span dir="ltr" className="font-mono text-[11px] text-text-3 [overflow-wrap:anywhere]">{code}</span>
                   </span>
                 </label>
               );
@@ -35,7 +35,7 @@ export function PermissionPicker({ codes, selected, onChange }: { codes: readonl
           </fieldset>
         );
       })}
-      {system.length > 0 ? <p role="status" className="m-0 rounded-control bg-error/10 px-3 py-2 text-sm font-bold text-error-text">{t("systemWarning")}</p> : null}
+      {system.length > 0 ? <p role="status" className="m-0 rounded-xl bg-danger/10 px-3 py-2 text-sm font-bold text-error-text">{t("systemWarning")}</p> : null}
     </div>
   );
 }

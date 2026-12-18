@@ -79,7 +79,7 @@ export function OrderTransferReceiptCard({ order, canReview, onUpdated, onStale 
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder={isAr ? "ملاحظة المراجعة (مطلوبة عند الرفض أو اختيارية عند الاعتماد)..." : "Review note (optional on approve, helpful on reject)..."}
-              className="h-9 w-full rounded-control border border-border bg-surface px-3 text-sm text-text placeholder:text-text-3"
+              className="h-9 w-full rounded-xl border border-border bg-surface px-3 text-sm text-text placeholder:text-text-3"
               maxLength={300}
             />
             <div className="flex flex-wrap items-center gap-2">

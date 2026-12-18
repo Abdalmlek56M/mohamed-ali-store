@@ -79,7 +79,7 @@ export function PurchaseEditor({ id, copyFromId = null }: { id: string | null; c
         }
       />
       {received ? <PurchaseReceivedPanel result={received} /> : null}
-      {purchase?.status === "Cancelled" ? <p role="status" className="m-0 rounded-control bg-line px-3 py-2 text-sm font-bold text-ink-muted">{t("cancelledNote")}</p> : null}
+      {purchase?.status === "Cancelled" ? <p role="status" className="m-0 rounded-xl bg-border px-3 py-2 text-sm font-bold text-text-3">{t("cancelledNote")}</p> : null}
       <PurchaseForm
         key={purchase ? `${purchase.id}-${purchase.rowVersion}` : "new"}
         purchase={purchase} today={today} lookups={{ ...state.data, partners }}

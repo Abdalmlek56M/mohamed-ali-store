@@ -27,12 +27,12 @@ export function BrandList({ brands, selectedId, onSelect, onReorder }: {
         {brands.map((brand, index) => {
           const active = brand.id === selectedId;
           return (
-            <DragItem key={brand.id} id={brand.id} handle disabled={!onReorder} label={t("drag")} className={`flex min-h-11 items-center gap-1 rounded-control bg-surface ${active ? "bg-primary-soft" : ""}`}>
+            <DragItem key={brand.id} id={brand.id} handle disabled={!onReorder} label={t("drag")} className={`flex min-h-11 items-center gap-1 rounded-xl bg-surface ${active ? "bg-primary-soft" : ""}`}>
               <button
                 type="button" aria-current={active ? "true" : undefined} onClick={() => onSelect(brand.id)}
-                className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-control px-2 text-start text-sm hover:bg-paper ${active ? "font-bold" : ""}`}
+                className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-start text-sm hover:bg-surface-2 ${active ? "font-bold" : ""}`}
               >
-                <span className="flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-paper">
+                <span className="flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-2">
                   {brand.logoStorageKey ? (
                     // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
                     <img src={mediaUrl(brand.logoStorageKey)} alt="" className="h-full w-full object-contain" />

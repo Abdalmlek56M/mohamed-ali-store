@@ -13,6 +13,9 @@ public static partial class RetailEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         var end = to ?? BusinessDay.Today(timeProvider, businessTimeZone);
-        return TypedResults.Ok(await composer.BuildAsync(from ?? end.AddDays(1 - DefaultDashboardDays), end, businessTimeZone, ct));
+        return TypedResults.Ok(await composer.BuildAsync(from ?? end.AddDays(1 - DefaultDashboardDays), end, businessTimeZone, ct,
+            includeVaults: context.HasPermission("Finance.ViewVaults"),
+            includeCosts: context.HasPermission("Inventory.ViewCosts"),
+            includeRequests: context.HasPermission("Requests.View")));
     }
 }

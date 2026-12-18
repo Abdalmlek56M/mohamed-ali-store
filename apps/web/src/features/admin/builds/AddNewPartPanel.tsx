@@ -66,14 +66,14 @@ export function AddNewPartPanel({ lookups, onClose, ...action }: BuildActionProp
 
   return (
     <form
-      className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3"
+      className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-3"
       onSubmit={(event) => {
         event.preventDefault();
         void add();
       }}
     >
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <CategorySelect tree={lookups.tree} name="newPartCategory" value={form.categoryId} onChange={(categoryId) => set({ categoryId })} error={error("categoryId")} />
         <ModelInput
@@ -111,7 +111,7 @@ export function AddNewPartPanel({ lookups, onClose, ...action }: BuildActionProp
       <TextAreaField label={lines("internalNote")} name="newPartNote" value={form.internalNote} onChange={(internalNote) => set({ internalNote })} rows={2} maxLength={1000} error={error("internalNote")} />
       {canBuy ? (
         <div className="flex flex-col gap-3">
-          <p className="m-0 text-xs text-ink-muted">{t("sellerHint")}</p>
+          <p className="m-0 text-xs text-text-3">{t("sellerHint")}</p>
           <SellerPicker
             seller={seller} readOnly={false} governorates={[]}
             onPick={(picked) => {

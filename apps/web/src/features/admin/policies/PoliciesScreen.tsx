@@ -69,10 +69,10 @@ export function PoliciesScreen() {
                 const current = kind.slug === active.slug;
                 return (
                   <li key={kind.slug}>
-                    <button type="button" aria-current={current ? "true" : undefined} onClick={() => set({ kind: kind.slug })} className={`flex w-full flex-col items-start gap-1 rounded-card border bg-surface p-4 text-start ${current ? "border-primary" : "border-line"}`}>
+                    <button type="button" aria-current={current ? "true" : undefined} onClick={() => set({ kind: kind.slug })} className={`flex w-full flex-col items-start gap-1 rounded-2xl border bg-surface p-4 text-start ${current ? "border-primary" : "border-border"}`}>
                       <span className="font-bold">{kindsText(kind.slug)}</span>
                       {info.published ? (
-                        <span className="text-xs text-ink-muted">
+                        <span className="text-xs text-text-3">
                           {t("publishedInfo", { version: info.published.versionNumber, date: formatDateTimeFull(info.published.publishedAtUtc ?? info.published.updatedAtUtc, locale) })}
                         </span>
                       ) : <span className="text-xs text-error-text">{t("notPublished")}</span>}
@@ -89,7 +89,7 @@ export function PoliciesScreen() {
               <PolicyEditor key={`${summary.draft.id}-${summary.draft.rowVersion}`} policy={summary.draft} onSaved={reload} onStale={reload} />
             ) : (
               <div className="flex flex-col items-start gap-2">
-                <p className="m-0 text-sm text-ink-muted">{summary.published ? t("startFromPublished") : t("startFirst")}</p>
+                <p className="m-0 text-sm text-text-3">{summary.published ? t("startFromPublished") : t("startFirst")}</p>
                 <Button variant="primary" icon={summary.published ? PlusIcon : PencilIcon} className="self-start" loading={starting} onClick={() => void startDraft()}>
                   {summary.published ? t("newVersion") : t("write")}
                 </Button>

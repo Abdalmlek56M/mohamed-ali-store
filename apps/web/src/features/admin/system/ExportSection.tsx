@@ -59,15 +59,15 @@ export function ExportSection({ datasets }: { datasets: readonly ExportDataset[]
           <DateField label={t("to")} name="to" value={to} onChange={setTo} error={submit.errors.fields.to} />
         </div>
         {badRange ? <FormMessage message={t("badRange")} /> : null}
-        {dataset === "customers" ? <p className="m-0 text-xs text-ink-muted">{t("stepUpNote")}</p> : null}
-        {format === "pdf" ? <p className="m-0 text-xs text-ink-muted">{t("pdf.note")}</p> : null}
+        {dataset === "customers" ? <p className="m-0 text-xs text-text-3">{t("stepUpNote")}</p> : null}
+        {format === "pdf" ? <p className="m-0 text-xs text-text-3">{t("pdf.note")}</p> : null}
         <FormMessage message={submit.errors.general ?? submit.errors.fields.format ?? null} />
         <Button type="submit" variant="primary" icon={format === "pdf" ? PrinterIcon : DownloadIcon} loading={submit.busy} disabled={badRange} className="self-start">
           {format === "pdf" ? t("pdf.button") : t("download")}
         </Button>
         {submit.dialog}
       </form>
-      <p className="m-0 text-xs text-ink-muted">{t("audited")}</p>
+      <p className="m-0 text-xs text-text-3">{t("audited")}</p>
       {printed ? <ExportPrintSheet {...printed} onDone={donePrinting} /> : null}
     </SectionCard>
   );

@@ -72,10 +72,10 @@ export function ImageSlot({ storageKey, canManage, text, onUpload, onRemove }: {
   const paste = useImagePaste((file) => void upload(file), busy || !canManage);
   if (!canManage && !storageKey) return null;
   return (
-    <div className="flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3 focus-visible:outline-2 focus-visible:outline-focus" {...(canManage ? paste : {})}>
+    <div className="flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3 focus-visible:outline-2 focus-visible:outline-focus" {...(canManage ? paste : {})}>
       <h3 className="m-0 text-[15px] font-bold">{text.title}</h3>
       <div className="flex flex-wrap items-center gap-3">
-        <span className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-control bg-surface">
+        <span className="flex h-16 w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface">
           {storageKey ? (
             // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
             <img src={mediaUrl(storageKey)} alt={text.alt} className="h-full w-full object-contain" />
@@ -93,8 +93,8 @@ export function ImageSlot({ storageKey, canManage, text, onUpload, onRemove }: {
           </div>
         ) : null}
       </div>
-      <p className="m-0 text-xs text-ink-muted">{text.hint}</p>
-      {canManage ? <p className="m-0 text-xs text-ink-muted">{tPaste("hint")}</p> : null}
+      <p className="m-0 text-xs text-text-3">{text.hint}</p>
+      {canManage ? <p className="m-0 text-xs text-text-3">{tPaste("hint")}</p> : null}
       <ConfirmDialog open={removing} title={text.removeTitle} body={text.removeBody} confirmLabel={text.remove} danger onClose={() => setRemoving(false)} onConfirm={remove} />
     </div>
   );

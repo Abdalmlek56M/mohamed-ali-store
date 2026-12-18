@@ -16,7 +16,7 @@ export function AddStockPartPanel({ onClose, ...action }: BuildActionProps & { o
   const { submit, run } = useBuildAction(action);
 
   return (
-    <div className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3">
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
         <Button size="sm" icon={CloseIcon} onClick={onClose}>{t("close")}</Button>

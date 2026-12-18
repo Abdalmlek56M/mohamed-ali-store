@@ -34,7 +34,7 @@ function AddRestriction({ userId, onAdded }: { userId: string; onAdded: () => vo
   }
 
   return (
-    <form className="flex flex-col gap-3 border-t border-line pt-3" onSubmit={(event) => { event.preventDefault(); if (restrictionValid(form)) setConfirming(true); }}>
+    <form className="flex flex-col gap-3 border-t border-border pt-3" onSubmit={(event) => { event.preventDefault(); if (restrictionValid(form)) setConfirming(true); }}>
       <h4 className="m-0 text-sm font-bold">{t("add")}</h4>
       <SelectField
         label={t("type")} name="type" value={form.type} error={submit.errors.fields.type}
@@ -66,18 +66,18 @@ export function UserRestrictions({ userId }: { userId: string }) {
   return (
     <section className="flex min-w-0 flex-col gap-3">
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-      {state.status === "loading" ? <div aria-hidden="true" className="h-16 animate-pulse rounded-control bg-line" /> : null}
+      {state.status === "loading" ? <div aria-hidden="true" className="h-16 animate-pulse rounded-xl bg-border" /> : null}
       {state.status === "error" ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="m-0 font-bold">{t("failed")}</p>
           <Button variant="primary" icon={RefreshIcon} onClick={reload}>{t("retry")}</Button>
         </div>
       ) : null}
-      {state.status === "ready" && state.data.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("empty")}</p> : null}
+      {state.status === "ready" && state.data.length === 0 ? <p className="m-0 text-sm text-text-3">{t("empty")}</p> : null}
       {state.status === "ready" && state.data.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {state.data.map((item) => (
-            <li key={item.id} className="flex flex-col gap-1.5 rounded-control border border-line bg-paper p-3 text-sm">
+            <li key={item.id} className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface-2 p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-bold">{t(`types.${restrictionType(item.type)}`)}</span>
@@ -88,10 +88,10 @@ export function UserRestrictions({ userId }: { userId: string }) {
                 ) : null}
               </div>
               <p className="m-0 [overflow-wrap:anywhere]">{item.reason}</p>
-              <p className="m-0 text-xs text-ink-muted">
+              <p className="m-0 text-xs text-text-3">
                 {t("from")}: <span dir="ltr">{formatDateTime(item.effectiveAtUtc, locale)}</span>{listSeparator(locale)}{t("untilLabel")}: <span dir="ltr">{item.expiresAtUtc ? formatDateTime(item.expiresAtUtc, locale) : t("forever")}</span>
               </p>
-              {item.reinstatementReason ? <p className="m-0 text-xs text-ink-muted [overflow-wrap:anywhere]">{t("reinstatedBecause", { reason: item.reinstatementReason })}</p> : null}
+              {item.reinstatementReason ? <p className="m-0 text-xs text-text-3 [overflow-wrap:anywhere]">{t("reinstatedBecause", { reason: item.reinstatementReason })}</p> : null}
             </li>
           ))}
         </ul>

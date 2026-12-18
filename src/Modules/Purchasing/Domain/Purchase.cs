@@ -73,8 +73,9 @@ public sealed class Purchase
             throw new PurchasingException(409, $"Purchase {Code} is {Status}; only a received purchase can be deducted.");
         amount = decimal.Round(amount, 2);
         if (amount <= 0) throw new PurchasingException(400, "The deduction must be more than zero.");
-        var deduction = Math.Min(amount, Remaining);
-        Remaining = decimal.Round(Remaining - deduction, 2);
+        if (amount > Remaining)
+            throw new PurchasingException(409, "The deduction exceeds what is still owed on this purchase.");
+        Remaining = decimal.Round(Remaining - amount, 2);
         UpdatedAtUtc = now;
     }
 

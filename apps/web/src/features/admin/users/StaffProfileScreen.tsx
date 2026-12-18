@@ -20,7 +20,7 @@ import { ArrowBackIcon, RefreshIcon } from "@/components/ui/icons";
 import { cardClass } from "@/components/ui/Card";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
-const tabButton = "h-10 whitespace-nowrap rounded-control px-3.5 text-[13px]";
+const tabButton = "h-10 whitespace-nowrap rounded-xl px-3.5 text-[13px]";
 
 /** ADM-User profile: who the staff member is, account controls, and tabs for details, roles, purchases, note and restrictions. */
 export function StaffProfileScreen({ id }: { id: string }) {
@@ -65,11 +65,11 @@ export function StaffProfileScreen({ id }: { id: string }) {
           <StaffAccountControls user={user} isSelf={isSelf} onChanged={reload} />
         </div>
         <section className={cardClass({ className: "gap-3.5" })}>
-          <div role="group" aria-label={t("profile.sections")} className="flex flex-wrap gap-1 rounded-card border border-line bg-surface p-1">
+          <div role="group" aria-label={t("profile.sections")} className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface p-1">
             {staffTabs(isSelf).map((key) => (
               <button
                 key={key} type="button" aria-pressed={tab === key} onClick={() => setRawTab(key)}
-                className={`${tabButton} ${tab === key ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-line"}`}
+                className={`${tabButton} ${tab === key ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-border"}`}
               >
                 {tabLabel(key)}
               </button>

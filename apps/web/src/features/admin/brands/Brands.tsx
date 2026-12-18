@@ -70,21 +70,21 @@ export function Brands() {
         <ErrorPanel message={t("failed")} retryLabel={t("retry")} onRetry={reload} />
       ) : (
         <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-2 rounded-card border border-line bg-surface p-3">
+          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3">
             <label htmlFor="brand-search" className="sr-only">{t("search")}</label>
             <input
               id="brand-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")}
-              autoComplete="off" className="h-11 w-full rounded-control border border-input-line bg-surface px-3 text-sm"
+              autoComplete="off" className="h-11 w-full rounded-xl border border-input-line bg-surface px-3 text-sm"
             />
-            {state.status === "loading" ? <div aria-hidden="true" className="h-64 animate-pulse rounded-control bg-paper" /> : shown.length === 0 ? (
-              <p className="m-0 p-3 text-sm text-ink-muted">{brands.length === 0 ? t("emptyList") : t("noMatch")}</p>
+            {state.status === "loading" ? <div aria-hidden="true" className="h-64 animate-pulse rounded-xl bg-surface-2" /> : shown.length === 0 ? (
+              <p className="m-0 p-3 text-sm text-text-3">{brands.length === 0 ? t("emptyList") : t("noMatch")}</p>
             ) : (
               <BrandList
                 brands={shown} selectedId={selected?.id ?? null} onSelect={(id) => { setSelectedId(id); setCreating(false); }}
                 onReorder={orderable ? (ids) => void reorder(ids) : undefined}
               />
             )}
-            {orderable && shown.length > 1 ? <p className="m-0 px-1 text-xs text-ink-muted">{t("orderHint")}</p> : null}
+            {orderable && shown.length > 1 ? <p className="m-0 px-1 text-xs text-text-3">{t("orderHint")}</p> : null}
           </div>
 
           <section ref={panelRef} className={cardClass({ className: "scroll-mt-20 gap-4" })}>
@@ -103,7 +103,7 @@ export function Brands() {
                 <BrandLogoCard brand={selected} onChanged={() => reload()} />
               </>
             ) : (
-              <p className="m-0 text-sm text-ink-muted">{t("empty")}</p>
+              <p className="m-0 text-sm text-text-3">{t("empty")}</p>
             )}
           </section>
         </div>

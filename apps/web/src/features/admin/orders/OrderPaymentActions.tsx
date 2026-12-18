@@ -37,7 +37,7 @@ function PaymentStatusForm(props: OrderActionProps) {
         label={t("payment.status.label")} name="paymentStatus" value={status} onChange={setStatus} error={submit.errors.fields.paymentStatus}
         options={SETTABLE_PAYMENT_STATUSES.map((value) => ({ value, label: t(`paymentStatuses.${value}`) }))}
       />
-      <p className="m-0 text-xs text-ink-muted">{t("payment.status.hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("payment.status.hint")}</p>
       <TextField label={t("payment.status.note")} name="statusNote" value={note} onChange={setNote} error={submit.errors.fields.notes} />
       <FormMessage message={submit.errors.general} />
       <Button type="submit" icon={CheckIcon} className="self-start" loading={submit.busy}>{t("payment.status.submit")}</Button>

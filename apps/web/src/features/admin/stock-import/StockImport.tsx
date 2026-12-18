@@ -59,14 +59,14 @@ export function StockImport() {
             {t("step2.choose")}
             <input type="file" accept=".xlsx" disabled={check.busy || commit.busy} onChange={(event) => void choose(event)} className="sr-only" />
           </label>
-          <span dir="auto" className="text-sm text-ink-muted [unicode-bidi:isolate]">{file ? file.name : t("step2.noFile")}</span>
+          <span dir="auto" className="text-sm text-text-3 [unicode-bidi:isolate]">{file ? file.name : t("step2.noFile")}</span>
         </div>
         <FormMessage message={fileError ?? check.errors.general} />
         {result && summary ? (
           <>
-            <div className="overflow-x-auto rounded-card border border-line bg-surface">
+            <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
               <table aria-label={t("table.label")} className="data-table w-full border-collapse text-sm">
-                <thead className="bg-paper text-[13px] text-ink-muted">
+                <thead className="bg-surface-2 text-[13px] text-text-3">
                   <tr>
                     {COLUMNS.map((column) => <th key={column} scope="col" className="whitespace-nowrap px-3 py-2.5 text-start font-bold">{t(`table.${column}`)}</th>)}
                   </tr>
@@ -75,7 +75,7 @@ export function StockImport() {
                   {result.rows.map((row) => {
                     const known = conditionKey(row.condition);
                     return (
-                      <tr key={row.row} className={`border-t border-line ${rowHasErrors(row) ? "bg-paper" : ""}`}>
+                      <tr key={row.row} className={`border-t border-border ${rowHasErrors(row) ? "bg-surface-2" : ""}`}>
                         <td dir="ltr" className="px-3 py-2.5 text-start font-mono">{row.row}</td>
                         <td dir="auto" className="px-3 py-2.5 [unicode-bidi:isolate]">{row.modelName || t("none")}</td>
                         <td className="whitespace-nowrap px-3 py-2.5">{known ? condition(known) : t("none")}</td>
@@ -104,7 +104,7 @@ export function StockImport() {
         {result?.imported ? (
           <div role="status" className="flex flex-col gap-3">
             <p className="m-0 font-bold">{t("step3.done", { count: result.items?.length ?? result.itemsToCreate })}</p>
-            <p className="m-0 text-sm text-ink-muted">{t("step3.photosHint")}</p>
+            <p className="m-0 text-sm text-text-3">{t("step3.photosHint")}</p>
             <Link href="/admin/inventory" className={`${buttonClass({ variant: "primary" })} self-start`}><BoxIcon size={buttonIconSize()} />{t("step3.openStock")}</Link>
           </div>
         ) : (

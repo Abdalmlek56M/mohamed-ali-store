@@ -68,9 +68,11 @@ public sealed class CustomerProfileComposer(
     {
         await customers.GetAsync(id, cancellationToken);
         var profile = await currentUsers.GetAsync(id, cancellationToken, activeOnly: false);
+        var safeOrders = (await orders.ListMyOrdersAsync(id, cancellationToken))
+            .Select(o => o with { TrackingToken = "" }).ToList();
         return new CustomerViewAs(profile!, await addresses.ListAsync(id, cancellationToken),
-            await orders.ListMyOrdersAsync(id, cancellationToken), await warranties.ListMineAsync(id, cancellationToken),
-            await invoices.ListMineAsync(id, cancellationToken), await requests.ListMineAsync(id, cancellationToken),
+            safeOrders, await warranties.ListMineAsync(id, cancellationToken),
+            await invoices.ListMineAsync(id, includeAccessToken: false, cancellationToken), await requests.ListMineAsync(id, cancellationToken),
             await builds.ListMineAsync(id, cancellationToken), await orders.ListMyCouponUsesAsync(id, cancellationToken));
     }
 }

@@ -51,7 +51,7 @@ export function Coupons() {
     ) : (
       <span className="flex flex-col">
         <span className="font-bold">{coupon.discountValue}%</span>
-        {coupon.maxDiscount !== null ? <span className="text-xs text-ink-muted">{t("maxDiscountNote", { amount: formatEgp(coupon.maxDiscount, locale) })}</span> : null}
+        {coupon.maxDiscount !== null ? <span className="text-xs text-text-3">{t("maxDiscountNote", { amount: formatEgp(coupon.maxDiscount, locale) })}</span> : null}
       </span>
     )
   ), [locale, t]);
@@ -62,7 +62,7 @@ export function Coupons() {
       cell: (coupon) => (
         <button type="button" aria-current={coupon.id === activeId ? "true" : undefined} onClick={() => { setCreating(false); set({ id: coupon.id }); }} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${coupon.id === activeId ? "text-link" : ""}`}>
           <span dir="auto" className="max-w-64 truncate font-bold [unicode-bidi:isolate]">{coupon.sourceName}</span>
-          <span dir="ltr" className="font-mono text-xs text-ink-muted">{coupon.code}</span>
+          <span dir="ltr" className="font-mono text-xs text-text-3">{coupon.code}</span>
         </button>
       )
     },
@@ -73,7 +73,7 @@ export function Coupons() {
       cell: (coupon) => (
         <span className="flex flex-col items-end whitespace-nowrap">
           <span className="font-bold">{coupon.maxUses === null ? coupon.uses : t("usesOf", { uses: coupon.uses, max: coupon.maxUses })}</span>
-          <span className="text-xs text-ink-muted">{t("completed", { count: coupon.completedUses })}</span>
+          <span className="text-xs text-text-3">{t("completed", { count: coupon.completedUses })}</span>
         </span>
       )
     },

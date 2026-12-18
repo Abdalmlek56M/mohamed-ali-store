@@ -48,7 +48,7 @@ export function PartnerParts({ parts }: { parts: readonly FinancedPart[] }) {
     <section className="flex min-w-0 flex-col gap-3">
       <h3 className="m-0 text-[15px] font-bold">{t("title", { count: parts.length })}</h3>
       <DataTable label={t("title", { count: parts.length })} columns={columns} state={{ status: "ready", data: parts }} onRetry={() => undefined} rowKey={(part) => part.unitId} empty={t("empty")} />
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
     </section>
   );
 }

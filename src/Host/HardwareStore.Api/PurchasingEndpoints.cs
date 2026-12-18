@@ -88,21 +88,27 @@ public static class PurchasingEndpoints
         PartnerService partners, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        await EnsureFinancingPartnersAsync(request, partners, ct);
+        await EnsureFinancingPartnersAsync(request, context, partners, ct);
         return TypedResults.Created((string?)null, await purchases.CreateAsync(request, actorId, ct));
     }
 
-    private static async Task<Ok<PurchaseView>> UpdatePurchaseAsync(Guid id, PurchaseRequest request, PurchaseService purchases, PartnerService partners,
+    private static async Task<Ok<PurchaseView>> UpdatePurchaseAsync(Guid id, PurchaseRequest request, HttpContext context, PurchaseService purchases, PartnerService partners,
         CancellationToken ct)
     {
-        await EnsureFinancingPartnersAsync(request, partners, ct);
+        await EnsureFinancingPartnersAsync(request, context, partners, ct);
         return TypedResults.Ok(await purchases.UpdateAsync(id, request, ct));
     }
 
     /// <summary>A draft line may only name an active financed-parts partner (Retail owns partners; the receipt checks again).</summary>
-    private static async Task EnsureFinancingPartnersAsync(PurchaseRequest request, PartnerService partners, CancellationToken ct)
+    private static async Task EnsureFinancingPartnersAsync(PurchaseRequest request, HttpContext context, PartnerService partners, CancellationToken ct)
     {
-        foreach (var partnerId in (request.Lines ?? []).Select(line => line.PartnerId).OfType<Guid>().Distinct())
+        var lines = request.Lines ?? [];
+        if (lines.Any(line => line.PartnerId is not null || line.PartnerPercent is not null)
+            && !context.HasPermission("Finance.ManagePartnerAgreements"))
+        {
+            throw new PurchasingException(StatusCodes.Status403Forbidden, "Partner financing requires the Finance.ManagePartnerAgreements permission.");
+        }
+        foreach (var partnerId in lines.Select(line => line.PartnerId).OfType<Guid>().Distinct())
             await partners.EnsureCanFinanceAsync(partnerId, ct);
     }
 
@@ -110,7 +116,8 @@ public static class PurchasingEndpoints
         TypedResults.Ok(await purchases.CancelAsync(id, request.RowVersion, ct));
 
     private static async Task<Ok<PurchaseReceived>> ReceivePurchaseAsync(Guid id, HttpContext context, PurchaseReceiptService receipts, CancellationToken ct) =>
-        TypedResults.Ok(await receipts.ReceiveAsync(id, context.RequireUserId(), ct));
+        TypedResults.Ok(await receipts.ReceiveAsync(id, context.RequireUserId(),
+            context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
 
     private static async Task<Ok<PurchaseView>> PayPurchaseAsync(Guid id, PurchasePaymentRequest request, HttpContext context, PurchasePaymentService payments, CancellationToken ct) =>
         TypedResults.Ok(await payments.PayAsync(id, request, context.RequireUserId(), ct));

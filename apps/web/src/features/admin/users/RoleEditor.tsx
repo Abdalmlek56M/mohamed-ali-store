@@ -59,7 +59,7 @@ export function RoleEditor({ role, onSaved, onClose }: { role: StaffRole | null;
           </div>
         )}
         <h3 className="m-0 text-[15px] font-bold">{t("permissions")}</h3>
-        {permissions.state.status === "loading" ? <div aria-hidden="true" className="h-32 animate-pulse rounded-control bg-line" /> : null}
+        {permissions.state.status === "loading" ? <div aria-hidden="true" className="h-32 animate-pulse rounded-xl bg-border" /> : null}
         {permissions.state.status === "error" ? (
           <div role="alert" className="flex flex-col items-start gap-2">
             <p className="m-0 font-bold">{t("failed")}</p>
@@ -67,7 +67,7 @@ export function RoleEditor({ role, onSaved, onClose }: { role: StaffRole | null;
           </div>
         ) : null}
         {permissions.state.status === "ready" ? <PermissionPicker codes={permissions.state.data} selected={selected} onChange={setSelected} /> : null}
-        <p className="m-0 text-xs text-ink-muted">{t("stepUpNote")}</p>
+        <p className="m-0 text-xs text-text-3">{t("stepUpNote")}</p>
         <FormMessage message={formMessage(submit.errors, ["code", "name"])} />
         <Button type="submit" variant="primary" icon={role ? SaveIcon : PlusIcon} className="self-start" loading={submit.busy} disabled={!valid}>{role ? t("save") : t("create")}</Button>
         {submit.dialog}

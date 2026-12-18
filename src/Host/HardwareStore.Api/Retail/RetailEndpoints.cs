@@ -65,8 +65,8 @@ public static partial class RetailEndpoints
         admin.MapPost("/orders/{id:guid}/status", UpdateStatusAsync).RequireAuthorization();
         admin.MapPost("/orders/{id:guid}/complete", CompleteOrderAsync).RequirePermission("Sales.CompleteOrder");
         admin.MapPost("/orders/{id:guid}/payment", UpdatePaymentAsync).RequirePermission("Finance.VerifyPayment");
-        admin.MapPost("/orders/{id:guid}/payment/waive", WaivePaymentAsync).RequirePermission("Finance.VerifyPayment");
-        admin.MapPost("/orders/{id:guid}/deposit/waive", WaiveDepositAsync).RequirePermission("Finance.VerifyPayment");
+        admin.MapPost("/orders/{id:guid}/payment/waive", WaivePaymentAsync).RequirePermission("Finance.VerifyPayment").RequireStepUp();
+        admin.MapPost("/orders/{id:guid}/deposit/waive", WaiveDepositAsync).RequirePermission("Finance.VerifyPayment").RequireStepUp();
         admin.MapPost("/orders/{id:guid}/payments", AddPaymentAsync).RequirePermission("Finance.VerifyPayment");
         admin.MapPut("/orders/{id:guid}/shipping", SetShippingAsync).RequirePermission("Sales.ApproveOrder");
         admin.MapPut("/orders/{id:guid}/reservation", SetReservationAsync).RequirePermission("Sales.ApproveOrder");
@@ -110,14 +110,14 @@ public static partial class RetailEndpoints
         admin.MapPut("/recurring-expenses/{id:guid}", UpdateRecurringExpenseAsync).RequirePermission("Finance.ManageExpenses");
         admin.MapGet("/payroll", ListPayrollRosterAsync).RequirePermission("Finance.ViewReports");
         admin.MapPut("/payroll/{userId:guid}", UpsertStaffSalaryAsync).RequirePermission("Finance.ManageExpenses");
-        admin.MapPost("/payroll/{userId:guid}/pay", PayStaffSalaryAsync).RequirePermission("Finance.ManageExpenses");
+        admin.MapPost("/payroll/{userId:guid}/pay", PayStaffSalaryAsync).RequirePermission("Finance.ManageExpenses").RequireStepUp();
         admin.MapGet("/payroll/{userId:guid}/payments", ListStaffPayrollPaymentsAsync).RequirePermission("Finance.ViewReports");
         admin.MapGet("/money/accounts", ListMoneyAccountsAsync).RequirePermission("Finance.ViewVaults");
         admin.MapGet("/money/accounts/{id:guid}/movements", ListMoneyMovementsAsync).RequirePermission("Finance.ViewVaults");
         admin.MapPost("/money/accounts", CreateMoneyAccountAsync).RequirePermission("Finance.Disburse");
         admin.MapPut("/money/accounts/{id:guid}", UpdateMoneyAccountAsync).RequirePermission("Finance.Disburse");
-        admin.MapDelete("/money/accounts/{id:guid}", DeleteMoneyAccountAsync).RequirePermission("Finance.Disburse");
-        admin.MapPost("/money/transfers", TransferMoneyAsync).RequirePermission("Finance.Disburse");
+        admin.MapDelete("/money/accounts/{id:guid}", DeleteMoneyAccountAsync).RequirePermission("Finance.Disburse").RequireStepUp();
+        admin.MapPost("/money/transfers", TransferMoneyAsync).RequirePermission("Finance.Disburse").RequireStepUp();
         admin.MapGet("/reports/business", BusinessReportAsync).RequirePermission("Finance.ViewReports");
         admin.MapGet("/partner/adjustments", ListAdjustmentsAsync).RequirePermission("Finance.ViewReports");
         admin.MapGet("/partners", ListPartnersAsync).RequirePermission("Finance.ViewReports");
@@ -127,12 +127,12 @@ public static partial class RetailEndpoints
         admin.MapGet("/partners/{id:guid}/payouts", ListPartnerPayoutsAsync).RequirePermission("Finance.ViewReports");
         admin.MapPost("/partners", CreatePartnerAsync).RequirePermission("Finance.ManagePartnerAgreements");
         admin.MapPut("/partners/{id:guid}", UpdatePartnerAsync).RequirePermission("Finance.ManagePartnerAgreements");
-        admin.MapPost("/partners/{id:guid}/capital", AddPartnerCapitalAsync).RequirePermission("Finance.ManagePartnerAgreements");
-        admin.MapPost("/partners/month-close", CloseMonthAsync).RequirePermission("Finance.ManagePartnerAgreements");
+        admin.MapPost("/partners/{id:guid}/capital", AddPartnerCapitalAsync).RequirePermission("Finance.ManagePartnerAgreements").RequireStepUp();
+        admin.MapPost("/partners/month-close", CloseMonthAsync).RequirePermission("Finance.ManagePartnerAgreements").RequireStepUp();
         admin.MapPut("/units/{id:guid}/partner", AssignUnitPartnerAsync).RequirePermission("Finance.ManagePartnerAgreements");
         admin.MapPut("/units/{id:guid}/stock-value", SetUnitStockValueAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPut("/units/{id:guid}/serial", SetUnitSerialAsync).RequirePermission("Inventory.StockAdjust");
-        admin.MapPost("/partners/{id:guid}/payouts", PayoutPartnerAsync).RequirePermission("Finance.PostPartnerSettlements");
+        admin.MapPost("/partners/{id:guid}/payouts", PayoutPartnerAsync).RequirePermission("Finance.PostPartnerSettlements").RequireStepUp();
 
         endpoints.MapGet("/api/v1/store/items", ListStoreItemsAsync).AllowAnonymous();
         endpoints.MapGet("/api/v1/store/items/{key}", GetStoreItemAsync).AllowAnonymous();

@@ -15,7 +15,7 @@ import { governorateName, monthYear } from "./customer-rules";
 function Row({ label, value, mono = false, long = false }: { label: string; value: string; mono?: boolean; long?: boolean }) {
   return (
     <div className={long ? "flex flex-col gap-0.5 text-sm" : "flex justify-between gap-4 text-sm"}>
-      <dt className="shrink-0 text-ink-muted">{label}</dt>
+      <dt className="shrink-0 text-text-3">{label}</dt>
       <dd
         dir={mono ? "ltr" : "auto"} title={long ? value : undefined}
         className={`m-0 min-w-0 ${long ? "truncate text-start" : "text-end"} ${mono ? "font-mono text-[13px]" : ""}`}
@@ -44,7 +44,7 @@ export function CustomerProfileCard({ profile, rates }: { profile: CustomerProfi
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <b className="text-lg">{account.name}</b>
-          <span className="text-xs text-ink-muted">{t("memberSince", { date: monthYear(account.createdAtUtc, locale) })}</span>
+          <span className="text-xs text-text-3">{t("memberSince", { date: monthYear(account.createdAtUtc, locale) })}</span>
         </span>
       </div>
 
@@ -62,7 +62,7 @@ export function CustomerProfileCard({ profile, rates }: { profile: CustomerProfi
         </span>
       </div>
 
-      <dl className="m-0 flex flex-col gap-2.5 border-t border-line pt-3">
+      <dl className="m-0 flex flex-col gap-2.5 border-t border-border pt-3">
         <Row label={t("leadSource")} value={profile.sales.stats.leadSource ?? t("none")} />
         <Row label={t("usage")} value={usage ? usageLabels(usage) : t("none")} />
         <Row label={t("totalSpent")} value={formatEgp(profile.sales.stats.totalSpent, locale)} />
@@ -71,7 +71,7 @@ export function CustomerProfileCard({ profile, rates }: { profile: CustomerProfi
       </dl>
 
       {profile.linkedStaff.length > 0 ? (
-        <div className="flex flex-col gap-1.5 border-t border-line pt-3 text-sm">
+        <div className="flex flex-col gap-1.5 border-t border-border pt-3 text-sm">
           <b>{t("staffAccount")}</b>
           {profile.linkedStaff.map((staff) => has("System.ManageUsers") ? (
             <Link key={staff.id} href={`/admin/users/${staff.id}`} className="font-bold text-link hover:underline">{staff.name}</Link>

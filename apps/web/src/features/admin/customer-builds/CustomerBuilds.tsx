@@ -64,7 +64,7 @@ export function CustomerBuilds() {
         return (
           <span className="flex min-w-0 flex-col items-start gap-0.5">
             <NameCell name={build.name?.trim() || t("untitled")} detail={build.authorName ?? t("anonymous")} />
-            {usage ? <span className="text-xs text-ink-muted">{tu(usage)}</span> : null}
+            {usage ? <span className="text-xs text-text-3">{tu(usage)}</span> : null}
           </span>
         );
       }
@@ -75,7 +75,7 @@ export function CustomerBuilds() {
         <ul className="m-0 flex max-w-80 list-none flex-col gap-0.5 p-0 text-xs">
           {build.parts.map((part) => (
             <li key={`${part.slot}-${part.modelName}`} dir="ltr" className="truncate text-start [unicode-bidi:isolate]">
-              <span className="font-mono text-ink-muted">{part.slot}</span> {part.modelName}
+              <span className="font-mono text-text-3">{part.slot}</span> {part.modelName}
             </li>
           ))}
         </ul>
@@ -116,7 +116,7 @@ export function CustomerBuilds() {
   return (
     <>
       <PageHeader title={t("title")} />
-      <p className="m-0 max-w-3xl text-sm text-ink-muted">{t("intro")}</p>
+      <p className="m-0 max-w-3xl text-sm text-text-3">{t("intro")}</p>
       <FilterBar>
         <FilterSelect
           label={t("statusLabel")} value={status} onChange={(next) => set({ status: next })}

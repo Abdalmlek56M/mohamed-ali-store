@@ -102,7 +102,7 @@ export function FaqForm({ faq, categories, onSaved, onDeleted, onStale, onCancel
 
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField label={t("fields.youTube")} name="youTubeUrl" value={form.youTubeUrl} onChange={(youTubeUrl) => set({ youTubeUrl })} ltr error={submit.errors.fields.youTubeUrl} />
-          <p className="m-0 self-end pb-3 text-xs text-ink-muted">{t("fields.youTubeHint")}</p>
+          <p className="m-0 self-end pb-3 text-xs text-text-3">{t("fields.youTubeHint")}</p>
         </div>
 
         <FormMessage message={submit.errors.general} />

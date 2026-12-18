@@ -29,9 +29,9 @@ export function RequestNoteForm({ request, canManage, onSaved, onStale }: { requ
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-      {request.internalNote ? <p className="m-0 whitespace-pre-wrap text-sm text-ink-muted">{request.internalNote}</p> : null}
+      {request.internalNote ? <p className="m-0 whitespace-pre-wrap text-sm text-text-3">{request.internalNote}</p> : null}
       {canManage ? (
         <form
           className="flex flex-col gap-3"

@@ -38,10 +38,10 @@ export function RequestReplyForm({ request, canManage, onSaved, onStale }: { req
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-      <p className="m-0 text-xs text-ink-muted">{request.userAccountId ? t("inAccount") : t("noAccount")}</p>
-      {request.reply && request.repliedAtUtc ? <p className="m-0 text-xs text-ink-muted">{t("sentAt", { date: formatDateTime(request.repliedAtUtc, locale) })}</p> : null}
+      <p className="m-0 text-xs text-text-3">{request.userAccountId ? t("inAccount") : t("noAccount")}</p>
+      {request.reply && request.repliedAtUtc ? <p className="m-0 text-xs text-text-3">{t("sentAt", { date: formatDateTime(request.repliedAtUtc, locale) })}</p> : null}
       {canManage ? (
         <form
           className="flex flex-col gap-3"
@@ -60,7 +60,7 @@ export function RequestReplyForm({ request, canManage, onSaved, onStale }: { req
           {submit.dialog}
         </form>
       ) : request.reply ? (
-        <p className="m-0 whitespace-pre-wrap rounded-control bg-paper p-3 text-sm text-ink-muted">{request.reply}</p>
+        <p className="m-0 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-text-3">{request.reply}</p>
       ) : null}
     </section>
   );

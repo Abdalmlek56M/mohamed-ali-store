@@ -39,7 +39,7 @@ export function UserRolesCard({ user, roles, onSaved }: { user: StaffUser; roles
     >
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
       <RoleCheckboxes roles={roles} selected={selected} onChange={setSelected} />
-      <p className="m-0 text-xs text-ink-muted">{t("stepUpNote")}</p>
+      <p className="m-0 text-xs text-text-3">{t("stepUpNote")}</p>
       <FormMessage message={submit.errors.general ?? submit.errors.fields.roleIds ?? null} />
       <Button type="submit" variant="primary" icon={SaveIcon} className="self-start" loading={submit.busy} disabled={unchanged}>{t("save")}</Button>
       {submit.dialog}

@@ -19,7 +19,7 @@ function Line({ ok, title, text }: { ok: boolean; title: string; text: string })
       </span>
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-bold">{title}</span>
-        <span className="text-sm text-ink-muted">{text}</span>
+        <span className="text-sm text-text-3">{text}</span>
       </span>
     </li>
   );

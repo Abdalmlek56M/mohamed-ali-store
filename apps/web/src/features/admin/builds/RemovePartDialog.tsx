@@ -56,7 +56,7 @@ export function RemovePartDialog({ part, onClose, ...action }: BuildActionProps 
         ) : others.state.status === "error" ? (
           <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("loadFailed")}</p>
         ) : (
-          <div role="status" aria-label={t("loading")} className="h-11 animate-pulse rounded-control bg-line" />
+          <div role="status" aria-label={t("loading")} className="h-11 animate-pulse rounded-xl bg-border" />
         )
       ) : null}
       <FormMessage message={formMessage(submit.errors, ["targetAssemblyId"])} />

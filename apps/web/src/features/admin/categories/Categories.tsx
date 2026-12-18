@@ -78,7 +78,7 @@ export function Categories() {
             {state.status === "loading" ? <LoadingCard className="h-64" /> : (
               <CategoryTree nodes={tree} selectedId={activeId} collapsed={collapsed} onSelect={(id) => { setSelectedId(id); setCreating(null); }} onToggle={toggle} onReorder={canManage ? (parentId, ids) => void reorder(parentId, ids) : undefined} />
             )}
-            {canManage && tree.length > 1 ? <p className="m-0 px-1 text-xs text-ink-muted">{t("orderHint")}</p> : null}
+            {canManage && tree.length > 1 ? <p className="m-0 px-1 text-xs text-text-3">{t("orderHint")}</p> : null}
           </div>
 
           <section ref={panelRef} className={cardClass({ className: "scroll-mt-20 gap-4" })}>
@@ -97,7 +97,7 @@ export function Categories() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h2 className="m-0 text-[17px] font-bold">
                     {t("editTitle", { name: selected.name })}
-                    <span className="ms-2 text-[13px] font-medium text-ink-muted">
+                    <span className="ms-2 text-[13px] font-medium text-text-3">
                       {selected.parentId ? t("under", { parent: findPath(tree, selected.parentId).at(-1)?.name ?? "" }) : ""}
                     </span>
                   </h2>
@@ -115,7 +115,7 @@ export function Categories() {
                 />
               </>
             ) : (
-              <p className="m-0 text-sm text-ink-muted">{t("empty")}</p>
+              <p className="m-0 text-sm text-text-3">{t("empty")}</p>
             )}
           </section>
         </div>

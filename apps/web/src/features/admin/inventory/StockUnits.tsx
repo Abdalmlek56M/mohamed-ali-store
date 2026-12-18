@@ -47,7 +47,7 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
   const [editingSerial, setEditingSerial] = useState<{ unit: StockUnit; index: number } | null>(null);
   const [stickerEntries, setStickerEntries] = useState<StickerEntry[] | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
-  const none = <span className="text-ink-muted">{t("none")}</span>;
+  const none = <span className="text-text-3">{t("none")}</span>;
 
   function openAllStickers() {
     const entries: StickerEntry[] = item.units.map((unit, idx) => ({
@@ -96,9 +96,9 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
             {leftOutOfStockValue(item, unit) ? <StatusBadge tone="neutral">{t("excludedBadge")}</StatusBadge> : null}
           </span>
           {unit.serialNumber ? (
-            <span className="text-xs text-ink-muted">{t("columns.serial")} <bdi dir="ltr" className="break-all font-mono text-ink">{unit.serialNumber}</bdi></span>
+            <span className="text-xs text-text-3">{t("columns.serial")} <bdi dir="ltr" className="break-all font-mono text-text">{unit.serialNumber}</bdi></span>
           ) : null}
-          <span className="text-xs text-ink-muted">{t("received", { date: formatDate(unit.receivedAtUtc, locale) })}</span>
+          <span className="text-xs text-text-3">{t("received", { date: formatDate(unit.receivedAtUtc, locale) })}</span>
         </span>
       )
     }
@@ -115,7 +115,7 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
         return (
           <span className="flex min-w-0 flex-col items-start gap-0.5">
             {cost === null ? null : <span className="whitespace-nowrap font-bold">{formatEgp(cost, locale)}</span>}
-            {partner ? <span className="text-xs text-ink-muted">{t("partnerShare", { name: partner.name, percent: partnerShare(partner, unit.partnerPercentOverride) })}</span> : null}
+            {partner ? <span className="text-xs text-text-3">{t("partnerShare", { name: partner.name, percent: partnerShare(partner, unit.partnerPercentOverride) })}</span> : null}
           </span>
         );
       }

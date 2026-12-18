@@ -55,11 +55,11 @@ export function SecurityView({ values, set }: { values: AuditValues; set: AuditS
       key: "actor", header: t("columns.actor"), cell: (event) => (
         <span className="flex flex-col gap-0.5 text-xs">
           <span dir="ltr" className="font-mono">{event.actorKind}</span>
-          {event.actorUserAccountId ? <span dir="ltr" className="font-mono text-ink-muted">{shortId(event.actorUserAccountId)}</span> : null}
+          {event.actorUserAccountId ? <span dir="ltr" className="font-mono text-text-3">{shortId(event.actorUserAccountId)}</span> : null}
         </span>
       )
     },
-    { key: "subject", header: t("columns.subject"), cell: (event) => <span dir="ltr" className="font-mono text-xs text-ink-muted">{shortId(event.subjectUserAccountId) || t("none")}</span> },
+    { key: "subject", header: t("columns.subject"), cell: (event) => <span dir="ltr" className="font-mono text-xs text-text-3">{shortId(event.subjectUserAccountId) || t("none")}</span> },
     actionsColumn((event) => (
       <RowAction
         kind="view" subject={formatDateTime(event.occurredAtUtc, locale)} current={values.entry === event.id}
@@ -91,7 +91,7 @@ export function SecurityView({ values, set }: { values: AuditValues; set: AuditS
         {values.entry && state.status === "ready" ? selected ? (
           <SecurityEventDetail event={selected} onClose={clear} />
         ) : (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-surface p-5 text-sm text-ink-muted">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-border bg-surface p-5 text-sm text-text-3">
             {t("security.notOnPage")}
             <Button icon={CloseIcon} onClick={clear}>{t("close")}</Button>
           </div>

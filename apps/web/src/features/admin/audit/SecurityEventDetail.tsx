@@ -26,7 +26,7 @@ export function SecurityEventDetail({ event, onClose }: { event: SecurityEvent; 
         <Row label={t("columns.time")} value={formatDateTime(event.occurredAtUtc, locale)} />
         <Row label={t("security.event")} value={event.eventType} mono />
         <div className="flex flex-col gap-0.5">
-          <dt className="text-xs text-ink-muted">{t("security.outcome")}</dt>
+          <dt className="text-xs text-text-3">{t("security.outcome")}</dt>
           <dd className="m-0"><AuditOutcomeBadge outcome={event.outcome} /></dd>
         </div>
         <Row label={t("security.actorKind")} value={event.actorKind} mono />
@@ -34,13 +34,13 @@ export function SecurityEventDetail({ event, onClose }: { event: SecurityEvent; 
         <Row label={t("security.subjectId")} value={event.subjectUserAccountId} mono />
         <Row label={t("security.correlation")} value={event.correlationId} mono />
       </dl>
-      <div className="flex flex-col gap-2 border-t border-line pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
         <h3 className="m-0 text-[15px] font-bold">{t("security.metadata")}</h3>
-        {metadata.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("security.noMetadata")}</p> : (
+        {metadata.length === 0 ? <p className="m-0 text-sm text-text-3">{t("security.noMetadata")}</p> : (
           <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
             {metadata.map(([key, value]) => (
-              <li key={key} className="grid gap-1 rounded-control border border-line bg-paper p-2 text-sm sm:grid-cols-[180px_minmax(0,1fr)]">
-                <span dir="ltr" className="font-mono text-xs font-bold text-ink-muted">{key}</span>
+              <li key={key} className="grid gap-1 rounded-xl border border-border bg-surface-2 p-2 text-sm sm:grid-cols-[180px_minmax(0,1fr)]">
+                <span dir="ltr" className="font-mono text-xs font-bold text-text-3">{key}</span>
                 <span dir="auto" className="[overflow-wrap:anywhere]">{value}</span>
               </li>
             ))}

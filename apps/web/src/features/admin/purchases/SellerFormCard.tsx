@@ -47,7 +47,7 @@ export function SellerFormCard({ seller, phone, governorates, onSaved, onStale, 
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3">
+    <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-3">
       <h3 className="m-0 text-[15px] font-bold">{t(seller ? "editTitle" : "newTitle")}</h3>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label={t("kind")} name="kind" value={form.kind} onChange={(kind) => set({ kind })} options={SELLER_KINDS.map((kind) => ({ value: kind, label: t(`kinds.${kind}`) }))} error={error("kind")} />
@@ -64,7 +64,7 @@ export function SellerFormCard({ seller, phone, governorates, onSaved, onStale, 
           options={[{ value: "", label: t("pick") }, ...sources.map((source) => ({ value: source, label: isKnownSource(source) ? t(`sources.${source}`) : source }))]}
         />
       </div>
-      <p className="m-0 text-xs text-ink-muted">{t("nationalIdHint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("nationalIdHint")}</p>
       <TextAreaField label={t("notes")} name="notes" value={form.notes} onChange={(notes) => set({ notes })} rows={2} maxLength={1000} error={error("notes")} />
       <FormMessage message={submit.errors.general} />
       <div className="flex flex-wrap gap-2">

@@ -16,7 +16,7 @@ public static class ExportDatasets
 {
     public static readonly IReadOnlyList<ExportDataset> All =
     [
-        new("orders", "Sales.ViewOrders", false, (services, query, ct) =>
+        new("orders", "Sales.ViewOrders", true, (services, query, ct) =>
             services.GetRequiredService<RetailExportService>().OrdersAsync(query.From, query.To, query.IncludeContact, ct)),
         new("stock-items", "Inventory.View", false, (services, query, ct) =>
             services.GetRequiredService<RetailExportService>().StockItemsAsync(query.From, query.To, query.IncludeCosts, ct)),
@@ -26,11 +26,11 @@ public static class ExportDatasets
             services.GetRequiredService<PurchaseService>().ExportAsync(query.From, query.To, ct)),
         new("money-movements", "Finance.ViewVaults", false, (services, query, ct) =>
             services.GetRequiredService<RetailExportService>().MoneyMovementsAsync(query.From, query.To, ct)),
-        new("returns", "Sales.ViewOrders", false, (services, query, ct) =>
+        new("returns", "Sales.ViewOrders", true, (services, query, ct) =>
             services.GetRequiredService<RetailExportService>().ReturnsAsync(query.From, query.To, query.IncludeContact, ct)),
         new("supplier-returns", "Purchasing.View", false, (services, query, ct) =>
             services.GetRequiredService<RetailExportService>().SupplierReturnsAsync(query.From, query.To, query.IncludeSerials, ct)),
-        new("audit", "System.ViewAuditLogs", false, (services, query, ct) =>
+        new("audit", "System.ViewAuditLogs", true, (services, query, ct) =>
             services.GetRequiredService<AuditLogService>().ExportAsync(query.From, query.To, ct)),
         new("customers", "Customers.View", true, (services, query, ct) =>
             services.GetRequiredService<CustomerProfileComposer>().ExportAsync(query.From, query.To, ct))

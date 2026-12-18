@@ -21,7 +21,7 @@ public static partial class RetailEndpoints
     }
 
     private static async Task<Ok<StocktakeScanResult>> ScanStocktakeAsync(Guid id, StocktakeScanRequest request, HttpContext context, StocktakeService stocktakes, CancellationToken ct) =>
-        TypedResults.Ok(await stocktakes.ScanAsync(id, request, context.RequireUserId(), ct));
+        TypedResults.Ok(await stocktakes.ScanAsync(id, request, context.RequireUserId(), context.HasPermission("Inventory.ViewSerials"), ct));
 
     private static async Task<NoContent> RemoveStocktakeScanAsync(Guid id, Guid scanId, StocktakeService stocktakes, CancellationToken ct)
     {

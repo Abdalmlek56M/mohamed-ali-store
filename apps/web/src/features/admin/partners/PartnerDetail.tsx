@@ -68,14 +68,14 @@ export function PartnerDetail({ id, today, onClose, onChanged }: { id: string; t
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h2 className="m-0 text-[17px] font-bold"><span dir="auto" className="[unicode-bidi:isolate]">{partner.name}</span></h2>
-          <span className="text-xs text-ink-muted">{t("summary", { percent: partner.defaultPercent, basis: basis(basisKey(partner.basis)) })}{partner.isActive ? "" : `${listSeparator(locale)}${t("inactive")}`}</span>
+          <span className="text-xs text-text-3">{t("summary", { percent: partner.defaultPercent, basis: basis(basisKey(partner.basis)) })}{partner.isActive ? "" : `${listSeparator(locale)}${t("inactive")}`}</span>
         </div>
         <IconButton icon={CloseIcon} label={t("close")} onClick={onClose} />
       </header>
       <dl className="m-0 grid grid-cols-1 gap-2 sm:grid-cols-3">
         {figures.map((figure) => (
-          <div key={figure.key} className="flex flex-col gap-0.5 rounded-control border border-line bg-paper p-3">
-            <dt className="text-xs text-ink-muted">{figure.label}</dt>
+          <div key={figure.key} className="flex flex-col gap-0.5 rounded-xl border border-border bg-surface-2 p-3">
+            <dt className="text-xs text-text-3">{figure.label}</dt>
             <dd className="m-0 text-[17px] font-bold">{formatEgp(figure.value, locale)}</dd>
           </div>
         ))}

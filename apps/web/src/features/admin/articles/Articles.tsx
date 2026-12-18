@@ -55,7 +55,7 @@ export function Articles() {
           className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${article.id === values.id ? "text-link" : ""}`}
         >
           <span dir="auto" className="max-w-72 truncate font-bold [unicode-bidi:isolate]">{article.titleAr}</span>
-          <span dir="ltr" className="font-mono text-xs text-ink-muted">{article.slug}</span>
+          <span dir="ltr" className="font-mono text-xs text-text-3">{article.slug}</span>
         </button>
       )
     },
@@ -111,7 +111,7 @@ export function Articles() {
         ) : values.id ? (
           <ArticlePanel id={values.id} categories={data.categories} onChanged={(saved) => { if (!saved) set({ id: "" }); reload(); }} />
         ) : (
-          <p className="m-0 text-sm text-ink-muted">{t("pick")}</p>
+          <p className="m-0 text-sm text-text-3">{t("pick")}</p>
         )}
       </div>
     </>

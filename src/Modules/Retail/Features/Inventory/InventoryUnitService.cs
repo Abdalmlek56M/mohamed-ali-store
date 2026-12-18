@@ -20,7 +20,8 @@ public sealed class InventoryUnitService(IDbContextFactory<RetailDbContext> cont
             .Select(unit => MapUnit(unit, includeCosts, includeSerials)).ToList();
     }
 
-    public async Task<ReceiptResult> ReceiveAsync(ReceiveRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<ReceiptResult> ReceiveAsync(ReceiveRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeCosts = true, bool includeSerials = true)
     {
         if (request.Lines.Count is < 1 or > MaxReceiptLines)
             throw new RetailException(400, $"A receipt needs between 1 and {MaxReceiptLines} lines.");
@@ -36,7 +37,7 @@ public sealed class InventoryUnitService(IDbContextFactory<RetailDbContext> cont
                 var existingItems = await db.StockItems.AsNoTracking().Include(item => item.Units)
                     .Where(item => item.Units.Any(unit => unit.ReceiptId == existing.Id))
                     .OrderBy(item => item.Code.Length).ThenBy(item => item.Code).ToListAsync(cancellationToken);
-                return new ReceiptResult(existing.Id, existingItems.Select(item => StockItemMapping.ToAdminView(item, now, true, true)).ToList());
+                return new ReceiptResult(existing.Id, existingItems.Select(item => StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials)).ToList(), CreatedNow: false);
             }
             var receipt = new PurchaseReceipt
             {
@@ -70,7 +71,7 @@ public sealed class InventoryUnitService(IDbContextFactory<RetailDbContext> cont
             }
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new ReceiptResult(receipt.Id, items.Select(item => StockItemMapping.ToAdminView(item, now, true, true)).ToList());
+            return new ReceiptResult(receipt.Id, items.Select(item => StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials)).ToList(), CreatedNow: true);
         }
         catch
         {

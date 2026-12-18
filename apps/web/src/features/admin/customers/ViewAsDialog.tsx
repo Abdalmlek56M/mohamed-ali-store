@@ -21,7 +21,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Empty() {
   const t = useTranslations("admin.customers.viewAsSections");
-  return <p className="m-0 text-xs text-ink-muted">{t("empty")}</p>;
+  return <p className="m-0 text-xs text-text-3">{t("empty")}</p>;
 }
 
 /** Read-only "see it as the customer": profile, addresses, recent orders, warranties, invoices, requests and builds. */
@@ -36,15 +36,15 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
 
   return (
     <Dialog open onClose={onClose} title={t("viewAsTitle")}>
-      <p className="m-0 text-xs text-ink-muted">{t("viewAsNote")}</p>
+      <p className="m-0 text-xs text-text-3">{t("viewAsNote")}</p>
       {state.status === "loading" ? <p className="m-0 text-sm">{t("loading")}</p> : null}
       {state.status === "error" ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("failed")}</p> : null}
       {state.status === "ready" ? (
         <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto pe-1">
           <Section title={sections("profile")}>
             <p className="m-0 text-sm"><b>{state.data.profile.fullName}</b></p>
-            <p dir="ltr" className="m-0 font-mono text-xs text-ink-muted">{state.data.profile.email}</p>
-            {state.data.profile.phoneNumber ? <p dir="ltr" className="m-0 font-mono text-xs text-ink-muted">{state.data.profile.phoneNumber}</p> : null}
+            <p dir="ltr" className="m-0 font-mono text-xs text-text-3">{state.data.profile.email}</p>
+            {state.data.profile.phoneNumber ? <p dir="ltr" className="m-0 font-mono text-xs text-text-3">{state.data.profile.phoneNumber}</p> : null}
           </Section>
 
           <Section title={sections("addresses")}>
@@ -65,7 +65,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
                 {state.data.orders.slice(0, 5).map((order) => (
                   <li key={order.id} className="flex flex-wrap items-center justify-between gap-2">
                     <span dir="ltr" className="font-mono text-xs text-link">{order.reference}</span>
-                    <span className="text-xs text-ink-muted">{orderStatus(orderStatusKey(order.status))}</span>
+                    <span className="text-xs text-text-3">{orderStatus(orderStatusKey(order.status))}</span>
                     <b className="whitespace-nowrap">{formatEgp(order.total, locale)}</b>
                   </li>
                 ))}
@@ -79,8 +79,8 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
                 {state.data.warranties.slice(0, 5).map((warranty) => (
                   <li key={`${warranty.orderId}-${warranty.code}`} className="flex flex-wrap items-center justify-between gap-2">
                     <span dir="auto" className="[unicode-bidi:isolate]">{warranty.name}</span>
-                    <span dir="ltr" className="font-mono text-xs text-ink-muted">{warranty.code}</span>
-                    {warranty.endsAtUtc ? <span className="text-xs text-ink-muted">{formatDate(warranty.endsAtUtc, locale)}</span> : null}
+                    <span dir="ltr" className="font-mono text-xs text-text-3">{warranty.code}</span>
+                    {warranty.endsAtUtc ? <span className="text-xs text-text-3">{formatDate(warranty.endsAtUtc, locale)}</span> : null}
                   </li>
                 ))}
               </ul>
@@ -134,7 +134,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
                 {state.data.builds.map((build) => (
                   <li key={build.token} className="flex flex-wrap items-center justify-between gap-2">
                     <span>{build.name ?? t("none")}</span>
-                    <span className="text-xs text-ink-muted">{t("partsCount", { count: build.partCount })}</span>
+                    <span className="text-xs text-text-3">{t("partsCount", { count: build.partCount })}</span>
                   </li>
                 ))}
               </ul>

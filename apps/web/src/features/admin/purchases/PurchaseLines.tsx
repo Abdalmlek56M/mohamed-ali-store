@@ -91,7 +91,7 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
   }
 
   return (
-    <section data-field="lines" tabIndex={-1} className="flex flex-col gap-3 rounded-card border border-line bg-surface p-5 focus:outline-2 focus:outline-offset-2 focus:outline-focus">
+    <section data-field="lines" tabIndex={-1} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 focus:outline-2 focus:outline-offset-2 focus:outline-focus">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
         <DsButton type="button" variant="outline" size="sm" iconStart={Boxes} onClick={() => setBatchOpen(true)}>
@@ -125,7 +125,7 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
           {isAr ? "إضافة كمية بالسيريالات (مسح متتالي)" : "Add Bulk Serial Batch"}
         </DsButton>
       </div>
-      <p className="m-0 text-xs text-ink-muted">{t("modelHint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("modelHint")}</p>
       {batchOpen ? (
         <BulkSerialBatchDialog
           tree={tree}

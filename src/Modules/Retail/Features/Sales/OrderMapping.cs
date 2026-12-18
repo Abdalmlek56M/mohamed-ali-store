@@ -3,7 +3,8 @@ namespace HardwareStore.Modules.Retail;
 /// <summary>Maps an order to its API view; contact details and costs are hidden by default unless the caller may see them.</summary>
 public static class OrderMapping
 {
-    public static OrderView ToView(StoreOrder order, bool includeContact = false, bool includeCosts = false) => new(order.Id, order.Reference, order.TrackingToken,
+    public static OrderView ToView(StoreOrder order, bool includeContact = false, bool includeCosts = false) => new(order.Id, order.Reference,
+        includeContact ? order.TrackingToken : "",
         order.UserAccountId, order.Channel, order.CustomerName, includeContact ? order.PhoneNumber : Mask(order.PhoneNumber),
         order.PhoneHasWhatsApp, includeContact ? order.CustomerEmail : null, includeContact ? AddressOf(order) : null,
         order.FulfillmentMethod, order.LeadSource, order.Usage, order.UsageNote, order.Status, order.PaymentStatus, order.PaymentMethod,
@@ -65,6 +66,7 @@ public static class OrderMapping
         if (includeContact && includeCosts) return view;
         return view with
         {
+            TrackingToken = includeContact ? view.TrackingToken : "",
             PhoneNumber = includeContact ? view.PhoneNumber : Mask(view.PhoneNumber),
             CustomerEmail = includeContact ? view.CustomerEmail : null,
             Address = includeContact ? view.Address : null,

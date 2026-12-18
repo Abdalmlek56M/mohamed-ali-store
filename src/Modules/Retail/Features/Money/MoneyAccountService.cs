@@ -45,6 +45,9 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
             var newBalance = newOpening + movementsSum;
             if (newBalance < 0m)
                 throw new RetailException(409, "Opening balance cannot be reduced below the net outflows of this account.");
+            if (account.IsActive && !request.IsActive &&
+                !await db.MoneyAccounts.AnyAsync(item => item.Id != id && item.Kind == account.Kind && item.IsActive, cancellationToken))
+                throw new RetailException(409, "This is the only active account of its kind, so it cannot be deactivated.");
             account.Name = MoneyRules.Name(request.Name);
             account.OpeningBalance = newOpening;
             account.OpeningDate = request.OpeningDate ?? account.OpeningDate;

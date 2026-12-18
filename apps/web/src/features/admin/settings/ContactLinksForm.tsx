@@ -56,7 +56,7 @@ export function ContactLinksForm({ view, onSaved, onStale }: SectionProps) {
           </div>
         )}
       />
-      <p className="m-0 text-xs text-ink-muted">{t("numberHint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("numberHint")}</p>
     </SectionForm>
   );
 }

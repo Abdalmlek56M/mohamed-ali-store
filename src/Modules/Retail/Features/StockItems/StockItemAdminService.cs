@@ -100,6 +100,8 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var unit = await db.Units.Include(u => u.StockItem)
             .SingleOrDefaultAsync(u => u.Id == unitId, cancellationToken) ?? throw new RetailException(404, "The unit was not found.");
+        if (unit.Status is UnitStatus.Sold or UnitStatus.Returned or UnitStatus.Scrapped)
+            throw new RetailException(409, "Serial number cannot be changed once a unit is sold, returned, or scrapped.");
         if (serial is not null)
         {
             var lower = serial.ToLowerInvariant();

@@ -26,6 +26,7 @@ public sealed class GoogleSignInService(
     IGoogleIdTokenValidator validator,
     IdentityAccountProvisioner provisioner,
     IdentityLoginService loginService,
+    IdentityAdministrationSupport adminSupport,
     ISecurityAuditWriter auditWriter,
     TimeProvider timeProvider)
 {
@@ -100,26 +101,28 @@ public sealed class GoogleSignInService(
     public async Task UnlinkAsync(Guid accountId, Guid actorId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        if (actorId != accountId)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            var targetIsOwner = await db.UserRoles.AsNoTracking()
-                .AnyAsync(ur => ur.UserAccountId == accountId && ur.Role.Code == "Owner", cancellationToken);
-            if (targetIsOwner)
+            if (actorId != accountId)
             {
-                var actorIsOwner = await db.UserRoles.AsNoTracking()
-                    .AnyAsync(ur => ur.UserAccountId == actorId && ur.Role.Code == "Owner", cancellationToken);
-                if (!actorIsOwner)
-                    throw new IdentityException(403, "Only an Owner can unlink another Owner's Google account.");
+                await IdentityAdministrationSupport.LockAuthorizationStateAsync(db, cancellationToken);
+                var actor = await adminSupport.RequireActorAsync(db, actorId, cancellationToken);
+                var targetAuthority = await adminSupport.GetUserAuthorityAsync(db, accountId, cancellationToken)
+                    ?? throw new IdentityException(404, "The user was not found.");
+                IdentityDelegationPolicy.EnsureCanManageUser(actor, accountId, targetAuthority.IsOwner, targetAuthority.Permissions);
             }
+            var links = await db.ExternalLogins
+                .Where(link => link.UserAccountId == accountId && link.Provider == Provider)
+                .ToListAsync(cancellationToken);
+            if (links.Count == 0)
+                throw new IdentityException(404, "No Google account is linked.");
+            db.ExternalLogins.RemoveRange(links);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            await AuditAsync("Identity.Google.Unlinked", actorId, accountId, cancellationToken);
         }
-        var links = await db.ExternalLogins
-            .Where(link => link.UserAccountId == accountId && link.Provider == Provider)
-            .ToListAsync(cancellationToken);
-        if (links.Count == 0)
-            throw new IdentityException(404, "No Google account is linked.");
-        db.ExternalLogins.RemoveRange(links);
-        await db.SaveChangesAsync(cancellationToken);
-        await AuditAsync("Identity.Google.Unlinked", actorId, accountId, cancellationToken);
+        catch { await transaction.RollbackAsync(CancellationToken.None); throw; }
     }
 
     public async Task<LoginMethodsView> GetLoginMethodsAsync(Guid accountId, CancellationToken cancellationToken = default)

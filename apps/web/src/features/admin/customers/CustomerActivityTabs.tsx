@@ -25,7 +25,7 @@ type Warranty = Sales["warranties"][number];
 type Request = CustomerProfile["requests"][number];
 type CouponUse = Sales["couponUses"][number];
 
-const tabButton = "h-10 whitespace-nowrap rounded-control px-3.5 text-[13px]";
+const tabButton = "h-10 whitespace-nowrap rounded-xl px-3.5 text-[13px]";
 
 /** The staff-only note on a person (customer or staff); read only without the manage permission. */
 export function NoteEditor({ note, canManage, save, onSaved, hint }: {
@@ -38,7 +38,7 @@ export function NoteEditor({ note, canManage, save, onSaved, hint }: {
   const t = useTranslations("admin.customers.notes");
   const submit = useSubmit();
   const [value, setValue] = useState(note ?? "");
-  if (!canManage) return <p className="m-0 whitespace-pre-wrap text-sm text-ink-muted">{note || t("empty")}</p>;
+  if (!canManage) return <p className="m-0 whitespace-pre-wrap text-sm text-text-3">{note || t("empty")}</p>;
   return (
     <form
       className="flex flex-col gap-3"
@@ -81,13 +81,13 @@ export function CustomerActivityTabs({ profile, canManage, onRetry, onChanged }:
 
   return (
     <section className={cardClass({ className: "gap-3.5" })}>
-      <div role="group" aria-label={t("detailTitle")} className="flex flex-wrap gap-1 rounded-card border border-line bg-surface p-1">
+      <div role="group" aria-label={t("detailTitle")} className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface p-1">
         {(["orders", "warranties", "coupons", "requests", "notes"] as const).map((key) => {
           const count = key === "orders" ? orders.length : key === "warranties" ? warranties.length : key === "coupons" ? couponUses.length : key === "requests" ? requests.length : null;
           return (
             <button
               key={key} type="button" aria-pressed={tab === key} onClick={() => setRawTab(key)}
-              className={`${tabButton} ${tab === key ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-line"}`}
+              className={`${tabButton} ${tab === key ? "bg-bar font-bold text-on-bar" : "font-medium hover:bg-border"}`}
             >
               {count === null ? t("tabs.notes") : t(`tabs.${key}`, { count })}
             </button>

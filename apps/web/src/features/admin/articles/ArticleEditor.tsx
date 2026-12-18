@@ -68,7 +68,7 @@ export function ArticleEditor({ detail, revisions, categories, onSaved, onDelete
             />
             <TextField
               label={t("fields.slug")} name="slug" value={form.slug} ltr required error={errors.slug}
-              labelEnd={slugByHand ? null : <span className="font-normal text-ink-muted">{t("fields.slugAuto")}</span>}
+              labelEnd={slugByHand ? null : <span className="font-normal text-text-3">{t("fields.slugAuto")}</span>}
               onChange={(slug) => {
                 setSlugByHand(slug !== "");
                 set({ slug });
@@ -84,7 +84,7 @@ export function ArticleEditor({ detail, revisions, categories, onSaved, onDelete
         <section className={cardClass({ className: "gap-5" })}>
           <FormMessage message={errors.blocksAr ?? errors.blocksEn ?? null} />
           <ArticleBlocksEditor title={t("blocksArabic")} dir="rtl" rows={form.blocksAr} onChange={(blocksAr) => set({ blocksAr })} />
-          <div className="border-t border-line pt-4">
+          <div className="border-t border-border pt-4">
             <ArticleBlocksEditor title={t("blocksEnglish")} dir="ltr" rows={form.blocksEn} onChange={(blocksEn) => set({ blocksEn })} />
           </div>
         </section>

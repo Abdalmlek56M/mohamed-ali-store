@@ -64,7 +64,7 @@ export function RecordPaymentDialog({ order, accounts, onUpdated, onStale, onClo
             />
           ) : null}
           <TextField label={t("amount")} name="amount" type="number" ltr value={amount} onChange={setAmount} error={submit.errors.fields.amount} />
-          <p className="m-0 text-xs text-ink-muted">{t("hint", { amount: formatEgp(order.remaining, locale) })}</p>
+          <p className="m-0 text-xs text-text-3">{t("hint", { amount: formatEgp(order.remaining, locale) })}</p>
           <TextField label={t("note")} name="note" value={note} onChange={(value) => setNote(value.slice(0, 500))} error={submit.errors.fields.note} />
           <FormMessage message={submit.errors.general} />
           <div className="flex flex-wrap justify-end gap-2">

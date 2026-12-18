@@ -38,7 +38,7 @@ export function StaffAccountControls({ user, isSelf, onChanged }: { user: StaffU
     <section className={cardClass({ className: "gap-2.5" })}>
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
       {isSelf ? (
-        <p className="m-0 rounded-control bg-paper px-3 py-2 text-sm text-ink-muted">{t("self")}</p>
+        <p className="m-0 rounded-xl bg-surface-2 px-3 py-2 text-sm text-text-3">{t("self")}</p>
       ) : (
         <>
           {user.isActive ? (
@@ -47,7 +47,7 @@ export function StaffAccountControls({ user, isSelf, onChanged }: { user: StaffU
             <Button variant="primary" icon={UndoIcon} className="w-full" onClick={() => setPending("enable")}>{t("enable")}</Button>
           )}
           <Button icon={LogoutIcon} className="w-full" onClick={() => setPending("signOut")}>{t("signOutAll")}</Button>
-          <p className="m-0 text-xs text-ink-muted">{t("auditNote")}</p>
+          <p className="m-0 text-xs text-text-3">{t("auditNote")}</p>
         </>
       )}
       <ConfirmDialog

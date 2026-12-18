@@ -44,7 +44,7 @@ export function PartnerStatement({ partnerId, today, movements }: { partnerId: s
         <Button type="submit" icon={EyeIcon} disabled={!statementRangeValid(draft)}>{t("show")}</Button>
         <Button variant="primary" icon={PrinterIcon} disabled={state.status !== "ready"} onClick={() => window.print()}>{t("print")}</Button>
       </form>
-      {state.status === "loading" ? <div role="status" aria-label={t("loading")} className="h-40 animate-pulse rounded-control bg-line" /> : null}
+      {state.status === "loading" ? <div role="status" aria-label={t("loading")} className="h-40 animate-pulse rounded-xl bg-border" /> : null}
       {state.status === "error" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <span className="font-bold">{t("failed")}</span>
@@ -55,7 +55,7 @@ export function PartnerStatement({ partnerId, today, movements }: { partnerId: s
         <>
           <StatementSheet statement={state.data} />
           {createPortal(
-            <main data-print-invoice className="hidden bg-surface p-0 text-ink print:block">
+            <main data-print-invoice className="hidden bg-surface p-0 text-text print:block">
               <StatementSheet statement={state.data} />
             </main>,
             document.body

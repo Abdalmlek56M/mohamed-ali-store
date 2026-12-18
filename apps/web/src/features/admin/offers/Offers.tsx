@@ -55,7 +55,7 @@ export function Offers() {
       cell: (offer) => (
         <button type="button" aria-current={offer.id === activeId ? "true" : undefined} onClick={() => { setCreating(false); set({ id: offer.id }); }} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${offer.id === activeId ? "text-link" : ""}`}>
           <span dir="auto" className="max-w-64 truncate font-bold [unicode-bidi:isolate]">{offer.titleAr}</span>
-          <span className="text-xs text-ink-muted">{offer.titleEn}</span>
+          <span className="text-xs text-text-3">{offer.titleEn}</span>
         </button>
       )
     },

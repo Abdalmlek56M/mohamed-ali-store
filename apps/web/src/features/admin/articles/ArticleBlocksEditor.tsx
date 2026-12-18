@@ -32,7 +32,7 @@ export function ArticleBlocksEditor({ title, rows, dir, onChange }: { title: str
       {rows.map((row) => {
         const index = indexOf(row.id);
         return (
-          <div key={row.id} className="flex flex-col gap-2 rounded-control border border-line bg-paper p-3">
+          <div key={row.id} className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3">
             <div className="flex flex-wrap items-end gap-2">
               <div className="min-w-40 flex-1">
                 <SelectField

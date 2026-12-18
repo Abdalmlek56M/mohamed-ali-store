@@ -20,7 +20,7 @@ import { Button, IconButton } from "../kit/Button";
 
 type Source = "stock" | "build";
 
-const tab = (active: boolean) => `h-11 flex-1 rounded-control border px-3 text-sm font-bold ${active ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`;
+const tab = (active: boolean) => `h-11 flex-1 rounded-xl border px-3 text-sm font-bold ${active ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`;
 
 /** Swaps a part for one from free stock, or for a part of another open build (the two builds trade places; the other's row version travels with the call). */
 export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActionProps & { part: BuildPart; tree: readonly Category[]; onClose: () => void }) {
@@ -74,14 +74,14 @@ export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActio
           />
           <ul className="m-0 flex max-h-64 list-none flex-col gap-1.5 overflow-y-auto p-0">
             {(other?.units ?? []).map((unit) => (
-              <li key={unit.unitId} className="flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-paper p-2.5 text-sm">
+              <li key={unit.unitId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 p-2.5 text-sm">
                 <span className="flex min-w-0 flex-col">
                   <span dir="auto" className="font-bold [unicode-bidi:isolate]">{unit.name}</span>
-                  <span className="text-xs text-ink-muted"><span dir="ltr" className="font-mono">{unit.stockItemCode}</span>{listSeparator(locale)}{formatEgp(unit.partPrice, locale)}</span>
+                  <span className="text-xs text-text-3"><span dir="ltr" className="font-mono">{unit.stockItemCode}</span>{listSeparator(locale)}{formatEgp(unit.partPrice, locale)}</span>
                 </span>
                 <button
                   type="button" aria-pressed={pickedId === unit.unitId} onClick={() => setPickedId(unit.unitId)}
-                  className={`h-10 rounded-control border px-4 text-sm font-bold ${pickedId === unit.unitId ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`}
+                  className={`h-10 rounded-xl border px-4 text-sm font-bold ${pickedId === unit.unitId ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`}
                 >
                   {pickedId === unit.unitId ? t("picked") : t("pick")}
                 </button>
@@ -92,9 +92,9 @@ export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActio
       ) : others.state.status === "error" ? (
         <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("loadFailed")}</p>
       ) : (
-        <div role="status" aria-label={t("loading")} className="h-11 animate-pulse rounded-control bg-line" />
+        <div role="status" aria-label={t("loading")} className="h-11 animate-pulse rounded-xl bg-border" />
       )}
-      <p className="m-0 text-xs text-ink-muted">{source === "stock" ? t("stockNote", { code: part.stockItemCode }) : t("buildNote")}</p>
+      <p className="m-0 text-xs text-text-3">{source === "stock" ? t("stockNote", { code: part.stockItemCode }) : t("buildNote")}</p>
       <FormMessage message={formMessage(submit.errors)} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>

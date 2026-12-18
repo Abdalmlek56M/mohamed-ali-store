@@ -43,7 +43,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
   const t = useTranslations("admin.inventory");
   const locale = useLocale();
   const { has } = usePermissions();
-  const none = <span className="text-ink-muted">{t("none")}</span>;
+  const none = <span className="text-text-3">{t("none")}</span>;
   const money = (value: number | null) => (value === null ? none : <span className="whitespace-nowrap font-bold">{formatEgp(value, locale)}</span>);
 
   // A build header row has its own cells in a few columns; every other column is empty for it, and an item row uses its item.
@@ -84,7 +84,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
             aria-expanded={row.open} onClick={() => onToggleBuild(row.build.id)}
           />
           <span dir="auto" className="max-w-52 truncate font-bold [unicode-bidi:isolate]">{row.build.name}</span>
-          <span className="whitespace-nowrap text-xs text-ink-muted">{t("build.parts", { count: row.count })}</span>
+          <span className="whitespace-nowrap text-xs text-text-3">{t("build.parts", { count: row.count })}</span>
         </span>
       ) : (
         <Link href={`/admin/inventory/${row.item.id}`} dir="auto" className={`block max-w-56 truncate font-bold hover:text-link hover:underline [unicode-bidi:isolate] ${row.underBuild ? "ms-5" : ""}`}>
@@ -99,7 +99,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
       phoneFull: true,
       cell: forItem((item) => <InventoryShortcuts item={item} onQuickEdit={onQuickEdit} onToggleHidden={onToggleHidden} busy={busyId === item.id} />)
     },
-    { key: "category", header: t("columns.category"), cell: forItem((item) => <span className="whitespace-nowrap text-xs text-ink-muted">{categoryPath(tree, item.categoryId) || t("none")}</span>) },
+    { key: "category", header: t("columns.category"), cell: forItem((item) => <span className="whitespace-nowrap text-xs text-text-3">{categoryPath(tree, item.categoryId) || t("none")}</span>) },
     { key: "condition", header: t("columns.condition"), cell: forItem((item) => <ConditionBadge condition={asCondition(item.condition)} />) },
     {
       key: "count",
@@ -151,7 +151,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
       key: "visibility",
       header: t("columns.visibility"),
       cell: forItem((item) => item.isHidden || !photosTooFew(item)
-        ? <span className={`whitespace-nowrap ${item.isHidden ? "text-ink-muted" : ""}`}>{item.isHidden ? t("hidden") : t("shown")}</span>
+        ? <span className={`whitespace-nowrap ${item.isHidden ? "text-text-3" : ""}`}>{item.isHidden ? t("hidden") : t("shown")}</span>
         : <span title={t("needsPhotosHint")}><StatusBadge tone="warning">{t("needsPhotos")}</StatusBadge></span>)
     },
     {

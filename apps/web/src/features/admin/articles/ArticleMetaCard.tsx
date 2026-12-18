@@ -36,11 +36,11 @@ export function ArticleMetaCard({ form, set, categories, errors }: {
       <TextField label={t("image")} name="mainImage" value={form.mainImageKey} onChange={(mainImageKey) => set({ mainImageKey })} ltr error={errors.mainImageStorageKey} />
       {form.mainImageKey ? (
         // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
-        <img src={mediaUrl(form.mainImageKey)} alt="" className="h-24 w-full rounded-control border border-line object-cover" />
+        <img src={mediaUrl(form.mainImageKey)} alt="" className="h-24 w-full rounded-xl border border-border object-cover" />
       ) : null}
       <TextField label={t("sortOrder")} name="sortOrder" type="number" ltr value={form.sortOrder} onChange={(sortOrder) => set({ sortOrder })} error={errors.sortOrder} />
 
-      <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <div className="flex flex-col gap-3 border-t border-border pt-3">
         <h3 className="m-0 text-sm font-bold">{t("seo")}</h3>
         <TextField
           label={t("seoTitleAr")} name="seoTitleAr" dir="rtl" value={form.seoTitleAr} onChange={(seoTitleAr) => set({ seoTitleAr })} error={errors.seoTitleAr}
