@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { isConflict } from "@/lib/api/conflict";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { MIN_REASON } from "./user-rules.ts";
 import { reinstateRestriction, type Restriction } from "./users-api";
-import { UndoIcon } from "@/components/ui/icons";
+import { UndoIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Lifts a restriction: one sentence on what happens, a reason (kept in the audit log) and the confirm button. */

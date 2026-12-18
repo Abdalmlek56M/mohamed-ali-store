@@ -4,7 +4,7 @@ import { useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { useLoad } from "@/lib/hooks/use-load";
 import { GOOGLE_SIGN_IN_ENABLED } from "@/features/auth/GoogleButton";
-import { CheckIcon, AlertIcon } from "@/components/ui/icons";
+import { CheckIcon, AlertIcon } from "@/components/ds/icons";
 import { SectionCard } from "./SectionCard";
 import { fetchConnections } from "./system-api";
 import { backupState, googleState } from "./system-rules.ts";

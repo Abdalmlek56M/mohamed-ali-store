@@ -4,7 +4,7 @@ import { Banknote, Building2, Smartphone, Zap, type LucideIcon } from "lucide-re
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
-import { DocumentIcon, PencilIcon, PlusIcon, SwapIcon, TrashIcon } from "@/components/ui/icons";
+import { DocumentIcon, PencilIcon, PlusIcon, SwapIcon, TrashIcon } from "@/components/ds/icons";
 import { toFormErrors } from "../kit/form-errors";
 import { useLoad } from "@/lib/hooks/use-load";
 import { formatEgp } from "@/lib/format";

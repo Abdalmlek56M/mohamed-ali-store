@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { Link } from "@/i18n/navigation";
 import { formatEgp } from "@/lib/format";
 import type { Brand } from "../brands/brands-api";
@@ -17,7 +17,7 @@ import { RemovePartDialog } from "./RemovePartDialog";
 import { ReplacePartDialog } from "./ReplacePartDialog";
 import type { BuildPart } from "./builds-api";
 import type { BuildActionProps } from "./use-build-action";
-import { BoxIcon, PencilIcon, PlusIcon, SwapIcon, TrashIcon } from "@/components/ui/icons";
+import { BoxIcon, PencilIcon, PlusIcon, SwapIcon, TrashIcon } from "@/components/ds/icons";
 import { Button, IconButton } from "../kit/Button";
 import { SectionCard } from "../kit/SectionCard";
 

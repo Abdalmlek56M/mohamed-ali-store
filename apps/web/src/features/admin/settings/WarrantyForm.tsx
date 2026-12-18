@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { ListEditor } from "./ListEditor";
 import { SectionForm, useSectionSave } from "./SectionForm";
 import { useSectionDraft } from "./use-section-draft";

@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatEgp } from "@/lib/format";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { canOffer } from "./request-labels";
 import { saveOffer, type RequestDetail } from "./requests-api";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The price offer (and the internal expected resale) for a sell / trade-in / upgrade request. */

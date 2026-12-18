@@ -10,7 +10,7 @@ import { usePermissions } from "../use-permissions";
 import { setItemsHidden, type StockItem } from "./inventory-api";
 import { photosTooFew } from "./inventory-rules";
 import { RestockDialog } from "./RestockDialog";
-import { BanIcon, CartIcon, CopyIcon, ExternalIcon, EyeIcon } from "@/components/ui/icons";
+import { BanIcon, CartIcon, CopyIcon, ExternalIcon, EyeIcon } from "@/components/ds/icons";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 /** What staff can do with the item from its page: repeat it as a new purchase line, hide or show it, sell it, or see it on the store. */

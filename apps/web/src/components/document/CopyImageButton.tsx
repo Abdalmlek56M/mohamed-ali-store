@@ -1,9 +1,9 @@
 "use client";
 
+import { Check, Copy } from "lucide-react";
 import { useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/Button";
-import { CheckIcon, CopyIcon } from "@/components/ui/icons";
+import { Button } from "@/components/ds/Button";
 import { deliverPng, renderCardToPng, type PngDelivery } from "@/lib/document-image/render";
 import { imageFileName } from "@/lib/document-image/svg";
 
@@ -36,10 +36,10 @@ export function CopyImageButton({ target, width, height, fileKind, fileLabel }: 
 
   return (
     <>
-      <Button type="button" variant="secondary" icon={state === "copied" ? CheckIcon : CopyIcon} loading={state === "working"} onClick={() => void copy()}>
+      <Button type="button" variant="outline" iconStart={state === "copied" ? Check : Copy} loading={state === "working"} onClick={() => void copy()}>
         {t("copy")}
       </Button>
-      <span role="status" className={`order-last basis-full text-end text-sm empty:sr-only ${state === "failed" ? "text-error-text" : "text-ink-muted"}`}>
+      <span role="status" className={`order-last basis-full text-end text-small empty:sr-only ${state === "failed" ? "text-danger" : "text-text-2"}`}>
         {state === "copied" || state === "saved" || state === "failed" ? t(state) : ""}
       </span>
     </>

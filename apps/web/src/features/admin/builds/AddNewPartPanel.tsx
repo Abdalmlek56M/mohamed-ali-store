@@ -2,15 +2,15 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { formatEgp } from "@/lib/format";
 import { offeredPrices } from "../categories/category-rules";
 import { SellerPicker } from "../purchases/SellerPicker";
 import type { SellerSummary } from "../purchases/purchases-api";
 import { SELLER_PAYMENT_METHODS, type SellerPaymentMethod } from "../purchases/purchase-rules";
 import { usePermissions } from "../use-permissions";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formMessage } from "../form-message";
 import { FormMessage } from "../kit/PageHeader";
 import { ModelInput } from "../purchases/ModelInput";
@@ -24,7 +24,7 @@ import type { BuildLookups } from "./BuildParts";
 import { addNewPart } from "./builds-api";
 import { emptyNewPart, newPartOwed, newPartValid, toNewPartBody, type NewPartForm } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { CloseIcon, PlusIcon } from "@/components/ui/icons";
+import { CloseIcon, PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const checkbox = "flex min-h-11 items-center gap-2 text-sm font-bold";

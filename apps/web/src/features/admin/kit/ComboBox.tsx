@@ -115,13 +115,13 @@ export function ComboBox({ label, name, value, options, onChange, placeholder, e
           }}
           onClick={openList}
           onKeyDown={onKeyDown}
-          className={`h-11 w-full rounded-xl border bg-surface px-3 text-sm font-normal text-text ${error ? "border-danger" : "border-input-line"}`}
+          className={`h-11 w-full rounded-xl border bg-surface px-3 text-sm font-normal text-text ${error ? "border-danger" : "border-border-strong"}`}
         />
         {open ? (
           <ul
             id={listId} role="listbox" aria-label={label}
             onMouseDown={(event) => event.preventDefault()}
-            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-xl border border-input-line bg-surface p-1 shadow-lift"
+            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-xl border border-border-strong bg-surface p-1 shadow-md"
           >
             {visible.map((option, index) => (
               <li
@@ -145,7 +145,7 @@ export function ComboBox({ label, name, value, options, onChange, placeholder, e
           </ul>
         ) : null}
       </div>
-      {error ? <span id={errorId} role="alert" className="text-xs font-normal text-error-text">{error}</span> : null}
+      {error ? <span id={errorId} role="alert" className="text-xs font-normal text-danger">{error}</span> : null}
     </div>
   );
 }

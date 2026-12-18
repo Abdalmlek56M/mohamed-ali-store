@@ -3,9 +3,9 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatEgp } from "@/lib/format";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { USAGES } from "@/lib/usage";
 import { formMessage } from "../form-message";
 import { FormMessage } from "../kit/PageHeader";
@@ -13,8 +13,8 @@ import { WarrantyField } from "../stock/WarrantyField";
 import { editBuild } from "./builds-api";
 import { cardValid, SELL_MODES, STOCK_MODES, toCardForm, toEditRequest, type CardForm, type StockMode } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { SaveIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { SaveIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** The server field names this form shows next to their inputs; any other field error goes to the form message. */

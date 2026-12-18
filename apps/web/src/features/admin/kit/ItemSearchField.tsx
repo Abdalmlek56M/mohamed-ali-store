@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
-import { CloseIcon } from "@/components/ui/icons";
+import { CloseIcon } from "@/components/ds/icons";
 import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { mediaUrl } from "@/lib/media";
 import { usePermissions } from "../use-permissions";
@@ -113,12 +113,12 @@ export function ItemSearchField({ label, name, value, onChange, placeholder, err
     return (
       <div className="flex min-w-0 flex-col gap-1.5 text-[13px] font-bold">
         <span>{label}</span>
-        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-input-line bg-surface p-2">
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-border-strong bg-surface p-2">
           <Thumb hit={shown} />
           <Described hit={shown} />
           <IconButton icon={CloseIcon} label={t("clear")} variant="ghost" size="sm" onClick={() => onChange("")} />
         </div>
-        {error ? <span id={errorId} role="alert" className="text-xs font-normal text-error-text">{error}</span> : null}
+        {error ? <span id={errorId} role="alert" className="text-xs font-normal text-danger">{error}</span> : null}
       </div>
     );
   }
@@ -142,12 +142,12 @@ export function ItemSearchField({ label, name, value, onChange, placeholder, err
           onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(0); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className={`h-12 w-full rounded-xl border bg-surface px-3 text-sm font-normal text-text placeholder:text-muted ${error ? "border-danger" : "border-input-line"}`}
+          className={`h-12 w-full rounded-xl border bg-surface px-3 text-sm font-normal text-text placeholder:text-text-3 ${error ? "border-danger" : "border-border-strong"}`}
         />
         {open ? (
           <ul
             id={listId} role="listbox" aria-label={label} onMouseDown={(event) => event.preventDefault()}
-            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-72 list-none flex-col overflow-y-auto rounded-xl border border-input-line bg-surface p-1 shadow-lift"
+            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-72 list-none flex-col overflow-y-auto rounded-xl border border-border-strong bg-surface p-1 shadow-md"
           >
             {hits.map((hit, index) => (
               <li
@@ -162,7 +162,7 @@ export function ItemSearchField({ label, name, value, onChange, placeholder, err
           </ul>
         ) : null}
       </div>
-      {error ? <span id={errorId} role="alert" className="text-xs font-normal text-error-text">{error}</span> : null}
+      {error ? <span id={errorId} role="alert" className="text-xs font-normal text-danger">{error}</span> : null}
       <span aria-live="polite" className="sr-only">{hits.length > 0 ? t("count", { count: hits.length }) : status}</span>
     </div>
   );

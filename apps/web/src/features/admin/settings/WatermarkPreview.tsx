@@ -57,7 +57,7 @@ export function WatermarkPreview({ logoKey, enabled, position, opacityText, size
 
   return (
     <figure className="m-0 flex max-w-md flex-col gap-2">
-      <figcaption className="type-label font-bold">{t("title")}</figcaption>
+      <figcaption className="text-caption font-medium text-text-2 font-bold">{t("title")}</figcaption>
       <div dir="ltr" role="img" aria-label={t("alt")} className="relative aspect-[4/3] w-full overflow-hidden rounded-xl border border-border bg-bar">
         <SamplePhoto />
         {placed && logoKey ? (

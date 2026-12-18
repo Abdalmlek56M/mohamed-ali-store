@@ -1,11 +1,11 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { DateField } from "../kit/DateField";
-import { TextField } from "@/components/ui/TextField";
-import { cardClass } from "@/components/ui/Card";
+import { TextField } from "@/features/admin/kit/TextField";
+import { cardClass } from "@/components/ds/Card";
 import { formatEgp } from "@/lib/format";
 import { hasMoney, hasTradeIn, isOverpaid, PAYMENT_METHODS, purchaseTotal, remainingAmount, withMethod, type PurchaseForm } from "./purchase-rules";
 
@@ -63,7 +63,7 @@ export function PurchasePayment({ form, errors, missing, submitted, onChange }: 
       {hasTradeIn(form.paymentMethod) ? (
         <TextAreaField label={t("tradeInNote")} name="tradeInNote" value={form.tradeInNote} onChange={(tradeInNote) => set({ tradeInNote })} rows={2} maxLength={500} hint={t("tradeInHint")} error={errorFor("tradeInNote")} />
       ) : null}
-      {isOverpaid(form) ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("overpaid")}</p> : null}
+      {isOverpaid(form) ? <p role="alert" className="m-0 text-sm font-bold text-danger">{t("overpaid")}</p> : null}
       <TextAreaField label={t("notes")} name="notes" value={form.notes} onChange={(notes) => set({ notes })} rows={2} maxLength={2000} error={errors.notes} />
     </section>
   );

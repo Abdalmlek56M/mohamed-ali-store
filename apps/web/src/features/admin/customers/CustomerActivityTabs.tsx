@@ -2,21 +2,21 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 import { orderStatusKey } from "@/features/tracking/tracking-steps";
-import { orderTone, warrantyTone } from "@/components/ui/status-badge-rules";
+import { orderTone, warrantyTone } from "@/components/ds/status-badge-rules";
 import { Link } from "@/i18n/navigation";
 import { formatDate, formatDateTime, formatEgp } from "@/lib/format";
 import type { Load } from "@/lib/hooks/use-load";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { DataTable, type Column } from "../kit/DataTable";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { RequestStatusBadge, RequestTypeBadge } from "../requests/RequestBadges";
 import { saveCustomerNote, type CustomerProfile } from "./customers-api";
 import { customerTab, orderChannelKey, warrantyStateKey } from "./customer-rules";
-import { SaveIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { SaveIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 type Sales = CustomerProfile["sales"];

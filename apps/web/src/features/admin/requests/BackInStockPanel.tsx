@@ -6,8 +6,8 @@ import { formatDateTime, listSeparator } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { useSubmit } from "../kit/use-submit";
 import { fetchBackInStock, markBackInStockSent } from "./requests-api";
-import { CheckIcon, WhatsAppIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CheckIcon, WhatsAppIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 /** Notify-me requests whose model came back in stock and were not messaged yet. */

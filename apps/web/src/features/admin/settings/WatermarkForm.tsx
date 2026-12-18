@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { useToast } from "../kit/Toast";
 import { CheckField } from "./CheckField";
@@ -14,7 +14,7 @@ import { SectionForm, useSectionSave } from "./SectionForm";
 import { useSectionDraft } from "./use-section-draft";
 import { reapplyWatermark, saveWatermark } from "./settings-api";
 import { watermarkForm, watermarkValue, WATERMARK_POSITIONS, type SectionProps } from "./settings-rules";
-import { RefreshIcon } from "@/components/ui/icons";
+import { RefreshIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** ADM-Settings — watermark: on/off, placement, opacity/size, the watermark logo and a full reapply to old photos. */

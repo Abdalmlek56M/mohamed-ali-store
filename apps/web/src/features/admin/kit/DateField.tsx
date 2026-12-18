@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocale } from "next-intl";
-import { TextField, type TextFieldProps } from "@/components/ui/TextField";
+import { TextField, type TextFieldProps } from "@/features/admin/kit/TextField";
 
 /**
  * Every date the admin asks for (an expense, a purchase, a period, a coupon's run, a partner's join date): the page's language is set

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { formatEgp, listSeparator } from "@/lib/format";
 import type { Category } from "../categories/categories-api";
 import { formMessage } from "../form-message";
@@ -15,12 +15,12 @@ import { replacePart, type BuildPart } from "./builds-api";
 import { buildOption } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
 import { useOtherBuilds } from "./use-other-builds";
-import { CloseIcon, SwapIcon } from "@/components/ui/icons";
+import { CloseIcon, SwapIcon } from "@/components/ds/icons";
 import { Button, IconButton } from "../kit/Button";
 
 type Source = "stock" | "build";
 
-const tab = (active: boolean) => `h-11 flex-1 rounded-xl border px-3 text-sm font-bold ${active ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`;
+const tab = (active: boolean) => `h-11 flex-1 rounded-xl border px-3 text-sm font-bold ${active ? "border-primary bg-primary text-on-primary" : "border-border-strong bg-surface"}`;
 
 /** Swaps a part for one from free stock, or for a part of another open build (the two builds trade places; the other's row version travels with the call). */
 export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActionProps & { part: BuildPart; tree: readonly Category[]; onClose: () => void }) {
@@ -81,7 +81,7 @@ export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActio
                 </span>
                 <button
                   type="button" aria-pressed={pickedId === unit.unitId} onClick={() => setPickedId(unit.unitId)}
-                  className={`h-10 rounded-xl border px-4 text-sm font-bold ${pickedId === unit.unitId ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`}
+                  className={`h-10 rounded-xl border px-4 text-sm font-bold ${pickedId === unit.unitId ? "border-primary bg-primary text-on-primary" : "border-border-strong bg-surface"}`}
                 >
                   {pickedId === unit.unitId ? t("picked") : t("pick")}
                 </button>
@@ -90,7 +90,7 @@ export function ReplacePartDialog({ part, tree, onClose, ...action }: BuildActio
           </ul>
         </div>
       ) : others.state.status === "error" ? (
-        <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("loadFailed")}</p>
+        <p role="alert" className="m-0 text-sm font-bold text-danger">{t("loadFailed")}</p>
       ) : (
         <div role="status" aria-label={t("loading")} className="h-11 animate-pulse rounded-xl bg-border" />
       )}

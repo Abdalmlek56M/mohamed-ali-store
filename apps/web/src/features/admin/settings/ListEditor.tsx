@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowDown, ArrowUp } from "lucide-react";
 import { IconButton as DsIconButton } from "@/components/ds/IconButton";
-import { ChevronDownIcon, PlusIcon, TrashIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, PlusIcon, TrashIcon } from "@/components/ds/icons";
 import { DragItem, DragSort } from "../kit/DragSort";
 import { Button, IconButton } from "../kit/Button";
 import { addItem, moveItem, moveItemTo, removeItem, replaceItem } from "./list-editor-rules.ts";

@@ -7,7 +7,7 @@ import { formatDate, formatEgp, joinValues, listSeparator } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { Dialog } from "../kit/Dialog";import { RequestTypeBadge } from "../requests/RequestBadges";
 import { fetchCustomerViewAs } from "./customers-api";
-import { CloseIcon } from "@/components/ui/icons";
+import { CloseIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -38,7 +38,7 @@ export function ViewAsDialog({ id, onClose }: { id: string; onClose: () => void 
     <Dialog open onClose={onClose} title={t("viewAsTitle")}>
       <p className="m-0 text-xs text-text-3">{t("viewAsNote")}</p>
       {state.status === "loading" ? <p className="m-0 text-sm">{t("loading")}</p> : null}
-      {state.status === "error" ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("failed")}</p> : null}
+      {state.status === "error" ? <p role="alert" className="m-0 text-sm font-bold text-danger">{t("failed")}</p> : null}
       {state.status === "ready" ? (
         <div className="flex max-h-[65vh] flex-col gap-4 overflow-y-auto pe-1">
           <Section title={sections("profile")}>

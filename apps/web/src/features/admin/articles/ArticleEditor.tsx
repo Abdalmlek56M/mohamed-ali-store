@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
+import { TextField } from "@/features/admin/kit/TextField";
 import type { Category } from "../categories/categories-api";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
@@ -13,8 +13,8 @@ import { ArticlePublishCard } from "./ArticlePublishCard";
 import { createArticle, updateArticle, type Article, type ArticleDetail, type ArticleRevision } from "./articles-api";
 import { articleForm, articleValid, emptyArticleForm, slugify, toArticleInput, type ArticleForm as Form } from "./article-rules";
 import { isConflict } from "@/lib/api/conflict";
-import { SaveIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { SaveIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** The article editor: bilingual text and blocks on the start side, publishing and metadata on the end side. */

@@ -11,7 +11,7 @@ import { amountText } from "../stock/stock-fields";
 import type { PartnerSource } from "../stock/use-partners";
 import { setUnitPartner, type StockUnit } from "./inventory-api";
 import { unitPercent } from "./inventory-rules";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Changes who financed one unit (and the share); sends the unit's own row version, and a 409 reads the item again. */

@@ -8,7 +8,7 @@ import { orderAddressText, orderWhatsAppNumber } from "./order-rules";
 import { governorateName } from "../customers/customer-rules";
 import { fulfillmentKey, methodKey, usageKey } from "./order-labels";
 import type { Order } from "./orders-api";
-import { PhoneIcon, TruckIcon, UserIcon, WalletIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { PhoneIcon, TruckIcon, UserIcon, WalletIcon, WhatsAppIcon } from "@/components/ds/icons";
 import { SectionCard } from "../kit/SectionCard";
 import { buttonClass, buttonIconSize } from "../kit/Button";
 

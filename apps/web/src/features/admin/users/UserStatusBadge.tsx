@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 
 /** The state of a staff account: active (green) or suspended (red), the same in the list and on the profile. */
 export function UserStatusBadge({ isActive }: { isActive: boolean }) {

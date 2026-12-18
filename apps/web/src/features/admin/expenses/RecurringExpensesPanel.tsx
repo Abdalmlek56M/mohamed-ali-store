@@ -6,10 +6,10 @@ import { formatEgp } from "@/lib/format";
 import { DataTable, type Column } from "../kit/DataTable";
 import { RecurringExpenseDialog } from "./RecurringExpenseDialog";
 import type { ExpenseType, MoneyAccount, RecurringExpense } from "./expenses-api";
-import { PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { PencilIcon, PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { cardClass } from "@/components/ui/Card";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import { cardClass } from "@/components/ds/Card";
 
 /** The monthly fixed expenses the job posts on their day. */
 export function RecurringExpensesPanel({ templates, types, accounts, canSeeVaults, canManage, onChanged }: {

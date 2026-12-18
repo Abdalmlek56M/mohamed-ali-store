@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { Button } from "../kit/Button";
 import { FormMessage } from "../kit/PageHeader";

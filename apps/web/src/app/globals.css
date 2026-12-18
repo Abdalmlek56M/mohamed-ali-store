@@ -95,13 +95,6 @@
   --sh-md: 0 18px 44px -8px rgba(14, 28, 34, 0.10), 0 4px 12px -4px rgba(14, 28, 34, 0.04);
   --sh-lg: 0 24px 56px -10px rgba(14, 28, 34, 0.16);
   --scrim: rgba(10, 20, 34, 0.5);
-
-  /* used only by the legacy aliases below */
-  --danger-hover: #b8222e;
-  --on-success: #ffffff;
-  --on-warning: #ffffff;
-  --cyan-text: var(--link);
-  --cyan-soft: rgba(134, 220, 255, 0.28);
 }
 
 /* —— Semantic roles: DARK —— */
@@ -151,12 +144,6 @@
   --sh-md: none;
   --sh-lg: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
   --scrim: rgba(0, 0, 0, 0.65);
-
-  --danger-hover: #c92a3b;
-  --on-success: #03080f;
-  --on-warning: #03080f;
-  --cyan-text: var(--cyan);
-  --cyan-soft: rgba(134, 220, 255, 0.14);
 }
 
 /* —— Type scale values; phone sizes switch through the custom properties (design-system.md §3) —— */
@@ -332,58 +319,6 @@
   /* Silky exponential ease-out deceleration (calm, luxury motion) */
   --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-
-  /* —— LEGACY radius, colour and shadow names for unmigrated pages — remove with the legacy pages —— */
-  --radius-control: 10px;
-  --radius-card: 16px;
-  --radius-panel: 22px;
-  --color-canvas: var(--canvas);
-  --color-panel: var(--panel);
-  --color-panel-raised: var(--panel-raised);
-  --color-line: var(--line);
-  --color-line-strong: var(--line-strong);
-  --color-fg: var(--text);
-  --color-muted: var(--text-muted);
-  --color-blue: var(--blue);
-  --color-blue-hover: var(--blue-hover);
-  --color-blue-soft: var(--blue-soft);
-  --color-blue-text: var(--blue-text);
-  --color-on-blue: var(--on-blue);
-  --color-cyan-soft: var(--cyan-soft);
-  --color-cyan-text: var(--cyan-text);
-  --color-on-cyan: var(--on-cyan);
-  --color-on-success: var(--on-success);
-  --color-on-warning: var(--on-warning);
-  --color-danger-hover: var(--danger-hover);
-  --color-danger-text: var(--danger-text);
-  --color-on-danger: var(--on-danger);
-  --color-disabled: var(--disabled);
-  --color-disabled-text: var(--disabled-text);
-  --color-paper: var(--paper);
-  --color-carbon: var(--carbon);
-  --color-carbon-hover: var(--carbon-hover);
-  --color-on-carbon: var(--on-carbon);
-  --color-chrome: var(--chrome);
-  --color-feature: var(--feature);
-  --color-feature-line: var(--feature-line);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-sand: var(--sand);
-  --color-orange: var(--orange);
-  --color-orange-soft: var(--orange-soft);
-  --color-orange-text: var(--orange-text);
-  --color-orange-text-hover: var(--orange-text-hover);
-  --color-on-orange: var(--on-orange);
-  --color-field: var(--field);
-  --color-header-line: var(--header-line);
-  --color-footer-text: var(--footer-text);
-  --color-footer-line: var(--footer-line);
-  --color-input-line: var(--input-line);
-  --color-error: var(--error);
-  --color-error-text: var(--error-text);
-  --color-error-hover: var(--error-hover);
-  --shadow-soft: none;
-  --shadow-lift: none;
 }
 
 /* Keyframes behind the animate-* utilities used by overlays, toasts and skeletons (all off under reduced motion). */
@@ -437,63 +372,7 @@
   }
 }
 
-/* ===== LEGACY ALIASES — old variable names still used by unmigrated pages, mapped to the new roles. Remove with the legacy pages. ===== */
 :root {
-  --canvas: var(--bg);
-  --panel: var(--surface);
-  --panel-raised: var(--surface-2);
-  --line: var(--border);
-  --line-strong: var(--border-strong);
-  --text-muted: var(--text-2);
-
-  --blue: var(--primary);
-  --blue-hover: var(--primary-hover);
-  --blue-soft: var(--primary-soft);
-  --blue-text: var(--link);
-  --on-blue: #ffffff;
-  --on-cyan: #03080f;
-  --danger-text: var(--danger);
-  --on-danger: #ffffff;
-  --disabled: var(--surface-3);
-  --disabled-text: var(--text-3);
-
-  --paper: var(--bg);
-  --ink: var(--text);
-  --ink-muted: var(--text-2);
-  --muted: var(--text-2);
-  --field: var(--bg);
-  --input-line: var(--border-strong);
-  --header-line: var(--border);
-  --sand: var(--border);
-  --carbon: var(--secondary);
-  --carbon-hover: var(--secondary-hover);
-  --on-carbon: var(--on-secondary);
-  --chrome: var(--bar);
-  --feature: var(--surface);
-  --feature-line: var(--border-strong);
-  --footer-text: var(--on-bar-2);
-  --footer-line: var(--navy-800);
-  --orange: var(--primary);
-  --orange-soft: var(--primary-soft);
-  --orange-text: var(--link);
-  --orange-text-hover: var(--primary-hover);
-  --on-orange: #ffffff;
-  --error: var(--danger);
-  --error-text: var(--danger);
-  --error-hover: var(--danger-hover);
-  --glow-blue: var(--primary);
-  --photo-backdrop: var(--gray-200);
-  --shadow-soft: none;
-  --shadow-lift: none;
-
-  --rhythm-1: 4px;
-  --rhythm-2: 8px;
-  --rhythm-3: 12px;
-  --rhythm-4: 16px;
-  --rhythm-5: 24px;
-  --rhythm-6: 32px;
-
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --dir: 1;
 }
 
@@ -624,14 +503,6 @@ body {
   }
 }
 
-/* Banner photo: fades into the banner colour on its start edge. */
-@utility fade-start {
-  mask-image: linear-gradient(to right, transparent, #000 45%);
-  &:dir(rtl) {
-    mask-image: linear-gradient(to left, transparent, #000 45%);
-  }
-}
-
 @utility no-scrollbar {
   scrollbar-width: none;
   &::-webkit-scrollbar {
@@ -681,241 +552,9 @@ select[data-ds-select]::picker-icon {
   padding-inline: clamp(16px, 2.5vw, 32px);
 }
 
-/* —— Type Scale —— */
-@utility type-display-title {
-  font-family: var(--font-display);
-  font-size: 20px;
-  line-height: 1.3;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-
-  @media (min-width: 768px) {
-    font-size: 26px;
-  }
-}
-
-@utility type-page-title {
-  font-family: var(--font-display);
-  font-size: 24px;
-  line-height: 1.28;
-  font-weight: 800;
-  letter-spacing: -0.015em;
-  text-wrap: balance;
-
-  @media (min-width: 768px) {
-    font-size: 28px;
-  }
-}
-
-@utility type-section-title {
-  font-family: var(--font-display);
-  font-size: 16px;
-  line-height: 1.35;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-  text-wrap: balance;
-}
-
-@utility type-value {
-  font-size: 14px;
-  line-height: 1.45;
-  font-weight: 700;
-}
-
-@utility type-label {
-  font-size: 12px;
-  line-height: 1.4;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-@utility price-num {
-  font-family: var(--font-montserrat), var(--font-noto-kufi), sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: -0.02em;
-}
-
-/* Legacy utility aliases kept until Phase 5 */
-@utility surface-strong {
-  background-color: var(--carbon);
-  color: var(--on-carbon);
-}
-
-@utility accent-strong {
-  background-color: var(--blue);
-  color: var(--on-blue);
-}
-
-/* —— Signature 45° Diagonal Geometry from the Mark (brief.md §2, §3, §4) —— */
-
-/* 1. Ticket container: 45° cut corner with continuous 1.5px outline */
-.ticket-frame {
-  padding: 1.5px;
-  background: var(--line-strong);
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%);
-  transition: background-color 140ms ease;
-}
-
-[dir="rtl"] .ticket-frame {
-  clip-path: polygon(18px 0, 100% 0, 100% 100%, 0 100%, 0 18px);
-}
-
-.ticket-frame-featured {
-  background: var(--blue);
-}
-
-.ticket-body {
-  background: var(--panel);
-  clip-path: polygon(0 0, calc(100% - 17.5px) 0, 100% 17.5px, 100% 100%, 0 100%);
-}
-
-[dir="rtl"] .ticket-body {
-  clip-path: polygon(17.5px 0, 100% 0, 100% 100%, 0 100%, 0 17.5px);
-}
-
-/* 2. Diagonal cut text tags (brief.md §4.1: one diagonal cut corner, no icons) */
-.diagonal-badge,
-.tag-cut-cyan {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 10px;
-  background: var(--cyan);
-  color: var(--on-cyan);
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
-}
-
-[dir="rtl"] .diagonal-badge,
-[dir="rtl"] .tag-cut-cyan {
-  clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
-}
-
-/* Outline-only diagonal cut tag ("مستعمل" & neutral tags) — continuous 1.5px stroke across the 45° cut */
-.tag-cut-frame {
-  display: inline-flex;
-  padding: 1.5px;
-  background: var(--tag-border, var(--line-strong));
-  clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
-}
-
-[dir="rtl"] .tag-cut-frame {
-  clip-path: polygon(7px 0, 100% 0, 100% 100%, 0 100%, 0 7px);
-}
-
-.tag-cut-frame-blue {
-  --tag-border: var(--blue);
-}
-
-.tag-cut-body {
-  display: inline-flex;
-  align-items: center;
-  padding: 3.5px 8.5px;
-  background: var(--tag-bg, var(--panel));
-  color: var(--tag-fg, var(--text));
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1;
-  white-space: nowrap;
-  clip-path: polygon(0 0, calc(100% - 6.5px) 0, 100% 6.5px, 100% 100%, 0 100%);
-}
-
-[dir="rtl"] .tag-cut-body {
-  clip-path: polygon(6.5px 0, 100% 0, 100% 100%, 0 100%, 0 6.5px);
-}
-
-/* Static 45° diagonal marker under active text tab (brief.md §4.1: nothing slides) */
-.tab-diagonal-active {
-  position: relative;
-}
-
-.tab-diagonal-active::after {
-  content: "";
-  position: absolute;
-  inset-inline: 0;
-  bottom: -1px;
-  height: 3px;
-  background: var(--blue);
-  clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%);
-}
-
-[dir="rtl"] .tab-diagonal-active::after {
-  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 3px 100%);
-}
-
-/* 3. Diagonal divider */
-.diagonal-divider {
-  position: relative;
-  height: 1px;
-  background: var(--line);
-}
-
-.diagonal-divider::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: -1.5px;
-  width: 24px;
-  height: 3px;
-  background: var(--blue);
-  clip-path: polygon(0 0, calc(100% - 3px) 0, 100% 100%, 0 100%);
-}
-
-[dir="rtl"] .diagonal-divider::before {
-  clip-path: polygon(3px 0, 100% 0, 100% 100%, 0 100%);
-}
-
-/* —— Disabled buttons —— */
-.btn-off:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
-  background-color: var(--disabled);
-  border-color: var(--line);
-  box-shadow: inset 0 0 0 1px var(--line);
-  color: var(--disabled-text);
-  filter: none;
-}
-
-.btn-off-quiet:is(:disabled, [aria-disabled="true"]):not([aria-busy="true"]) {
-  background-color: transparent;
-  color: var(--disabled-text);
-  filter: none;
-}
-
-.ltr-text {
-  direction: ltr;
-  unicode-bidi: isolate;
-  font-family: var(--font-montserrat), var(--font-noto-kufi), sans-serif;
-  font-variant-numeric: tabular-nums;
-}
-
 .data-table td :is(div, p, span, a, b, bdi)[dir] {
   width: fit-content;
   max-width: 100%;
-}
-
-/* —— Minimal Instant Motion (<= 150ms fades and colour changes ONLY — brief.md §4) —— */
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
-}
-
-.fade-instant,
-.pop-down,
-.pop-up,
-.toast-in,
-.mega-in,
-.mega-pane,
-.part-row,
-.tab-rise,
-.back-to-top,
-.admin-dialog[open],
-.admin-dialog[open]::backdrop,
-dialog[data-sheet][open],
-dialog[data-sheet][open]::backdrop {
-  animation: fade-in 140ms ease;
 }
 
 /* —— Hover tooltip on icon-only controls (pointer devices only) —— */
@@ -944,9 +583,9 @@ dialog[data-sheet][open]::backdrop {
     left: 50%;
     z-index: 30;
     padding: 4px 8px;
-    border-radius: var(--radius-sm);
-    border: 1px solid var(--line-strong);
-    background: var(--panel-raised);
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
     color: var(--text);
     font-size: 12px;
     font-weight: 600;
@@ -954,7 +593,7 @@ dialog[data-sheet][open]::backdrop {
     white-space: nowrap;
     pointer-events: none;
     transform: translateX(var(--tip-x, -50%));
-    animation: fade-in 120ms ease 200ms both;
+    animation: ds-fade-in 120ms ease 200ms both;
   }
 
   .data-table td:last-child .tip::after {
@@ -962,98 +601,6 @@ dialog[data-sheet][open]::backdrop {
     left: auto;
     inset-inline-end: 0;
   }
-}
-
-/* —— Chips & Legacy Choice Cards (zero lift, <= 150ms colour only) —— */
-.chip {
-  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .chip:hover:not(:disabled, [aria-disabled="true"]) {
-    border-color: var(--blue);
-  }
-}
-
-.chip[aria-pressed="true"],
-.chip[data-selected="true"],
-.chip:has(:checked) {
-  background: var(--blue-soft);
-  border-color: var(--blue);
-  color: var(--text);
-}
-
-.chip:has(:focus-visible),
-.chip:focus-visible {
-  outline: 2px solid var(--blue);
-  outline-offset: 2px;
-}
-
-.choice-card {
-  transition: border-color 140ms ease, background-color 140ms ease;
-}
-
-.choice-card[aria-pressed="true"],
-.choice-card[aria-current="true"],
-.choice-card:has(input:checked) {
-  border-color: var(--blue);
-  background-color: var(--blue-soft);
-}
-
-.choice-card:disabled {
-  border-color: var(--line);
-  background-color: var(--disabled);
-  color: var(--disabled-text);
-  cursor: not-allowed;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .choice-card:not(:disabled):hover {
-    border-color: var(--blue);
-  }
-}
-
-/* —— Builder power & status squares (static, sharp, zero pills) —— */
-.status-dot {
-  display: inline-block;
-  flex-shrink: 0;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--dot, var(--success));
-}
-
-.status-dot[data-tone="warn"] {
-  --dot: var(--warning);
-}
-
-.status-dot[data-tone="bad"] {
-  --dot: var(--danger-text);
-}
-
-.status-dot[data-tone="idle"] {
-  --dot: var(--text-muted);
-}
-
-.power-fill {
-  transition: width 150ms ease, background-color 140ms ease;
-}
-
-[data-theme="dark"] .photo-frame {
-  background: var(--photo-backdrop);
-}
-
-[data-theme="dark"] .photo-frame img {
-  mix-blend-mode: multiply;
-}
-
-.sold-out-photo img {
-  filter: grayscale(0.85);
-  opacity: 0.6;
-}
-
-.gallery-photo-in {
-  animation: fade-in 140ms ease both;
 }
 
 @keyframes mas-power-flow {
@@ -1119,57 +666,50 @@ dialog[data-sheet][open]::backdrop {
   }
 }
 
-/* —— Printed Documents (Invoice `/i/[token]` & Builder Quote): crisp B&W / light paper —— */
+/* —— Printed Documents (Invoice `/i/[token]` & Builder Quote): crisp light paper even in dark mode —— */
 .doc-paper {
-  --canvas: #ffffff;
-  --panel: #ffffff;
-  --panel-raised: #f5f8fc;
-  --text: #0b1422;
-  --text-muted: #4a5e75;
-  --line: #d7e2ee;
-  --line-strong: #94a3b8;
-  --paper: #ffffff;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --ink: #0b1422;
-  --ink-muted: #4a5e75;
-  --carbon: #0b1422;
-  --on-carbon: #ffffff;
-  --blue-text: #0058b8;
-  --orange-text: #0058b8;
-  --danger-text: #c81e32;
-  --error-text: #c81e32;
-  --color-canvas: var(--canvas);
-  --color-panel: var(--panel);
-  --color-fg: var(--text);
-  --color-muted: var(--text-muted);
-  --color-paper: var(--paper);
-  --color-surface: var(--surface);
-  --color-ink: var(--ink);
-  --color-ink-muted: var(--ink-muted);
-  --color-line: var(--line);
-  --color-carbon: var(--carbon);
-  --color-on-carbon: var(--on-carbon);
-  --color-blue-text: var(--blue-text);
-  --color-orange-text: var(--orange-text);
-  --color-danger-text: var(--danger-text);
-  --color-error-text: var(--error-text);
-  background: var(--panel);
+  --surface-2: #f5f8fc;
+  --surface-3: #e9edf2;
+  --text: #0b1422;
+  --text-2: #4a5e75;
+  --text-3: #5a6a80;
+  --border: #d7e2ee;
+  --border-strong: #94a3b8;
+  --bar: #0a1422;
+  --on-bar: #ffffff;
+  --link: #075bb3;
+  --danger: #c42331;
+  --price: #0b1422;
+  background: var(--surface);
   color: var(--text);
 }
 
+/* —— Print-safe high-contrast A4 invoice, quote & PDF report output —— */
 @media print {
   :root,
   [data-theme="dark"],
   [data-theme="light"] {
-    --canvas: #ffffff;
-    --panel: #ffffff;
-    --paper: #ffffff;
+    --bg: #ffffff;
     --surface: #ffffff;
-    --text: #0b1422;
-    --ink: #0b1422;
-    --text-muted: #4a5e75;
-    --ink-muted: #4a5e75;
-    --line: #cbd5e1;
+    --surface-2: #f5f5f5;
+    --surface-3: #eeeeee;
+    --text: #000000;
+    --text-2: #222222;
+    --text-3: #444444;
+    --border: #999999;
+    --border-strong: #333333;
+    --bar: #0a1422;
+    --on-bar: #ffffff;
+    --price: #000000;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+    print-color-adjust: economy;
+    -webkit-print-color-adjust: economy;
   }
 
   @page invoice {
@@ -1190,12 +730,14 @@ dialog[data-sheet][open]::backdrop {
     print-color-adjust: exact;
   }
 
+  table thead,
   [data-print-document] thead,
   [data-print-invoice] thead,
   [data-print-export] thead {
     display: table-header-group;
   }
 
+  tr,
   [data-print-document] tr,
   [data-print-invoice] tr,
   [data-print-export] tr {
@@ -1245,38 +787,5 @@ dialog[data-sheet][open]::backdrop {
   body:has([data-print-document], [data-print-invoice]) :has(> main) > :not(main),
   body:has([data-print-document], [data-print-invoice]) aside {
     display: none !important;
-  }
-}
-
-/* —— Print-safe high-contrast B&W invoice & PDF output (OPS-02) —— */
-@media print {
-  :root,
-  [data-theme="dark"] {
-    --bg: #ffffff;
-    --surface: #ffffff;
-    --surface-2: #f5f5f5;
-    --surface-3: #eeeeee;
-    --text: #000000;
-    --text-2: #222222;
-    --text-3: #444444;
-    --border: #999999;
-    --border-strong: #333333;
-    --price: #000000;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #000000 !important;
-    print-color-adjust: economy;
-    -webkit-print-color-adjust: economy;
-  }
-
-  table thead {
-    display: table-header-group;
-  }
-
-  tr {
-    break-inside: avoid;
-    page-break-inside: avoid;
   }
 }

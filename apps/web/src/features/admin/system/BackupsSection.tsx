@@ -11,7 +11,7 @@ import { useSubmit } from "../kit/use-submit";
 import { SectionCard } from "./SectionCard";
 import { deleteBackup, downloadBackup, fetchBackups, runBackup, verifyBackup, type BackupRun } from "./system-api";
 import { backupStatusKey, backupSucceeded, backupTriggerKey, formatBytes } from "./system-rules.ts";
-import { DatabaseIcon, DownloadIcon, ShieldIcon, TrashIcon } from "@/components/ui/icons";
+import { DatabaseIcon, DownloadIcon, ShieldIcon, TrashIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Backups: the list, "run now", verify, and download (asks first, then the step-up code). */
@@ -61,7 +61,7 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
     if (run.verifyPassed == null) return <span className="text-text-3">{t("notVerified")}</span>;
     return run.verifyPassed
       ? <span className="font-bold">{t("verifiedOk", { tables: run.verifyTables ?? 0, rows: run.verifyRows ?? 0 })}</span>
-      : <span className="font-bold text-error-text [overflow-wrap:anywhere]">{run.verifyError || t("verifiedFailed")}</span>;
+      : <span className="font-bold text-danger [overflow-wrap:anywhere]">{run.verifyError || t("verifiedFailed")}</span>;
   };
 
   const columns: Column<BackupRun>[] = [
@@ -74,7 +74,7 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
       const key = backupStatusKey(run.status);
       return (
         <span className="flex flex-col gap-0.5">
-          <span className={`font-bold ${backupSucceeded(run) ? "" : "text-error-text"}`}>{key ? t(`status.${key}`) : run.status}</span>
+          <span className={`font-bold ${backupSucceeded(run) ? "" : "text-danger"}`}>{key ? t(`status.${key}`) : run.status}</span>
           {run.error ? <span dir="ltr" className="text-xs text-text-3 [overflow-wrap:anywhere]">{run.error}</span> : null}
         </span>
       );

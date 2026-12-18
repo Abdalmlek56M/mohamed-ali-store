@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { SectionForm, useSectionSave } from "./SectionForm";
 import { useSectionDraft } from "./use-section-draft";
 import { saveWhatsApp } from "./settings-api";

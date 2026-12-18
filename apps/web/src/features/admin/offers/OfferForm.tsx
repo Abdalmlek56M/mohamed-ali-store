@@ -4,9 +4,9 @@ import { Clock } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDateTime, formatEgp, listSeparator } from "@/lib/format";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { DateField } from "../kit/DateField";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { OfferActions } from "./OfferActions";
@@ -14,7 +14,7 @@ import { OfferItems } from "./OfferItems";
 import { createOffer, publishOffer, updateOffer, type Offer, type OfferAssembly, type OfferStockItem, type ProductSummary } from "./offers-api";
 import { addHoursToCairo, cairoNowParts, emptyOfferForm, endsBeforeStart, offerForm, offerValid, toOfferInput, type OfferForm as Form } from "./offer-rules";
 import { isConflict } from "@/lib/api/conflict";
-import { SaveIcon, UploadIcon } from "@/components/ui/icons";
+import { SaveIcon, UploadIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const DURATION_PRESETS = [6, 12, 24, 48, 72, 168] as const;
@@ -24,7 +24,7 @@ function Summary({ offer }: { offer: Offer }) {
   const locale = useLocale();
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className="m-0 text-xs font-bold text-error-text">{t("cancelledNote")}</p>
+      <p className="m-0 text-xs font-bold text-danger">{t("cancelledNote")}</p>
       <dl className="m-0 grid gap-2 sm:grid-cols-2">
         <div><dt className="text-xs text-text-3">{t("fields.titleAr")}</dt><dd className="m-0 font-bold">{offer.titleAr}</dd></div>
         <div><dt className="text-xs text-text-3">{t("fields.titleEn")}</dt><dd className="m-0 font-bold">{offer.titleEn}</dd></div>

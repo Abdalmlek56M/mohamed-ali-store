@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formMessage } from "../form-message";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
@@ -12,7 +12,7 @@ import type { BuildLookups } from "./BuildParts";
 import { editPart, type BuildPart } from "./builds-api";
 import { partFormValid, toPartBody, toPartForm, type PartForm } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const SHOWN_FIELDS = ["partPrice", "warrantyLabel", "partnerId", "partnerPercentOverride"];

@@ -3,8 +3,8 @@
 import { Clock, Globe, KeyRound, MapPin, MessageCircle, Phone, ShieldAlert, Wrench } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
+import { BrandLogo } from "@/components/ds/BrandLogo";
 import { Button } from "@/components/ds/Button";
-import { Logo } from "@/components/ui/Logo";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import type { MaintenanceSettings } from "@/lib/storefront";
 
@@ -148,7 +148,7 @@ function MaintenanceScreen({
 
       {/* Top minimal bar */}
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between gap-4 px-5 py-6">
-        <Logo width={156} />
+        <BrandLogo size="sm" />
         <div className="flex items-center gap-2">
           {englishEnabled ? (
             <button

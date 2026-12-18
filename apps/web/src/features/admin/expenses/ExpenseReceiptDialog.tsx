@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Dialog } from "../kit/Dialog";
 import { expenseReceiptUrl } from "./expenses-api";
-import { CloseIcon } from "@/components/ui/icons";
+import { CloseIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The private receipt photo of an expense. */

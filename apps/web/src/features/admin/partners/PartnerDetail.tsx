@@ -13,8 +13,8 @@ import { PartnerPayouts } from "./PartnerPayouts";
 import { PartnerStatement } from "./PartnerStatement";
 import { basisKey } from "./partner-rules";
 import { fetchPartner } from "./partners-api";
-import { CloseIcon, RefreshIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CloseIcon, RefreshIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button, IconButton } from "../kit/Button";
 import { LoadingCard } from "../kit/LoadState";
 

@@ -3,18 +3,18 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatEgp, joinValues } from "@/lib/format";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { DateField } from "../kit/DateField";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { FormMessage } from "../kit/PageHeader";
 import { useToast } from "../kit/Toast";
 import { useSubmit } from "../kit/use-submit";
 import { ExpenseTypeDialog } from "./ExpenseTypeDialog";
 import { createExpense, uploadExpenseReceipt, type Expense, type ExpenseType, type MoneyAccount, type Partner } from "./expenses-api";
 import { emptyExpenseForm, expenseValid, toExpenseCreate, type ExpenseForm as Form } from "./expense-rules";
-import { PlusIcon, SaveIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { PlusIcon, SaveIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 import { ImageDropPicker } from "../kit/ImageDropPicker";
 

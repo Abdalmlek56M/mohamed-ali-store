@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp, formatMonth } from "@/lib/format";
 import { formMessage } from "../form-message";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
@@ -10,8 +10,8 @@ import { toFormErrors } from "../kit/form-errors";
 import { useToast } from "../kit/Toast";
 import { closeMonth, type MonthClose } from "./partners-api";
 import { monthValid, previousMonth } from "./partner-rules";
-import { CheckIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CheckIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** Closes a month for the partners paid from the shop's whole profit (the previous month, Cairo, to begin with): confirm first, then shows the result. */

@@ -14,8 +14,8 @@ import { RequestReplyForm } from "./RequestReplyForm";
 import { RequestStatusBadge } from "./RequestBadges";
 import { canMarkBackInStockSent, requestTitle, requestTrail, requestTypeKey, type TrailStep } from "./request-labels";
 import { fetchRequest, fetchWhatsAppReply, markBackInStockSent, requestPhotoUrl, type RequestDetail as Detail } from "./requests-api";
-import { CheckIcon, CloseIcon, RefreshIcon, WhatsAppIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CheckIcon, CloseIcon, RefreshIcon, WhatsAppIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button, IconButton, buttonClass, buttonIconSize } from "../kit/Button";
 
 function Field({ label, value, mono = false }: { label: string; value: string | null; mono?: boolean }) {

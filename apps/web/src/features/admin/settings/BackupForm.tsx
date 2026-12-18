@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { CheckField } from "./CheckField";
 import { FieldGrid, FieldNote } from "./FieldGrid";

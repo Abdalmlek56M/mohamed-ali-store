@@ -2,9 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
-import { CheckIcon, CloseIcon, ExternalIcon } from "@/components/ui/icons";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { StatusTone } from "@/components/ds/status-badge-rules";
+import { CheckIcon, CloseIcon, ExternalIcon } from "@/components/ds/icons";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { parseUsage } from "@/lib/usage";
 import { useLoad, type Load } from "@/lib/hooks/use-load";

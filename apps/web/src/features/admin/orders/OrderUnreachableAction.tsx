@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { whatsAppUrl } from "@/lib/contact";
-import { PhoneOffIcon } from "@/components/ui/icons";
+import { PhoneOffIcon } from "@/components/ds/icons";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { IconButton } from "../kit/Button";
 import { toFormErrors } from "../kit/form-errors";

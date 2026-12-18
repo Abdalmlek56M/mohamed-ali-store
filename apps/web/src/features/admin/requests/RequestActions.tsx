@@ -8,7 +8,7 @@ import { useSubmit } from "../kit/use-submit";
 import { canClose, canDecide, canFollow, convertAllowed } from "./request-labels";
 import { convertRequest, decideRequest, setRequestStatus, type RequestDetail } from "./requests-api";
 import { isConflict } from "@/lib/api/conflict";
-import { ArrowEndIcon, BanIcon, CheckIcon, CloseIcon, EyeIcon } from "@/components/ui/icons";
+import { ArrowEndIcon, BanIcon, CheckIcon, CloseIcon, EyeIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Follow / close, accept / reject and "convert to purchase", each only where the API allows it. */

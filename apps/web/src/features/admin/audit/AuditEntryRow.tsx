@@ -95,20 +95,20 @@ export function AuditEntryRow({ entry, picked, onPick }: { entry: AuditEntry; pi
                       </span>
                     ) : row.status === "changed" ? (
                       <>
-                        <span dir="auto" className="text-danger-text line-through">
+                        <span dir="auto" className="text-danger line-through">
                           {compactValue(row.before, name, emptyText, linkedText, locale, money)}
                         </span>
                         <ArrowRight className="size-3 shrink-0 text-text-3 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                        <span dir="auto" className="font-semibold text-success-text">
+                        <span dir="auto" className="font-semibold text-success">
                           {compactValue(row.after, name, emptyText, linkedText, locale, money)}
                         </span>
                       </>
                     ) : row.status === "added" ? (
-                      <span dir="auto" className="font-semibold text-success-text">
+                      <span dir="auto" className="font-semibold text-success">
                         + {compactValue(row.after, name, emptyText, linkedText, locale, money)}
                       </span>
                     ) : (
-                      <span dir="auto" className="text-danger-text line-through">
+                      <span dir="auto" className="text-danger line-through">
                         − {compactValue(row.before, name, emptyText, linkedText, locale, money)}
                       </span>
                     )}

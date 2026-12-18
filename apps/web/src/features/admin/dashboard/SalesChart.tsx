@@ -53,7 +53,7 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
   return (
     <Panel title={t("title")} action={toggle}>
       <div aria-hidden="true" className="flex flex-wrap gap-4 text-xs">
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-ink-muted" />{t("sales")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-text-3" />{t("sales")}</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-primary" />{t("profit")}</span>
       </div>
 
@@ -66,12 +66,12 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
         <div className="min-w-0 flex-1">
           <div className="relative h-56">
             {ticks.map((value) => (
-              <span key={value} className={`absolute inset-x-0 border-t ${value === 0 ? "border-ink-muted" : "border-border"}`} style={{ bottom: `${tickPosition(value)}%` }} />
+              <span key={value} className={`absolute inset-x-0 border-t ${value === 0 ? "border-border-strong" : "border-border"}`} style={{ bottom: `${tickPosition(value)}%` }} />
             ))}
             <div className="absolute inset-0 flex">
               {points.map((point) => (
                 <div key={point.date} className="group relative h-full flex-1 px-[1px]">
-                  <span className="absolute start-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-ink-muted" style={barStyle(point.grossSales, zero, range)} />
+                  <span className="absolute start-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-text-3" style={barStyle(point.grossSales, zero, range)} />
                   <span className="absolute end-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-primary" style={barStyle(point.netItemProfit, zero, range)} />
                   <div className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-xl bg-bar px-2.5 py-1.5 text-xs text-on-bar group-hover:block rtl:translate-x-1/2">
                     <b className="block">{shortDate(point.date)}</b>

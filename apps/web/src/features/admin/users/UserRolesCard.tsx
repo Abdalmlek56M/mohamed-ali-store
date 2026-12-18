@@ -9,7 +9,7 @@ import { useSubmit } from "../kit/use-submit";
 import { RoleCheckboxes } from "./RoleCheckboxes";
 import { sameSet } from "./user-rules.ts";
 import { assignRoles, type StaffRole, type StaffUser } from "./users-api";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The roles of a staff member; saving needs the step-up code, and taking away every role asks first. */

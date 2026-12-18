@@ -2,8 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { mediaUrl } from "@/lib/media";
-import { ArrowDownIcon, ArrowUpIcon, PencilIcon } from "@/components/ui/icons";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { ArrowDownIcon, ArrowUpIcon, PencilIcon } from "@/components/ds/icons";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 import { IconButton } from "../kit/Button";
 import { DragItem, DragSort } from "../kit/DragSort";
 import { dropOn, moveKey } from "../kit/reorder-rules";

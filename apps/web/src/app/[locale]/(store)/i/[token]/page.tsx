@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { DocumentFrame } from "@/components/document/DocumentFrame";
-import { DocumentIcon } from "@/components/ui/icons";
+import { DocumentIcon } from "@/components/ds/icons";
 import { INVOICE_WIDTH } from "@/features/invoice/invoice-layout";
 import { InvoiceSheet } from "@/features/invoice/InvoiceSheet";
 import { loadInvoice } from "@/features/invoice/load-invoice";

@@ -17,7 +17,7 @@ import { PurchaseForm } from "./PurchaseForm";
 import { PurchaseReceivedPanel } from "./PurchaseReceivedPanel";
 import { PurchaseStatusBadge } from "./PurchaseStatusBadge";
 import { fetchPurchase, type Purchase, type PurchaseReceived } from "./purchases-api";
-import { ArrowBackIcon } from "@/components/ui/icons";
+import { ArrowBackIcon } from "@/components/ds/icons";
 import { buttonClass, buttonIconSize } from "../kit/Button";
 
 /** `/admin/purchases/new` (no id) and `/admin/purchases/[id]`: loads what the form needs and keeps the purchase as the last action returned it. */

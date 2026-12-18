@@ -10,7 +10,7 @@ import { BuildCopiesDialog } from "./BuildCopiesDialog";
 import { transitionBuild, type BuildTransition } from "./builds-api";
 import { canDisassemble, canPublish, canUnpublish } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { ClipboardIcon, EyeIcon, UndoIcon, UnlinkIcon, UploadIcon } from "@/components/ui/icons";
+import { ClipboardIcon, EyeIcon, UndoIcon, UnlinkIcon, UploadIcon } from "@/components/ds/icons";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 /** Publish / unpublish / disassemble (disassemble confirms: every part goes back to stock), and "preview in store" for a published build. */

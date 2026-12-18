@@ -3,7 +3,7 @@
 import { ShoppingBasket, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { IconButton } from "@/components/ds/IconButton";
 import { QuantityStepper } from "@/components/ds/QuantityStepper";

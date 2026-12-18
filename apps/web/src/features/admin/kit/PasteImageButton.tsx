@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
-import { ClipboardIcon } from "@/components/ui/icons";
+import { ClipboardIcon } from "@/components/ds/icons";
 import { IconButton } from "./Button";
 import { readClipboardImage } from "./clipboard-image";
 import { useToast } from "./Toast";

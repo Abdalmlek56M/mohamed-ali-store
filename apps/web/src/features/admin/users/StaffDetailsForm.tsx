@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { formMessage } from "../form-message.ts";
 import { updateUser, type StaffUser } from "./users-api";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Edit a staff member's name and phone. The email is how they sign in, so it shows but does not change here. */

@@ -2,7 +2,7 @@
 
 import { useState, type DragEvent } from "react";
 import { useTranslations } from "next-intl";
-import { CloseIcon, UploadIcon } from "@/components/ui/icons";
+import { CloseIcon, UploadIcon } from "@/components/ds/icons";
 import { PASTE_IMAGE_TYPES } from "./clipboard-image";
 import { buttonClass, buttonIconSize, IconButton } from "./Button";
 import { PasteImageButton } from "./PasteImageButton";
@@ -29,7 +29,7 @@ export function ImageDropPicker({ label, hint, file, onFile }: { label: string; 
     <div
       {...paste}
       onDragOver={(event) => { event.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={drop}
-      className={`flex flex-col gap-2 rounded-xl border border-dashed p-3 focus-visible:outline-2 focus-visible:outline-focus ${over ? "border-primary bg-primary-soft" : "border-input-line bg-surface-2"}`}
+      className={`flex flex-col gap-2 rounded-xl border border-dashed p-3 focus-visible:outline-2 focus-visible:outline-focus ${over ? "border-primary bg-primary-soft" : "border-border-strong bg-surface-2"}`}
     >
       <span className="text-[13px] font-bold">{label}</span>
       <div className="flex flex-wrap items-center gap-2">

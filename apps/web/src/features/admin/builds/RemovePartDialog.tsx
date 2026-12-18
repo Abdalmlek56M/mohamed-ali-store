@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { formMessage } from "../form-message";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
@@ -10,7 +10,7 @@ import { removePart, type BuildPart } from "./builds-api";
 import { buildOption } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
 import { useOtherBuilds } from "./use-other-builds";
-import { TrashIcon } from "@/components/ui/icons";
+import { TrashIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const radio = "flex min-h-11 items-center gap-2 text-sm font-bold";
@@ -54,7 +54,7 @@ export function RemovePartDialog({ part, onClose, ...action }: BuildActionProps 
             options={[{ value: "", label: t("pickBuild") }, ...others.state.data.map(buildOption)]}
           />
         ) : others.state.status === "error" ? (
-          <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("loadFailed")}</p>
+          <p role="alert" className="m-0 text-sm font-bold text-danger">{t("loadFailed")}</p>
         ) : (
           <div role="status" aria-label={t("loading")} className="h-11 animate-pulse rounded-xl bg-border" />
         )

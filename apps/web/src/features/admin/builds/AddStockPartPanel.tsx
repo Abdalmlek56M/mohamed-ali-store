@@ -6,7 +6,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { StockUnitPicker } from "./StockUnitPicker";
 import { addStockPart } from "./builds-api";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { CloseIcon } from "@/components/ui/icons";
+import { CloseIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Add a part from free stock: pick one of the available units and it joins the build at once. */

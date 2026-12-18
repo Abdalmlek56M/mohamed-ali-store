@@ -13,7 +13,7 @@ import { useUrlFilters } from "../kit/use-url-filters";
 import { SectionCard } from "./SectionCard";
 import { purgeTrash, restoreTrash, fetchTrash, type TrashEntry } from "./system-api";
 import { SYSTEM_FILTERS, TRASH_KINDS, trashKindKey } from "./system-rules.ts";
-import { TrashIcon, UndoIcon } from "@/components/ui/icons";
+import { TrashIcon, UndoIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The trash: what was deleted, restore for `System.Trash`, delete forever for `System.Purge` (asks first, then the step-up code). */

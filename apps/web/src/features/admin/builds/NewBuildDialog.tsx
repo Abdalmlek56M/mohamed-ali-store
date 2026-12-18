@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { useRouter } from "@/i18n/navigation";
 import { formMessage } from "../form-message";
 import { Dialog } from "../kit/Dialog";
@@ -10,7 +10,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { createBuild } from "./builds-api";
 import { StockUnitPicker } from "./StockUnitPicker";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /**

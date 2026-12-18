@@ -2,15 +2,15 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatDateTime } from "@/lib/format";
 import { usePermissions } from "../use-permissions";
 import { FormMessage } from "../kit/PageHeader";
 import { setReservation, setShipping } from "./orders-api";
 import { hasShipping, holdsReservation, reservationHoursValid } from "./order-rules";
 import { useOrderAction, type OrderActionProps } from "./use-order-action";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 function ReservationForm(props: OrderActionProps) {

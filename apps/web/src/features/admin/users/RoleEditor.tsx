@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { useLoad } from "@/lib/hooks/use-load";
 import { FormMessage } from "../kit/PageHeader";
@@ -12,8 +12,8 @@ import { formMessage } from "../form-message.ts";
 import { PermissionPicker } from "./PermissionPicker";
 import { roleCodeValid, sameSet } from "./user-rules.ts";
 import { createRole, fetchPermissions, setRolePermissions, type StaffRole } from "./users-api";
-import { CloseIcon, PlusIcon, RefreshIcon, SaveIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CloseIcon, PlusIcon, RefreshIcon, SaveIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** Create a role (`role` = null) or change the permissions of an existing one; both need the step-up code. */

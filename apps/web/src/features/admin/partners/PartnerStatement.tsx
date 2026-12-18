@@ -8,7 +8,7 @@ import { useLoad } from "@/lib/hooks/use-load";
 import { StatementSheet } from "./StatementSheet";
 import { fetchStatement } from "./partners-api";
 import { defaultStatementRange, statementRangeValid, type DateRange } from "./partner-rules";
-import { EyeIcon, PrinterIcon, RefreshIcon } from "@/components/ui/icons";
+import { EyeIcon, PrinterIcon, RefreshIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /**

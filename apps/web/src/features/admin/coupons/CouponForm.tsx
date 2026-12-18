@@ -3,10 +3,10 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ApiError } from "@mas/api-client";
-import { BanIcon, RefreshIcon, SaveIcon } from "@/components/ui/icons";
-import { SelectField } from "@/components/ui/SelectField";
+import { BanIcon, RefreshIcon, SaveIcon } from "@/components/ds/icons";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { DateField } from "../kit/DateField";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { Button } from "../kit/Button";
 import { ConfirmDialog } from "../kit/ConfirmDialog";

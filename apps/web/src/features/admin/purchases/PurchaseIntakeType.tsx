@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
-import { cardClass } from "@/components/ui/Card";
+import { TextField } from "@/features/admin/kit/TextField";
+import { cardClass } from "@/components/ds/Card";
 import type { PurchaseForm } from "./purchase-rules";
 
 const card = (selected: boolean) =>

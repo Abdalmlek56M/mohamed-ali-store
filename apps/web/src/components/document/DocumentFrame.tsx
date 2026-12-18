@@ -30,7 +30,7 @@ export function DocumentFrame({ width, fileKind, fileLabel, leading, actions, ch
 
   return (
     <div className="flex min-w-0 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-surface p-3 shadow-soft print:hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border bg-surface p-3 shadow-xs print:hidden">
         {leading ? <div className={fileKind === "invoice" ? "hidden lg:block" : "min-w-0"}>{leading}</div> : null}
         <div className="ms-auto flex flex-wrap items-center justify-end gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           <CopyImageButton target={paper} width={width} fileKind={fileKind} fileLabel={fileLabel} />

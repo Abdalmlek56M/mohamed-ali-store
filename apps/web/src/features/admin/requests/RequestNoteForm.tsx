@@ -2,12 +2,12 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { isConflict } from "@/lib/api/conflict";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { saveRequestNote, type RequestDetail } from "./requests-api";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The staff-only note on a request; never shown to the customer. */

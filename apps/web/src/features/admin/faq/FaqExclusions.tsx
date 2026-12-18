@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { flattenTree } from "../categories/category-rules";
 import type { Category } from "../categories/categories-api";
 import { addExcludedCategory, addExcludedCode, removeValue } from "./faq-rules";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 import { ItemSearchField } from "../kit/ItemSearchField";
 
@@ -42,9 +42,9 @@ export function FaqExclusions({ categories, currentCategoryId, categoryIds, item
       {categoryIds.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {categoryIds.map((id) => (
-            <li key={id} className="flex items-center gap-1 rounded-xl border border-input-line bg-surface px-2 py-1 text-xs">
+            <li key={id} className="flex items-center gap-1 rounded-xl border border-border-strong bg-surface px-2 py-1 text-xs">
               {names.get(id) ?? id}
-              <button type="button" onClick={() => onChange({ excludedCategoryIds: removeValue(categoryIds, id) })} aria-label={t("remove", { name: names.get(id) ?? id })} className="text-error-text">×</button>
+              <button type="button" onClick={() => onChange({ excludedCategoryIds: removeValue(categoryIds, id) })} aria-label={t("remove", { name: names.get(id) ?? id })} className="text-danger">×</button>
             </li>
           ))}
         </ul>
@@ -53,9 +53,9 @@ export function FaqExclusions({ categories, currentCategoryId, categoryIds, item
       {itemCodes.length > 0 ? (
         <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
           {itemCodes.map((value) => (
-            <li key={value} className="flex items-center gap-1 rounded-xl border border-input-line bg-surface px-2 py-1 font-mono text-xs">
+            <li key={value} className="flex items-center gap-1 rounded-xl border border-border-strong bg-surface px-2 py-1 font-mono text-xs">
               {value}
-              <button type="button" onClick={() => onChange({ excludedItemCodes: removeValue(itemCodes, value) })} aria-label={t("remove", { name: value })} className="text-error-text">×</button>
+              <button type="button" onClick={() => onChange({ excludedItemCodes: removeValue(itemCodes, value) })} aria-label={t("remove", { name: value })} className="text-danger">×</button>
             </li>
           ))}
         </ul>

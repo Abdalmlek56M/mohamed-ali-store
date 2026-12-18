@@ -2,7 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { formatEgp } from "@/lib/format";
-import { cardClass } from "@/components/ui/Card";
+import { cardClass } from "@/components/ds/Card";
 import type { Build } from "./builds-api";
 
 /** ADM-Build "الحساب": what the parts cost, what they add up to at their own prices, the sale price and the profit (only when the server sent the cost). */

@@ -8,8 +8,8 @@ import { useLoad } from "@/lib/hooks/use-load";
 import { AuditActionBadge } from "../audit/AuditActionBadge";
 import { fetchEntries } from "../audit/audit-api";
 import { useAuditLabels } from "../audit/use-audit-labels";
-import { ArrowEndIcon, RefreshIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { ArrowEndIcon, RefreshIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** The item's change history from the data-change log: when, who, what kind of change and which fields; each entry opens in the log. */
@@ -36,7 +36,7 @@ export function StockItemHistory({ itemId }: { itemId: string }) {
             <li key={entry.id}>
               <Link
                 href={`/admin/audit?entry=${entry.id}`}
-                className="flex min-h-11 items-start justify-between gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2 hover:border-input-line"
+                className="flex min-h-11 items-start justify-between gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2 hover:border-border-strong"
               >
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2">

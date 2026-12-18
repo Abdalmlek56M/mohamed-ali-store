@@ -2,8 +2,8 @@
 
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
-import { DownloadIcon, PrinterIcon } from "@/components/ui/icons";
-import { SelectField } from "@/components/ui/SelectField";
+import { DownloadIcon, PrinterIcon } from "@/components/ds/icons";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { DateField } from "../kit/DateField";
 import { Button } from "../kit/Button";
 import { FormMessage } from "../kit/PageHeader";

@@ -2,9 +2,9 @@
 
 import { useId } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp } from "@/lib/format";
 import type { Brand } from "../brands/brands-api";
 import type { Category } from "../categories/categories-api";
@@ -21,7 +21,7 @@ import { Copy } from "lucide-react";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { IconButton } from "@/components/ds/IconButton";
 import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
-import { ChevronDownIcon, CloseIcon, CopyIcon, TrashIcon } from "@/components/ui/icons";
+import { ChevronDownIcon, CloseIcon, CopyIcon, TrashIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const checkbox = "flex min-h-11 items-center gap-2 text-sm font-bold";
@@ -131,8 +131,8 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               {margin ? (
                 <p aria-live="polite" className="m-0 flex flex-wrap items-baseline gap-x-2 self-end rounded-xl bg-surface px-3 py-2 text-sm sm:col-span-2 xl:col-span-1">
                   <span className="text-text-3">{t("margin")}</span>
-                  <b dir="ltr" className={margin.amount < 0 ? "text-error-text" : ""}>{formatEgp(margin.amount, locale)}</b>
-                  <span dir="ltr" className={`text-xs ${margin.amount < 0 ? "text-error-text" : "text-text-3"}`}>{t("marginPercent", { percent: margin.percent })}</span>
+                  <b dir="ltr" className={margin.amount < 0 ? "text-danger" : ""}>{formatEgp(margin.amount, locale)}</b>
+                  <span dir="ltr" className={`text-xs ${margin.amount < 0 ? "text-danger" : "text-text-3"}`}>{t("marginPercent", { percent: margin.percent })}</span>
                 </p>
               ) : null}
               {prices.withBoard ? <TextField label={t("withBoardExtra")} name={field("withBoardExtra")} type="number" ltr value={line.withBoardExtra} onChange={(withBoardExtra) => set({ withBoardExtra })} error={errorFor("withBoardExtra")} /> : null}

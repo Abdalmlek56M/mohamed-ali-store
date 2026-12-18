@@ -25,9 +25,8 @@ describe("status badge tones", () => {
     assert.equal(paymentTone("Waived"), "neutral");
   });
 
-  it("uses orange only for new condition and graphite for used", () => {
+  it("maps condition tones cleanly", () => {
     assert.equal(conditionTone("New"), "warning");
     assert.equal(conditionTone("Used"), "neutral");
   });
-
 });

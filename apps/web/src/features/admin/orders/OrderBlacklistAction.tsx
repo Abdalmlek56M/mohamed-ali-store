@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { usePermissions } from "../use-permissions";
 import { ReasonDialog } from "./ReasonDialog";
 import { blacklistOrderCustomer, type Order } from "./orders-api";
-import { BanIcon } from "@/components/ui/icons";
+import { BanIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** "Add the customer to the blacklist" (the order's phone, email and address identify them); hidden when they are listed already. */

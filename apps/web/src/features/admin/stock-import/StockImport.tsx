@@ -8,7 +8,7 @@ import { useSubmit } from "../kit/use-submit";
 import { SectionCard } from "../system/SectionCard";
 import { downloadImportTemplate, importStockFile, type StockImportResult } from "./stock-import-api";
 import { canImport, conditionKey, fileProblem, importSummary, rowHasErrors } from "./stock-import-rules";
-import { BoxIcon, DownloadIcon, UploadIcon } from "@/components/ui/icons";
+import { BoxIcon, DownloadIcon, UploadIcon } from "@/components/ds/icons";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 const COLUMNS = ["row", "model", "condition", "quantity", "items", "errors"] as const;

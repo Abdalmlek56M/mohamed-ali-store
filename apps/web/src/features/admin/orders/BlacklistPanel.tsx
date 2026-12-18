@@ -8,8 +8,8 @@ import { useToast } from "../kit/Toast";
 import { useUndoDelete } from "../system/use-undo-delete";
 import { blacklistTitle, maskPhone } from "./blacklist-labels";
 import { fetchBlacklist, removeFromBlacklist, type BlacklistEntry } from "./orders-api";
-import { RefreshIcon, TrashIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { RefreshIcon, TrashIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** The blacklisted customers: recognised by phone, email or address; staff with approval rights can remove one. Entries are added from an order. */

@@ -3,7 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import type { PurchaseReceived } from "./purchases-api";
-import { ArrowEndIcon } from "@/components/ui/icons";
+import { ArrowEndIcon } from "@/components/ds/icons";
 import { buttonClass, buttonIconSize } from "../kit/Button";
 
 /** After receiving: the MA codes that now exist in stock (each opens in the inventory) and the kept build, if there is one. */
@@ -18,7 +18,7 @@ export function PurchaseReceivedPanel({ result }: { result: PurchaseReceived }) 
       <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
         {items.map((item) => (
           <li key={item.id}>
-            <Link href={`/admin/inventory/${item.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-input-line bg-surface-2 px-3 text-sm font-bold hover:bg-border">
+            <Link href={`/admin/inventory/${item.id}`} className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-border-strong bg-surface-2 px-3 text-sm font-bold hover:bg-border">
               <span dir="ltr" className="font-mono">{item.code}</span>
               <span dir="auto" className="max-w-48 truncate font-normal [unicode-bidi:isolate]">{item.modelName}</span>
             </Link>

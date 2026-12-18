@@ -2,14 +2,14 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { isConflict } from "@/lib/api/conflict";
 import { formatDateTime } from "@/lib/format";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { replyAllowed } from "./request-labels";
 import { saveRequestReply, type RequestDetail } from "./requests-api";
-import { SendIcon } from "@/components/ui/icons";
+import { SendIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const MAX_REPLY = 2000;

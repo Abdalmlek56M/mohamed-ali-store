@@ -12,8 +12,8 @@ import { useUndoDelete } from "../system/use-undo-delete";
 import { deleteArticle, publishArticle, unpublishArticle, type ArticleDetail, type ArticleRevision, type Article } from "./articles-api";
 import { ArticleStatusBadge } from "./ArticleStatusBadge";
 import { isConflict } from "@/lib/api/conflict";
-import { TrashIcon, UndoIcon, UploadIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { TrashIcon, UndoIcon, UploadIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** Publishing, revisions, the products the body shows and delete. */

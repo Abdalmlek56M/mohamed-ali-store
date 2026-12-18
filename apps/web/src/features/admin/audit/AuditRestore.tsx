@@ -7,7 +7,7 @@ import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { restoreEntry } from "./audit-api";
-import { UndoIcon } from "@/components/ui/icons";
+import { UndoIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** "Put these values back": asks first, then the step-up code; the server's refusal (e.g. the row changed since) shows as the message. */

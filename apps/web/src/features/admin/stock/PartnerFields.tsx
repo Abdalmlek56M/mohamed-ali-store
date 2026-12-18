@@ -1,10 +1,10 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { Link } from "@/i18n/navigation";
-import { ExternalIcon, RefreshIcon } from "@/components/ui/icons";
+import { ExternalIcon, RefreshIcon } from "@/components/ds/icons";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 import { PartnersFailed } from "./PartnersFailed";
 import { partnerChoices } from "./stock-fields";

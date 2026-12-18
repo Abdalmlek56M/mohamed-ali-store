@@ -12,7 +12,7 @@ import { RoleEditor } from "./RoleEditor";
 import { useRoleLabel } from "./use-role-label";
 import { builtInRole, type UserSet, type UserValues } from "./user-rules.ts";
 import { fetchRoles, fetchUsers, type StaffRole, type StaffUser } from "./users-api";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const NEW_ROLE = "new";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { PolicyBody } from "@/features/policies/PolicyBody";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
@@ -12,13 +12,13 @@ import { publishPolicy, updatePolicy, type Policy } from "./policies-api";
 import { PolicyBodyField } from "./PolicyBodyField";
 import { PolicyStatusBadge } from "./PolicyStatusBadge";
 import { policyForm, policyPublishable, policySavable, sameForm, toPolicyInput, type PolicyForm } from "./policy-rules";
-import { SaveIcon, UploadIcon } from "@/components/ui/icons";
+import { SaveIcon, UploadIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 function Preview({ title, text, dir }: { title: string; text: string; dir: "rtl" | "ltr" }) {
   const t = useTranslations("admin.policies");
   return (
-    <section dir={dir} className="flex flex-col gap-3 rounded-2xl border border-border bg-canvas p-4">
+    <section dir={dir} className="flex flex-col gap-3 rounded-2xl border border-border bg-bg p-4">
       <h3 className="m-0 text-base font-bold">{title}</h3>
       {text.trim() === "" ? <p className="m-0 text-sm text-text-3">{t("previewEmpty")}</p> : <PolicyBody body={text} />}
     </section>
@@ -57,7 +57,7 @@ export function PolicyEditor({ policy, onSaved, onStale }: { policy: Policy; onS
         <span className="text-sm text-text-3">{t("version", { version: policy.versionNumber })}</span>
       </div>
       <form className="flex flex-col gap-4" onSubmit={(event) => { event.preventDefault(); if (policySavable(form)) void save(); }}>
-        <p className="m-0 rounded-xl bg-canvas p-3 text-xs text-text-3">{t("formatHelp")}</p>
+        <p className="m-0 rounded-xl bg-bg p-3 text-xs text-text-3">{t("formatHelp")}</p>
         <TextField label={t("fields.titleAr")} name="titleAr" dir="rtl" value={form.titleAr} onChange={(titleAr) => set({ titleAr })} error={submit.errors.fields.titleAr} required />
         <PolicyBodyField label={t("fields.bodyAr")} name="bodyAr" dir="rtl" value={form.bodyAr} onChange={(bodyAr) => set({ bodyAr })} error={submit.errors.fields.bodyAr} />
         <TextField label={t("fields.titleEn")} name="titleEn" value={form.titleEn} onChange={(titleEn) => set({ titleEn })} ltr error={submit.errors.fields.titleEn} required />

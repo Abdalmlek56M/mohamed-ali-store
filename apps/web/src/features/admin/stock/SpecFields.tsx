@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { joinValues } from "@/lib/format";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { fetchCategorySpecs, type SpecDefinition } from "../categories/categories-api";
 import { foreignSpecs, setSpec, specLabel, specsForSchema, type SpecValues } from "./spec-values";
 
@@ -74,7 +74,7 @@ export function SpecFields({ categoryId, values, onChange, namePrefix, error }: 
           <span dir="auto" className="[unicode-bidi:isolate]">{joinValues(dropped.map(([key, value]) => `${key}: ${value}`), locale)}</span>
         </p>
       ) : null}
-      {error ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{error}</p> : null}
+      {error ? <p role="alert" className="m-0 text-sm font-bold text-danger">{error}</p> : null}
     </fieldset>
   );
 }

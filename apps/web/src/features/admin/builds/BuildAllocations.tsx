@@ -9,8 +9,8 @@ import { FormMessage } from "../kit/PageHeader";
 import { saveAllocations } from "./builds-api";
 import { allocationDifference, allocationForm, allocationSum, allocationValid, defaultAllocation, toAllocationInputs } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { SaveIcon, UndoIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { SaveIcon, UndoIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** The revenue split between the parts: a percent per part that must add up to 100 (the difference is shown), or reset to each part's standalone share. */
@@ -47,12 +47,12 @@ export function BuildAllocations({ canEdit, ...action }: BuildActionProps & { ca
             <input
               type="text" inputMode="decimal" dir="ltr" name={`allocation-${part.stockItemCode}`} value={form[part.unitId] ?? ""}
               onChange={(event) => setForm((current) => ({ ...current, [part.unitId]: latinNumber(event.target.value) }))}
-              className="h-11 w-full rounded-xl border border-input-line bg-surface px-3 text-start text-sm font-normal text-text"
+              className="h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-start text-sm font-normal text-text"
             />
           </label>
         ))}
       </fieldset>
-      <p role="status" className={`m-0 text-sm font-bold ${valid ? "" : "text-error-text"}`}>
+      <p role="status" className={`m-0 text-sm font-bold ${valid ? "" : "text-danger"}`}>
         {t("sum", { sum: allocationSum(form) })}
         {difference === 0 ? null : `${listSeparator(locale)}${t(difference > 0 ? "missing" : "over", { amount: Math.abs(difference) })}`}
       </p>

@@ -5,8 +5,8 @@ import { formatDateTime } from "@/lib/format";
 import { AuditOutcomeBadge } from "./AuditOutcomeBadge";
 import type { SecurityEvent } from "./audit-api";
 import { AuditField as Row } from "./AuditField";
-import { CloseIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CloseIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** One sign-in/security event: every field of the row and its safe metadata. */

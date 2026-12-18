@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { parentOptions } from "../categories/category-rules";
 import type { Category } from "../categories/categories-api";
 import { ItemSearchField } from "../kit/ItemSearchField";
@@ -15,7 +15,7 @@ import { createFaq, updateFaq, type Faq } from "./faq-api";
 import { emptyFaqForm, faqForm, faqValid, FAQ_SCOPES, toFaqInput, type FaqForm as Form } from "./faq-rules";
 import { FaqExclusions } from "./FaqExclusions";
 import { isConflict } from "@/lib/api/conflict";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {

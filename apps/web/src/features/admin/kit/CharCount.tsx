@@ -6,5 +6,5 @@ import { charCountState } from "./char-count-rules";
  */
 export function CharCount({ length, limit }: { length: number; limit: number }) {
   const over = charCountState(length, limit) === "over";
-  return <span dir="ltr" className={`tabular-nums text-xs ${over ? "font-bold text-error-text" : "font-normal text-text-3"}`}>{length} / {limit}</span>;
+  return <span dir="ltr" className={`tabular-nums text-xs ${over ? "font-bold text-danger" : "font-normal text-text-3"}`}>{length} / {limit}</span>;
 }

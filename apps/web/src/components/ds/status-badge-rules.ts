@@ -44,8 +44,7 @@ export function paymentTone(status: string): StatusTone {
   return toneOf(PAYMENT_TONES, status, "Unpaid");
 }
 
-/** "جديد" is the orange attention mark; "مستعمل" is the quiet graphite one. */
+/** "New" is brand/attention; "Used" is calm neutral. */
 export function conditionTone(condition: "New" | "Used"): StatusTone {
   return condition === "New" ? "warning" : "neutral";
 }
-

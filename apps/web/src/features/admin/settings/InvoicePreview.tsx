@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ScaledPaper } from "@/components/document/ScaledPaper";
-import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
 import { INVOICE_WIDTH } from "@/features/invoice/invoice-layout";
 import { InvoiceBackgroundMark, InvoiceHeader } from "@/features/invoice/InvoiceHeader";
 import { sampleInvoiceNumber } from "./preview-rules";
@@ -63,25 +62,30 @@ export function InvoicePreview({ storeName, prefix, backgroundLogo, warrantyQr, 
             {backgroundLogo ? <InvoiceBackgroundMark storeName={name} /> : null}
             <InvoiceHeader storeName={name} title={t("title")} kindLabel={t("kind.Parts")} bw={bwMode} />
             <div className="flex flex-col gap-5 p-8">
-              <InfoGrid columns={3} className="rounded-xl border border-border p-4">
-                <InfoField label={t("number")} ltr value={sampleInvoiceNumber(prefix, new Date().getFullYear())} />
+              <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl border border-border p-4 md:grid-cols-3">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <dt className="text-caption font-medium text-text-2">{t("number")}</dt>
+                  <dd dir="ltr" className="m-0 text-start font-price text-body font-bold tabular-nums text-text">
+                    {sampleInvoiceNumber(prefix, new Date().getFullYear())}
+                  </dd>
+                </div>
                 <span className="flex flex-col gap-2 pt-1"><Bar width="70%" /><Bar width="50%" /></span>
                 <span className="flex flex-col gap-2 pt-1"><Bar width="60%" /><Bar width="80%" /></span>
-              </InfoGrid>
+              </dl>
               <span className="flex flex-col gap-3">
-                <span aria-hidden="true" className={`block h-8 ${bwMode ? "border-y-2 border-ink bg-surface-2" : "bg-bar"}`} />
+                <span aria-hidden="true" className={`block h-8 ${bwMode ? "border-y-2 border-text bg-surface-2" : "bg-bar"}`} />
                 <Bar width="100%" /><Bar width="92%" /><Bar width="85%" />
               </span>
               {warrantyQr ? (
                 <div className="flex items-start gap-3">
                   <span aria-hidden="true" className="size-20 shrink-0 rounded-xl border-2 border-dashed border-border" />
-                  <div className="flex max-w-[260px] flex-col gap-1 text-xs text-text-3">
-                    <b className="text-sm text-text">{t("warranty")}</b>
+                  <div className="flex max-w-[260px] flex-col gap-1 text-caption text-text-3">
+                    <b className="text-body text-text">{t("warranty")}</b>
                     <span>{t("qrNote")}</span>
                   </div>
                 </div>
               ) : null}
-              <footer className="flex flex-col gap-1 border-t-2 border-ink pt-3 text-xs text-text-3">
+              <footer className="flex flex-col gap-1 border-t-2 border-text pt-3 text-caption text-text-3">
                 <b className="text-[13px] text-text">{t("terms")}</b>
                 {termsLine.trim() ? <span>{termsLine.trim()}</span> : null}
                 <span>{t("electronic")}</span>

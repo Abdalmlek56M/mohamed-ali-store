@@ -1,8 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp, joinValues } from "@/lib/format";
 import type { MoneyAccount } from "../expenses/expenses-api";
 import { PAY_METHODS, type MoneyMoveForm } from "./partner-rules";

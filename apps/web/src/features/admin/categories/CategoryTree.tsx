@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { PencilIcon } from "@/components/ui/icons";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import { PencilIcon } from "@/components/ds/icons";
 import { IconButton } from "../kit/Button";
 import { DragItem, DragSort } from "../kit/DragSort";
 import { EmptyPanel } from "../kit/LoadState";
@@ -68,7 +68,7 @@ export function CategoryTree({ nodes, selectedId, collapsed, onSelect, onToggle,
                   )}
                   <button type="button" aria-current={selected ? "true" : undefined} onClick={() => onSelect(node.id)} className={`flex min-w-0 flex-1 items-center gap-2 py-2 text-start text-sm ${depth === 0 ? "font-bold" : ""}`}>
                     <span dir="auto" className="truncate [unicode-bidi:isolate]">{node.name}</span>
-                    {node.code ? <span className="shrink-0 rounded-xl border border-input-line px-1.5 py-0.5 font-mono text-[11px] font-bold">{node.code}</span> : null}
+                    {node.code ? <span className="shrink-0 rounded-xl border border-border-strong px-1.5 py-0.5 font-mono text-[11px] font-bold">{node.code}</span> : null}
                     {!node.isActive || !node.isEffectivelyActive ? <StatusBadge tone="neutral">{t("hidden")}</StatusBadge> : null}
                   </button>
                 </span>

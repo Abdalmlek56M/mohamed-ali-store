@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { CheckField } from "./CheckField";
 import { FieldGrid, FieldNote, SubSection } from "./FieldGrid";
 import { ListEditor } from "./ListEditor";
@@ -73,7 +73,7 @@ export function ShippingForm({ view, rates, onSaved, onStale }: SectionProps & {
                     <label
                       key={rate.code}
                       className={`inline-flex items-center gap-1.5 rounded-xl border px-2 py-1 text-xs ${
-                        selected ? "border-carbon bg-primary text-on-primary" : usedElsewhere ? "border-border bg-surface-2 text-text-3" : "border-input-line bg-surface"
+                        selected ? "border-primary bg-primary text-on-primary" : usedElsewhere ? "border-border bg-surface-2 text-text-3" : "border-border-strong bg-surface"
                       }`}
                     >
                       <input

@@ -2,13 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { SearchBox } from "../kit/FilterBar";
 import { fetchStockItems, type StockUnit } from "../inventory/inventory-api";
 import { availableUnits } from "../inventory/inventory-rules";
-import { RefreshIcon } from "@/components/ui/icons";
+import { RefreshIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /**
@@ -60,7 +60,7 @@ export function StockUnitPicker({ categoryId, pickedId, actionLabel, onPick }: {
                       </span>
                       <button
                         type="button" aria-pressed={pickedId === unit.id} onClick={() => onPick(unit)}
-                        className={`h-10 rounded-xl border px-4 text-sm font-bold ${pickedId === unit.id ? "border-carbon bg-primary text-on-primary" : "border-input-line bg-surface"}`}
+                        className={`h-10 rounded-xl border px-4 text-sm font-bold ${pickedId === unit.id ? "border-primary bg-primary text-on-primary" : "border-border-strong bg-surface"}`}
                       >
                         {pickedId === unit.id ? t("picked") : actionLabel}
                       </button>

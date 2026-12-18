@@ -6,7 +6,7 @@ import { parseUsage } from "@/lib/usage";
 import type { DashboardData } from "./dashboard-api";
 import { withShares } from "./dashboard-rules";
 import { Empty, Panel } from "./Panel";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 
 function Bar({ width, tone = "bg-bar" }: { width: number; tone?: string }) {
   return (

@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp, joinValues } from "@/lib/format";
 import type { MoneyAccount } from "../expenses/expenses-api";
 import { Dialog } from "../kit/Dialog";
@@ -11,7 +11,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { addOrderPayment, type Order } from "./orders-api";
 import { paymentAmountValid, STORE_PAYMENT_METHODS, type StorePaymentMethod } from "./order-rules";
 import { useOrderAction } from "./use-order-action";
-import { ArrowBackIcon, WalletIcon } from "@/components/ui/icons";
+import { ArrowBackIcon, WalletIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Record a store payment: the form first, then one review line before the money is written. */

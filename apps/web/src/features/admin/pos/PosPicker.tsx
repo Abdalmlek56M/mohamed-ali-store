@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { usePermissions } from "../use-permissions";

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp } from "@/lib/format";
 import { formMessage } from "../form-message";
 import { FormMessage } from "../kit/PageHeader";
@@ -15,8 +15,8 @@ import {
   emptyPlannedRow, pickPlannedModel, plannedRows, plannedRowsValid, plannedTotal, toPlannedInputs, typePlannedName, type PlannedRow
 } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
-import { BoxIcon, PlusIcon, SaveIcon, TrashIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { BoxIcon, PlusIcon, SaveIcon, TrashIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 let rowCounter = 0;

@@ -1,13 +1,13 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { unitStatusKey } from "../inventory/inventory-rules";
 import { methodKey } from "./order-labels";
 import { eventPaymentAmount, orderEventKey, orderTimeline } from "./order-rules";
 import type { Order, OrderUnit } from "./orders-api";
-import { BoxIcon, CartIcon, ClockIcon } from "@/components/ui/icons";
+import { BoxIcon, CartIcon, ClockIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 import { SectionCard } from "../kit/SectionCard";
 

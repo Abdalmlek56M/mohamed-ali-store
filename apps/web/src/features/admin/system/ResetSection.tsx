@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
-import { CheckIcon, ShieldIcon, TrashIcon } from "@/components/ui/icons";
+import { TextField } from "@/features/admin/kit/TextField";
+import { CheckIcon, ShieldIcon, TrashIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";

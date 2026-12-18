@@ -30,7 +30,7 @@ import {
   type Expense
 } from "./expenses-api";
 import { expenseLink, expensePeriodRange, parseExpensePeriod } from "./expense-rules";
-import { EyeIcon } from "@/components/ui/icons";
+import { EyeIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const FILTERS = { period: "month", from: "", to: "" };

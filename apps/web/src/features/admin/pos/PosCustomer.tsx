@@ -7,7 +7,7 @@ import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { listSeparator } from "@/lib/format";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { SearchBox } from "../kit/FilterBar";
 import { FormSection, usePosError, type SetForm } from "./pos-parts";
 import { searchCustomers, type PosCustomer as FoundCustomer } from "./pos-api";

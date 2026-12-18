@@ -237,21 +237,21 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
                 </div>
                 {entry.status === "changed" ? (
                   <div className="flex flex-wrap items-center gap-2 text-caption">
-                    <span dir="auto" className="rounded-xs bg-danger-soft/60 px-2 py-0.5 text-danger-text line-through [overflow-wrap:anywhere]">
+                    <span dir="auto" className="rounded-xs bg-danger-soft/60 px-2 py-0.5 text-danger line-through [overflow-wrap:anywhere]">
                       {entry.before}
                     </span>
                     <ArrowRight className="size-3.5 shrink-0 text-text-3 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                    <span dir="auto" className="rounded-xs bg-success-soft/60 px-2 py-0.5 font-semibold text-success-text [overflow-wrap:anywhere]">
+                    <span dir="auto" className="rounded-xs bg-success-soft/60 px-2 py-0.5 font-semibold text-success [overflow-wrap:anywhere]">
                       {entry.after}
                     </span>
                   </div>
                 ) : entry.status === "added" ? (
-                  <span dir="auto" className="inline-flex items-center gap-1 self-start rounded-xs bg-success-soft/60 px-2 py-0.5 text-caption font-semibold text-success-text [overflow-wrap:anywhere]">
+                  <span dir="auto" className="inline-flex items-center gap-1 self-start rounded-xs bg-success-soft/60 px-2 py-0.5 text-caption font-semibold text-success [overflow-wrap:anywhere]">
                     <Plus className="size-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                     {entry.after}
                   </span>
                 ) : (
-                  <span dir="auto" className="inline-flex items-center gap-1 self-start rounded-xs bg-danger-soft/60 px-2 py-0.5 text-caption text-danger-text line-through [overflow-wrap:anywhere]">
+                  <span dir="auto" className="inline-flex items-center gap-1 self-start rounded-xs bg-danger-soft/60 px-2 py-0.5 text-caption text-danger line-through [overflow-wrap:anywhere]">
                     <Minus className="size-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
                     {entry.before}
                   </span>
@@ -271,11 +271,11 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
                   span.kind === "same" ? (
                     <span key={idx} className="text-text-2">{span.text} </span>
                   ) : span.kind === "removed" ? (
-                    <del key={idx} className="mx-0.5 rounded-xs bg-danger-soft px-1 py-0.5 text-danger-text decoration-danger/70">
+                    <del key={idx} className="mx-0.5 rounded-xs bg-danger-soft px-1 py-0.5 text-danger decoration-danger/70">
                       {span.text}
                     </del>
                   ) : (
-                    <ins key={idx} className="mx-0.5 rounded-xs bg-success-soft px-1 py-0.5 font-semibold text-success-text no-underline">
+                    <ins key={idx} className="mx-0.5 rounded-xs bg-success-soft px-1 py-0.5 font-semibold text-success no-underline">
                       {span.text}
                     </ins>
                   )
@@ -337,7 +337,7 @@ function DiffBox({
           : "border-success/25 bg-success-soft/45"
       }`}
     >
-      <span className={`inline-flex items-center gap-1 text-caption font-semibold ${isBefore ? "text-danger-text" : "text-success-text"}`}>
+      <span className={`inline-flex items-center gap-1 text-caption font-semibold ${isBefore ? "text-danger" : "text-success"}`}>
         <Icon className="size-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
         <span>{label}</span>
       </span>

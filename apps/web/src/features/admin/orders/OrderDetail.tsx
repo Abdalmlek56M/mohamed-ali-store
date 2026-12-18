@@ -25,8 +25,8 @@ import { OpenReturnDialog } from "../aftersales/OpenReturnDialog";
 import { fetchOrder, type Order, type OrderUnit } from "./orders-api";
 import { OrderUnreachableAction } from "./OrderUnreachableAction";
 import { canSetPaymentStatus, canTakePayment, canWaivePayment, hasShipping, holdsReservation, nextStatus, orderTrail, orderWhatsAppNumber } from "./order-rules";
-import { CheckIcon, CloseIcon, CopyIcon, ExternalIcon, GearIcon, RefreshIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { CheckIcon, CloseIcon, CopyIcon, ExternalIcon, GearIcon, RefreshIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 type DetailTab = "actions" | "items" | "customer" | "timeline";

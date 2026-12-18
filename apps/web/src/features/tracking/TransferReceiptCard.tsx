@@ -75,7 +75,7 @@ export function TransferReceiptCard({ token, open, initial }: TransferReceiptCar
         )}
 
         {error ? (
-          <p role="alert" className="m-0 flex items-center gap-1.5 text-small text-danger-text">
+          <p role="alert" className="m-0 flex items-center gap-1.5 text-small text-danger">
             <XCircle className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
             <span>{error}</span>
           </p>

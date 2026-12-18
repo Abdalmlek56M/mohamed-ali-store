@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
-import { TextField } from "@/components/ui/TextField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { InvoicePreview } from "./InvoicePreview";
 import { LogoCard } from "./LogoCard";
 import { SectionForm, useSectionSave } from "./SectionForm";

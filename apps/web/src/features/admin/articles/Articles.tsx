@@ -18,7 +18,7 @@ import { ArticlePanel } from "./ArticlePanel";
 import { ArticleStatusBadge } from "./ArticleStatusBadge";
 import { articleFilterStatus } from "./article-labels";
 import { fetchArticles, type Article } from "./articles-api";
-import { ArrowBackIcon, PlusIcon } from "@/components/ui/icons";
+import { ArrowBackIcon, PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const FILTERS = { status: "", q: "", page: "1", id: "" };

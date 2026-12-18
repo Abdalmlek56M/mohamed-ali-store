@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { suggestModels, type ModelSuggestion } from "./purchases-api";
 
 const MIN_CHARS = 2;
@@ -55,7 +55,7 @@ export function ModelInput({ value, categoryId, name, error, onType, onPick }: {
     >
       <TextField label={t("model")} name={name} value={value} onChange={onType} error={error} placeholder={t("modelPlaceholder")} />
       {items.length > 0 ? (
-        <ul aria-label={t("suggestions")} className="absolute inset-x-0 top-full z-10 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-xl border border-input-line bg-surface p-1 shadow-[0_6px_24px_rgba(21,23,27,.15)]">
+        <ul aria-label={t("suggestions")} className="absolute inset-x-0 top-full z-10 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-xl border border-border-strong bg-surface p-1 shadow-md">
           {items.map((item) => (
             <li key={`${item.modelName}-${item.productId ?? ""}`}>
               <button

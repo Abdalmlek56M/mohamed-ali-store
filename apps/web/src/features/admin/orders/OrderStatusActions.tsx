@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp } from "@/lib/format";
 import { usePermissions } from "../use-permissions";
 import { FormMessage } from "../kit/PageHeader";
@@ -12,7 +12,7 @@ import { completeOrder, setOrderStatus } from "./orders-api";
 import { forwardKey } from "./order-labels";
 import { canCancel, completeBlock, hasInvoice, nextStatus, nextStatusBlock } from "./order-rules";
 import { useOrderAction, type OrderActionProps } from "./use-order-action";
-import { ArrowEndIcon, BanIcon, CheckIcon } from "@/components/ui/icons";
+import { ArrowEndIcon, BanIcon, CheckIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The forward step, complete, cancel and the invoice. */
@@ -49,7 +49,7 @@ export function OrderStatusActions(props: OrderActionProps) {
           <Button type="submit" variant="primary" icon={ArrowEndIcon} className="w-full" loading={submit.busy} disabled={block !== null}>
             {t(`next.${forward}`)}
           </Button>
-          {block ? <p className="m-0 text-xs text-error-text">{t(`blocks.${block}`, { amount: formatEgp(order.upfrontDue, locale) })}</p> : null}
+          {block ? <p className="m-0 text-xs text-danger">{t(`blocks.${block}`, { amount: formatEgp(order.upfrontDue, locale) })}</p> : null}
         </form>
       ) : null}
       {complete ? (
@@ -60,7 +60,7 @@ export function OrderStatusActions(props: OrderActionProps) {
           >
             {t("complete.button")}
           </Button>
-          {completeReason ? <p className="m-0 text-xs text-error-text">{t(`complete.blocks.${completeReason}`)}</p> : null}
+          {completeReason ? <p className="m-0 text-xs text-danger">{t(`complete.blocks.${completeReason}`)}</p> : null}
         </div>
       ) : null}
       <FormMessage message={submit.errors.general} />

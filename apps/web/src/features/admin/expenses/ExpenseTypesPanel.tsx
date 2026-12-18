@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import { DataTable, type Column } from "../kit/DataTable";
 import { ExpenseTypeDialog } from "./ExpenseTypeDialog";
 import type { ExpenseType } from "./expenses-api";
-import { PencilIcon, PlusIcon } from "@/components/ui/icons";
+import { PencilIcon, PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { cardClass } from "@/components/ui/Card";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import { cardClass } from "@/components/ds/Card";
 
 /** The pickable expense types; renaming one keeps old expenses as recorded. */
 export function ExpenseTypesPanel({ types, canManage, onChanged }: { types: readonly ExpenseType[]; canManage: boolean; onChanged: () => void }) {

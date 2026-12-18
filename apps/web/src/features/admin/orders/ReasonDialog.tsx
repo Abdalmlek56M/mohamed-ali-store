@@ -2,11 +2,11 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
-import { CheckIcon, TrashIcon } from "@/components/ui/icons";
+import { CheckIcon, TrashIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 interface ReasonDialogProps {

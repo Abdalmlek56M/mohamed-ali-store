@@ -10,7 +10,7 @@ import type { PartnerSource } from "../stock/use-partners";
 import { BulkSerialBatchDialog } from "./BulkSerialBatchDialog";
 import { PurchaseLineCard } from "./PurchaseLineCard";
 import { dropPhotoCopy, emptyLine, repeatedSerialLines, type LineForm, type MissingField } from "./purchase-rules";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 let lineCounter = 0;
@@ -118,7 +118,7 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
           />
         ))}
       </ul>
-      {lines.length < minLines ? <p role="status" className="m-0 text-sm font-bold text-error-text">{t("needMore", { count: minLines })}</p> : null}
+      {lines.length < minLines ? <p role="status" className="m-0 text-sm font-bold text-danger">{t("needMore", { count: minLines })}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
         <Button icon={PlusIcon} className="self-start" onClick={add}>{t("add")}</Button>
         <DsButton type="button" variant="outline" size="sm" iconStart={Boxes} onClick={() => setBatchOpen(true)}>

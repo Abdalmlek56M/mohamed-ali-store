@@ -31,10 +31,10 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
   const terms = [branding.termsLine?.trim(), t("electronic")].filter((term): term is string => Boolean(term));
 
   return (
-    <article data-print-invoice className="doc-paper relative isolate flex flex-col overflow-hidden rounded-2xl border border-line shadow-sm print:shadow-none bg-surface text-ink print:block print:min-h-0 print:overflow-visible print:rounded-none print:border-0">
+    <article data-print-invoice className="doc-paper relative isolate flex flex-col overflow-hidden rounded-2xl border border-border shadow-sm print:shadow-none bg-surface text-text print:block print:min-h-0 print:overflow-visible print:rounded-none print:border-0">
       {branding.showBackgroundLogo ? <InvoiceBackgroundMark storeName={branding.storeName} /> : null}
       {isVoid(invoice.status) ? (
-        <span className="pointer-events-none absolute end-10 top-40 -rotate-12 select-none rounded-lg border-[5px] border-error px-6 py-1 text-5xl font-bold text-error-text opacity-80 [print-color-adjust:exact]">{t("void")}</span>
+        <span className="pointer-events-none absolute end-10 top-40 -rotate-12 select-none rounded-lg border-[5px] border-danger px-6 py-1 text-5xl font-bold text-danger opacity-80 [print-color-adjust:exact]">{t("void")}</span>
       ) : null}
 
       <InvoiceHeader storeName={branding.storeName} title={t("title")} kindLabel={kind ? t(`kind.${kind}`) : null} />
@@ -64,14 +64,14 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
 
         {/* The totals, the warranty code and the terms close the invoice together: in print they move to the next page as one block. */}
         <div className="flex break-inside-avoid flex-col gap-5">
-          <div className="flex items-start justify-between gap-6 border-t border-line pt-4">
+          <div className="flex items-start justify-between gap-6 border-t border-border pt-4">
             <div className="flex flex-col gap-3">
-              <span className="text-[13px] text-ink-muted">{t("pieces", { count: pieceCount(shapeLines(invoice.lines)) })}</span>
+              <span className="text-[13px] text-text-2">{t("pieces", { count: pieceCount(shapeLines(invoice.lines)) })}</span>
               {qr ? (
                 <div className="flex items-start gap-3">
                   <div aria-hidden="true" className="size-24 shrink-0 [&>svg]:size-full [print-color-adjust:exact]" dangerouslySetInnerHTML={{ __html: qr }} />
-                  <div className="flex max-w-[250px] flex-col gap-1 text-xs text-ink-muted">
-                    <b className="text-sm text-ink">{t("warranty")}</b>
+                  <div className="flex max-w-[250px] flex-col gap-1 text-xs text-text-2">
+                    <b className="text-sm text-text">{t("warranty")}</b>
                     <span>{t("qrNote")}</span>
                   </div>
                 </div>
@@ -80,9 +80,9 @@ export async function InvoiceSheet({ document, storefront }: { document: Schemas
             <InvoiceTotals invoice={invoice} />
           </div>
 
-          <footer className="flex flex-col gap-2 border-t-2 border-ink pt-3 text-xs">
+          <footer className="flex flex-col gap-2 border-t-2 border-text pt-3 text-xs">
             <b className="text-[13px]">{t("terms")}</b>
-            <ul className="m-0 flex list-disc flex-col gap-0.5 ps-4 text-ink-muted print:text-ink">
+            <ul className="m-0 flex list-disc flex-col gap-0.5 ps-4 text-text-2 print:text-text">
               {terms.map((term) => <li key={term}>{term}</li>)}
             </ul>
             <span className="mt-1 text-center font-semibold">{t("thanks")}</span>

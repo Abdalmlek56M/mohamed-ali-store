@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
 import type { MoneyAccount } from "../expenses/expenses-api";
 import { usePermissions } from "../use-permissions";
 import { FormMessage } from "../kit/PageHeader";
@@ -14,7 +14,7 @@ import {
   canSetPaymentStatus, canTakePayment, canWaiveDeposit, canWaivePayment, SETTABLE_PAYMENT_STATUSES, waiverReasonValid
 } from "./order-rules";
 import { useOrderAction, type OrderActionProps } from "./use-order-action";
-import { BanIcon, CheckIcon, WalletIcon } from "@/components/ui/icons";
+import { BanIcon, CheckIcon, WalletIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 function PaymentStatusForm(props: OrderActionProps) {

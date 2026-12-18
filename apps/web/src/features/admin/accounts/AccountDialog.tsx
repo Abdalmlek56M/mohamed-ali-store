@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
-import { SaveIcon } from "@/components/ui/icons";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
+import { SaveIcon } from "@/components/ds/icons";
 import { isConflict } from "@/lib/api/conflict";
 import { Button } from "../kit/Button";
 import { Dialog } from "../kit/Dialog";

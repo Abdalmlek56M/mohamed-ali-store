@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ElementType, KeyboardEvent, ReactNode } from "react";
 import { DndContext, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from "@dnd-kit/core";
-import { GripIcon } from "@/components/ui/icons";
+import { GripIcon } from "@/components/ds/icons";
 
 /**
  * Hand ordering by dragging, for the admin only (the one place `@dnd-kit/core` is used, so the library stays in the admin chunks).

@@ -13,7 +13,7 @@ import { CustomerProfileCard } from "./CustomerProfileCard";
 import { blacklistEntry } from "./customer-rules";
 import { fetchBlacklist, fetchCustomer, fetchShippingRates } from "./customers-api";
 import { ViewAsDialog } from "./ViewAsDialog";
-import { ArrowBackIcon, EyeIcon } from "@/components/ui/icons";
+import { ArrowBackIcon, EyeIcon } from "@/components/ds/icons";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 /** ADM-Customer 360 view: the account, its actions and the customer's orders, warranties, requests and note. */

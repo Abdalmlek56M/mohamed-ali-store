@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { StatusTone } from "@/components/ds/status-badge-rules";
 import { auditOutcomeKey, type AuditOutcomeKey } from "./audit-rules";
 
 const TONES: Record<AuditOutcomeKey, StatusTone> = { Succeeded: "success", Failed: "danger", Rejected: "warning", Recorded: "neutral", Other: "neutral" };

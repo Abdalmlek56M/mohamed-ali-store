@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { CheckField } from "./CheckField";
 import { FieldGrid, FieldNote } from "./FieldGrid";
 import { SectionForm, useSectionSave } from "./SectionForm";

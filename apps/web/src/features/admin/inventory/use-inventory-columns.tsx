@@ -3,10 +3,10 @@
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Badge } from "@/components/ds/Badge";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
-import { ChevronDownIcon, ChevronStartIcon } from "@/components/ui/icons";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { StatusTone } from "@/components/ds/status-badge-rules";
+import { ChevronDownIcon, ChevronStartIcon } from "@/components/ds/icons";
 import { Link } from "@/i18n/navigation";
 import { formatEgp } from "@/lib/format";
 import type { Category } from "../categories/categories-api";
@@ -127,7 +127,7 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
       align: "end",
       cell: forItem((item) => {
         const profit = expectedProfit(item);
-        return profit === null ? none : <span className={`whitespace-nowrap font-bold ${profit < 0 ? "text-error-text" : ""}`}>{formatEgp(profit, locale)}</span>;
+        return profit === null ? none : <span className={`whitespace-nowrap font-bold ${profit < 0 ? "text-danger" : ""}`}>{formatEgp(profit, locale)}</span>;
       })
     });
   }

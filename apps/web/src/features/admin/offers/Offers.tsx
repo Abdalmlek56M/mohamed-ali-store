@@ -15,7 +15,7 @@ import { OfferStatusBadge } from "./OfferActions";
 import { OfferForm } from "./OfferForm";
 import { offerDiscount } from "./offer-rules";
 import { fetchOfferAssemblies, fetchOffers, fetchOfferStockItems, fetchProducts, type Offer } from "./offers-api";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const FILTERS = { id: "" };

@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { formatDate, formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import type { MoneyAccount } from "../expenses/expenses-api";
@@ -13,7 +13,7 @@ import { useSubmit } from "../kit/use-submit";
 import { MoneyFields } from "./MoneyFields";
 import { addPayout, fetchPayouts, type Payout } from "./partners-api";
 import { emptyPayoutForm, payMethodKey, payoutValid, toPayoutRequest, type PayoutForm } from "./partner-rules";
-import { SaveIcon } from "@/components/ui/icons";
+import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const SHOWN_FIELDS = ["amount", "method", "moneyAccountId", "reference", "note"];

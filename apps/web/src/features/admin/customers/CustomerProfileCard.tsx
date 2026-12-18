@@ -1,8 +1,8 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { cardClass } from "@/components/ui/Card";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import { cardClass } from "@/components/ds/Card";
 import { Link } from "@/i18n/navigation";
 import { formatEgp } from "@/lib/format";
 import { parseUsage } from "@/lib/usage";

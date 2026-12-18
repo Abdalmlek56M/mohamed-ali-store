@@ -2,7 +2,7 @@
 
 import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
+import { StatusBadge } from "@/components/ds/StatusBadge";
 import { formatDate, formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { DataTable, type Column } from "../kit/DataTable";

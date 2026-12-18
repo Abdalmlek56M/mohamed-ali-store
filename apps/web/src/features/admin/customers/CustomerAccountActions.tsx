@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { joinValues } from "@/lib/format";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
@@ -19,8 +19,8 @@ import {
   type BlacklistEntry,
   type CustomerProfile
 } from "./customers-api";
-import { BanIcon, KeyIcon, LogoutIcon, UndoIcon, UnlinkIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { BanIcon, KeyIcon, LogoutIcon, UndoIcon, UnlinkIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 function BlacklistDialog({ profile, onClose, onSaved }: { profile: CustomerProfile; onClose: () => void; onSaved: () => void }) {
@@ -116,7 +116,7 @@ export function CustomerAccountActions({ profile, blacklist, canManage, canViewB
           </Button>
         </>
       ) : null}
-      {profile.sales.blacklisted && canViewBlacklist ? <p className="m-0 rounded-xl bg-danger/10 px-3 py-2 text-sm font-bold text-error-text">{t("blacklistState")}</p> : null}
+      {profile.sales.blacklisted && canViewBlacklist ? <p className="m-0 rounded-xl bg-danger/10 px-3 py-2 text-sm font-bold text-danger">{t("blacklistState")}</p> : null}
       {canApprove && !profile.sales.blacklisted ? (
         <Button variant="danger" icon={BanIcon} className="w-full" onClick={() => setAdding(true)}>
           {t("blacklist")}

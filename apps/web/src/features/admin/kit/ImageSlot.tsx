@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { mediaUrl } from "@/lib/media";
-import { TrashIcon, UploadIcon } from "@/components/ui/icons";
+import { TrashIcon, UploadIcon } from "@/components/ds/icons";
 import { Button, buttonClass, buttonIconSize } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { PasteImageButton } from "./PasteImageButton";

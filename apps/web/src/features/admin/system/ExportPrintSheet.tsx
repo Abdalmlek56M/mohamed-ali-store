@@ -4,8 +4,8 @@ import { Columns3, FileText, Printer, RotateCw, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocale, useMessages, useTranslations } from "next-intl";
+import { BrandLogo } from "@/components/ds/BrandLogo";
 import { Button } from "@/components/ds/Button";
-import { Logo } from "@/components/ui/Logo";
 import { formatDateTimeFull, formatEgp } from "@/lib/format";
 import {
   columnKey,
@@ -289,7 +289,7 @@ export function ExportPrintSheet({
           <header className="relative bg-[#0A1422] px-6 py-5 text-white [print-color-adjust:exact] print:px-5 print:py-4">
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-col gap-1.5">
-                <Logo width={148} />
+                <BrandLogo size="sm" />
                 <span className="text-[11px] font-medium tracking-wide text-[#9DB0C8]">
                   Mohamed Ali Computer Store · {isAr ? "تقرير نظام رسمي" : "Official System Report"}
                 </span>

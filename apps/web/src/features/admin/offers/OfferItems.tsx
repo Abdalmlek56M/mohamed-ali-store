@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { latinNumber } from "@/lib/digits";
 import { formatEgp } from "@/lib/format";
 import { DataTable, type Column } from "../kit/DataTable";

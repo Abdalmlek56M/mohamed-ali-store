@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
+import { SelectField } from "@/features/admin/kit/SelectField";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { CheckField } from "./CheckField";
 import { SectionForm, useSectionSave } from "./SectionForm";

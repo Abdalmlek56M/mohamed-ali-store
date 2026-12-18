@@ -2,9 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { DateField } from "../kit/DateField";
 import { formatDateTime, listSeparator } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
@@ -14,7 +14,7 @@ import { useSubmit } from "../kit/use-submit";
 import { ReinstateDialog } from "./ReinstateDialog";
 import { RESTRICTION_TYPES, restrictionRequest, restrictionType, restrictionValid, type RestrictionForm } from "./user-rules.ts";
 import { addRestriction, fetchRestrictions, type Restriction } from "./users-api";
-import { BanIcon, RefreshIcon, UndoIcon } from "@/components/ui/icons";
+import { BanIcon, RefreshIcon, UndoIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const EMPTY: RestrictionForm = { type: "Suspension", reason: "", until: "" };

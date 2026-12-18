@@ -16,8 +16,8 @@ import { fetchFaqs, type Faq } from "./faq-api";
 import { FaqStatusBadge } from "./FaqActions";
 import { FaqForm } from "./FaqForm";
 import { FAQ_SCOPES, faqScopeKey } from "./faq-rules";
-import { PlusIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { PlusIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 const FILTERS = { scope: "", id: "" };

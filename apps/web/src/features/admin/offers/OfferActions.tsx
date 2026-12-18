@@ -10,9 +10,9 @@ import { useSubmit } from "../kit/use-submit";
 import { cancelOffer, publishOffer, unpublishOffer, type Offer } from "./offers-api";
 import { offerStatusKey, type OfferStatusKey } from "./offer-rules";
 import { isConflict } from "@/lib/api/conflict";
-import { BanIcon, UndoIcon, UploadIcon } from "@/components/ui/icons";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
+import { BanIcon, UndoIcon, UploadIcon } from "@/components/ds/icons";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { StatusTone } from "@/components/ds/status-badge-rules";
 import { Button } from "../kit/Button";
 
 const TONES: Record<OfferStatusKey, StatusTone> = { Draft: "neutral", Published: "success", Cancelled: "danger", Other: "neutral" };

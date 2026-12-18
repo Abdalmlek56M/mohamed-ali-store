@@ -2,8 +2,8 @@
 
 import { useRef } from "react";
 import { useTranslations } from "next-intl";
-import { BulletListIcon, HeadingIcon } from "@/components/ui/icons";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { BulletListIcon, HeadingIcon } from "@/components/ds/icons";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { IconButton } from "../kit/Button";
 import { applyPolicyFormat, type PolicyFormat } from "./policy-format";
 

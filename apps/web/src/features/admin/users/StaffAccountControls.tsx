@@ -6,8 +6,8 @@ import { isConflict } from "@/lib/api/conflict";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
 import { useToast } from "../kit/Toast";
 import { signOutStaff, updateUser, type StaffUser } from "./users-api";
-import { BanIcon, LogoutIcon, UndoIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { BanIcon, LogoutIcon, UndoIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 type Pending = "disable" | "enable" | "signOut" | null;

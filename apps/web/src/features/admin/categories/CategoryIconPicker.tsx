@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { CategoryIcon, CategoryIconByKey } from "@/components/ui/category-icon";
-import { CATEGORY_ICON_KEYS } from "@/components/ui/category-icon-rules";
+import { CategoryIcon, CategoryIconByKey } from "@/components/ds/CategoryIcon";
+import { CATEGORY_ICON_KEYS } from "@/lib/category-icon-rules";
 
 const tile = "flex min-h-[72px] flex-col items-center justify-center gap-1.5 rounded-xl border px-1 py-2 text-[11px] font-bold transition-colors";
 

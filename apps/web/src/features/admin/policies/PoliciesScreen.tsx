@@ -15,8 +15,8 @@ import { createPolicyVersion, fetchPolicies, updatePolicy } from "./policies-api
 import { PolicyEditor } from "./PolicyEditor";
 import { PolicyHistory } from "./PolicyHistory";
 import { kindSummary } from "./policy-rules";
-import { PencilIcon, PlusIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { PencilIcon, PlusIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 const FILTERS = { kind: "" };
@@ -75,7 +75,7 @@ export function PoliciesScreen() {
                         <span className="text-xs text-text-3">
                           {t("publishedInfo", { version: info.published.versionNumber, date: formatDateTimeFull(info.published.publishedAtUtc ?? info.published.updatedAtUtc, locale) })}
                         </span>
-                      ) : <span className="text-xs text-error-text">{t("notPublished")}</span>}
+                      ) : <span className="text-xs text-danger">{t("notPublished")}</span>}
                       {info.draft ? <span className="text-xs font-bold text-link">{t("draftWaiting", { version: info.draft.versionNumber })}</span> : null}
                     </button>
                   </li>

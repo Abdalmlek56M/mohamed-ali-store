@@ -10,7 +10,7 @@ import { Button } from "../kit/Button";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { clearDraft, draftIsFresh, draftKeyFor, readDraft, useFormDraft, type FormDraft } from "../kit/use-form-draft";
-import { CloseIcon, UndoIcon } from "@/components/ui/icons";
+import { CloseIcon, UndoIcon } from "@/components/ds/icons";
 import { formatDateTime } from "@/lib/format";
 import { useSession } from "@/features/auth/use-session";
 import { PurchaseIntakeType } from "./PurchaseIntakeType";
@@ -254,7 +254,7 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
       {purchase ? <SellerPaymentCard purchase={purchase} onUpdated={onUpdated} onStale={onStale} /> : null}
       <FormMessage message={submit.errors.general ?? error("lines") ?? error("sellerId") ?? null} />
       {submitted && missing.length > 0 ? (
-        <p role="alert" className="m-0 rounded-xl bg-surface-2 px-3 py-2 text-sm font-bold text-error-text">
+        <p role="alert" className="m-0 rounded-xl bg-surface-2 px-3 py-2 text-sm font-bold text-danger">
           {t("missing.summary", { items })}
         </p>
       ) : null}

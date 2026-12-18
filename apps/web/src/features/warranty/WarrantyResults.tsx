@@ -35,10 +35,10 @@ async function WarrantyCard({ item, whatsApp }: { item: Schemas["WarrantyPublicV
         : "border-danger/25 bg-danger-soft/45";
   const heroColor =
     battery?.tone === "good"
-      ? "text-success-text"
+      ? "text-success"
       : battery?.tone === "warn"
         ? "text-warning-text"
-        : "text-danger-text";
+        : "text-danger";
 
   return (
     <li className="flex flex-col gap-4 overflow-hidden rounded-md border border-border bg-surface p-5 shadow-xs">

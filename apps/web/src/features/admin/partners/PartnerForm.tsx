@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextAreaField } from "@/components/ui/TextAreaField";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { DateField } from "../kit/DateField";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { isConflict } from "@/lib/api/conflict";
 import { formMessage } from "../form-message";
 import type { Partner } from "../expenses/expenses-api";
@@ -13,7 +13,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { createPartner, updatePartner } from "./partners-api";
 import { emptyPartnerForm, PARTNER_BASES, partnerFormValid, toPartnerForm, toPartnerRequest, type PartnerForm as Form } from "./partner-rules";
-import { PlusIcon, SaveIcon } from "@/components/ui/icons";
+import { PlusIcon, SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const SHOWN_FIELDS = ["name", "phone", "joinDate", "defaultPercent", "basis", "notes"];

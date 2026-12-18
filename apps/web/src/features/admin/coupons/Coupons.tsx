@@ -2,15 +2,15 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { usePermissions } from "../use-permissions";
 import { Button } from "../kit/Button";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { RowAction } from "../kit/RowAction";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { StatusTone } from "@/components/ds/status-badge-rules";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { PageHeader } from "../kit/PageHeader";
 import { EditSheet } from "../kit/EditSheet";

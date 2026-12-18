@@ -173,7 +173,7 @@ export function PhotoGallery({ photos, name, canManage, minPhotos, upload: uploa
                     label={t("remove")}
                     disabled={busy}
                     onClick={() => setRemoving(photo)}
-                    className="text-danger-text hover:bg-danger-soft"
+                    className="text-danger hover:bg-danger-soft"
                   />
                 </div>
               ) : null}

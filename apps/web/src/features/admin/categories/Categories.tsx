@@ -14,8 +14,8 @@ import { CategorySpecsEditor } from "./CategorySpecsEditor";
 import { CategoryTree } from "./CategoryTree";
 import { effectiveSpecs, findPath, reorderChildren } from "./category-rules";
 import { fetchCategories, reorderCategories, type Category } from "./categories-api";
-import { PlusIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { PlusIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** ADM-Categories: the category tree on the start side and the edit / create panel on the end side. */

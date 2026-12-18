@@ -15,7 +15,7 @@ import { AuditOutcomeBadge } from "./AuditOutcomeBadge";
 import { fetchEvents, type SecurityEvent } from "./audit-api";
 import { AUDIT_OUTCOMES, auditRangeUtc, shortId, type AuditSet, type AuditValues } from "./audit-rules";
 import { SecurityEventDetail } from "./SecurityEventDetail";
-import { CloseIcon } from "@/components/ui/icons";
+import { CloseIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Sign-in and security events: filters, the paged table and the picked event below it. */

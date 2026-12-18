@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { BanIcon, CartIcon, DocumentIcon, ExternalIcon, EyeIcon, PencilIcon } from "@/components/ui/icons";
+import { BanIcon, CartIcon, DocumentIcon, ExternalIcon, EyeIcon, PencilIcon } from "@/components/ds/icons";
 import { Link } from "@/i18n/navigation";
 import { buttonClass, buttonIconSize, IconButton } from "../kit/Button";
 import { usePermissions } from "../use-permissions";

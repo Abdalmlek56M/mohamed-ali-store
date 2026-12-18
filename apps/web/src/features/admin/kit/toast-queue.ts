@@ -1,7 +1,5 @@
 /** The toast list: newest last, at most `MAX_TOASTS` on screen. Pure, so it is tested. */
-import type { ToastTone } from "../../../components/ui/toast-class.ts";
-
-export type { ToastTone };
+export type ToastTone = "success" | "error" | "info";
 
 export interface ToastItem {
   id: number;

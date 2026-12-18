@@ -7,7 +7,7 @@ import { whatsAppUrl } from "@/lib/contact";
 import { useLoad } from "@/lib/hooks/use-load";
 import { fetchOrderInvoice, type Order } from "./orders-api";
 import { orderWhatsAppNumber } from "./order-rules";
-import { DocumentIcon, WhatsAppIcon } from "@/components/ui/icons";
+import { DocumentIcon, WhatsAppIcon } from "@/components/ds/icons";
 import { buttonClass, buttonIconSize } from "../kit/Button";
 
 /** Open the delivered order's invoice, or send its public link to the customer on WhatsApp. Nothing shows until the invoice loads. */

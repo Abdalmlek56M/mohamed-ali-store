@@ -22,8 +22,8 @@ import { BuildSummary } from "./BuildSummary";
 import { deleteBuildPhoto, fetchBuild, reorderBuildPhotos, uploadBuildPhoto, type Build } from "./builds-api";
 import { Badge } from "@/components/ds/Badge";
 import { isLocked, stockModeKey } from "./build-rules";
-import { ArrowBackIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { ArrowBackIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { buttonClass, buttonIconSize } from "../kit/Button";
 
 /** `/admin/builds/[id]` (ADM-Build): the card, parts, revenue split and photos. Every write sends the build's row version and shows the build the server returned. */

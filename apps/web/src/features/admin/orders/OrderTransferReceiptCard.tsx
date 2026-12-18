@@ -4,7 +4,7 @@ import { useLocale } from "next-intl";
 import { useState } from "react";
 import { Badge } from "@/components/ds/Badge";
 import { formatDateTime } from "@/lib/format";
-import { CheckIcon, CloseIcon, ExternalIcon } from "@/components/ui/icons";
+import { CheckIcon, CloseIcon, ExternalIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 import { SectionCard } from "../kit/SectionCard";
 import { orderTransferReceiptUrl, reviewOrderTransferReceipt, type Order } from "./orders-api";
@@ -70,7 +70,7 @@ export function OrderTransferReceiptCard({ order, canReview, onUpdated, onStale 
           </p>
         ) : null}
 
-        {error ? <p role="alert" className="m-0 text-xs font-bold text-error-text">{error}</p> : null}
+        {error ? <p role="alert" className="m-0 text-xs font-bold text-danger">{error}</p> : null}
 
         {canReview ? (
           <div className="flex flex-col gap-2 border-t border-border pt-3">

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
 import { useToast } from "../kit/Toast";
@@ -11,7 +11,7 @@ import { formMessage } from "../form-message.ts";
 import { RoleCheckboxes } from "./RoleCheckboxes";
 import { usernameFromEmail } from "./user-rules.ts";
 import { createUser, type StaffRole } from "./users-api";
-import { SendIcon } from "@/components/ui/icons";
+import { SendIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 const SHOWN = ["fullName", "email", "phoneNumber", "username", "roleIds"];
@@ -60,7 +60,7 @@ export function InviteUserDialog({ roles, onClose, onCreated }: { roles: readonl
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-1.5 p-0 text-[13px] font-bold">{t("roles")}</legend>
           <RoleCheckboxes roles={roles} selected={roleIds} onChange={setRoleIds} />
-          {submit.errors.fields.roleIds ? <p role="alert" className="m-0 text-xs font-bold text-error-text">{submit.errors.fields.roleIds}</p> : null}
+          {submit.errors.fields.roleIds ? <p role="alert" className="m-0 text-xs font-bold text-danger">{submit.errors.fields.roleIds}</p> : null}
         </fieldset>
         <p className="m-0 text-xs text-text-3">{t("hint")}</p>
         <FormMessage message={formMessage(submit.errors, SHOWN)} />

@@ -16,8 +16,8 @@ import { UserRestrictions } from "./UserRestrictions";
 import { UserRolesCard } from "./UserRolesCard";
 import { isSameAccount, roleNames, staffTab, staffTabs, type StaffTab } from "./user-rules.ts";
 import { fetchRoles, fetchStaffProfile, saveStaffNote } from "./users-api";
-import { ArrowBackIcon, RefreshIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { ArrowBackIcon, RefreshIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
 const tabButton = "h-10 whitespace-nowrap rounded-xl px-3.5 text-[13px]";

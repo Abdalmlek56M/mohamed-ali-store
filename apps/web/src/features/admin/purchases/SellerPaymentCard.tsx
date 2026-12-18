@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { SelectField } from "@/components/ui/SelectField";
-import { TextField } from "@/components/ui/TextField";
-import { WalletIcon } from "@/components/ui/icons";
+import { SelectField } from "@/features/admin/kit/SelectField";
+import { TextField } from "@/features/admin/kit/TextField";
+import { WalletIcon } from "@/components/ds/icons";
 import { isConflict } from "@/lib/api/conflict";
 import { formatEgp } from "@/lib/format";
 import { Button } from "../kit/Button";

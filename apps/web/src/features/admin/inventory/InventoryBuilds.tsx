@@ -2,8 +2,8 @@
 
 import { Fragment, useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { BoxIcon, ChevronDownIcon, ChevronStartIcon, PencilIcon, UnlinkIcon } from "@/components/ui/icons";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
+import { BoxIcon, ChevronDownIcon, ChevronStartIcon, PencilIcon, UnlinkIcon } from "@/components/ds/icons";
 import { Link } from "@/i18n/navigation";
 import { formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";

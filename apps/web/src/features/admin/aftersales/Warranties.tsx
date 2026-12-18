@@ -6,7 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format";
 import { useLoad, type Load } from "@/lib/hooks/use-load";

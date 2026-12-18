@@ -11,7 +11,7 @@ import type { useSubmit } from "../kit/use-submit";
 import { usePermissions } from "../use-permissions";
 import { cancelPurchase, createPurchase, receivePurchase, updatePurchase, type Purchase, type PurchaseReceived } from "./purchases-api";
 import { toPurchaseRequest, type PurchaseForm } from "./purchase-rules";
-import { BanIcon, BoxIcon, SaveIcon } from "@/components/ui/icons";
+import { BanIcon, BoxIcon, SaveIcon } from "@/components/ds/icons";
 import { ApiError } from "@mas/api-client";
 import { Button } from "../kit/Button";
 

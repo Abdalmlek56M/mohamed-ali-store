@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
-import { ArrowBackIcon } from "@/components/ui/icons";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
+import { ArrowBackIcon } from "@/components/ds/icons";
 import { Link } from "@/i18n/navigation";
 import { formatDate } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";

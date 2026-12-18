@@ -1,12 +1,12 @@
 "use client";
 
+import { Check, ChevronDown, Search, X } from "lucide-react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
+import { IconButton } from "@/components/ds/IconButton";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
-import { IconButton } from "./Button";
-import { ChoiceRow } from "./ChoiceRow";
-import { fieldClass } from "./field-class";
-import { ChevronDownIcon, CloseIcon, SearchIcon } from "./icons";
+import { fieldClass } from "./TextField";
 
 export interface SelectOption<T extends string> {
   value: T;
@@ -14,7 +14,7 @@ export interface SelectOption<T extends string> {
   disabled?: boolean;
 }
 
-export interface SelectProps<T extends string> {
+export interface SelectFieldProps<T extends string> {
   label: string;
   labelEnd?: ReactNode;
   name: string;
@@ -29,13 +29,39 @@ export interface SelectProps<T extends string> {
 
 const LONG_LIST_THRESHOLD = 6;
 
+function OptionRow({
+  label,
+  selected,
+  disabled,
+  onSelect
+}: {
+  label: string;
+  selected: boolean;
+  disabled?: boolean;
+  onSelect: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="option"
+      aria-selected={selected}
+      disabled={disabled}
+      onClick={onSelect}
+      className={`flex min-h-10 w-full items-center justify-between gap-2.5 rounded-lg px-3 py-2 text-start text-body font-medium transition-colors duration-120 ease-standard focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus disabled:cursor-not-allowed disabled:text-text-3 ${
+        selected ? "bg-primary-soft text-link font-semibold" : "text-text hover:bg-surface-2"
+      }`}
+    >
+      <span className="min-w-0 flex-1 truncate">{label}</span>
+      {selected ? <Check className="size-4 shrink-0 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
+    </button>
+  );
+}
+
 /**
- * Counter Select (`brief.md §4.1`):
- * - Trigger matches filled `Field` (no side/top border at rest, 2 px bottom line, 2 px blue outline on focus).
- * - Choices render as full-width `ChoiceRow`s (square marker + diagonal tick).
- * - Long lists (`>= 6` options) open a full-screen picker on phone (`< md`) with instant search.
+ * Controlled searchable admin select built on design-system semantic tokens.
+ * Long lists (`>= 6` options) open a full-screen searchable sheet on phone (`< md`).
  */
-export function Select<T extends string>({
+export function SelectField<T extends string>({
   label,
   labelEnd,
   name,
@@ -46,7 +72,7 @@ export function Select<T extends string>({
   error,
   disabled = false,
   labelClassName
-}: SelectProps<T>) {
+}: SelectFieldProps<T>) {
   const tc = useTranslations("common");
   const listId = useId();
   const errorId = `${name}-error`;
@@ -109,7 +135,7 @@ export function Select<T extends string>({
   return (
     <div ref={containerRef} className="relative flex min-w-0 flex-col gap-1.5">
       <input type="hidden" name={name} value={value} />
-      <span className={`flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-xs font-semibold text-muted${labelClassName ? ` ${labelClassName}` : ""}`}>
+      <span className={`flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-caption font-semibold text-text-2${labelClassName ? ` ${labelClassName}` : ""}`}>
         <span id={`${listId}-label`}>{label}</span>
         {labelEnd}
       </span>
@@ -124,12 +150,14 @@ export function Select<T extends string>({
         data-invalid={error ? "true" : undefined}
         aria-describedby={describedBy}
         onClick={toggle}
-        className={`${fieldClass} flex items-center justify-between gap-2 text-start`}
+        className={`${fieldClass} flex items-center justify-between gap-2 text-start${error ? " border-danger" : ""}`}
       >
         <span className="min-w-0 flex-1 truncate">{selected?.label ?? ""}</span>
-        <span aria-hidden="true" className={`shrink-0 text-muted transition-transform duration-150 ${open ? "rotate-180 text-blue-text" : ""}`}>
-          <ChevronDownIcon size={16} />
-        </span>
+        <ChevronDown
+          className={`size-4 shrink-0 text-text-3 transition-transform duration-150 ease-standard ${open ? "rotate-180 text-link" : ""}`}
+          strokeWidth={ICON_STROKE}
+          aria-hidden="true"
+        />
       </button>
 
       {open ? (
@@ -137,12 +165,11 @@ export function Select<T extends string>({
           id={listId}
           role="listbox"
           aria-labelledby={`${listId}-label`}
-          className="fade-instant absolute inset-x-0 top-[calc(100%+4px)] z-40 flex max-h-72 flex-col gap-1 overflow-y-auto rounded-md border-2 border-line-strong bg-panel p-1.5"
+          className="animate-pop absolute inset-x-0 top-[calc(100%+4px)] z-50 flex max-h-72 flex-col gap-0.5 overflow-y-auto rounded-xl border border-border-strong bg-surface p-1.5 shadow-md"
         >
           {options.map((option) => (
-            <ChoiceRow
+            <OptionRow
               key={option.value}
-              role="option"
               label={option.label}
               selected={option.value === value}
               disabled={option.disabled}
@@ -156,20 +183,18 @@ export function Select<T extends string>({
         ref={dialogRef}
         aria-label={label}
         onClose={close}
-        className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-canvas p-0 text-fg md:hidden"
+        className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-bg p-0 text-text md:hidden"
       >
         {mobileSheet ? (
           <div className="flex h-full flex-col">
-            <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-line bg-panel px-4 py-3">
-              <b className="type-section-title">{label}</b>
-              <IconButton icon={CloseIcon} label={tc("close")} variant="secondary" size="sm" onClick={close} />
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3">
+              <b className="font-display text-h4 font-semibold text-text">{label}</b>
+              <IconButton icon={X} label={tc("close")} variant="outline" size="sm" onClick={close} />
             </div>
             {options.length >= LONG_LIST_THRESHOLD ? (
-              <div className="shrink-0 border-b border-line bg-panel px-4 py-2.5">
+              <div className="shrink-0 border-b border-border bg-surface px-4 py-2.5">
                 <div className="relative flex items-center">
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 start-3.5 flex items-center text-muted">
-                    <SearchIcon size={17} />
-                  </span>
+                  <Search className="pointer-events-none absolute start-3.5 size-4 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
                   <input
                     type="search"
                     value={query}
@@ -180,11 +205,10 @@ export function Select<T extends string>({
                 </div>
               </div>
             ) : null}
-            <div role="listbox" aria-label={label} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
+            <div role="listbox" aria-label={label} className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4 pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
               {filtered.map((option) => (
-                <ChoiceRow
+                <OptionRow
                   key={option.value}
-                  role="option"
                   label={option.label}
                   selected={option.value === value}
                   disabled={option.disabled}
@@ -197,12 +221,12 @@ export function Select<T extends string>({
       </dialog>
 
       {hint && !error ? (
-        <span id={hintId} className="text-xs font-normal text-muted">
+        <span id={hintId} className="text-caption font-normal text-text-3">
           {hint}
         </span>
       ) : null}
       {error ? (
-        <span id={errorId} role="alert" className="text-xs font-bold text-danger-text">
+        <span id={errorId} role="alert" className="text-caption font-semibold text-danger">
           {error}
         </span>
       ) : null}

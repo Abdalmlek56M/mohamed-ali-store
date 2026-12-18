@@ -11,9 +11,9 @@ import { useUndoDelete } from "../system/use-undo-delete";
 import { deleteFaq, publishFaq, unpublishFaq, type Faq } from "./faq-api";
 import { faqStatusKey, type FaqStatusKey } from "./faq-rules";
 import { isConflict } from "@/lib/api/conflict";
-import { TrashIcon, UndoIcon, UploadIcon } from "@/components/ui/icons";
-import { StatusBadge } from "@/components/ui/StatusBadge";
-import type { StatusTone } from "@/components/ui/status-badge-rules";
+import { TrashIcon, UndoIcon, UploadIcon } from "@/components/ds/icons";
+import { StatusBadge } from "@/components/ds/StatusBadge";
+import type { StatusTone } from "@/components/ds/status-badge-rules";
 import { Button } from "../kit/Button";
 
 const TONES: Record<FaqStatusKey, StatusTone> = { Draft: "neutral", Review: "warning", Published: "success", Archived: "neutral", Other: "neutral" };

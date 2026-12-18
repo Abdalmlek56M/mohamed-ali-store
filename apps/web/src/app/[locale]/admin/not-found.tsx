@@ -4,9 +4,9 @@ import { Link } from "@/i18n/navigation";
 export default function AdminNotFound() {
   const t = useTranslations("admin.shell.notFound");
   return (
-    <section className="flex flex-col items-start gap-3 rounded-card border border-line bg-surface p-8">
-      <h1 className="m-0 type-page-title">{t("title")}</h1>
-      <Link href="/admin" className="font-bold text-orange-text underline hover:text-orange-text-hover">{t("home")}</Link>
+    <section className="flex flex-col items-start gap-3 rounded-2xl border border-border bg-surface p-8">
+      <h1 className="m-0 font-display text-h1 text-text">{t("title")}</h1>
+      <Link href="/admin" className="font-bold text-link underline hover:text-primary-hover">{t("home")}</Link>
     </section>
   );
 }

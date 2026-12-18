@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { TextField } from "@/components/ui/TextField";
+import { TextField } from "@/features/admin/kit/TextField";
 import { useRouter } from "@/i18n/navigation";
 import { formMessage } from "../form-message";
 import { Dialog } from "../kit/Dialog";
@@ -10,7 +10,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { copyBuild, type Build } from "./builds-api";
 import { copyCount } from "./build-rules";
-import { PlusIcon } from "@/components/ui/icons";
+import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** Asks how many identical builds to add from this one (each gets its own new parts), then lands on the builds list where they appear. */

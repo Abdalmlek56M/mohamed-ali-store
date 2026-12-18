@@ -1,13 +1,13 @@
 import { useLocale, useTranslations } from "next-intl";
-import { ConditionBadge } from "@/components/ui/ConditionBadge";
+import { Badge } from "@/components/ds/Badge";
+import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { Link } from "@/i18n/navigation";
 import { parseCondition } from "@/lib/condition";
 import { formatEgp } from "@/lib/format";
 import type { AdminDashboard, DashboardData } from "./dashboard-api";
 import { Empty, Panel, PanelTable } from "./Panel";
-import { BoxIcon, EyeIcon } from "@/components/ui/icons";
+import { BoxIcon, EyeIcon } from "@/components/ds/icons";
 import { buttonClass, buttonIconSize } from "../kit/Button";
-import { StockDot } from "@/components/ui/StockDot";
 
 const cell = "border-t border-border/70 px-2.5 py-2.5";
 
@@ -22,7 +22,7 @@ export function DemandPanel({ rows }: { rows: AdminDashboard["notifyMeDemand"] }
             <tr key={row.modelKey}>
               <td className={cell}><span dir="ltr">{row.modelName}</span></td>
               <td className={cell}>{t("customers", { count: row.open })}</td>
-              <td className={cell}><StockDot available={row.availableNow} label={row.availableNow ? t("available") : t("missing")} /></td>
+              <td className={cell}><Badge tone={row.availableNow ? "success" : "danger"}>{row.availableNow ? t("available") : t("missing")}</Badge></td>
               <td className={`${cell} text-end`}>
                 <Link href={`/admin/requests?type=NotifyMe&q=${encodeURIComponent(row.modelName)}`} className={buttonClass({ size: "sm" })}><EyeIcon size={buttonIconSize("sm")} />{t("open")}</Link>
               </td>

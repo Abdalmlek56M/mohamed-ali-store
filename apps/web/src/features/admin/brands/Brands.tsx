@@ -3,8 +3,8 @@
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useLoad } from "@/lib/hooks/use-load";
-import { PlusIcon } from "@/components/ui/icons";
-import { cardClass } from "@/components/ui/Card";
+import { PlusIcon } from "@/components/ds/icons";
+import { cardClass } from "@/components/ds/Card";
 import { fetchCategories } from "../categories/categories-api";
 import { Button } from "../kit/Button";
 import { ErrorPanel } from "../kit/LoadState";
@@ -74,7 +74,7 @@ export function Brands() {
             <label htmlFor="brand-search" className="sr-only">{t("search")}</label>
             <input
               id="brand-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")}
-              autoComplete="off" className="h-11 w-full rounded-xl border border-input-line bg-surface px-3 text-sm"
+              autoComplete="off" className="h-11 w-full rounded-xl border border-border-strong bg-surface px-3 text-sm"
             />
             {state.status === "loading" ? <div aria-hidden="true" className="h-64 animate-pulse rounded-xl bg-surface-2" /> : shown.length === 0 ? (
               <p className="m-0 p-3 text-sm text-text-3">{brands.length === 0 ? t("emptyList") : t("noMatch")}</p>
