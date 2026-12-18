@@ -25,8 +25,8 @@ public sealed class RetailDataReset(IDbContextFactory<RetailDbContext> contextFa
 
     private static readonly string[] FinanceTables =
     [
-        "money_movements", "staff_payroll_payments", "retail_expenses", "recurring_expenses",
-        "partner_earnings", "partner_settlements", "partner_capital_entries", "partner_adjustments"
+        "money_movements", "staff_payroll_payments", "partner_adjustments", "partner_settlements",
+        "partner_earnings", "partner_capital_entries", "retail_expenses", "recurring_expenses"
     ];
 
     public async Task<int> ResetAsync(IReadOnlySet<string> sections, CancellationToken cancellationToken = default)
@@ -37,6 +37,9 @@ public sealed class RetailDataReset(IDbContextFactory<RetailDbContext> contextFa
         if (sections.Contains(DataResetRules.Finance)) tables.AddRange(FinanceTables);
         if (tables.Count == 0) return 0;
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await TableReset.DeleteAllAsync(db, tables, cancellationToken);
+        var deleted = await TableReset.DeleteAllAsync(db, tables, cancellationToken);
+        if (sections.Contains(DataResetRules.Finance))
+            await db.Database.ExecuteSqlRawAsync("UPDATE staff_salaries SET recurring_expense_id = NULL WHERE recurring_expense_id IS NOT NULL", cancellationToken);
+        return deleted;
     }
 }

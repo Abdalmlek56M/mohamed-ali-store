@@ -288,6 +288,7 @@
         "tags": [
           "admin/badges"
         ],
+        "description": "Signed-in user.",
         "parameters": [
           {
             "name": "ordersSince",
@@ -327,7 +328,12 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
       }
     },
     "/api/v1/admin/scanner-sessions": {

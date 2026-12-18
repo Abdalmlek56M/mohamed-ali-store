@@ -28,6 +28,10 @@ public sealed class BuildViewFlushJob(IServiceScopeFactory scopeFactory, ILogger
             using var scope = scopeFactory.CreateScope();
             await scope.ServiceProvider.GetRequiredService<BuildViewStore>().FlushAsync(cancellationToken);
         }
+        catch (ObjectDisposedException)
+        {
+            // Host DI container already disposed during shutdown; skip gracefully without polluting error logs/Sentry.
+        }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             logger.LogError(exception, "Saving build views failed; they stay in memory for the next run.");

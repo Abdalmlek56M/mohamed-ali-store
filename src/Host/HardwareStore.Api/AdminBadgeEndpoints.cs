@@ -8,7 +8,7 @@ public static class AdminBadgeEndpoints
 {
     public static IEndpointRouteBuilder MapAdminBadgeEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/admin/badges", GetAsync);
+        endpoints.MapGet("/api/v1/admin/badges", GetAsync).RequireAuthorization();
         return endpoints;
     }
 
