@@ -82,7 +82,7 @@ export function BrandsScroller({ title, items }: { title: string; items: readonl
           ref={scroller}
           role="list"
           aria-label={title}
-          className="no-scrollbar grid auto-cols-[132px] grid-flow-col grid-rows-2 gap-3 overflow-x-auto px-1 py-2 scroll-smooth sm:auto-cols-[152px]"
+          className="no-scrollbar grid auto-cols-[136px] grid-flow-col grid-rows-2 gap-3 overflow-x-auto px-2.5 py-2 scroll-smooth sm:auto-cols-[156px]"
         >
           {items.map((brand) => (
             <li key={brand.id}>

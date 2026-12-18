@@ -15,6 +15,8 @@ export interface CspSources {
 }
 
 const GOOGLE_SIGN_IN = "https://accounts.google.com/gsi/";
+const CLOUDFLARE_INSIGHTS_SCRIPT = "https://static.cloudflareinsights.com";
+const CLOUDFLARE_INSIGHTS_CONNECT = "https://cloudflareinsights.com";
 
 /** The ingest origin of a Sentry DSN (`https://key@o1.ingest.de.sentry.io/2` → `https://o1.ingest.de.sentry.io`), or null. */
 export function sentryOrigin(dsn: string | undefined): string | null {
@@ -28,8 +30,8 @@ export function sentryOrigin(dsn: string | undefined): string | null {
 }
 
 export function contentSecurityPolicy({ sentryDsn, gaId, metaPixelId }: CspSources): string {
-  const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", `${GOOGLE_SIGN_IN}client`];
-  const connect = ["'self'", "data:", "blob:", GOOGLE_SIGN_IN];
+  const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", `${GOOGLE_SIGN_IN}client`, CLOUDFLARE_INSIGHTS_SCRIPT];
+  const connect = ["'self'", "data:", "blob:", GOOGLE_SIGN_IN, CLOUDFLARE_INSIGHTS_CONNECT];
   const img = ["'self'", "data:", "blob:", "https://*.googleusercontent.com"];
   const frame = [GOOGLE_SIGN_IN, "https://www.youtube-nocookie.com", "https://www.youtube.com"];
 

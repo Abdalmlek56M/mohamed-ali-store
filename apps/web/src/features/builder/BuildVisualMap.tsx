@@ -34,10 +34,10 @@ const STATUS_TONE: Record<CompatibilityStatus, BadgeTone> = {
 };
 
 const NODE_FRAME: Record<VisualNodeStatus, string> = {
-  empty: "border-dashed border-border-strong bg-surface-2/65 hover:border-primary/65 hover:bg-surface",
+  empty: "border-dashed border-border-strong bg-surface-2 hover:border-primary/65 hover:bg-surface",
   picked: "border-solid border-primary/60 bg-surface shadow-xs ring-2 ring-primary/12 hover:border-primary hover:shadow-sm",
-  warning: "border-solid border-warning bg-warning-soft/35 shadow-xs ring-2 ring-warning/20 hover:bg-warning-soft/50",
-  conflict: "border-solid border-danger bg-danger-soft/35 shadow-xs ring-2 ring-danger/20 hover:bg-danger-soft/50"
+  warning: "border-solid border-warning bg-surface shadow-xs ring-2 ring-warning/25 hover:bg-warning-soft",
+  conflict: "border-solid border-danger bg-surface shadow-xs ring-2 ring-danger/25 hover:bg-danger-soft"
 };
 
 const EDGE_STROKE: Record<VisualEdgeState, string> = {
@@ -77,66 +77,98 @@ function ArchitectureNode({ node, emptyLabel, onSelect, compact = false }: NodeC
   const picked = node.partsCount > 0;
   const hubHighlighted = node.isHub;
 
+  const badge = node.shortBadge ? (
+    <span
+      dir="ltr"
+      className={cx(
+        "shrink-0 rounded-full px-2 py-0.5 font-price text-[11px] font-bold leading-none tabular-nums [unicode-bidi:isolate]",
+        node.status === "conflict"
+          ? "bg-danger-soft text-danger"
+          : node.status === "warning"
+            ? "bg-warning-soft text-warning"
+            : "bg-primary-soft text-link"
+      )}
+    >
+      {node.shortBadge}
+    </span>
+  ) : null;
+
+  const iconBox = (
+    <div className="relative shrink-0">
+      {picked && node.thumbnailStorageKey ? (
+        <PartPhoto
+          storageKey={node.thumbnailStorageKey}
+          sizes="48px"
+          className={cx("rounded-lg border border-border/60", compact ? "size-9" : "size-12")}
+        />
+      ) : (
+        <span
+          className={cx(
+            "inline-flex items-center justify-center rounded-lg transition-colors duration-200 ease-standard",
+            compact ? "size-9" : "size-12",
+            picked || hubHighlighted
+              ? "bg-primary-soft text-link"
+              : "bg-surface text-text-3 group-hover/node:bg-primary-soft/70 group-hover/node:text-link"
+          )}
+        >
+          <SlotIcon slot={node.slot} className={cx("transition-transform duration-200 group-hover/node:scale-110", compact ? "size-4.5" : "size-5.5")} />
+        </span>
+      )}
+      <span
+        aria-hidden="true"
+        className={cx(
+          "absolute -end-1 -top-1 size-2.5 rounded-full ring-2 ring-surface transition-colors duration-200",
+          statusDotClass(node.status)
+        )}
+      />
+    </div>
+  );
+
+  if (compact) {
+    return (
+      <button
+        type="button"
+        onClick={() => onSelect(node.slot)}
+        aria-pressed={node.active}
+        className={cx(
+          "group/node relative z-10 flex min-h-[86px] w-full min-w-0 flex-col justify-between gap-2 rounded-xl border p-2.5 text-start transition-[border-color,box-shadow,background-color,transform] duration-200 ease-standard active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+          hubHighlighted && "shadow-sm",
+          NODE_FRAME[node.status],
+          node.active && "border-primary ring-4 ring-primary/20"
+        )}
+      >
+        <div className="flex w-full items-center justify-between gap-1.5">
+          {iconBox}
+          {badge}
+        </div>
+        <div className="flex w-full min-w-0 flex-col gap-0.5">
+          <span className="line-clamp-1 text-caption font-bold leading-snug text-text">{node.name}</span>
+          <span dir="auto" className={cx("line-clamp-1 text-[11px] leading-snug", picked ? "font-medium text-text-2" : "text-text-3")}>
+            <bdi>{node.modelLabel ?? emptyLabel}</bdi>
+          </span>
+        </div>
+      </button>
+    );
+  }
+
   return (
     <button
       type="button"
       onClick={() => onSelect(node.slot)}
       aria-pressed={node.active}
       className={cx(
-        "group/node relative z-10 flex w-full min-w-0 items-center gap-2.5 rounded-xl border text-start transition-[border-color,box-shadow,background-color,transform] duration-200 ease-standard active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        compact ? "min-h-[72px] p-2.5" : "min-h-[84px] p-3",
+        "group/node relative z-10 flex min-h-[84px] w-full min-w-0 items-center gap-2.5 rounded-xl border p-3 text-start transition-[border-color,box-shadow,background-color,transform] duration-200 ease-standard active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         hubHighlighted && "shadow-sm",
         NODE_FRAME[node.status],
         node.active && "border-primary ring-4 ring-primary/20"
       )}
     >
-      <div className="relative shrink-0">
-        {picked && node.thumbnailStorageKey ? (
-          <PartPhoto
-            storageKey={node.thumbnailStorageKey}
-            sizes="48px"
-            className={cx("rounded-lg border border-border/60", compact ? "size-11" : "size-12")}
-          />
-        ) : (
-          <span
-            className={cx(
-              "inline-flex items-center justify-center rounded-lg transition-colors duration-200 ease-standard",
-              compact ? "size-11" : "size-12",
-              picked || hubHighlighted
-                ? "bg-primary-soft text-link"
-                : "bg-surface text-text-3 group-hover/node:bg-primary-soft/70 group-hover/node:text-link"
-            )}
-          >
-            <SlotIcon slot={node.slot} className={cx("transition-transform duration-200 group-hover/node:scale-110", compact ? "size-5" : "size-5.5")} />
-          </span>
-        )}
-        <span
-          aria-hidden="true"
-          className={cx(
-            "absolute -end-1 -top-1 size-2.5 rounded-full ring-2 ring-surface transition-colors duration-200",
-            statusDotClass(node.status)
-          )}
-        />
-      </div>
+      {iconBox}
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center justify-between gap-1.5">
           <span className="truncate text-small font-bold leading-tight text-text">{node.name}</span>
-          {node.shortBadge ? (
-            <span
-              dir="auto"
-              className={cx(
-                "shrink-0 rounded-full px-2 py-0.5 font-price text-[11px] font-bold leading-none tabular-nums",
-                node.status === "conflict"
-                  ? "bg-danger-soft text-danger"
-                  : node.status === "warning"
-                    ? "bg-warning-soft text-warning"
-                    : "bg-primary-soft text-link"
-              )}
-            >
-              <bdi>{node.shortBadge}</bdi>
-            </span>
-          ) : null}
+          {badge}
         </div>
         <span dir="auto" className={cx("truncate text-caption", picked ? "font-medium text-text-2" : "text-text-3")}>
           <bdi>{node.modelLabel ?? emptyLabel}</bdi>
@@ -183,8 +215,11 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center rounded-full bg-surface px-2.5 py-1 font-price text-caption font-bold text-text-2 tabular-nums ring-1 ring-border/70">
-            <bdi>{model.filledCount}</bdi> / <bdi>{model.totalCount}</bdi>
+          <span
+            dir="ltr"
+            className="inline-flex items-center rounded-full bg-surface px-2.5 py-1 font-price text-caption font-bold text-text-2 tabular-nums ring-1 ring-border/70 [unicode-bidi:isolate]"
+          >
+            {model.filledCount} / {model.totalCount}
           </span>
           <Badge
             tone={STATUS_TONE[model.status]}
