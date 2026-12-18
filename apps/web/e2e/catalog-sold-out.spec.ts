@@ -1,18 +1,28 @@
 import { expect, test } from "@playwright/test";
 import { getJson } from "./support/api";
+import { SIGNED_OUT } from "./support/env";
 import { ar } from "./support/copy";
 import { sellAtCounter } from "./support/pos";
 
 interface StorePage {
-  items: { code: string; modelName: string; condition: string; available: number }[];
+  items: { slug: string; code: string; modelName: string; condition: string; available: number }[];
 }
 
-test("a sold part stays in the catalog, after the available ones, and the old sold page is gone", async ({ page, request }) => {
+test("a sold part stays in the catalog, after the available ones, and the old sold page is gone", async ({ page, request, browser }) => {
   // A used part is a single piece: selling it at the counter leaves it sold out.
   const { items } = await getJson<StorePage>(request, "/api/v1/store/items?pageSize=48&condition=Used&inStock=true");
   const part = items.at(-1);
   if (!part) throw new Error("The demo store has no used part in stock; reset the demo data.");
-  await sellAtCounter(page, part.code);
+  const visitor = await browser.newPage({ storageState: SIGNED_OUT, viewport: { width: 360, height: 800 } });
+  try {
+    await visitor.goto(`/ar/p/${part.slug}`);
+    const panel = visitor.locator("[data-mas-stock]").first();
+    await expect(panel).toHaveAttribute("data-mas-stock", "in");
+    await sellAtCounter(page, part.code);
+    await expect(panel).toHaveAttribute("data-mas-stock", "out", { timeout: 8_000 });
+  } finally {
+    await visitor.close();
+  }
 
   await page.goto(`/ar/products?search=${encodeURIComponent(part.code)}`);
   const card = page.getByRole("article").filter({ hasText: part.modelName });

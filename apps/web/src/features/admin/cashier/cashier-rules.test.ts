@@ -52,6 +52,12 @@ describe("todayPosSummary", () => {
 });
 
 describe("matchesLookupFilter", () => {
+  it("keeps the recent sales tab inside the cashier and excludes online orders", () => {
+    assert.equal(matchesLookupFilter(sample({ channel: "Store" }), "store"), true);
+    assert.equal(matchesLookupFilter(sample({ channel: "POS" }), "store"), true);
+    assert.equal(matchesLookupFilter(sample({ channel: "Online" }), "store"), false);
+  });
+
   it("groups orders into active, completed, cancelled, and all", () => {
     const pending = sample({ status: "Pending" });
     const preparing = sample({ status: "Preparing" });

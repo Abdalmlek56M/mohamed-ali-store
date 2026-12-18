@@ -27,6 +27,17 @@ export interface OfferLineSource {
   itemKind?: string;
 }
 
+/** The default hero already promotes the builder. Avoid repeating a destination from an active campaign. */
+export function heroQuickLinks(slides: readonly { href?: string | null }[]) {
+  const occupied = new Set(slides.length ? slides.map((slide) => slide.href?.split("#")[0]) : ["/builder"]);
+  const links = [
+    { key: "builder", icon: "builder", href: "/builder", image: "/images/categories/motherboard-v2.png" },
+    { key: "builds", icon: "builds", href: "/builds", image: "/images/categories/case-v3.png" },
+    { key: "used", icon: "shop", href: "/products?condition=Used", image: "/images/categories/gpu-v2.png" }
+  ] as const;
+  return links.filter((link) => !occupied.has(link.href)).slice(0, 2);
+}
+
 const byOrder = (a: OfferLineSource, b: OfferLineSource) => a.sortOrder - b.sortOrder;
 
 const localized = (locale: string, ar: string | null, en: string | null): string | null => {

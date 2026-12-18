@@ -6,5 +6,5 @@ test("buying a part from a new seller adds it to the inventory with an MA code",
 
   await page.goto("/ar/admin/inventory");
   await page.getByRole("searchbox").first().fill(code);
-  await expect(page.getByText(model).first()).toBeVisible();
+  await expect(page.getByText(model).filter({ visible: true }).first()).toBeVisible();
 });

@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreChanges } from "@/lib/use-store-changes";
 import { useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { listSeparator } from "@/lib/format";
@@ -33,10 +34,11 @@ interface PosProps {
   leadSources: readonly string[];
   governorates: readonly Governorate[];
   onSold?: () => void;
+  onRecent?: () => void;
 }
 
 /** ADM-POS: sell a piece or a build over the counter: cart, customer, payment, the server's live pricing, then confirm or save pending. */
-export function Pos({ leadSources, governorates, onSold }: PosProps) {
+export function Pos({ leadSources, governorates, onSold, onRecent }: PosProps) {
   const t = useTranslations("admin.pos");
   const locale = useLocale();
   const kit = useTranslations("admin.kit");
@@ -44,24 +46,32 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
   const submit = useSubmit();
   const [cart, setCart] = useState<CartLine[]>([]);
   const [form, setForm] = useState<PosForm>(EMPTY_POS_FORM);
-  const [preview, setPreview] = useState<PosPreview | null>(null);
-  const [previewError, setPreviewError] = useState<string | null>(null);
+  const [result, setResult] = useState<{ request: string; preview: PosPreview | null; error: string | null } | null>(null);
+  const [retry, setRetry] = useState(0);
   const [attempted, setAttempted] = useState(false);
   const [sold, setSold] = useState<Order | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
 
   const set: SetForm = (key, value) => setForm((current) => ({ ...current, [key]: value }));
   const priced = sendableLines(cart).length > 0;
-  const total = priced && preview ? preview.total : null;
+  useStoreChanges((areas) => {
+    if (!areas.has("catalog") || !priced || sold || submit.busy) return;
+    setResult(null);
+    setRetry((value) => value + 1);
+  }, priced && !sold);
+  const request = JSON.stringify(toSaleRequest(cart, form, true));
+  const currentResult = priced && result?.request === request ? result : null;
+  const preview = currentResult?.preview ?? null;
+  const previewError = currentResult?.error ?? null;
+  const total = preview?.total ?? null;
   const errors = attempted ? validateSale(cart, form, total) : [];
   const below = useMemo(
     () => new Set(priced && preview ? preview.lines.flatMap((line) => (line.belowCost && line.code ? [line.code] : [])) : []),
     [priced, preview]
   );
 
-  // The server prices the cart as it changes; an answer for an older cart is dropped, a failure keeps the last numbers.
+  // The server prices the cart as it changes; an answer for an older cart is dropped, a failure never leaves stale totals on the counter.
   const failed = kit("failed");
-  const request = JSON.stringify(toSaleRequest(cart, form, true));
   useEffect(() => {
     if (!priced) return;
     let current = true;
@@ -69,21 +79,20 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
       previewSale(JSON.parse(request)).then(
         (answer) => {
           if (!current) return;
-          setPreview(answer);
-          setPreviewError(null);
+          setResult({ request, preview: answer, error: null });
         },
-        (error) => current && setPreviewError(describe(toFormErrors(error, failed), locale))
+        (error) => current && setResult({ request, preview: null, error: describe(toFormErrors(error, failed), locale) ?? failed })
       );
     }, PREVIEW_DELAY_MS);
     return () => {
       current = false;
       window.clearTimeout(timer);
     };
-  }, [priced, request, failed, locale]);
+  }, [priced, request, failed, locale, retry]);
 
   function sell(confirm: boolean) {
     setAttempted(true);
-    if (validateSale(cart, form, total).length > 0) return;
+    if (!preview || submit.busy || validateSale(cart, form, total).length > 0) return;
     void submit.run(async () => {
       setSold(await createSale(toSaleRequest(cart, form, confirm)));
       onSold?.();
@@ -94,7 +103,7 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const shortcut = posShortcut(event, isTypingTarget(event.target));
-      if (!shortcut || sold) return;
+      if (!shortcut || sold || event.repeat || event.defaultPrevented || document.querySelector("dialog[open]")) return;
       event.preventDefault();
       if (shortcut === "help") setHelpOpen(true);
       else if (shortcut === "focusItems" || shortcut === "focusCustomer") {
@@ -117,8 +126,7 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
   function reset() {
     setCart([]);
     setForm(EMPTY_POS_FORM);
-    setPreview(null);
-    setPreviewError(null);
+    setResult(null);
     setAttempted(false);
     setSold(null);
   }
@@ -129,7 +137,11 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
         <h1 className="font-display text-h2 text-text">{t("title")}</h1>
         <div className="flex items-center gap-2">
           <IconButton icon={Keyboard} label={t("shortcuts.title")} variant="outline" aria-haspopup="dialog" onClick={() => setHelpOpen(true)} />
-          <Button href="/admin/orders?channel=Store" variant="outline" iconStart={Clock}>{t("recent")}</Button>
+          {onRecent ? (
+            <Button onClick={onRecent} variant="outline" iconStart={Clock}>{t("recent")}</Button>
+          ) : has("Sales.ViewOrders") ? (
+            <Button href="/admin/orders?channel=Store" variant="outline" iconStart={Clock}>{t("recent")}</Button>
+          ) : null}
         </div>
       </div>
       <PosShortcutsDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
@@ -143,7 +155,8 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
           </div>
           <div className="lg:sticky lg:top-20">
             <PosSummary
-              lineCount={cart.length} preview={priced ? preview : null} previewError={priced ? previewError : null}
+              lineCount={cart.length} preview={preview} previewError={previewError}
+              onRetry={() => { setResult(null); setRetry((value) => value + 1); }}
               busy={submit.busy} saleError={describe(submit.errors, locale)} onSell={sell}
               couponCode={form.couponCode} onCouponCode={(code) => set("couponCode", code)}
             >
@@ -158,7 +171,7 @@ export function Pos({ leadSources, governorates, onSold }: PosProps) {
             <span className="text-caption text-text-2">{t("summary.total")}</span>
             <span dir="ltr" className="font-price text-h3 font-bold text-text">{total === null ? "—" : formatEgp(total, locale)}</span>
           </div>
-          <Button variant="primary" size="lg" iconStart={Check} loading={submit.busy} disabled={cart.length === 0} onClick={() => sell(true)}>
+          <Button variant="primary" size="lg" iconStart={Check} loading={submit.busy} disabled={!preview} onClick={() => sell(true)}>
             {t("summary.confirm")}
           </Button>
         </div>

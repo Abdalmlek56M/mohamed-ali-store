@@ -10,7 +10,7 @@ import { newestItems } from "./newest-items";
 /** The public offers; an API failure just means none. */
 export async function loadOffers(): Promise<Schemas["PublicOfferView"][]> {
   try {
-    return await required(unwrap(createServerApi().GET("/api/v1/content/offers")));
+    return await required(unwrap(createServerApi({ fresh: true }).GET("/api/v1/content/offers")));
   } catch {
     return [];
   }
@@ -19,7 +19,7 @@ export async function loadOffers(): Promise<Schemas["PublicOfferView"][]> {
 /** Active scheduled storefront banners; an API failure just means none. */
 export async function loadBanners(): Promise<Schemas["StoreBannerView"][]> {
   try {
-    return await required(unwrap(createServerApi().GET("/api/v1/content/banners")));
+    return await required(unwrap(createServerApi({ fresh: true }).GET("/api/v1/content/banners")));
   } catch {
     return [];
   }

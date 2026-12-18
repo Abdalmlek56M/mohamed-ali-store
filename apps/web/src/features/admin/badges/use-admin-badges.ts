@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreChanges } from "@/lib/use-store-changes";
 import { useEffect, useState } from "react";
 import { unwrap } from "@mas/api-client";
 import { browserApi } from "@/lib/api/browser";
@@ -26,6 +27,10 @@ const fetchBadges = (ordersSince: string | null, requestsSince: string | null) =
  * section changes; opening a section marks it seen (at the server's time of the count), so its badge clears and stays cleared.
  */
 export function useAdminBadges(username: string | null, viewing: string | null): BadgeCounts {
+  const [revision, setRevision] = useState(0);
+  useStoreChanges((areas) => {
+    if (areas.has("orders")) setRevision((value) => value + 1);
+  }, !!username);
   const [counts, setCounts] = useState<BadgeCounts>(NONE);
 
   useEffect(() => {
@@ -44,7 +49,7 @@ export function useAdminBadges(username: string | null, viewing: string | null):
     void refresh(username);
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void refresh(username); }, REFRESH_MS);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [username, viewing]);
+  }, [username, viewing, revision]);
 
   return visibleCounts(counts, viewing);
 }

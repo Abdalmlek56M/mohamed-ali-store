@@ -120,6 +120,7 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
     parts: b.parts,
     checking: b.checking,
     checkFailed: b.checkFailed,
+    onRetry: b.retryCheck,
     slotCount: slots.length,
     slotNames,
     specNames,
@@ -137,7 +138,7 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 pb-28 lg:pb-0">
       {b.openFailed ? <Alert tone="warning">{t("openFailed")}</Alert> : null}
       {b.unmatched.length > 0 ? (
         <Alert tone="warning" title={t("unmatched")}>
@@ -176,11 +177,6 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
             onQuantity={b.changeQuantity}
             picker={wide ? picker : null}
           />
-          {b.evaluation.parts.length > 0 ? (
-            <section aria-label={t("summary.label")} className="rounded-2xl border border-border/70 bg-surface p-4 shadow-sm lg:hidden">
-              <BuildSummary {...summary} />
-            </section>
-          ) : null}
           <p className="text-small text-text-2">
             {t("help")}{" "}
             <Link href="/#recommend" className="text-link hover:underline">
@@ -199,6 +195,8 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
         whatsApp={whatsApp}
         shareLink={(buildSharingEnabled ? b.share?.url : null) ?? summary.fallbackLink}
         checking={b.checking}
+        checkFailed={b.checkFailed}
+        onRetry={b.retryCheck}
         onOpenSummary={() => setSummaryOpen(true)}
       />
       <Drawer open={!wide && openSlot !== null} onClose={() => setChosen(null)} title={t("options.title", { slot: slotNames[openSlot ?? ""] ?? "" })}>

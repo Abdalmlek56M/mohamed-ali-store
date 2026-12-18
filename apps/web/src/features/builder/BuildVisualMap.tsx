@@ -118,7 +118,7 @@ function ArchitectureNode({
 }: NodeCardProps) {
   const picked = node.partsCount > 0;
   const hubHighlighted = node.isHub;
-  const shownLabel = compact ? compactModelLabel(node.modelLabel) : node.modelLabel;
+  const shownLabel = compactModelLabel(node.modelLabel);
 
   const badge = node.shortBadge ? (
     <span
@@ -220,8 +220,8 @@ function ArchitectureNode({
           <span className="truncate text-small font-bold leading-tight text-text">{node.name}</span>
           {badge}
         </div>
-        <span dir="auto" className={cx("truncate text-caption", picked ? "font-medium text-text-2" : "text-text-3")}>
-          <bdi>{node.modelLabel ?? emptyLabel}</bdi>
+        <span dir="auto" title={node.modelLabel ?? undefined} className={cx("line-clamp-2 text-caption [overflow-wrap:anywhere]", picked ? "font-medium text-text-2" : "text-text-3")}>
+          <bdi>{shownLabel ?? emptyLabel}</bdi>
         </span>
       </div>
     </button>
@@ -273,7 +273,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
       {/* Header bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 bg-surface-2/65 px-4 py-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <span className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-link">
+          <span className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-link max-sm:hidden">
             <Cpu className="size-4.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
             {model.filledCount > 0 ? (
               <span aria-hidden="true" className="animate-signal-pulse absolute -end-0.5 -top-0.5 size-2 rounded-full bg-primary ring-2 ring-surface" />
@@ -288,8 +288,9 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
         <div className="flex items-center gap-2">
           <span
             dir="ltr"
+            hidden={model.filledCount > 0}
             style={{ direction: "ltr", unicodeBidi: "bidi-override" }}
-            className="inline-flex items-center rounded-full bg-surface px-2.5 py-1 font-price text-caption font-bold text-text-2 tabular-nums ring-1 ring-border/70"
+            className="items-center rounded-full bg-surface px-2.5 py-1 font-price text-caption font-bold text-text-2 tabular-nums ring-1 ring-border/70 lg:hidden"
           >
             {model.filledCount}/{model.totalCount}
           </span>
@@ -304,7 +305,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
             aria-expanded={expanded}
             aria-label={expanded ? t("collapse") : t("expand")}
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex size-8 items-center justify-center rounded-lg border border-border bg-surface text-text-2 transition-colors duration-200 hover:border-border-strong hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="inline-flex size-11 items-center justify-center rounded-lg border border-border bg-surface text-text-2 transition-colors duration-200 hover:border-border-strong hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <ChevronDown
               className={cx("size-4 transition-transform duration-200 ease-standard", expanded && "rotate-180")}
@@ -577,7 +578,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
             ) : null}
 
             {/* Live Wattage & Power Rail Strip */}
-            <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface/95 px-3.5 py-2.5 shadow-2xs">
+            <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface/95 px-3.5 py-2.5 shadow-2xs lg:hidden">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="flex items-center gap-1.5 text-caption font-semibold text-text">
                   <Zap className={cx("size-4 shrink-0", POWER_TEXT[advice.state])} strokeWidth={ICON_STROKE} aria-hidden="true" />

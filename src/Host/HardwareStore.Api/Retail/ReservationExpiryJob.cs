@@ -3,7 +3,7 @@ using HardwareStore.Modules.Retail;
 using HardwareStore.Modules.Storefront;
 
 /// <summary>Every minute, ends due order reservations (release or flag, per order) and notifies auto-cancelled customers.</summary>
-public sealed class ReservationExpiryJob(IServiceScopeFactory scopeFactory, ILogger<ReservationExpiryJob> logger) : BackgroundService
+public sealed class ReservationExpiryJob(IServiceScopeFactory scopeFactory, StoreChanges changes, ILogger<ReservationExpiryJob> logger) : BackgroundService
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
@@ -18,6 +18,7 @@ public sealed class ReservationExpiryJob(IServiceScopeFactory scopeFactory, ILog
                 var fulfillment = scope.ServiceProvider.GetRequiredService<OrderFulfillmentService>();
                 var (_, autoCancelled) = await fulfillment.ExpireDueReservationsAsync(stoppingToken);
                 if (autoCancelled.Count == 0) continue;
+                changes.Publish(StoreChanges.Area.Catalog | StoreChanges.Area.Orders);
 
                 var outbox = scope.ServiceProvider.GetRequiredService<IdentityEmailOutboxWriter>();
                 var links = scope.ServiceProvider.GetRequiredService<OrderLinks>();

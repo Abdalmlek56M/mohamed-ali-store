@@ -35,7 +35,8 @@ export type CompatibilityStatus = "none" | "ok" | "warning" | "conflict";
 
 export function compatibilityStatus(evaluation: { parts: readonly unknown[]; issues: readonly Issue[] }): CompatibilityStatus {
   if (evaluation.parts.length === 0) return "none";
-  const issues = withoutPowerIssues(evaluation.issues);
+  // The overall badge must include PSU issues even though the power meter explains them.
+  const issues = evaluation.issues;
   return issues.some((issue) => issue.level === "Conflict") ? "conflict" : issues.length > 0 ? "warning" : "ok";
 }
 

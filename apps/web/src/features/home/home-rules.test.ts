@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  activeFeatures, BUDGET_BANDS, BUILD_PARTS_SHOWN, brandHref, budgetHref, offerHref, runningOffers, toOfferProducts, toOfferSlides, toReadyBuildCards,
+  activeFeatures, heroQuickLinks, BUDGET_BANDS, BUILD_PARTS_SHOWN, brandHref, budgetHref, offerHref, runningOffers, toOfferProducts, toOfferSlides, toReadyBuildCards,
   type BuildSource, type OfferLineSource, type OfferSource
 } from "./home-rules.ts";
 
@@ -12,6 +12,14 @@ const offer = (patch: Partial<OfferSource> = {}): OfferSource => ({
   id: "o1", titleAr: "عرض", titleEn: "Offer", descriptionAr: "وصف", descriptionEn: null, endsAtUtc: null, items: [line()], ...patch
 });
 const NOW = new Date("2026-11-26T12:00:00Z");
+
+it("avoids repeating the main campaign in the quick links", () => {
+  const keys = (hrefs: string[]) => heroQuickLinks(hrefs.map((href) => ({ href }))).map((link) => link.key);
+  assert.deepEqual(keys([]), ["builds", "used"]);
+  assert.deepEqual(keys(["/offers"]), ["builder", "builds"]);
+  assert.deepEqual(keys(["/builder#cpu"]), ["builds", "used"]);
+  assert.deepEqual(keys(["/builder", "/builds", "/products?condition=Used"]), []);
+});
 
 describe("running offers", () => {
   it("drops expired offers and offers without items", () => {

@@ -268,8 +268,8 @@ public sealed class CustomerAdminTests(OwnerBootstrapPostgreSqlFixture fixture) 
         await using var factory = CreateFactory(database.ConnectionString);
         using var admin = await SupportAsync(database, factory);
 
-        using var first = await TestSignIn.PostJsonAsync(admin, $"{Admin}/{customer}/google/unlink", new { });
-        using var second = await TestSignIn.PostJsonAsync(admin, $"{Admin}/{customer}/google/unlink", new { });
+        using var first = await TestSignIn.PostJsonAsync(admin, $"{Admin}/{customer}/google/unlink", new { }, await StepUpAsync(admin, factory, Support));
+        using var second = await TestSignIn.PostJsonAsync(admin, $"{Admin}/{customer}/google/unlink", new { }, await StepUpAsync(admin, factory, Support));
 
         Assert.Equal(HttpStatusCode.NoContent, first.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, second.StatusCode);

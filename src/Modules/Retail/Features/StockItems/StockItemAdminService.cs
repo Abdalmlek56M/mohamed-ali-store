@@ -279,7 +279,8 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         var key = ModelName.Key(text ?? string.Empty);
         if (key.Length < MinSuggestionKeyLength) return [];
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var items = db.StockItems.AsNoTracking().Where(item => item.ModelKey.Contains(key));
+        var pattern = $"%{key}%";
+        var items = db.StockItems.AsNoTracking().Where(item => EF.Functions.Like(item.ModelKey, pattern));
         if (categoryId is Guid category) items = items.Where(item => item.CategoryId == category);
         var candidates = await items.OrderByDescending(item => item.CreatedAtUtc).Take(SuggestionCandidates)
             .Select(item => new StockItemTemplate(item.Id, item.Code, item.ModelName, item.CategoryId, item.BrandId, item.ProductId, item.Specs,

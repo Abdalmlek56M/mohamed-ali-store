@@ -10,9 +10,9 @@ public static partial class CatalogEndpoints
 {
     private static void MapPublicCatalog(RouteGroupBuilder publicCatalog)
     {
-        publicCatalog.MapGet("/categories", GetPublicCategoriesAsync);
+        publicCatalog.MapGet("/categories", GetPublicCategoriesAsync).CacheOutput("public-catalog");
         publicCatalog.MapGet("/categories/{id:guid}/specs", GetCategorySpecsAsync);
-        publicCatalog.MapGet("/brands", GetPublicBrandsAsync);
+        publicCatalog.MapGet("/brands", GetPublicBrandsAsync).CacheOutput("public-catalog");
         publicCatalog.MapGet("/specification-filters", GetPublicSpecificationFiltersAsync);
         publicCatalog.MapGet("/products", GetPublicProductsAsync);
         publicCatalog.MapGet("/products/{slug}", GetPublicProductAsync);

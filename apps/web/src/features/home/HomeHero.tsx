@@ -1,7 +1,8 @@
 import { getTranslations } from "next-intl/server";
 import { BannerSlider, type BannerSlide } from "@/components/ds/BannerSlider";
 import { PromoBanner, type PromoBannerTone } from "@/components/ds/PromoBanner";
-import type { OfferSlideData } from "./home-rules";
+import { bannerVisual } from "../admin/banners/banner-rules";
+import { heroQuickLinks, type OfferSlideData } from "./home-rules";
 
 export interface HeroBannerSlide {
   id: string;
@@ -37,9 +38,9 @@ export async function HomeHero({
     id: `banner-${b.id}`,
     title: b.title,
     ...(b.text ? { text: b.text } : {}),
-    ctaLabel: b.ctaLabel ?? t("viewOffer"),
-    href: b.href ?? "/products",
-    ...(b.imageSrc ? { imageSrc: b.imageSrc, isArtwork: true } : {}),
+    ctaLabel: b.ctaLabel ?? t(b.href === "/builder" ? "builder.cta" : "details"),
+    href: b.href ?? null,
+    ...bannerVisual(b.href, b.imageSrc),
     ...(b.tone ? { tone: b.tone } : {}),
     icon: "offers"
   }));
@@ -50,7 +51,7 @@ export async function HomeHero({
     ...(slide.text ? { text: slide.text } : {}),
     ctaLabel: t("viewOffer"),
     href: slide.href,
-    ...(slide.imageSrc ? { imageSrc: slide.imageSrc, isArtwork: true } : {}),
+    ...(slide.imageSrc ? { imageSrc: slide.imageSrc, isArtwork: false } : {}),
     icon: "offers"
   }));
 
@@ -94,7 +95,7 @@ export async function HomeHero({
             title={lead.title}
             {...(lead.text ? { text: lead.text } : {})}
             ctaLabel={lead.ctaLabel ?? t("viewOffer")}
-            href={lead.href ?? "/products"}
+            href={lead.href}
             {...(lead.imageSrc ? { imageSrc: lead.imageSrc, isArtwork: lead.isArtwork } : {})}
             priority
             className="h-full"
@@ -129,7 +130,7 @@ export async function HomeHero({
               title={slide.title}
               {...(slide.text ? { text: slide.text } : {})}
               ctaLabel={slide.ctaLabel ?? t("viewOffer")}
-              href={slide.href ?? "/products"}
+              href={slide.href}
               {...(slide.imageSrc ? { imageSrc: slide.imageSrc, isArtwork: slide.isArtwork } : {})}
               priority={idx === 0}
               className="h-full"
@@ -140,47 +141,29 @@ export async function HomeHero({
     );
   }
 
-  // Mode 4 (Default): Split hero (2/3 rotating slider + 1/3 two stacked quick-entry cards)
+  const quickLinks = heroQuickLinks(sliderSlides);
   return (
     <section aria-label={t("label")} className="grid gap-4 lg:grid-cols-3">
-      <div className="lg:col-span-2">
+      <div className={quickLinks.length ? "lg:col-span-2" : "lg:col-span-3"}>
         {hasOffers ? <BannerSlider slides={sliderSlides} label={t("sliderLabel")} className="h-full" /> : fallbackBuilderBanner}
       </div>
-      <div className="grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1">
-        {hasOffers ? (
-          <PromoBanner
-            size="sm"
-            tone="brand"
-            icon="builder"
-            imageSrc="/images/categories/motherboard-v2.png"
-            title={t("builder.title")}
-            ctaLabel={t("builder.cta")}
-            href="/builder"
-            className="h-full"
-          />
-        ) : (
-          <PromoBanner
-            size="sm"
-            tone="brand"
-            icon="shop"
-            imageSrc="/images/categories/gpu-v2.png"
-            title={t("used.title")}
-            ctaLabel={t("used.cta")}
-            href="/products?condition=Used"
-            className="h-full"
-          />
-        )}
-        <PromoBanner
-          size="sm"
-          tone="light"
-          icon="builds"
-          imageSrc="/images/categories/case-v3.png"
-          title={t("builds.title")}
-          ctaLabel={t("builds.cta")}
-          href="/builds"
-          className="h-full"
-        />
-      </div>
+      {quickLinks.length ? (
+        <div className={quickLinks.length === 2 ? "grid auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1" : "grid"}>
+          {quickLinks.map((link, index) => (
+            <PromoBanner
+              key={link.key}
+              size="sm"
+              tone={index === 0 ? "brand" : "light"}
+              icon={link.icon}
+              imageSrc={link.image}
+              title={t(`${link.key}.title`)}
+              ctaLabel={t(`${link.key}.cta`)}
+              href={link.href}
+              className="h-full"
+            />
+          ))}
+        </div>
+      ) : null}
     </section>
   );
 }

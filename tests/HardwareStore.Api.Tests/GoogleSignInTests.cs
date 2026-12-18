@@ -135,9 +135,9 @@ public sealed class GoogleSignInTests(OwnerBootstrapPostgreSqlFixture fixture)
         using var client = host.NewClient();
         (await SignInAsync(client, Token("sub-1", "unlink@example.test"))).Dispose();
 
-        using var removed = await TestSignIn.SendJsonAsync(client, HttpMethod.Delete, Methods + "/google", null);
+        using var removed = await TestSignIn.SendJsonAsync(client, HttpMethod.Delete, Methods + "/google", null, await AdminApiFactory.StepUpAsync(client, host.Factory, "unlink@example.test"));
         Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
-        using var again = await TestSignIn.SendJsonAsync(client, HttpMethod.Delete, Methods + "/google", null);
+        using var again = await TestSignIn.SendJsonAsync(client, HttpMethod.Delete, Methods + "/google", null, await AdminApiFactory.StepUpAsync(client, host.Factory, "unlink@example.test"));
         Assert.Equal(HttpStatusCode.NotFound, again.StatusCode);
         Assert.Null((await client.GetFromJsonAsync<MethodsPayload>(Methods))!.GoogleEmail);
 

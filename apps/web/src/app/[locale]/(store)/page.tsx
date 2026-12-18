@@ -8,7 +8,7 @@ import { PromoBanner, type PromoBannerTone } from "@/components/ds/PromoBanner";
 import { categoryCatalogHref } from "@/components/site/site-nav-rules";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { enabledPaymentMethods } from "@/lib/payment-marks-rules";
-import { resolveBannerHref } from "@/features/admin/banners/banner-rules";
+import { bannerVisual, resolveBannerHref } from "@/features/admin/banners/banner-rules";
 import { BrandsRail } from "@/features/home/BrandsRail";
 import { CategoryShelf } from "@/features/home/CategoryShelf";
 import { FeatureStrip } from "@/features/home/FeatureStrip";
@@ -168,9 +168,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   tone={b.tone}
                   title={b.title}
                   {...(b.text ? { text: b.text } : {})}
-                  ctaLabel={b.ctaLabel ?? th("hero.viewOffer")}
-                  href={b.href ?? "/products"}
-                  {...(b.imageSrc ? { imageSrc: b.imageSrc, isArtwork: true } : {})}
+                  ctaLabel={b.ctaLabel ?? th(b.href === "/builder" ? "hero.builder.cta" : "hero.details")}
+                  href={b.href ?? null}
+                  {...bannerVisual(b.href, b.imageSrc)}
                   icon="offers"
                   className="h-full"
                 />

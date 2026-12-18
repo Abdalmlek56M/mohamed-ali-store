@@ -31,7 +31,8 @@ public sealed class RetailCorePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fi
         if (waived)
             order = await retail.Payments.WaivePaymentAsync(order.Id, new WaivePaymentRequest("Owner-approved waiver", order.RowVersion), Actor);
         else if (paid)
-            order = await retail.Payments.UpdatePaymentAsync(order.Id, new PaymentStatusRequest(PaymentStatus.Paid, "cash", order.RowVersion), Actor);
+            order = await retail.Payments.AddPaymentAsync(order.Id,
+                new OrderPaymentRequest(OrderPaymentMethod.Cash, order.Remaining, null, order.RowVersion), Actor);
         return order;
     }
 
@@ -307,8 +308,8 @@ public sealed class RetailCorePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fi
         var requiredDelivered = await DeliverAsync(retail, requiredConfirmed, paid: false);
         var blocked = await Assert.ThrowsAsync<RetailException>(() => CompleteAsync(retail, requiredDelivered));
         Assert.Equal(409, blocked.StatusCode);
-        var paid = await retail.Payments.UpdatePaymentAsync(requiredDelivered.Id,
-            new PaymentStatusRequest(PaymentStatus.Paid, "cash", requiredDelivered.RowVersion), Actor);
+        var paid = await retail.Payments.AddPaymentAsync(requiredDelivered.Id,
+            new OrderPaymentRequest(OrderPaymentMethod.Cash, requiredDelivered.Remaining, null, requiredDelivered.RowVersion), Actor);
         Assert.Equal(OrderStatus.Completed, (await CompleteAsync(retail, paid)).Status);
 
         // An online pickup order is paid at the store, so payment is not required up front (the waiver is explicit).

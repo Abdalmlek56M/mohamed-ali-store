@@ -226,10 +226,14 @@ public sealed class MoneyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
     {
         var retail = await StartAsync();
         var cash = await retail.AccountAsync();
-        await retail.Money.UpdateAsync(cash.Id, new MoneyAccountRequest(cash.Name, cash.Kind, 0m, cash.OpeningDate, false, 1, cash.RowVersion));
+        var disable = new MoneyAccountRequest(cash.Name, cash.Kind, 0m, cash.OpeningDate, false, 1, cash.RowVersion);
+        Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.Money.UpdateAsync(cash.Id, disable)));
+        var alternate = await retail.Money.CreateAsync(new MoneyAccountRequest("Cash B", MoneyAccountKind.Cash, 0m, SortOrder: 2));
+        await retail.Money.UpdateAsync(cash.Id, disable);
         var item = await retail.ReceiveItemAsync(Line("GPU", 100m, 300m));
 
-        Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.PosAsync(RetailMoney.PaidSale(item, 300m))));
         Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.PosAsync(RetailMoney.PaidSale(item, 300m, "Cash", cash.Id))));
+        await retail.PosAsync(RetailMoney.PaidSale(item, 300m));
+        Assert.Equal(300m, (await AccountAsync(retail, alternate.Id)).Balance);
     }
 }

@@ -18,7 +18,7 @@ const LINKS: [string, string][] = [
 
 /** A short map of the store for AI assistants (llmstxt.org); Google Search does not use it. */
 export async function GET() {
-  const { servicesEnabled, warrantyEnabled, buildSharingEnabled } = await loadStorefront();
+  const { servicesEnabled, warrantyEnabled, buildSharingEnabled } = await loadStorefront(true);
   const links = LINKS.filter(([, path]) => (path !== "/services" || servicesEnabled) && (path !== "/warranty" || warrantyEnabled) && (path !== "/customer-builds" || buildSharingEnabled));
   const body = [
     "# Mohamed Ali Computer Store",

@@ -28,7 +28,8 @@ public sealed class PartnerPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
     {
         var order = await retail.PosAsync(RetailSales.Sale(lines.Select(line => RetailSales.StockLine(line.Item.Id, 1, line.Price)).ToList()));
         order = await retail.StatusesAsync(order, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Delivered);
-        order = await retail.Payments.UpdatePaymentAsync(order.Id, new PaymentStatusRequest(PaymentStatus.Paid, "cash", order.RowVersion), Actor);
+        order = await retail.Payments.AddPaymentAsync(order.Id,
+                new OrderPaymentRequest(OrderPaymentMethod.Cash, order.Remaining, null, order.RowVersion), Actor);
         return await retail.OrderStatus.CompleteOrderAsync(order.Id, new CompleteOrderRequest(order.RowVersion, "done"), Actor);
     }
 
@@ -125,12 +126,12 @@ public sealed class PartnerPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         Assert.Equal(400, await RetailSales.StatusCodeAsync(() => retail.UnitPartners.AssignAsync(unit.Id, new UnitPartnerRequest(financer.Id, 100.5m, version))));
         Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.UnitPartners.AssignAsync(unit.Id, new UnitPartnerRequest(financer.Id, null, version - 1))));
 
-        var assigned = await retail.UnitPartners.AssignAsync(unit.Id, new UnitPartnerRequest(financer.Id, 25m, version));
+        var assigned = await retail.UnitPartners.AssignAsync(unit.Id, new UnitPartnerRequest(financer.Id, 25m, version), includeCosts: true);
         Assert.Equal((financer.Id, 25m), (assigned.PartnerId, assigned.PartnerPercentOverride));
-        // A percent without a partner is rejected; clearing the partner clears the percent too.
+        // Clearing the partner clears the percent too.
         var next = await UnitVersionAsync(database, unit.Id);
         Assert.Equal(version + 1, next);
-        var cleared = await retail.UnitPartners.AssignAsync(unit.Id, new UnitPartnerRequest(null, 30m, next));
+        var cleared = await retail.UnitPartners.AssignAsync(unit.Id, new UnitPartnerRequest(null, 30m, next), includeCosts: true);
         Assert.Equal((null, null), (cleared.PartnerId, cleared.PartnerPercentOverride));
 
         await SellAsync(retail, (item, 300m));

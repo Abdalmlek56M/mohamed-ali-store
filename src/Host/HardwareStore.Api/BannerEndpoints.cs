@@ -10,7 +10,7 @@ public static class BannerEndpoints
 
     public static IEndpointRouteBuilder MapBannerEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/content/banners", GetPublicAsync).AllowAnonymous();
+        endpoints.MapGet("/api/v1/content/banners", GetPublicAsync).AllowAnonymous().CacheOutput("public-content");
 
         var admin = endpoints.MapGroup("/api/v1/admin/content/banners");
         admin.MapGet("", ListAdminAsync).RequirePermission(ContentPermission);
@@ -28,7 +28,7 @@ public static class BannerEndpoints
         BannerService banners,
         CancellationToken cancellationToken)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
+        context.Response.Headers.CacheControl = "no-cache";
         return TypedResults.Ok(await banners.GetPublicAsync(cancellationToken));
     }
 

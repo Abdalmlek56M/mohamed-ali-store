@@ -169,7 +169,7 @@ public static class RetailSales
         (await retail.Orders.CreateOnlineAsync(request, policy ?? Policy())).Order;
 
     public static Task<OrderView> PosAsync(this RetailTestServices retail, PosSaleRequest request, PosPolicy? policy = null) =>
-        retail.Pos.SellAsync(request, policy ?? PosUnlimited, Guid.NewGuid());
+        retail.Pos.SellAsync(request, policy ?? PosUnlimited, Guid.NewGuid(), includeContact: true, includeCosts: true);
 
     /// <summary>Moves the order; before "Preparing" it first collects the upfront payment the rule asks for.</summary>
     public static async Task<OrderView> StatusAsync(this RetailTestServices retail, OrderView order, string status, string? notes = null)
@@ -182,7 +182,7 @@ public static class RetailSales
 
     public static Task<OrderView> StatusWithoutPaymentAsync(this RetailTestServices retail, OrderView order, string status, string? notes = null) =>
         retail.OrderStatus.UpdateStatusAsync(order.Id, new OrderStatusRequest(status, notes, order.RowVersion), Guid.NewGuid(), Reservation,
-            new InvoicePolicy("INV", null, BusinessZone));
+            new InvoicePolicy("INV", null, BusinessZone), includeContact: true, includeCosts: true);
 
     public static async Task<OrderView> StatusesAsync(this RetailTestServices retail, OrderView order, params string[] statuses)
     {

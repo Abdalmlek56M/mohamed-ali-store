@@ -34,7 +34,7 @@ function ItemResults({ query, onAdd }: { query: string; onAdd: (line: CartLine) 
   const locale = useLocale();
   const { has } = usePermissions();
   const fullInventory = has("Inventory.View");
-  const { state, reload } = useLoad(useCallback(() => searchItems(query, fullInventory), [query, fullInventory]));
+  const { state, reload } = useLoad(useCallback(() => searchItems(query, fullInventory), [query, fullInventory]), "catalog");
   return (
     <Status state={state} reload={reload} isEmpty={(items) => items.length === 0}>
       {(items: ItemPick[]) => items.map((pick) => (
@@ -64,7 +64,7 @@ function BuildResults({ query, onAdd }: { query: string; onAdd: (line: CartLine)
   const locale = useLocale();
   const { has } = usePermissions();
   const manage = has("Catalog.ManageProducts");
-  const { state, reload } = useLoad(useCallback(() => listBuilds(manage), [manage]));
+  const { state, reload } = useLoad(useCallback(() => listBuilds(manage), [manage]), "catalog");
   const needle = query.toLowerCase();
   const matching = state.status === "ready"
     ? { ...state, data: state.data.filter((pick) => !needle || `${pick.code} ${pick.name}`.toLowerCase().includes(needle)) }

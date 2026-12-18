@@ -1,6 +1,8 @@
 # Mohamed Ali Computer Store — Roadmap
 
-The backend (catalog, inventory, purchases, suppliers, flexible ready builds, PC builder, orders, POS, warranties, comprehensive sales/manual/supplier returns, physical barcode stocktake, invoices, coupons, scheduled offers & banners, partners, expenses, staff payroll, audit log, backups, granular reset, maintenance mode & Tester role) and the full Next.js 16 web app (Storefront, Account, Cashier POS, Admin ERP) are complete, verified, and deployed live.
+The storefront, account, cashier and admin modules are implemented. The local delivery review on `codex/fix-store-delivery` has a separate verification record in [the delivery log](ui/delivery-review.md). Production acceptance and publication of this branch remain open.
+
+See the [ten-stage delivery plan](07-delivery-plan.md) and [local performance checkpoint](performance-phase-1.md) before continuing.
 
 ## Phase 1 — New identity, UI rebuild & ERP completion
 1. [x] **Base**: own repository (`Abdalmlek56M/mohamed-ali-store`), all names, domain, codes (`MA-` items), packages, deploy names and ports set for this store; logo files in `brand/`; UI design system (`docs/ui/design-system.md`).

@@ -259,7 +259,10 @@ public sealed class AuditLogTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
 
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync($"{Api}/entries")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync("/api/v1/admin/system/export/audit")).StatusCode);
-        using var csv = await client.GetAsync("/api/v1/admin/system/export/audit?format=csv");
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/admin/system/export/audit?format=csv");
+        foreach (var header in await AdminApiFactory.StepUpAsync(client, factory, Editor))
+            request.Headers.Add(header.Key, header.Value);
+        using var csv = await client.SendAsync(request);
 
         Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
         var text = await csv.Content.ReadAsStringAsync();

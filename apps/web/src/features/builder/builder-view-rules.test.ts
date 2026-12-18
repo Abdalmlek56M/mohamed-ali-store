@@ -26,9 +26,10 @@ describe("builder view rules", () => {
     assert.deepEqual([...marks.entries()].sort(), [["BOARD", "conflict"], ["CPU", "warning"], ["RAM", "conflict"]]);
   });
 
-  it("leaves power problems to the power bar", () => {
+  it("includes power issues in the overall badge but leaves per-slot detail to the meter", () => {
     assert.equal(slotSeverities([issue("Warning", "PSU", null, "PowerNearCapacity")]).size, 0);
-    assert.equal(compatibilityStatus({ parts: [{}], issues: [issue("Warning", "PSU", null, "PowerOverCapacity")] }), "ok");
+    assert.equal(compatibilityStatus({ parts: [{}], issues: [issue("Warning", "PSU", null, "PowerNearCapacity")] }), "warning");
+    assert.equal(compatibilityStatus({ parts: [{}], issues: [issue("Conflict", "PSU", null, "PowerOverCapacity")] }), "conflict");
   });
 
   it("reads the compatibility status of a build", () => {

@@ -9,6 +9,7 @@
       "label": "Featured",
       "sliderLabel": "Current offers",
       "viewOffer": "View Offer",
+      "details": "View details",
       "builder": {
         "title": "Build Your PC",
         "text": "Pick the parts one by one, see at once if they fit, then order or send the build to us.",
@@ -151,6 +152,7 @@
       "open": "Open",
       "invoice": "Invoice",
       "filters": {
+        "store": "In-store sales",
         "active": "Current",
         "completed": "Completed",
         "cancelled": "Cancelled",
@@ -406,7 +408,7 @@
         "sellTitle": "Sell your old hardware",
         "sellText": "Send the model and get a quote.",
         "sellCta": "Sell Your Device",
-        "buildsTitle": "Ready builds, tested",
+        "buildsTitle": "Ready builds",
         "buildsCta": "View Builds"
       },
       "feature": {
@@ -669,7 +671,7 @@
   "builds": {
     "home": "Home",
     "title": "Ready Builds",
-    "intro": "Complete PCs, assembled and tested. Pick one by use and budget, or open it in the builder and change any part.",
+    "intro": "Choose a PC by use and budget. Open it in the builder to change individual parts.",
     "count": "{count, plural, one {build} other {builds}}",
     "filters": {
       "title": "Filters",
@@ -808,6 +810,8 @@
       "title": "Build Summary",
       "filledLabel": "Slots chosen",
       "filled": "chosen",
+      "retryCheck": "Check parts again",
+      "checking": "Checking parts and updating the price",
       "viewSummary": "View Summary",
       "checkFailed": "We can't check compatibility right now. Please try again in a moment.",
       "compatibility": "Compatibility",
@@ -1697,7 +1701,6 @@
     "refunded": "Refunded",
     "void": "VOID",
     "qrNote": "Scan the code to see the item warranty.",
-    "warrantyNote": "The warranty starts on the invoice date and requires the Mohamed Ali sticker to stay on the item.",
     "electronic": "This is an electronic invoice issued by the store; it needs no signature or stamp.",
     "print": "Print / save PDF",
     "email": "Email",
@@ -1711,7 +1714,7 @@
     "inBuild": "Included in the build price",
     "buildTotal": "Build total",
     "pieces": "Items: {count}",
-    "terms": "Warranty and terms",
+    "terms": "Invoice terms",
     "pageOf": "Page {page} of {pages}",
     "toolbar": "Invoice {number}"
   },
@@ -5770,8 +5773,8 @@
         "termsHint": "Optional; shows at the end of the invoice.",
         "summaryTitle": "Print & Format Summary",
         "summaryPrefix": "Numbering",
-        "summaryPrint": "B&W Print Ready",
-        "summaryPrintNote": "Crisp high-contrast borders and ink-saving white headers on A4 & thermal printers.",
+        "summaryPrint": "Black and white printing",
+        "summaryPrintNote": "Select A4 and check the print preview before printing the invoice.",
         "previewScreen": "Screen view",
         "previewPrintBw": "B&W print preview"
       },
@@ -6595,6 +6598,8 @@
     }
   },
   "documentImage": {
+    "zoom": "Enlarge document",
+    "fit": "Fit page",
     "copy": "Copy as image",
     "copied": "Image copied. Paste it into WhatsApp or any chat.",
     "saved": "We could not copy it, so the image was saved to your device.",
@@ -6707,6 +6712,8 @@
     "viewAll": "View All",
     "items": "{count, plural, one {# item} other {# items}}",
     "slideOf": "Slide {n} of {total}",
+    "pauseSlides": "Pause slideshow",
+    "playSlides": "Resume slideshow",
     "previousSlide": "Previous slide",
     "nextSlide": "Next slide",
     "goToSlide": "Go to slide {n}",

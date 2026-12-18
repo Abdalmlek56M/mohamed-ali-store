@@ -39,7 +39,7 @@ function Content({ from, to }: DateRange) {
   const t = useTranslations("admin.dashboard");
   const locale = useLocale();
   const load = useCallback(() => fetchDashboard({ from, to }), [from, to]);
-  const { state, reload } = useLoad<AdminDashboard>(load);
+  const { state, reload } = useLoad<AdminDashboard>(load, "orders");
 
   if (state.status === "loading") {
     return (

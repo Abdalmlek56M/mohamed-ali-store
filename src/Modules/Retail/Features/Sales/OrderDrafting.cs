@@ -13,14 +13,12 @@ internal static class OrderDrafting
     /// (below the shown price it is recorded as the line discount) and split build sales.
     /// </summary>
     public static async Task<List<OrderItem>> PriceLinesAsync(RetailDbContext db, IReadOnlyList<OrderLineRequest>? lines, string channel,
-        BuildPriceRule? buildPrice, CancellationToken cancellationToken, PriceOptionRule? priceOptions = null,
-        Func<Guid, Guid?, decimal?>? offerPriceForStockItem = null, Func<Guid, decimal?>? offerPriceForAssembly = null,
-        DateTimeOffset? now = null)
+        BuildPriceRule? buildPrice, CancellationToken cancellationToken, DateTimeOffset now, PriceOptionRule? priceOptions = null,
+        Func<Guid, Guid?, decimal?>? offerPriceForStockItem = null, Func<Guid, decimal?>? offerPriceForAssembly = null)
     {
         if (lines is null || lines.Count is < 1 or > OrderRules.MaxLines)
             throw new RetailException(400, $"An order needs between 1 and {OrderRules.MaxLines} lines.");
         var store = channel == OrderChannel.Store;
-        var effectiveNow = now ?? DateTimeOffset.UtcNow;
         var items = new List<OrderItem>();
         var inBuildCategories = new List<Guid?>();
         var stockDemand = new Dictionary<Guid, int>();
@@ -34,12 +32,12 @@ internal static class OrderDrafting
                 throw new RetailException(400, "Each order line needs either a stock item or a build.");
             if (line.AssemblyId is Guid assemblyId)
             {
-                items.AddRange(await PriceBuildAsync(db, assemblyId, line, store, effectiveNow, offerPriceForAssembly,
+                items.AddRange(await PriceBuildAsync(db, assemblyId, line, store, now, offerPriceForAssembly,
                     stockDemand, stockCap, physicalAssemblyCount, displayAssemblyDemand, cancellationToken));
             }
             else
             {
-                items.Add(await PriceStockItemAsync(db, line.StockItemId!.Value, line, store, effectiveNow, inBuildCategories,
+                items.Add(await PriceStockItemAsync(db, line.StockItemId!.Value, line, store, now, inBuildCategories,
                     priceOptions, offerPriceForStockItem, stockDemand, stockCap, cancellationToken));
             }
         }

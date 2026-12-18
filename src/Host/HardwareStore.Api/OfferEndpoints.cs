@@ -10,7 +10,7 @@ public static class OfferEndpoints
 
     public static IEndpointRouteBuilder MapOfferEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/content/offers", GetPublicAsync).AllowAnonymous();
+        endpoints.MapGet("/api/v1/content/offers", GetPublicAsync).AllowAnonymous().CacheOutput("public-content");
         var admin = endpoints.MapGroup("/api/v1/admin/content/offers");
         admin.MapGet("", ListAsync).RequirePermission(ContentPermission);
         admin.MapPost("", CreateAsync).RequirePermission(ContentPermission);
@@ -26,7 +26,7 @@ public static class OfferEndpoints
         OfferService offers,
         CancellationToken cancellationToken)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
+        context.Response.Headers.CacheControl = "no-cache";
         return TypedResults.Ok(await offers.GetPublicAsync(cancellationToken));
     }
 

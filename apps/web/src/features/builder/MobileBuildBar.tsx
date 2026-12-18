@@ -19,6 +19,8 @@ interface MobileBuildBarProps {
   whatsApp: { number: string | null; template: string };
   shareLink: string;
   checking: boolean;
+  checkFailed: boolean;
+  onRetry: () => void;
   onOpenSummary: () => void;
 }
 
@@ -41,6 +43,8 @@ export function MobileBuildBar({
   whatsApp,
   shareLink,
   checking,
+  checkFailed,
+  onRetry,
   onOpenSummary
 }: MobileBuildBarProps) {
   const t = useTranslations("builder.summary");
@@ -70,6 +74,14 @@ export function MobileBuildBar({
     return () => observer.disconnect();
   }, []);
 
+  if (checkFailed || checking) {
+    return (
+      <div className="fixed inset-x-0 bottom-0 z-30 flex items-center justify-between gap-2 border-t border-border bg-surface p-3 pb-safe shadow-lg lg:hidden">
+        <span role="status" className="text-small text-text">{t(checkFailed ? "checkFailed" : "checking")}</span>
+        {checkFailed ? <Button className="shrink-0" variant="outline" onClick={onRetry}>{t("retryCheck")}</Button> : null}
+      </div>
+    );
+  }
   if (evaluation.parts.length === 0) return null;
 
   return (
@@ -85,7 +97,7 @@ export function MobileBuildBar({
       <button
         type="button"
         onClick={onOpenSummary}
-        className="flex min-h-[38px] w-full items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary-soft/60 px-3 py-1.5 text-start transition-colors hover:bg-primary-soft active:scale-[0.99]"
+        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl border border-primary/25 bg-primary-soft/60 px-3 py-1.5 text-start transition-colors hover:bg-primary-soft active:scale-[0.99]"
       >
         <span className="flex min-w-0 items-center gap-2 text-caption font-bold text-text">
           <span aria-hidden="true" className={cx("size-2.5 shrink-0 rounded-full", DOT_COLOR[status])} />
@@ -100,7 +112,6 @@ export function MobileBuildBar({
           </span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-link">
-          <span>{ta("quote")}</span>
           <ChevronUp className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
         </span>
       </button>

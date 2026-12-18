@@ -34,6 +34,3 @@ export const cancelStocktake = (id: string, rowVersion: number) =>
 
 export const stocktakeExportHref = (id: string, format: "xlsx" | "csv" | "xml") =>
   `/api/v1/admin/retail/stocktakes/${id}/export?format=${format}`;
-
-export const datasetExportHref = (dataset: string, format: "xlsx" | "csv" | "xml") =>
-  `/api/v1/admin/system/export/${dataset}?format=${format}`;

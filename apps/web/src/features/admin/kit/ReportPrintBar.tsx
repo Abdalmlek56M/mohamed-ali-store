@@ -6,8 +6,10 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { ExportPrintSheet, type ReportKpi } from "../system/ExportPrintSheet";
 import { parseCsv, type ExportSheet } from "../system/export-sheet";
-import { fetchExportCsv } from "../system/system-api";
-import type { ExportDataset } from "../system/system-rules.ts";
+import { downloadExport, fetchExportCsv } from "../system/system-api";
+import { FormMessage } from "./PageHeader";
+import { useSubmit } from "./use-submit";
+import { EXPORT_CHOICES, type ExportChoice, type ExportDataset } from "../system/system-rules.ts";
 import { useToast } from "./Toast";
 
 export interface CustomPdfReport {
@@ -49,6 +51,8 @@ export function ReportPrintBar({
   const t = useTranslations("admin.reports");
   const te = useTranslations("admin.system.export");
   const toast = useToast();
+  const submit = useSubmit();
+  const [format, setFormat] = useState<ExportChoice>("xlsx");
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState<{
     dataset: ExportDataset | "stocktake" | "custom";
@@ -86,9 +90,13 @@ export function ReportPrintBar({
       return;
     }
     if (dataset) {
-      setBusy(true);
-      try {
-        const csv = await fetchExportCsv({ dataset, from: "", to: "" }, {});
+      const query = { dataset, from: "", to: "" };
+      if (format !== "pdf") {
+        await submit.run((headers) => downloadExport({ ...query, format }, headers), te("downloaded"));
+        return;
+      }
+      await submit.run(async (headers) => {
+        const csv = await fetchExportCsv(query, headers);
         const sheet = parseCsv(csv);
         setPreview({
           dataset,
@@ -97,11 +105,7 @@ export function ReportPrintBar({
           sheet,
           generatedAtUtc: new Date().toISOString()
         });
-      } catch {
-        toast(te("pdf.empty"), "error");
-      } finally {
-        setBusy(false);
-      }
+      }, te("pdf.ready"));
       return;
     }
     window.print();
@@ -110,15 +114,26 @@ export function ReportPrintBar({
   return (
     <>
       <span className="flex flex-wrap items-center gap-1.5 print:hidden">
+        {dataset ? (
+          <select
+            aria-label={te("format")}
+            value={format}
+            disabled={submit.busy}
+            onChange={(event) => setFormat(event.target.value as ExportChoice)}
+            className="min-h-10 max-w-40 rounded-lg border border-border bg-surface px-2 text-small text-text focus-visible:outline-2 focus-visible:outline-focus"
+          >
+            {EXPORT_CHOICES.map((choice) => <option key={choice} value={choice}>{te(`formats.${choice}`)}</option>)}
+          </select>
+        ) : null}
         <Button
           type="button"
           variant="outline"
           size="sm"
-          iconStart={Printer}
-          loading={busy}
+          iconStart={dataset && format !== "pdf" ? Download : Printer}
+          loading={busy || submit.busy}
           onClick={() => void handlePrintClick()}
         >
-          {t("printPdf")}
+          {dataset && format !== "pdf" ? te("download") : t("printPdf")}
         </Button>
         {excelHref ? (
           <Button href={excelHref} variant="outline" size="sm" iconStart={FileSpreadsheet}>
@@ -127,7 +142,7 @@ export function ReportPrintBar({
         ) : null}
         {xmlHref ? (
           <Button href={xmlHref} variant="ghost" size="sm" iconStart={Code2}>
-            XML
+            {te("formats.xml")}
           </Button>
         ) : null}
         {csvHref ? (
@@ -136,6 +151,8 @@ export function ReportPrintBar({
           </Button>
         ) : null}
       </span>
+      <FormMessage message={submit.errors.general} />
+      {submit.dialog}
       {preview ? <ExportPrintSheet {...preview} onDone={() => setPreview(null)} /> : null}
     </>
   );

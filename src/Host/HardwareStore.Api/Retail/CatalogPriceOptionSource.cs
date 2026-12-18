@@ -6,9 +6,13 @@ using HardwareStore.Modules.Retail;
 /// its parent (<see cref="CategoryPriceRules"/>). Only the categories that switch something off are listed; Retail treats every other category
 /// as offering all three prices.
 /// </summary>
-public sealed class CatalogPriceOptionSource(TaxonomyService taxonomy) : IPriceOptionSource
+public sealed class CatalogPriceOptionSource(TaxonomyService taxonomy, StoreReadCache? cache = null) : IPriceOptionSource
 {
-    public async Task<PriceOptionRule> LoadAsync(CancellationToken cancellationToken = default)
+    public Task<PriceOptionRule> LoadAsync(CancellationToken cancellationToken = default) =>
+        cache is null ? LoadFreshAsync(cancellationToken) : cache.GetPriceOptionsAsync(LoadFreshAsync, cancellationToken);
+
+    /// <summary>Bypasses the short storefront read cache so checkout always verifies live category price switches.</summary>
+    public async Task<PriceOptionRule> LoadFreshAsync(CancellationToken cancellationToken = default)
     {
         var effective = CategoryPriceRules.Effective(await taxonomy.GetCategoriesAsync(cancellationToken));
         var restricted = effective

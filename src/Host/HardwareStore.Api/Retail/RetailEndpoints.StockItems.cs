@@ -89,7 +89,7 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(suggestions);
     }
 
-    private static async Task<Ok<StoreItemPage>> ListStoreItemsAsync(HttpContext context, StoreItemService items, TaxonomyService taxonomy, OfferService offers, CancellationToken ct,
+    private static async Task<Ok<StoreItemPage>> ListStoreItemsAsync(HttpContext context, StoreItemService items, TaxonomyService taxonomy, OfferService offers, StoreReadCache readCache, CancellationToken ct,
         string? search = null, Guid? categoryId = null, Guid? brandId = null, string? condition = null, bool? inStock = null,
         decimal? minPrice = null, decimal? maxPrice = null, string? sort = null, int page = 1, int pageSize = 24)
     {
@@ -97,8 +97,9 @@ public static partial class RetailEndpoints
         var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
         var result = await items.ListAsync(
             new StoreItemQuery(search, categoryIds, condition, inStock, minPrice, maxPrice, sort, page, pageSize,
-                SpecFilters(context.Request.Query), brandId), ct, includeScheduled: canPreview);
-        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+                SpecFilters(context.Request.Query), brandId), ct, includeScheduled: canPreview,
+            unfilteredCountsCache: canPreview ? null : readCache.GetUnfilteredConditionCountsAsync);
+        var activeOffers = canPreview ? await offers.GetActiveOfferMapAsync(ct) : await readCache.GetActiveOffersAsync(offers, ct);
         if (activeOffers.ByStockItemCode.Count == 0) return TypedResults.Ok(result);
         var enriched = result.Items.Select(card =>
         {
@@ -125,10 +126,11 @@ public static partial class RetailEndpoints
         return filters;
     }
 
-    private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, HttpContext context, StoreItemService items, OfferService offers, CancellationToken ct)
+    private static async Task<Ok<StoreItemDetail>> GetStoreItemAsync(string key, HttpContext context, StoreItemService items, OfferService offers, StoreReadCache readCache, CancellationToken ct)
     {
-        var detail = await items.GetAsync(key, ct, includeScheduled: context.HasPermission("Storefront.PreviewMaintenance"));
-        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+        var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
+        var detail = await items.GetAsync(key, ct, includeScheduled: canPreview);
+        var activeOffers = canPreview ? await offers.GetActiveOfferMapAsync(ct) : await readCache.GetActiveOffersAsync(offers, ct);
         var match = activeOffers.FindStockItemByCode(detail.Code);
         if (match is not null && match.OfferPrice < detail.Prices.Alone)
             detail = detail with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc };

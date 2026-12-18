@@ -278,7 +278,7 @@ public sealed class WarrantyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixt
         Assert.Equal(409, await StatusCodeAsync(() => retail.Warranties.VoidAsync(row.Id, new WarrantyVoidRequest("Sticker removed", row.RowVersion + 5), Actor)));
         Assert.Equal(400, await StatusCodeAsync(() => retail.Warranties.VoidAsync(row.Id, new WarrantyVoidRequest(" ", row.RowVersion), Actor)));
         Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.VoidAsync(Guid.NewGuid(), new WarrantyVoidRequest("x", 1), Actor)));
-        var voided = await retail.Warranties.VoidAsync(row.Id, new WarrantyVoidRequest("Sticker removed", row.RowVersion), Actor);
+        var voided = await retail.Warranties.VoidAsync(row.Id, new WarrantyVoidRequest("Sticker removed", row.RowVersion), Actor, includeContact: true);
 
         Assert.Equal((WarrantyStatus.Void, "Sticker removed", row.RowVersion + 1), (voided.Status, voided.VoidReason, voided.RowVersion));
         Assert.Equal("01289186840", voided.PhoneNumber);

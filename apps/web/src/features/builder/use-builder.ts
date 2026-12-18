@@ -1,5 +1,6 @@
 "use client";
 
+import { useStoreChanges } from "@/lib/use-store-changes";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { browserApi } from "@/lib/api/browser";
@@ -20,6 +21,13 @@ export function useBuilder(start: BuilderParams) {
   const [unmatched, setUnmatched] = useState<Unmatched[]>([]);
   const [evaluated, setEvaluated] = useState<{ key: string; evaluation: Evaluation } | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  useStoreChanges((areas) => {
+    if (!areas.has("catalog") || !parts.length) return;
+    setEvaluated(null);
+    setFailedKey(null);
+    setAttempt((value) => value + 1);
+  });
   const [name, setName] = useState("");
   const [visibility, setVisibility] = useState<Visibility>(DEFAULT_VISIBILITY);
   const [shareFailedKey, setShareFailedKey] = useState<string | null>(null);
@@ -73,7 +81,7 @@ export function useBuilder(start: BuilderParams) {
     return () => {
       cancelled = true;
     };
-  }, [key]);
+  }, [key, attempt]);
 
   useEffect(() => {
     if (!ready) return;
@@ -113,6 +121,10 @@ export function useBuilder(start: BuilderParams) {
     evaluation: key === "" ? EMPTY_EVALUATION : (evaluated?.evaluation ?? EMPTY_EVALUATION),
     checking: key !== "" && evaluated?.key !== key && failedKey !== key,
     checkFailed: failedKey === key,
+    retryCheck() {
+      setFailedKey(null);
+      setAttempt((value) => value + 1);
+    },
     name,
     setName,
     visibility,

@@ -31,7 +31,7 @@ export function StoreInfoForm({ view, onSaved, onStale }: SectionProps) {
       <LogoCard kind="store" storageKey={view.logos.storeLogoKey ?? null} onSaved={onSaved} />
       <InvoicePreview
         storeName={form.name} prefix={view.invoice.numberPrefix ?? "INV"} backgroundLogo={view.invoice.showBackgroundLogo ?? true}
-        warrantyQr={view.invoice.showWarrantyQr ?? true} termsLine={view.invoice.termsLine ?? ""}
+        warrantyQr={Boolean(view.controls.warrantyEnabled && (view.invoice.showWarrantyQr ?? true))} termsLine={view.invoice.termsLine ?? ""}
       />
 
       <div className="flex flex-col gap-3 border-t border-border pt-3">

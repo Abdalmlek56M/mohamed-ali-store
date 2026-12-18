@@ -157,9 +157,9 @@ public sealed class PosService(IDbContextFactory<RetailDbContext> contextFactory
         return view;
     }
 
-    private static async Task<List<OrderItem>> PriceAsync(RetailDbContext db, PosSaleRequest request, CancellationToken cancellationToken)
+    private async Task<List<OrderItem>> PriceAsync(RetailDbContext db, PosSaleRequest request, CancellationToken cancellationToken)
     {
-        var items = await OrderDrafting.PriceLinesAsync(db, request.Items, OrderChannel.Store, null, cancellationToken);
+        var items = await OrderDrafting.PriceLinesAsync(db, request.Items, OrderChannel.Store, null, cancellationToken, timeProvider.GetUtcNow());
         OrderDrafting.ApplyOrderDiscount(items, request.Discount);
         return items;
     }

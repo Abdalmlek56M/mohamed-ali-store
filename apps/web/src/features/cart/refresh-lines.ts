@@ -1,5 +1,5 @@
 import { browserApi } from "@/lib/api/browser";
-import { buildFreshness, reconcile, type CartLine, type FreshItem } from "./cart-rules";
+import { buildFreshness, type CartLine, type FreshItem } from "./cart-rules";
 
 const NOT_FOUND = 404;
 
@@ -15,13 +15,16 @@ async function fetchBuild(code: string): Promise<FreshItem | null | undefined> {
   return data ? buildFreshness(data) : undefined;
 }
 
-/** Re-reads every line's item or build from the API; a failed request leaves that line untouched. */
-export async function refreshLines(lines: CartLine[]): Promise<{ lines: CartLine[]; removed: number }> {
-  const sources = [...new Map(lines.map((line) => [line.code, line.kind])).entries()];
-  const results = await Promise.all(
-    sources.map(async ([code, kind]) => [code, await (kind === "Build" ? fetchBuild(code) : fetchItem(code)).catch(() => undefined)] as const)
-  );
+/** Bound concurrent reads even when a long cart is refreshed after reconnecting. */
+export async function refreshLines(lines: CartLine[]): Promise<Map<string, FreshItem | null>> {
+  const sources = new Map(lines.map((line) => [line.code, line.kind])).entries();
   const fresh = new Map<string, FreshItem | null>();
-  for (const [code, item] of results) if (item !== undefined) fresh.set(code, item);
-  return reconcile(lines, fresh);
+  async function worker() {
+    for (const [code, kind] of sources) {
+      const item = await (kind === "Build" ? fetchBuild(code) : fetchItem(code)).catch(() => undefined);
+      if (item !== undefined) fresh.set(code, item);
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, lines.length) }, worker));
+  return fresh;
 }

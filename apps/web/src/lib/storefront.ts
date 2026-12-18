@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { unwrap, type Schemas } from "@mas/api-client";
 import { createServerApi } from "./api/server";
 import { freeShippingMinimum } from "@/features/cart/free-shipping";
@@ -169,9 +170,9 @@ function toContactLinks(links: Schemas["ContactLink"][]): ContactLink[] {
 }
 
 /** Settings and menu for the layout. Never throws: when the API is down the safe defaults are returned. */
-export async function loadStorefront(): Promise<StorefrontData> {
+export const loadStorefront = cache(async function loadStorefront(forIndex = false): Promise<StorefrontData> {
   try {
-    const api = createServerApi();
+    const api = createServerApi({ forIndex });
     const [settings, categories, brands] = await Promise.all([
       unwrap(api.GET("/api/v1/storefront/settings")),
       unwrap(api.GET("/api/v1/catalog/categories")),
@@ -254,4 +255,4 @@ export async function loadStorefront(): Promise<StorefrontData> {
     logOnce(error);
     return FALLBACK;
   }
-}
+});

@@ -356,7 +356,7 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
     public async Task The_dashboard_shows_the_top_five_models_people_ask_for()
     {
         await using var env = await Env.StartAsync(fixture);
-        var finance = await env.SignedInAsync("finance", "Finance.ViewReports");
+        var finance = await env.SignedInAsync("finance", "Finance.ViewReports", "Requests.View");
         for (var model = 1; model <= 6; model++)
             for (var asker = 0; asker < 7 - model; asker++)
                 await env.SubscribedAsync(model: $"Model {model}", phone: $"010000{model}{asker:0000}");

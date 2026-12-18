@@ -125,7 +125,7 @@ public sealed class DataResetTests(OwnerBootstrapPostgreSqlFixture fixture) : IC
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = (await response.Content.ReadFromJsonAsync<ResetResult>())!;
-        Assert.Equal(["business"], result.Sections);
+        Assert.Equal(["orders", "stock", "finance"], result.Sections);
         Assert.True(result.RowsDeleted > 0);
         Assert.All(await CountsAsync(database, BusinessTables), pair => Assert.Equal(0, pair.Value));
         Assert.Equal(keptBefore, await CountsAsync(database, KeptTables));
@@ -142,7 +142,7 @@ public sealed class DataResetTests(OwnerBootstrapPostgreSqlFixture fixture) : IC
         Assert.Equal(("Succeeded", ownerId), (reset.Outcome, reset.ActorUserAccountId));
         using var metadata = JsonDocument.Parse(reset.SafeMetadata);
         Assert.Equal(result.BackupRunId, metadata.RootElement.GetProperty("backupRunId").GetGuid());
-        Assert.Equal("business", Assert.Single(metadata.RootElement.GetProperty("sections").EnumerateArray()).GetString());
+        Assert.Equal(result.Sections, metadata.RootElement.GetProperty("sections").EnumerateArray().Select(section => section.GetString()));
     }
 
     [Fact]

@@ -6,6 +6,35 @@
     "version": "v1"
   },
   "paths": {
+    "/api/v1/store/changes": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/identity/antiforgery": {
       "get": {
         "tags": [
@@ -1473,6 +1502,47 @@
         }
       }
     },
+    "/api/v1/store/item-slugs": {
+      "get": {
+        "tags": [
+          "store"
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/store/items": {
       "get": {
         "tags": [
@@ -2835,7 +2905,7 @@
         "tags": [
           "identity"
         ],
-        "description": "Signed-in user.",
+        "description": "Signed-in user. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "responses": {
           "204": {
             "description": "No Content"
@@ -5037,7 +5107,7 @@
         "tags": [
           "admin/system"
         ],
-        "description": "Permission: \u0060Sales.ViewOrders\u0060.",
+        "description": "Permission: \u0060Sales.ViewOrders\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "format",
@@ -5387,7 +5457,7 @@
         "tags": [
           "admin/system"
         ],
-        "description": "Permission: \u0060Sales.ViewOrders\u0060.",
+        "description": "Permission: \u0060Sales.ViewOrders\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "format",
@@ -5527,7 +5597,7 @@
         "tags": [
           "admin/system"
         ],
-        "description": "Permission: \u0060System.ViewAuditLogs\u0060.",
+        "description": "Permission: \u0060System.ViewAuditLogs\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "format",
@@ -11255,7 +11325,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.VerifyPayment\u0060.",
+        "description": "Permission: \u0060Finance.VerifyPayment\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -11311,7 +11381,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.VerifyPayment\u0060.",
+        "description": "Permission: \u0060Finance.VerifyPayment\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -13363,7 +13433,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.ManageExpenses\u0060.",
+        "description": "Permission: \u0060Finance.ManageExpenses\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "userId",
@@ -13668,7 +13738,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.Disburse\u0060.",
+        "description": "Permission: \u0060Finance.Disburse\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -13707,7 +13777,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.Disburse\u0060.",
+        "description": "Permission: \u0060Finance.Disburse\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14074,7 +14144,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.ManagePartnerAgreements\u0060.",
+        "description": "Permission: \u0060Finance.ManagePartnerAgreements\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -14239,7 +14309,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.PostPartnerSettlements\u0060.",
+        "description": "Permission: \u0060Finance.PostPartnerSettlements\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -14295,7 +14365,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.ManagePartnerAgreements\u0060.",
+        "description": "Permission: \u0060Finance.ManagePartnerAgreements\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -14662,7 +14732,7 @@
         "tags": [
           "admin/identity"
         ],
-        "description": "Permission: \u0060System.ManageUsers\u0060.",
+        "description": "Permission: \u0060System.ManageUsers\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -17410,7 +17480,7 @@
         "tags": [
           "admin/storefront"
         ],
-        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "description": "Permission: \u0060System.StoreSettings\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17500,7 +17570,7 @@
         "tags": [
           "admin/storefront"
         ],
-        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "description": "Permission: \u0060System.StoreSettings\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17770,7 +17840,7 @@
         "tags": [
           "admin/storefront"
         ],
-        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "description": "Permission: \u0060System.StoreSettings\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -17860,7 +17930,7 @@
         "tags": [
           "admin/storefront"
         ],
-        "description": "Permission: \u0060System.StoreSettings\u0060.",
+        "description": "Permission: \u0060System.ManageBackups\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "requestBody": {
           "content": {
             "application/json": {

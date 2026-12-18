@@ -32,7 +32,7 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         var items = await OrderDrafting.PriceLinesAsync(db, request.Items, OrderChannel.Online, policy.BuildPrice, cancellationToken,
-            policy.PriceOptions, policy.OfferPriceForStockItem, policy.OfferPriceForAssembly, now);
+            now, policy.PriceOptions, policy.OfferPriceForStockItem, policy.OfferPriceForAssembly);
         var itemsTotal = items.Sum(item => item.LineTotal - item.DiscountAmount);
         if (itemsTotal < policy.MinimumOrder) throw new RetailException(400, $"The minimum order is {policy.MinimumOrder:0.##} EGP.");
         var coupon = await CouponRedemption.RedeemAsync(db, request.CouponCode, request.Customer?.Phone, items, now, cancellationToken);

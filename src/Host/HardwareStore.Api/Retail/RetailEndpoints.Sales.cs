@@ -295,7 +295,8 @@ public static partial class RetailEndpoints
         var policy = new CheckoutPolicy(signedIn ? accountId : null, termsVersion,
             subtotal => baseRate with { Fee = store.Shipping.FeeFor(baseRate.Fee, subtotal) },
             (subtotal, fee) => store.Payment.UpfrontFor(subtotal, fee, pickup: false).Total, methods, store.Controls.MinimumOrderAmount,
-            await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor, await priceOptions.LoadAsync(ct),
+            await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), store.Payment.DepositFor,
+            priceOptions is CatalogPriceOptionSource livePriceOptions ? await livePriceOptions.LoadFreshAsync(ct) : await priceOptions.LoadAsync(ct),
             OfferPriceForStockItem: (stockItemId, productId) => activeOffers.FindStockItem(stockItemId, productId)?.OfferPrice,
             OfferPriceForAssembly: assemblyId => activeOffers.FindAssembly(assemblyId)?.OfferPrice);
         var placed = await orders.CreateOnlineAsync(request, policy, ct);

@@ -37,7 +37,7 @@ export function Accounts() {
   const toast = useToast();
   const { has } = usePermissions();
   const canManage = has("Finance.Disburse");
-  const { state, reload } = useLoad(useCallback(() => fetchAccounts(), []));
+  const { state, reload } = useLoad(useCallback(() => fetchAccounts(), []), "orders");
   const [editing, setEditing] = useState<MoneyAccount | "new" | null>(null);
   const [deleting, setDeleting] = useState<MoneyAccount | null>(null);
   const [transferring, setTransferring] = useState(false);

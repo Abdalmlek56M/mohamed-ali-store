@@ -3,6 +3,7 @@
 ## Already in place (verified in code/tests)
 - Cookie auth: HttpOnly, `__Host-` prefix, `Secure` outside Development, `SameSite=Lax`, server-side ticket store (`DatabaseTicketStore`), revocable sessions. With "remember this device" (default on): customers have a 6-hour idle timeout (up to 60 days absolute), while staff/admin/cashier have no short idle timeout (up to 14 days). Without "remember this device": 12 hours max. Sensitive actions still require a fresh email step-up code.
 - CSRF middleware on all unsafe methods (`X-CSRF-TOKEN`).
+- Exporting orders, returns, audit entries and customers requires email step-up in addition to the list permission. The orders toolbar uses the same confirmation flow as the System page, including for PDF preview. The OpenAPI descriptions record the affected operations.
 - Permission checks per admin route (`RequirePermission`), covered by tests.
 - Rate limits: email code request, email code verify (also Google sign-in), email change + confirm, customer requests (`customer-request`, 5 / 10 min per IP), search suggestions, PC builder compute (`builder-compute`, 120 / min per IP), review writes (`review-write`, 15 / 10 min per IP), customer order cancel, warranty lookup, and order tracking.
 - Email sign-in code: 6 digits, 5 min, 5 attempts, single use, stored protected (encrypted), resend timer, attempts left returned. Code sign-in creates a customer on first use. No passwords, no SMS.

@@ -9,11 +9,11 @@ export interface CashierOrderLike {
   createdAtUtc: string;
 }
 
-export const LOOKUP_FILTERS = ["active", "completed", "cancelled", "all"] as const;
+export const LOOKUP_FILTERS = ["active", "completed", "cancelled", "store", "all"] as const;
 export type LookupFilter = (typeof LOOKUP_FILTERS)[number];
 
 /** True when an order belongs to the chosen cashier lookup tab (`active` is the default). */
-export function matchesLookupFilter(order: Pick<CashierOrderLike, "status">, filter: LookupFilter): boolean {
+export function matchesLookupFilter(order: Pick<CashierOrderLike, "status" | "channel">, filter: LookupFilter): boolean {
   switch (filter) {
     case "active":
       return order.status !== "Delivered" && order.status !== "Completed" && order.status !== "Cancelled";
@@ -21,6 +21,8 @@ export function matchesLookupFilter(order: Pick<CashierOrderLike, "status">, fil
       return order.status === "Delivered" || order.status === "Completed";
     case "cancelled":
       return order.status === "Cancelled";
+    case "store":
+      return isStoreChannel(order.channel);
     case "all":
       return true;
   }
@@ -47,6 +49,8 @@ export function matchesOrderQuery(order: Pick<CashierOrderLike, "reference" | "c
   );
 }
 
+const isStoreChannel = (channel: string) => ["pos", "store"].includes(channel.toLowerCase());
+
 const CAIRO_DAY = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Africa/Cairo",
   year: "numeric",
@@ -64,8 +68,7 @@ export function todayPosSummary(orders: readonly Pick<CashierOrderLike, "channel
   let count = 0;
   let total = 0;
   for (const order of orders) {
-    const ch = order.channel.toLowerCase();
-    if (ch !== "pos" && ch !== "store") continue;
+    if (!isStoreChannel(order.channel)) continue;
     if (order.status === "Cancelled") continue;
     if (toCairoDay(order.createdAtUtc) !== todayIso) continue;
     count += 1;

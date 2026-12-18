@@ -1,7 +1,11 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { addLine, itemCount, removeLine, setLineQuantity, subtotal, type CartLine, type PriceOption } from "./cart-rules";
+import { useRouter, usePathname } from "@/i18n/navigation";
+import { useStoreChanges } from "@/lib/use-store-changes";
+import { needsStoreRender, storeRefreshDelayMs } from "@/lib/store-change-rules";
+import { reconcile } from "./cart-rules";
 import { cartStore } from "./cart-store";
 import { refreshLines } from "./refresh-lines";
 
@@ -33,12 +37,61 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [removedNotice, setRemovedNotice] = useState(false);
   const [addedModel, setAddedModel] = useState<string | null>(null);
 
-  const refresh = useCallback(async () => {
-    const { lines: fresh, removed } = await refreshLines(cartStore.getSnapshot());
-    cartStore.replace(fresh);
-    setRemovedNotice(removed > 0);
-    return removed;
+  const router = useRouter();
+  const path = usePathname();
+  const inFlight = useRef<Promise<number> | null>(null);
+  const queued = useRef(false);
+  const refresh = useCallback(() => {
+    if (inFlight.current) {
+      queued.current = true;
+      return inFlight.current;
+    }
+    async function update() {
+      let dropped = 0;
+      do {
+        queued.current = false;
+        const fresh = await refreshLines(cartStore.getSnapshot());
+        if (queued.current) continue;
+        // An edit or a successful checkout may have happened while the network request was pending.
+        const latest = cartStore.getSnapshot();
+        const result = reconcile(latest, fresh);
+        if (JSON.stringify(latest) !== JSON.stringify(result.lines)) cartStore.replace(result.lines);
+        dropped += result.removed;
+      } while (queued.current);
+      if (dropped > 0) setRemovedNotice(true);
+      return dropped;
+    }
+    inFlight.current = update().finally(() => { inFlight.current = null; });
+    return inFlight.current;
   }, []);
+
+  const lastRenderRefresh = useRef(0);
+  const renderRefreshTimer = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => {
+    window.clearTimeout(renderRefreshTimer.current);
+  }, []);
+
+  useStoreChanges((areas) => {
+    if (areas.has("catalog") && lines.length && (isOpen || path === "/cart" || path === "/checkout")) void refresh();
+    if (!needsStoreRender(path, areas)) return;
+    const now = Date.now();
+    const delay = storeRefreshDelayMs(lastRenderRefresh.current, now, Math.random());
+    if (delay === 0) {
+      window.clearTimeout(renderRefreshTimer.current);
+      renderRefreshTimer.current = undefined;
+      lastRenderRefresh.current = now;
+      router.refresh();
+      return;
+    }
+    if (renderRefreshTimer.current !== undefined) return;
+    renderRefreshTimer.current = window.setTimeout(() => {
+      renderRefreshTimer.current = undefined;
+      if (document.hidden) return;
+      lastRenderRefresh.current = Date.now();
+      router.refresh();
+    }, delay);
+  });
 
   const open = useCallback(() => {
     setIsOpen(true);
@@ -56,6 +109,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       removedNotice,
       addedModel,
       add: (line) => {
+        setRemovedNotice(false);
         cartStore.replace(addLine(cartStore.getSnapshot(), line));
         setAddedModel(line.modelName);
       },

@@ -83,7 +83,6 @@ export function InvoicePreview({ storeName, prefix, backgroundLogo, warrantyQr, 
               ) : null}
               <footer className="flex flex-col gap-1 border-t-2 border-ink pt-3 text-xs text-text-3">
                 <b className="text-[13px] text-text">{t("terms")}</b>
-                <span>{t("warrantyNote")}</span>
                 {termsLine.trim() ? <span>{termsLine.trim()}</span> : null}
                 <span>{t("electronic")}</span>
               </footer>

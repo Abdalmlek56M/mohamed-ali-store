@@ -11,6 +11,6 @@ test("a sold part with a warranty is found by its MA code", async ({ page }) => 
   await expect(page.getByText(ar.admin.pos.sold.delivered)).toBeVisible();
 
   await page.goto(`/ar/admin/warranties?q=${encodeURIComponent(code)}`);
-  await expect(page.getByText(code, { exact: true }).first()).toBeVisible();
-  await expect(page.getByText("سنة", { exact: false }).first()).toBeVisible();
+  await expect(page.getByText(code, { exact: true }).filter({ visible: true }).first()).toBeVisible();
+  await expect(page.getByText("سنة", { exact: false }).filter({ visible: true }).first()).toBeVisible();
 });

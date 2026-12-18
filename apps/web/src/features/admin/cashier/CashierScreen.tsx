@@ -1,7 +1,8 @@
 "use client";
 
 import { CheckCircle2, Eye, FileText, Globe, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Store, Sun, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useStoreChanges } from "@/lib/use-store-changes";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Badge, type BadgeTone } from "@/components/ds/Badge";
@@ -33,7 +34,7 @@ import { CashierOrderPreview } from "./CashierOrderPreview";
 import { isPickupWaiting, LOOKUP_FILTERS, matchesLookupFilter, matchesOrderQuery, sortCashierOrders, todayPosSummary, type LookupFilter } from "./cashier-rules";
 
 type CashierTab = "pos" | "pickup" | "lookup";
-const AUTO_REFRESH_MS = 15_000;
+const AUTO_REFRESH_MS = 90_000;
 
 interface CashierScreenProps {
   leadSources: string[];
@@ -80,7 +81,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const [openingManualReturn, setOpeningManualReturn] = useState(false);
   const [invoiceFor, setInvoiceFor] = useState<string | null>(null);
   const [confirmSignOut, setConfirmSignOut] = useState(false);
-  const [today] = useState(() => cairoToday(new Date()));
+  const today = cairoToday(new Date());
 
   const user = session.status === "signedIn" ? session.user : null;
   const permissions = user?.permissions ?? [];
@@ -93,16 +94,19 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
     if (session.status === "signedOut") router.replace(loginHref("/cashier"));
   }, [session.status, router]);
 
+  const orderRequest = useRef({ sequence: 0 });
   const loadOrders = useCallback(async (silent = false) => {
     if (!canViewOrders) return;
+    const current = ++orderRequest.current.sequence;
     if (!silent) setLoadingOrders(true);
     setOrdersError(false);
     try {
-      setOrders(await fetchOrders(""));
+      const result = await fetchOrders("");
+      if (orderRequest.current.sequence === current) setOrders(result);
     } catch {
-      if (!silent) setOrdersError(true);
+      if (!silent && orderRequest.current.sequence === current) setOrdersError(true);
     } finally {
-      if (!silent) setLoadingOrders(false);
+      if (orderRequest.current.sequence === current) setLoadingOrders(false);
     }
   }, [canViewOrders]);
 
@@ -110,7 +114,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   useEffect(() => {
     const order: CashierTab[] = canViewOrders ? ["pos", "pickup", "lookup"] : ["pos"];
     const onKey = (event: KeyboardEvent) => {
-      if (!event.altKey || event.ctrlKey || event.metaKey) return;
+      if (!event.altKey || event.ctrlKey || event.metaKey || event.repeat || document.querySelector("dialog[open]")) return;
       const next = order[Number(event.code.replace("Digit", "")) - 1];
       if (!next) return;
       event.preventDefault();
@@ -121,30 +125,23 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
     return () => window.removeEventListener("keydown", onKey);
   }, [canViewOrders, loadOrders]);
 
+  useStoreChanges((areas) => {
+    if (areas.has("orders")) void loadOrders(true);
+  }, !!user && canPos && canViewOrders);
+
   useEffect(() => {
     if (!user || !canPos || !canViewOrders) return;
-    let active = true;
-    const refresh = (silent: boolean) => {
-      fetchOrders("").then(
-        (list) => {
-          if (!active) return;
-          setOrders(list);
-          setOrdersError(false);
-        },
-        () => {
-          if (active && !silent) setOrdersError(true);
-        }
-      );
-    };
-    refresh(false);
+    const request = orderRequest.current;
+    const initial = window.requestAnimationFrame(() => void loadOrders());
     const interval = window.setInterval(() => {
-      if (document.visibilityState === "visible") refresh(true);
+      if (!document.hidden) void loadOrders(true);
     }, AUTO_REFRESH_MS);
     return () => {
-      active = false;
+      request.sequence++;
+      window.cancelAnimationFrame(initial);
       window.clearInterval(interval);
     };
-  }, [user, canPos, canViewOrders]);
+  }, [user, canPos, canViewOrders, loadOrders]);
 
   const sortedOrders = useMemo(() => sortCashierOrders(orders), [orders]);
   const pickupWaiting = useMemo(() => sortedOrders.filter(isPickupWaiting), [sortedOrders]);
@@ -155,12 +152,13 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       active: queryMatches.filter((o) => matchesLookupFilter(o, "active")).length,
       completed: queryMatches.filter((o) => matchesLookupFilter(o, "completed")).length,
       cancelled: queryMatches.filter((o) => matchesLookupFilter(o, "cancelled")).length,
+      store: queryMatches.filter((o) => matchesLookupFilter(o, "store")).length,
       all: queryMatches.length
     }),
     [queryMatches]
   );
   const lookupMatches = useMemo(
-    () => queryMatches.filter((order) => matchesLookupFilter(order, lookupFilter)).slice(0, 50),
+    () => queryMatches.filter((order) => matchesLookupFilter(order, lookupFilter)),
     [queryMatches, lookupFilter]
   );
 
@@ -180,8 +178,11 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       await setOrderStatus(target.id, "Delivered", null, version);
       toast(t("pickup.handedOver", { reference: target.reference }));
       await loadOrders(true);
+      return true;
     } catch {
       toast(t("pickup.failed"), "error");
+      await loadOrders(true);
+      return false;
     }
   }
 
@@ -229,7 +230,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       />
 
       <CashierOrderPreview
-        order={previewOrder}
+        order={previewOrder ? orders.find((order) => order.id === previewOrder.id) ?? previewOrder : null}
         onClose={() => setPreviewOrder(null)}
         onHandOver={confirmHandOver}
       />
@@ -241,7 +242,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         />
       ) : null}
 
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-bar px-4 py-3 text-on-bar shadow-sm">
+      <header className="lg:sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-bar px-4 py-3 text-on-bar shadow-sm">
         <div className="flex items-center gap-3">
           <BrandLogo size="sm" />
           <Badge tone="brand" appearance="solid">
@@ -249,7 +250,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 text-small">
+        <div className="hidden flex-wrap items-center gap-3 text-small lg:flex">
           {canViewOrders ? (
             <>
               <div className="hidden items-center gap-2 rounded-full bg-white/8 px-3 py-1.5 sm:flex">
@@ -273,22 +274,22 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
           <Button variant="secondary" size="sm" iconStart={Undo2} onClick={() => setOpeningManualReturn(true)}>
             {t("manualReturn")}
           </Button>
           {showAdminLink ? (
-            <Button href={ADMIN_HOME} variant="secondary" size="sm" iconStart={LayoutDashboard}>
-              {t("backToAdmin")}
+            <Button href={ADMIN_HOME} aria-label={t("backToAdmin")} variant="secondary" size="sm" iconStart={LayoutDashboard}>
+              <span className="hidden sm:inline">{t("backToAdmin")}</span>
             </Button>
           ) : null}
-          <Button href="/" variant="secondary" size="sm" iconStart={Store}>
-            {tShell("forbidden.store")}
+          <Button href="/" aria-label={tShell("forbidden.store")} variant="secondary" size="sm" iconStart={Store}>
+            <span className="hidden sm:inline">{tShell("forbidden.store")}</span>
           </Button>
           <Button
             variant="secondary"
             size="sm"
-            iconStart={Globe}
+            className="[&>svg]:max-sm:hidden" iconStart={Globe}
             onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
           >
             <span className="font-sans font-semibold">{locale === "ar" ? "English" : "العربية"}</span>
@@ -320,7 +321,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       </header>
 
       <nav aria-label={t("tabsLabel")} className="border-b border-border/70 bg-surface px-4 py-2.5">
-        <div role="tablist" className="inline-flex max-w-full flex-wrap gap-1.5 rounded-2xl bg-surface-2/80 p-1">
+        <div role="tablist" className="flex w-full gap-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5 rounded-2xl bg-surface-2/80 p-1">
           {(
             [
               { id: "pos", label: t("tabs.pos"), Icon: ScanBarcode, count: null },
@@ -344,11 +345,11 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                   setTab(id);
                   if (id !== "pos" && canViewOrders) void loadOrders();
                 }}
-                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-body font-semibold transition-all duration-200 ease-standard ${
+                className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl px-1 text-caption sm:flex-auto sm:gap-2 sm:px-4 sm:text-body font-semibold transition-all duration-200 ease-standard ${
                   active ? "bg-surface text-link shadow-xs ring-1 ring-border/60" : "text-text-2 hover:text-text"
                 }`}
               >
-                <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <Icon className="hidden size-5 shrink-0 sm:block" strokeWidth={ICON_STROKE} aria-hidden="true" />
                 <span>{label}</span>
                 {count !== null && count > 0 ? <Badge tone="warning">{count}</Badge> : null}
                 <span className="hidden lg:inline-flex" dir="ltr"><Kbd>Alt+{hotkey}</Kbd></span>
@@ -359,9 +360,21 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       </nav>
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6">
-        {tab === "pos" ? (
-          <Pos leadSources={leadSources} governorates={governorates} onSold={() => void loadOrders()} />
-        ) : tab === "pickup" ? (
+        <Activity mode={tab === "pos" ? "visible" : "hidden"}>
+          <Pos
+            key={user.username}
+            leadSources={leadSources}
+            governorates={governorates}
+            onSold={() => void loadOrders()}
+            onRecent={canViewOrders ? () => {
+              setQuery("");
+              setLookupFilter("store");
+              setTab("lookup");
+              void loadOrders();
+            } : undefined}
+          />
+        </Activity>
+        {tab === "pos" ? null : tab === "pickup" ? (
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="font-display text-h2 text-text">{t("pickup.title")}</h1>
@@ -500,9 +513,11 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                         <Price amount={order.total} size="sm" className="shrink-0" />
                       </div>
                       <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-surface-2/45 px-4 py-2.5">
-                        <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
-                          {t("lookup.preview")}
-                        </Button>
+                        {!isPickupWaiting(order) ? (
+                          <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
+                            {t("lookup.preview")}
+                          </Button>
+                        ) : null}
                         {hasInvoice(order) ? (
                           invoiceFor === order.id ? (
                             <OrderInvoiceLinks order={order} />
@@ -565,9 +580,11 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                           </td>
                           <td className="px-4 py-3 text-end">
                             <div className="flex flex-wrap justify-end gap-1.5">
-                              <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
-                                {t("lookup.preview")}
-                              </Button>
+                              {!isPickupWaiting(order) ? (
+                                <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
+                                  {t("lookup.preview")}
+                                </Button>
+                              ) : null}
                               {hasInvoice(order) ? (
                                 invoiceFor === order.id ? (
                                   <OrderInvoiceLinks order={order} />

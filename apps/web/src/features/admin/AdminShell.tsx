@@ -164,12 +164,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
           brandHref={ADMIN_HOME}
           className="min-h-dvh"
           topEnd={
-            <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex shrink-0 items-center gap-0 sm:gap-1.5">
               {permissions.includes("Sales.ViewOrders") && (badges.orders ?? 0) > 0 ? (
                 <Link
                   href="/admin/orders"
                   aria-label={`${tNav("areas.orders")} (${badges.orders})`}
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border md:inline-flex border-border bg-surface px-2 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <ShoppingBag className="size-4 shrink-0 text-link" aria-hidden="true" />
                   <span className="hidden xl:inline">{tNav("areas.orders")}</span>
@@ -182,7 +182,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <Link
                   href="/admin/requests"
                   aria-label={`${tNav("areas.requests")} (${badges.requests})`}
-                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="hidden shrink-0 items-center gap-1.5 whitespace-nowrap rounded-md border md:inline-flex border-border bg-surface px-2 py-1.5 text-caption font-medium text-text transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 >
                   <Inbox className="size-4 shrink-0 text-link" aria-hidden="true" />
                   <span className="hidden xl:inline">{tNav("areas.requests")}</span>

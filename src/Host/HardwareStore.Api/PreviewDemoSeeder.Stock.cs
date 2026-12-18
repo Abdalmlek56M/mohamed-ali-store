@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 internal sealed partial class PreviewDemoSeeder
 {
     /// <summary>
-    /// The 32 published stock items (3 photos each, costs, specs and a demo supplier note). Used pieces are single MA items,
+    /// The 32 stock items (no photos, costs, specs and a demo supplier note). Used pieces are single MA items,
     /// new pieces are lots, exactly as the real purchase receipt makes them.
     /// </summary>
     private async Task<int> SeedStockAsync(CancellationToken cancellationToken)

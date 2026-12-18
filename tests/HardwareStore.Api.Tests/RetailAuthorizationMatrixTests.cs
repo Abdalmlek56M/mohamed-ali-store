@@ -229,7 +229,7 @@ public sealed class RetailAuthorizationMatrixTests(OwnerBootstrapPostgreSqlFixtu
 
         using var disburser = factory.CreatePreflightedClient(new() { HandleCookies = true });
         await LoginAsync(disburser, factory, "disburser");
-        Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(disburser, $"{retail}/money/transfers", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(disburser, $"{retail}/money/transfers", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await PostAsync(disburser, $"{retail}/money/accounts", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await disburser.GetAsync($"{retail}/money/accounts")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await PostAsync(disburser, $"{retail}/expense-types", new { })).StatusCode);

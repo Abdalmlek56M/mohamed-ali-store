@@ -89,7 +89,7 @@ internal static class PreviewDemoDefinitions
     [
         new("Gaming", "تجميعة ألعاب محمد علي", "Mohamed Ali Gaming Build", AssemblyUsage.Gaming, 46900m,
             "ألعاب أونلاين وإعداد فيديو خفيف", "Online gaming and light video editing",
-            ["cpu-ryzen7-5700x", "gpu-rtx4060", "board-b660m", "ram-vengeance16", "ssd-nv3-1tb", "psu-cv650",
+            ["cpu-ryzen7-5700x", "gpu-rtx4060", "board-b550m", "ram-vengeance16", "ssd-nv3-1tb", "psu-cv650",
                 "case-matrexx40", "cool-ak400"]),
         new("Study", "تجميعة شغل ودراسة", "Mohamed Ali Study & Work Build", AssemblyUsage.StudyWork, 25900m,
             "شغل مكتبي ودراسة ومونتاج خفيف", "Office work, study and light editing",

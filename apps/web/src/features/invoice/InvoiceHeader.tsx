@@ -4,7 +4,7 @@ import { Logo } from "@/components/ui/Logo";
 export function InvoiceBackgroundMark({ storeName }: { storeName: string }) {
   return (
     <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 flex select-none items-center justify-center overflow-hidden print:bottom-auto print:h-[270mm]">
-      <span dir="ltr" className="-rotate-[28deg] whitespace-nowrap text-[96px] font-bold uppercase tracking-widest text-ink opacity-[0.04] [print-color-adjust:exact]">{storeName}</span>
+      <span dir="ltr" className="-rotate-[28deg] whitespace-nowrap text-[43px] font-bold uppercase tracking-wide text-ink opacity-[0.04] [print-color-adjust:exact]">{storeName}</span>
     </span>
   );
 }
@@ -16,7 +16,7 @@ export function InvoiceHeader({ storeName, title, kindLabel, bw = false }: { sto
       className={
         bw
           ? "flex items-center justify-between gap-6 border-b-2 border-ink bg-surface px-8 py-5 text-ink"
-          : "flex items-center justify-between gap-6 border-b-4 border-orange bg-carbon px-8 py-5 text-on-carbon [print-color-adjust:exact] print:border-b-2 print:border-ink print:bg-surface print:text-ink print:px-0 print:py-4"
+          : "flex items-center justify-between gap-6 border-b-4 border-primary bg-carbon px-8 py-5 text-on-carbon [print-color-adjust:exact] print:border-b-2 print:border-ink print:bg-surface print:text-ink print:px-0 print:py-4"
       }
     >
       <div className="flex min-w-0 flex-col gap-1.5">

@@ -19,6 +19,14 @@ internal sealed partial class PreviewDemoSeeder
                 order => order.UserAccountId != null && customerIds.Contains(order.UserAccountId.Value), cancellationToken))
             return 0;
 
+        // The preview deliberately has no placeholder images. Wait until all of the
+        // online examples can be priced, so a partial batch cannot prevent a retry.
+        var definitions = PreviewDemoDefinitions.Orders();
+        var requiredIds = definitions.SelectMany(order => order.Lines).Select(line => ItemId(line.Key)).Distinct().ToArray();
+        var published = await db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter)
+            .CountAsync(item => requiredIds.Contains(item.Id), cancellationToken);
+        if (published != requiredIds.Length) return 0;
+
         var store = await Settings.GetAdminAsync(cancellationToken);
         var terms = await Policies.GetPublicAsync("Terms", cancellationToken);
         var methods = PaymentMethods(store.Payment);
@@ -28,7 +36,7 @@ internal sealed partial class PreviewDemoSeeder
         var customers = PreviewDemoDefinitions.Customers().ToDictionary(customer => customer.Email, StringComparer.OrdinalIgnoreCase);
 
         var created = 0;
-        foreach (var definition in PreviewDemoDefinitions.Orders())
+        foreach (var definition in definitions)
         {
             var customer = customers[definition.CustomerEmail];
             var address = customer.Addresses[0];

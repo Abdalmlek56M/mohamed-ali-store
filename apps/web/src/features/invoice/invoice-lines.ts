@@ -8,11 +8,10 @@ export interface Warranty {
   endsAtUtc: string | null;
 }
 
-/** What the table says about one or more identical units: their kind, public codes, serials, condition(s) and warranty(ies). */
+/** What the table says about one or more identical units: their kind, serials, condition(s) and warranty(ies). */
 export interface UnitFacts {
   name: string;
   category: string | null;
-  codes: string[];
   serials: string[];
   conditions: string[];
   warranties: Warranty[];
@@ -53,7 +52,6 @@ function facts(name: string, parts: readonly Part[]): UnitFacts {
   return {
     name,
     category: parts[0]?.category ?? null,
-    codes: unique(parts.map((part) => part.code)),
     serials: parts.flatMap((part) => (part.serialNumber ? [part.serialNumber] : [])),
     conditions: unique(parts.map((part) => part.condition)),
     warranties: warrantiesOf(parts)
@@ -80,7 +78,7 @@ export function shapeLines(lines: readonly Line[]): InvoiceRow[] {
     if (line.parts.some((part) => part.code !== line.code)) {
       return { ...money, kind: "build", name: customerName(line.name), parts: partRows(line.parts) };
     }
-    return { ...money, ...facts(line.name, line.parts), codes: line.code ? [line.code] : [], kind: "item" };
+    return { ...money, ...facts(line.name, line.parts), kind: "item" };
   });
 }
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  bannerVisual,
   bannerFormValid,
   bannerScheduleState,
   cairoDateTimeLocalToIso,
@@ -9,6 +10,13 @@ import {
   resolveBannerHref
 } from "./banner-rules.ts";
 
+it("prefers uploaded artwork and only illustrates an explicit builder link", () => {
+  assert.deepEqual(bannerVisual("/builder", "/banner.webp"), { imageSrc: "/banner.webp", isArtwork: true });
+  assert.deepEqual(bannerVisual("/builder"), { imageSrc: "/images/categories/motherboard-v2.png" });
+  assert.deepEqual(bannerVisual(null), {});
+  assert.deepEqual(bannerVisual("/offers"), {});
+});
+
 describe("resolveBannerHref", () => {
   it("resolves product, category, build, url, and none cleanly", () => {
     assert.equal(resolveBannerHref("none", "anything"), null);
@@ -16,6 +24,8 @@ describe("resolveBannerHref", () => {
     assert.equal(resolveBannerHref("category", "gpus"), "/products?category=gpus");
     assert.equal(resolveBannerHref("build", "BLD-12"), "/builds/BLD-12");
     assert.equal(resolveBannerHref("url", "/builder"), "/builder");
+    assert.equal(resolveBannerHref("url", "/bulider?from=demo"), "/builder?from=demo");
+    assert.equal(resolveBannerHref("url", "https://example.org/bulider"), "https://example.org/bulider");
   });
 });
 

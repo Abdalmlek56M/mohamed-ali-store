@@ -16,8 +16,9 @@ interface PosSummaryProps {
   lineCount: number;
   /** The server's pricing of the cart; null until the first answer or while the cart has nothing to price. */
   preview: PosPreview | null;
-  /** The server's message when the last preview failed (the previous numbers stay on screen). */
+  /** The server's message when the last preview failed. */
   previewError: string | null;
+  onRetry: () => void;
   busy: boolean;
   /** The server's message for a sale that failed. */
   saleError: string | null;
@@ -38,8 +39,9 @@ function Row({ label, value, tone }: { label: string; value: string; tone?: "dan
 }
 
 /** The sticky checkout panel: the big total, what the server priced (cost and profit only when the staff may see them), the payment, warnings and the two sell buttons. */
-export function PosSummary({ lineCount, preview, previewError, busy, saleError, onSell, couponCode, onCouponCode, children }: PosSummaryProps) {
+export function PosSummary({ lineCount, preview, previewError, onRetry, busy, saleError, onSell, couponCode, onCouponCode, children }: PosSummaryProps) {
   const t = useTranslations("admin.pos.summary");
+  const kit = useTranslations("admin.kit");
   const locale = useLocale();
   const egp = (amount: number) => formatEgp(amount, locale);
   const problemText = useCouponProblemText();
@@ -53,7 +55,7 @@ export function PosSummary({ lineCount, preview, previewError, busy, saleError, 
           {preview === null ? "—" : egp(preview.total)}
         </span>
         <span className="text-caption text-on-bar-2">
-          {preview === null ? (lineCount === 0 ? t("empty") : t("calculating")) : `${t("lines")}: ${lineCount}`}
+          {previewError ? null : preview === null ? (lineCount === 0 ? t("empty") : t("calculating")) : `${t("lines")}: ${lineCount}`}
         </span>
       </div>
 
@@ -98,14 +100,15 @@ export function PosSummary({ lineCount, preview, previewError, busy, saleError, 
         </p>
       ) : null}
       {previewError ? <p role="alert" className="text-caption text-danger">{t("previewFailed", { message: previewError })}</p> : null}
+      {previewError ? <Button variant="outline" onClick={onRetry}>{kit("retry")}</Button> : null}
       {saleError ? <p role="alert" className="text-body text-danger">{saleError}</p> : null}
 
       <div className="flex flex-col gap-2">
-        <Button variant="primary" size="lg" fullWidth iconStart={Check} loading={busy} disabled={lineCount === 0} onClick={() => onSell(true)}>
+        <Button variant="primary" size="lg" fullWidth iconStart={Check} loading={busy} disabled={!preview} onClick={() => onSell(true)}>
           {t("confirm")}
           <span className="ms-1 hidden items-center gap-1 opacity-80 lg:inline-flex" dir="ltr"><Kbd>Ctrl</Kbd><Kbd>↵</Kbd></span>
         </Button>
-        <Button variant="outline" size="md" fullWidth iconStart={Clock} loading={busy} disabled={lineCount === 0} onClick={() => onSell(false)}>
+        <Button variant="outline" size="md" fullWidth iconStart={Clock} loading={busy} disabled={!preview} onClick={() => onSell(false)}>
           {t("pending")}
         </Button>
       </div>

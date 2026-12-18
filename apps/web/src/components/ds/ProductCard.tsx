@@ -97,13 +97,6 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           <ImageOff className={compact ? "size-6" : "size-10"} strokeWidth={ICON_STROKE} aria-hidden="true" />
         </span>
       )}
-      {soldOut && !compact ? (
-        <span className="pointer-events-none absolute inset-x-0 bottom-2.5 flex justify-center px-2">
-          <span className="inline-flex items-center rounded-full bg-danger-soft/95 px-3 py-0.5 text-[11px] font-bold text-danger shadow-xs ring-1 ring-danger/25 backdrop-blur-md">
-            {t("soldOut")}
-          </span>
-        </span>
-      ) : null}
     </Link>
   );
 

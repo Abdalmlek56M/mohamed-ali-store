@@ -31,7 +31,7 @@ export function Requests() {
     () => fetchRequests({ type: values.type || undefined, status: values.status || undefined, q: values.q || undefined, page }),
     [values.type, values.status, values.q, page]
   );
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useLoad(load, "orders");
   const tableState: Load<readonly RequestRow[]> = state.status === "ready" ? { status: "ready", data: state.data.items } : state;
   const select = (id: string) => set({ id, page: values.page });
   const detailRef = useReveal<HTMLDivElement>(values.id || null);

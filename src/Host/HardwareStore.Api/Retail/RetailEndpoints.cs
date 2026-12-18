@@ -1,4 +1,5 @@
 using HardwareStore.Modules.Identity.Authorization;
+using HardwareStore.Modules.Retail;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.RateLimiting;
 
@@ -134,10 +135,12 @@ public static partial class RetailEndpoints
         admin.MapPut("/units/{id:guid}/serial", SetUnitSerialAsync).RequirePermission("Inventory.StockAdjust");
         admin.MapPost("/partners/{id:guid}/payouts", PayoutPartnerAsync).RequirePermission("Finance.PostPartnerSettlements").RequireStepUp();
 
-        endpoints.MapGet("/api/v1/store/items", ListStoreItemsAsync).AllowAnonymous();
-        endpoints.MapGet("/api/v1/store/items/{key}", GetStoreItemAsync).AllowAnonymous();
-        endpoints.MapGet("/api/v1/store/assemblies", ListPublishedAssembliesAsync).AllowAnonymous();
-        endpoints.MapGet("/api/v1/store/assemblies/{code}", GetPublishedAssemblyAsync).AllowAnonymous();
+        endpoints.MapGet("/api/v1/store/item-slugs", async (StoreItemService items, string? after, CancellationToken ct) =>
+            TypedResults.Ok(await items.ListPublishedSlugsAsync(after, ct))).AllowAnonymous().CacheOutput("public-catalog");
+        endpoints.MapGet("/api/v1/store/items", ListStoreItemsAsync).AllowAnonymous().CacheOutput("public-catalog");
+        endpoints.MapGet("/api/v1/store/items/{key}", GetStoreItemAsync).AllowAnonymous().CacheOutput("public-catalog");
+        endpoints.MapGet("/api/v1/store/assemblies", ListPublishedAssembliesAsync).AllowAnonymous().CacheOutput("public-catalog");
+        endpoints.MapGet("/api/v1/store/assemblies/{code}", GetPublishedAssemblyAsync).AllowAnonymous().CacheOutput("public-catalog");
         endpoints.MapPost("/api/v1/orders", CreateCustomerOrderAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.Checkout);
         endpoints.MapGet("/api/v1/track/{token}", GetTrackingAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.OrderTracking);
         endpoints.MapPost("/api/v1/track/{token}/rating", RateOrderAsync).AllowAnonymous().RequireRateLimiting(IdentityRateLimitPolicies.OrderTracking);

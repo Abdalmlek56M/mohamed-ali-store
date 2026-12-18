@@ -98,7 +98,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
       .then(([detail, rates, accounts]) => ({ ...detail, governorates: rates.governorates, accounts })),
     [id, canSeeAccounts]
   );
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useLoad(load, "orders");
   const [updated, setUpdated] = useState<Order | null>(null);
   const [returning, setReturning] = useState<OrderUnit | null>(null);
   const [tab, setTab] = useState<DetailTab>("actions");
@@ -118,7 +118,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
     );
   }
 
-  const order = updated ?? state.data.order;
+  const order = updated && updated.rowVersion > state.data.order.rowVersion ? updated : state.data.order;
   const actionProps = {
     order,
     accounts: state.data.accounts?.filter((account) => account.isActive) ?? null,
@@ -181,7 +181,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
       {order.reservationExpiredAtUtc ? <p role="status" className="m-0 rounded-xl border border-primary/40 bg-primary-soft/50 px-3.5 py-2.5 text-sm font-bold text-link">{t("detail.reservationExpired")}</p> : null}
 
       {/* 4-tab segmented navigation */}
-      <div role="tablist" aria-label={t("detail.heading")} className="grid grid-cols-4 gap-1 rounded-2xl bg-surface-2 p-1 ring-1 ring-border/70">
+      <div role="tablist" aria-label={t("detail.heading")} className="grid grid-cols-2 gap-1 sm:grid-cols-4 rounded-2xl bg-surface-2 p-1 ring-1 ring-border/70">
         {tabs.map(({ id: tabId, label, icon: Icon, badge, alert }) => {
           const active = tab === tabId;
           return (
@@ -192,12 +192,12 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
               aria-selected={active}
               onClick={() => setTab(tabId)}
               className={cx(
-                "relative inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold transition-all duration-150",
+                "relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 py-1.5 text-xs font-bold transition-all duration-150",
                 active ? "bg-surface text-link shadow-xs ring-1 ring-border/60" : "text-text-2 hover:text-text"
               )}
             >
               <Icon className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-              <span className="truncate">{label}</span>
+              <span>{label}</span>
               {badge !== undefined ? (
                 <span dir="ltr" className={cx("rounded-full px-1.5 py-0.5 font-price text-[10px] leading-none tabular-nums", active ? "bg-primary-soft text-link" : "bg-surface text-text-3")}>
                   {badge}

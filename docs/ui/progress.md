@@ -594,3 +594,16 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Left:** Live authenticated visual Hillclimb QA pass across Admin & Cashier (`/ar/admin/*`, `/ar/cashier`) after owner one-time login.
 - **Needs owner:** One-time OTP sign-in on `/ar/login` in the browser to visually inspect & score all live Admin/Cashier screens.
 - **Needs backend:** (nothing)
+
+## 2026-12-18 — Local delivery review
+
+- Branch `codex/fix-store-delivery`. [Scope, scores, verification and remaining work](delivery-review.md).
+- Reviewed the invoice, builder, homepage promotions, POS drafts, orders, stock intake, responsive tables and settings. Added retry states and removed repeated quick links and sold-out labels.
+- Local development fixtures only. Live sign-off, production images and actual print devices remain open.
+
+## 2026-12-18 — Delivery Plan Phase 1: Performance, Cache & Live Sync
+
+- Branch `codex/fix-store-delivery`. [Full benchmark, EXPLAIN analysis, and sign-off items](../performance-phase-1.md).
+- **Done:** Split `StoreItemService.GetAsync` index lookups (p50 30.9ms → 6.7ms, p95 39.6ms → 12.0ms), eliminated `OFFSET` unit-count `SubPlan` explosion in `ToCardsAsync`, added `M75_SearchAndScaleIndexes` (`pg_trgm` GIN on `model_key` + `EF.Functions.Like`, `jsonb_path_ops` GIN on `specs`, partial indexes for published slugs, publish/unpublish schedules, and available units), added revision-aware 3s `StoreReadCache` (active offers, price options, unfiltered condition counts — bypassed by checkout/POS), split `OutputCache` into `public-catalog` / `public-content` / `public-settings`, added `ScheduledChangesJob` for zero-save scheduled transitions (verified with 25 concurrent SSE clients, 2ms fan-out), hardened `use-store-changes.ts` for `EventSource.CLOSED` backoff + `online` + `hidden → visible` recovery, added `router.refresh()` burst coalescing (`1500ms` min gap + jitter), and wired live/return sync to Admin Dashboard, Money Accounts, Requests, and Customer Orders.
+- **Verified:** `dotnet build` (0 warnings/errors), `120/120` targeted PostgreSQL xUnit tests (incl. `M75`, `ApiContractTests` & `SecurityHardeningPostgreSqlTests`), `typecheck`, `eslint --max-warnings 0`, `1026/1026` web tests, `5/5` api-client tests, `next build` (119/119 routes in 891ms).
+- **Needs owner:** Sign-off to start Phase 2 (Design System).

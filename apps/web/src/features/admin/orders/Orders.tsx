@@ -13,7 +13,6 @@ import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
 import { ReportPrintBar } from "../kit/ReportPrintBar";
 import { RowAction } from "../kit/RowAction";
-import { datasetExportHref } from "../stocktake/stocktake-api";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
 import { BlacklistPanel } from "./BlacklistPanel";
@@ -43,7 +42,7 @@ export function Orders() {
   const { has } = usePermissions();
   const { values, set } = useUrlFilters(FILTERS);
   const board = values.view === "board";
-  const { state, reload } = useLoad(useCallback(() => fetchOrders(board ? "" : values.status), [board, values.status]));
+  const { state, reload } = useLoad(useCallback(() => fetchOrders(board ? "" : values.status), [board, values.status]), "orders");
   // Bumped when the blacklist changes: the open order and the panel read it again.
   const [blacklistVersion, setBlacklistVersion] = useState(0);
 
@@ -132,9 +131,6 @@ export function Orders() {
             <ReportPrintBar
               dataset="orders"
               pdfTitle={t("title")}
-              excelHref={datasetExportHref("orders", "xlsx")}
-              xmlHref={datasetExportHref("orders", "xml")}
-              csvHref={datasetExportHref("orders", "csv")}
             />
             <div role="group" aria-label={t("view.label")} className="flex rounded-2xl bg-surface-2/80 p-1 ring-1 ring-border/60 print:hidden">
               <Button size="sm" variant={board ? "ghost" : "primary"} iconStart={List} aria-pressed={!board} onClick={() => set({ view: "" })}>{t("view.table")}</Button>

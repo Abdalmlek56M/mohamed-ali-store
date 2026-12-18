@@ -274,7 +274,7 @@ public sealed class StockItemPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
     {
         var retail = (await fixture.CreateDatabaseAsync()).CreateRetailServices();
         var gpu = UsedLine("RTX 4060 8GB") with { Specs = new Dictionary<string, string> { ["vram"] = "8" }, BrandId = Guid.NewGuid() };
-        var items = (await retail.Units.ReceiveAsync(Receive(gpu, gpu, gpu), Actor)).Items;
+        var items = (await retail.Units.ReceiveAsync(Receive(gpu, gpu with { SerialNumber = "SN-B" }, gpu with { SerialNumber = "SN-C" }), Actor)).Items;
         await retail.StockItems.AddPhotoAsync(items[1].Id, new StockItemPhoto("items/a.webp", "items/a-t.webp"));
 
         var template = Assert.Single(await retail.StockItems.SuggestModelsAsync("rtx 4060", null)).Template;

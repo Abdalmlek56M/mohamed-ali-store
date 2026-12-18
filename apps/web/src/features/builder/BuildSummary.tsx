@@ -2,6 +2,7 @@
 
 import type { ComponentProps } from "react";
 import { useTranslations } from "next-intl";
+import { Button } from "@/components/ds/Button";
 import { Alert } from "@/components/ds/Alert";
 import { Progress } from "@/components/ds/Progress";
 import { BuildFacts } from "./BuildFacts";
@@ -14,6 +15,7 @@ interface BuildSummaryProps extends ActionProps {
   evaluation: Evaluation;
   checking: boolean;
   checkFailed: boolean;
+  onRetry: () => void;
   slotCount: number;
   slotNames: Readonly<Record<string, string>>;
   specNames: Readonly<Record<string, string>>;
@@ -22,9 +24,18 @@ interface BuildSummaryProps extends ActionProps {
 }
 
 /** "Build Summary": how many slots are filled, the build's facts and total, then the actions. On a desktop it is the sticky side column; on a phone it opens in a drawer. */
-export function BuildSummary({ evaluation, checking, checkFailed, slotCount, slotNames, specNames, heading = true, ...actions }: BuildSummaryProps) {
+export function BuildSummary({ evaluation, checking, checkFailed, onRetry, slotCount, slotNames, specNames, heading = true, ...actions }: BuildSummaryProps) {
   const t = useTranslations("builder.summary");
   const filled = new Set(evaluation.parts.map((part) => part.slot)).size;
+
+  if (checkFailed) {
+    return (
+      <Alert tone="danger" action={<Button onClick={onRetry} variant="outline">{t("retryCheck")}</Button>}>
+        {t("checkFailed")}
+      </Alert>
+    );
+  }
+  if (checking) return <p role="status" className="text-small text-text-2">{t("checking")}</p>;
 
   return (
     <div aria-busy={checking} className="flex flex-col gap-4">
@@ -35,7 +46,6 @@ export function BuildSummary({ evaluation, checking, checkFailed, slotCount, slo
           <bdi className="font-price tabular-nums">{filled}</bdi> / <bdi className="font-price tabular-nums">{slotCount}</bdi> {t("filled")}
         </span>
       </div>
-      {checkFailed ? <Alert tone="danger">{t("checkFailed")}</Alert> : null}
       <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} />
       <SummaryActions evaluation={evaluation} checking={checking} slotNames={slotNames} {...actions} />
     </div>

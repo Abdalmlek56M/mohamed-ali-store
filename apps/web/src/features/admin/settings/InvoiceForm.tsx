@@ -54,7 +54,7 @@ export function InvoiceForm({ view, onSaved, onStale }: SectionProps) {
       <TextAreaField label={t("terms")} name="termsLine" value={form.termsLine} onChange={(termsLine) => set({ termsLine })} rows={2} maxLength={300} hint={t("termsHint")} />
       <InvoicePreview
         storeName={view.storeInfo.name ?? ""} prefix={form.numberPrefix} backgroundLogo={form.showBackgroundLogo}
-        warrantyQr={form.showWarrantyQr} termsLine={form.termsLine}
+        warrantyQr={Boolean(view.controls.warrantyEnabled && form.showWarrantyQr)} termsLine={form.termsLine}
       />
     </SectionForm>
   );

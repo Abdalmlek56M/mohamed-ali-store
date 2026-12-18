@@ -104,20 +104,19 @@ public sealed class PostgreSqlAuthenticationSessionTests(PostgreSqlIdentityFixtu
         var ticket = CreateTicket(accountId);
         var key = await store.StoreAsync(ticket);
 
-        clock.Advance(TimeSpan.FromDays(13));
-        await store.RenewAsync(key, ticket);
+        // Stay inside the six-hour idle window until the remembered 60-day limit.
+        for (var elapsedHours = 5; elapsedHours < 60 * 24; elapsedHours += 5)
+        {
+            clock.Advance(TimeSpan.FromHours(5));
+            await store.RenewAsync(key, ticket);
+        }
         Assert.NotNull(await store.RetrieveAsync(key));
-
-        clock.Advance(TimeSpan.FromDays(13));
-        await store.RenewAsync(key, ticket);
-        Assert.NotNull(await store.RetrieveAsync(key));
-
-        clock.Advance(TimeSpan.FromDays(5));
+        clock.Advance(TimeSpan.FromHours(5));
         Assert.Null(await store.RetrieveAsync(key));
     }
 
     [Fact]
-    public async Task Admin_session_uses_the_short_idle_window()
+    public async Task Remembered_admin_session_expires_after_fourteen_days()
     {
         var accountId = await CreateAccountAsync();
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 11, 4, 10, 0, 0, TimeSpan.Zero));
@@ -129,10 +128,10 @@ public sealed class PostgreSqlAuthenticationSessionTests(PostgreSqlIdentityFixtu
         identity.AddClaim(new Claim(IdentityLoginService.RbacRevisionClaim, "0"));
         var key = await store.StoreAsync(new AuthenticationTicket(new ClaimsPrincipal(identity), new AuthenticationProperties { IsPersistent = true }, "Cookies"));
 
-        clock.Advance(TimeSpan.FromMinutes(119));
+        clock.Advance(TimeSpan.FromDays(14) - TimeSpan.FromMinutes(1));
         Assert.NotNull(await store.RetrieveAsync(key));
 
-        clock.Advance(TimeSpan.FromMinutes(121));
+        clock.Advance(TimeSpan.FromMinutes(1));
         Assert.Null(await store.RetrieveAsync(key));
     }
 

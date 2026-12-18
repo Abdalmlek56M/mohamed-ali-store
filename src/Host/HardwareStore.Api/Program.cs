@@ -48,6 +48,34 @@ builder.Services.AddResponseCompression(options =>
 });
 builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => ApiErrorCatalog.Localize(context.HttpContext, context.ProblemDetails));
 builder.Services.AddApiContract();
+builder.Services.AddSingleton<StoreChanges>();
+builder.Services.AddSingleton<StoreReadCache>();
+builder.Services.AddOutputCache(options =>
+{
+    options.SizeLimit = 48 * 1024 * 1024;
+    options.MaximumBodySize = 512 * 1024;
+    static bool IsAnonymousPublic(Microsoft.AspNetCore.OutputCaching.OutputCacheContext context) =>
+        !context.HttpContext.Request.Headers.ContainsKey("Cookie") &&
+        context.HttpContext.User.Identity?.IsAuthenticated != true;
+    options.AddPolicy("public-catalog", policy => policy
+        .With(IsAnonymousPublic)
+        .SetVaryByQuery("*")
+        .VaryByValue(context => new KeyValuePair<string, string>("revision",
+            context.RequestServices.GetRequiredService<StoreChanges>().CatalogKey))
+        .Expire(TimeSpan.FromSeconds(3)));
+    options.AddPolicy("public-content", policy => policy
+        .With(IsAnonymousPublic)
+        .SetVaryByQuery("*")
+        .VaryByValue(context => new KeyValuePair<string, string>("revision",
+            context.RequestServices.GetRequiredService<StoreChanges>().ContentKey))
+        .Expire(TimeSpan.FromSeconds(3)));
+    options.AddPolicy("public-settings", policy => policy
+        .With(IsAnonymousPublic)
+        .SetVaryByQuery("*")
+        .VaryByValue(context => new KeyValuePair<string, string>("revision",
+            context.RequestServices.GetRequiredService<StoreChanges>().SettingsKey))
+        .Expire(TimeSpan.FromSeconds(3)));
+});
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddSingleton<IAuditActor, HttpAuditActor>();
 builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
@@ -66,6 +94,7 @@ builder.Services.AddScoped<HardwareStore.Modules.Retail.IWarrantyPolicy, StoreWa
 builder.Services.AddSingleton(OrderLinks.FromConfiguration(builder.Configuration));
 builder.Services.AddSingleton<IEmailBrandingProvider, StoreEmailBrandingProvider>();
 builder.Services.AddHostedService<ReservationExpiryJob>();
+builder.Services.AddHostedService<ScheduledChangesJob>();
 builder.Services.AddHostedService<RecurringExpenseJob>();
 builder.Services.AddHostedService<BackInStockJob>();
 builder.Services.AddHostedService<BuildViewFlushJob>();
@@ -193,6 +222,41 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseMiddleware<CsrfProtectionMiddleware>();
 app.UseAuthorization();
+app.UseOutputCache();
+app.Use(async (context, next) =>
+{
+    var method = context.Request.Method;
+    if (HttpMethods.IsPost(method) || HttpMethods.IsPut(method) || HttpMethods.IsDelete(method) || HttpMethods.IsPatch(method))
+    {
+        var areas = StoreChanges.Affected(context.Request.Path);
+        if (areas != StoreChanges.Area.None)
+        {
+            context.Response.OnStarting(() =>
+            {
+                if (context.Response.StatusCode is >= 200 and < 300)
+                    context.RequestServices.GetRequiredService<StoreChanges>().Publish(areas);
+                return Task.CompletedTask;
+            });
+        }
+    }
+    await next(context);
+});
+
+app.MapGet("/api/v1/store/changes", (HttpContext context, StoreChanges changes, CancellationToken ct) =>
+{
+    context.Response.Headers["X-Accel-Buffering"] = "no";
+    // ServerSentEvents sets Cache-Control during execution. Keep proxies from buffering compressed frames.
+    context.Response.OnStarting(() =>
+    {
+        context.Response.Headers.CacheControl = "no-store, no-transform";
+        return Task.CompletedTask;
+    });
+    var staffObserver = context.HasPermission("Sales.ViewOrders") ||
+                        context.HasPermission("Finance.ViewReports") ||
+                        context.HasPermission("Finance.ViewVaults") ||
+                        context.HasPermission("Requests.View");
+    return TypedResults.ServerSentEvents(changes.Listen(staffObserver, ct));
+}).AllowAnonymous().Produces<string>(contentType: "text/event-stream");
 
 app.MapGet("/api/v1/identity/antiforgery", Ok<AntiforgeryTokenResponse> (HttpContext context, Microsoft.AspNetCore.Antiforgery.IAntiforgery antiforgery) =>
 {

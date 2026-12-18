@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { unwrap, type Schemas } from "@mas/api-client";
+import { unwrap } from "@mas/api-client";
 import { categoryCatalogHref as categoryHref } from "@/components/site/site-nav-rules";
 import { publishedPolicySlugs } from "@/features/policies/published-policies";
 import { createServerApi } from "@/lib/api/server";
@@ -12,24 +12,23 @@ import type { CategoryNode } from "@/lib/categories";
 export const revalidate = 3600;
 
 const STATIC_PATHS = ["/", "/products", "/builds", "/customer-builds", "/builder", "/services", "/faq", "/warranty", "/feedback"];
-const API_PAGE_SIZE = 60;
-/** Safety stop for the item paging (60 × 200 = 12,000 items, far under the 50,000 URL limit). */
-const MAX_PAGES = 200;
+// Reserve room for other routes in the 50,000 URL limit even with both languages.
+const MAX_ITEMS = 24_000;
 
 async function itemSlugs(): Promise<string[]> {
-  const api = createServerApi();
+  const api = createServerApi({ forIndex: true });
   const slugs: string[] = [];
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    const result: Schemas["StoreItemPage"] | undefined = await unwrap(api.GET("/api/v1/store/items", { params: { query: { page, pageSize: API_PAGE_SIZE } } }));
-    if (!result) break;
-    slugs.push(...result.items.map((item) => item.slug));
-    if (page * API_PAGE_SIZE >= result.total) break;
+  while (slugs.length < MAX_ITEMS) {
+    const after = slugs.at(-1);
+    const batch = await unwrap(api.GET("/api/v1/store/item-slugs", { params: { query: { after } } }));
+    if (!batch?.length || batch.at(-1) === after) break;
+    slugs.push(...batch.slice(0, MAX_ITEMS - slugs.length));
   }
   return slugs;
 }
 
 async function buildCodes(): Promise<string[]> {
-  return ((await unwrap(createServerApi().GET("/api/v1/store/assemblies"))) ?? []).map((build) => build.code);
+  return ((await unwrap(createServerApi({ forIndex: true }).GET("/api/v1/store/assemblies"))) ?? []).map((build) => build.code);
 }
 
 async function policyPaths(): Promise<string[]> {
@@ -53,8 +52,8 @@ async function settle(source: Promise<string[]>, name: string): Promise<string[]
 /** Every indexable public page in every indexed locale, each with its hreflang alternates. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [storefront, locales, items, builds, policies] = await Promise.all([
-    loadStorefront(),
-    indexedLocales(),
+    loadStorefront(true),
+    indexedLocales(true),
     settle(itemSlugs(), "items"),
     settle(buildCodes(), "builds"),
     settle(policyPaths(), "policies")

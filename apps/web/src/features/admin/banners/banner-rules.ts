@@ -12,6 +12,12 @@ export type BannerPlacement = (typeof BANNER_PLACEMENTS)[number];
 
 export type BannerScheduleState = "inactive" | "scheduled" | "live" | "expired";
 
+/** A designed upload fills its slot. Text-only builder campaigns can use the store's own part illustration. */
+export function bannerVisual(href?: string | null, artwork?: string) {
+  if (artwork) return { imageSrc: artwork, isArtwork: true };
+  return href === "/builder" ? { imageSrc: "/images/categories/motherboard-v2.png" } : {};
+}
+
 /** Resolves a banner's linkType + linkTarget into a storefront href (or null when unlinked). */
 export function resolveBannerHref(linkType: string, linkTarget: string | null | undefined): string | null {
   const target = linkTarget?.trim() ?? "";
@@ -24,7 +30,7 @@ export function resolveBannerHref(linkType: string, linkTarget: string | null | 
     case "build":
       return target.startsWith("/builds/") ? target : `/builds/${encodeURIComponent(target)}`;
     case "url":
-      return target;
+      return target.replace(/^\/bulider(?=[/?#]|$)/, "/builder");
     default:
       return null;
   }
@@ -147,7 +153,9 @@ export function formToBannerInput(form: BannerFormState): StoreBannerInput {
     ctaLabelAr: form.ctaLabelAr.trim() || null,
     ctaLabelEn: form.ctaLabelEn.trim() || null,
     linkType: form.linkType,
-    linkTarget: form.linkType === "none" ? null : form.linkTarget.trim() || null,
+    linkTarget: form.linkType === "url" || form.linkType === "none"
+      ? resolveBannerHref(form.linkType, form.linkTarget)
+      : form.linkTarget.trim() || null,
     tone: form.tone,
     placement: form.placement,
     sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,

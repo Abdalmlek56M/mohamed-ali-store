@@ -44,6 +44,7 @@ public static class IdentityPersistenceRegistration
         services.AddScoped<AccountRestrictionService>();
         services.AddScoped<PersonCodeGenerator>();
         services.AddScoped<FirstOwnerBootstrapService>();
+        services.AddScoped<IdentityAdministrationSupport>();
         services.AddScoped<IdentityAdministrationService>();
         services.AddScoped<UserDisplayNames>();
         return services;

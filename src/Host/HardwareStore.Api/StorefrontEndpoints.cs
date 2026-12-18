@@ -8,9 +8,9 @@ public static class StorefrontEndpoints
 {
     public static IEndpointRouteBuilder MapStorefrontEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/storefront/settings", GetPublicSettingsAsync).AllowAnonymous();
+        endpoints.MapGet("/api/v1/storefront/settings", GetPublicSettingsAsync).AllowAnonymous().CacheOutput("public-settings");
         endpoints.MapGet("/api/v1/storefront/checkout-quote", QuoteCheckoutAsync).AllowAnonymous();
-        endpoints.MapGet("/api/v1/storefront/shipping-rates", GetShippingRatesAsync).AllowAnonymous();
+        endpoints.MapGet("/api/v1/storefront/shipping-rates", GetShippingRatesAsync).AllowAnonymous().CacheOutput("public-settings");
 
         var settings = endpoints.MapGroup("/api/v1/admin/storefront/settings");
         settings.MapGet("", GetAdminSettingsAsync).RequirePermission(SettingsPermission);
@@ -51,7 +51,7 @@ public static class StorefrontEndpoints
         StoreSettingsService settings,
         CancellationToken cancellationToken)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
+        context.Response.Headers.CacheControl = "no-cache";
         return TypedResults.Ok(await settings.GetPublicAsync(cancellationToken));
     }
 

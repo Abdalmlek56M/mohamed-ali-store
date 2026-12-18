@@ -23,7 +23,7 @@ interface Printed {
 }
 
 /**
- * Export: one dataset, a format and a Cairo date range (empty = the server's last 30 days); customers asks for the step-up code.
+ * Export: one dataset, a format and a Cairo date range (empty = the server's last 30 days); sensitive datasets require an email confirmation code.
  * PDF reads the CSV and opens the print dialog on an Arabic table (save as PDF there); the other formats download the server's file.
  */
 export function ExportSection({ datasets }: { datasets: readonly ExportDataset[] }) {

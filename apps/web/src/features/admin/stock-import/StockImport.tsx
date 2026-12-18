@@ -64,7 +64,24 @@ export function StockImport() {
         <FormMessage message={fileError ?? check.errors.general} />
         {result && summary ? (
           <>
-            <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+            <ul aria-label={t("table.label")} className="grid gap-3 md:hidden">
+              {result.rows.map((row) => {
+                const known = conditionKey(row.condition);
+                return (
+                  <li key={row.row} className="rounded-xl border border-border bg-surface p-3 text-small [overflow-wrap:anywhere]">
+                    <span className="text-caption text-text-3">{t("table.row")} {row.row}</span>
+                    <h3 dir="auto" className="font-semibold">{row.modelName || t("none")}</h3>
+                    {row.errors.map((error) => <p key={error} className="mt-1 text-danger">{error}</p>)}
+                    <dl className="mt-2 flex flex-wrap gap-3 border-t border-border pt-2">
+                      <div><dt className="text-caption text-text-3">{t("table.condition")}</dt><dd>{known ? condition(known) : t("none")}</dd></div>
+                      <div><dt className="text-caption text-text-3">{t("table.quantity")}</dt><dd>{row.quantity}</dd></div>
+                      <div><dt className="text-caption text-text-3">{t("table.items")}</dt><dd>{row.itemsToCreate}</dd></div>
+                    </dl>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className="hidden overflow-x-auto rounded-2xl border border-border bg-surface md:block">
               <table aria-label={t("table.label")} className="data-table w-full border-collapse text-sm">
                 <thead className="bg-surface-2 text-[13px] text-text-3">
                   <tr>
@@ -83,7 +100,7 @@ export function StockImport() {
                         <td className="px-3 py-2.5">{row.itemsToCreate}</td>
                         <td className="px-3 py-2.5">
                           {rowHasErrors(row) ? (
-                            <ul className="m-0 flex list-none flex-col gap-0.5 p-0 font-bold text-error-text">
+                            <ul className="m-0 flex list-none flex-col gap-0.5 p-0 font-bold text-danger">
                               {row.errors.map((error) => <li key={error}>{error}</li>)}
                             </ul>
                           ) : t("none")}

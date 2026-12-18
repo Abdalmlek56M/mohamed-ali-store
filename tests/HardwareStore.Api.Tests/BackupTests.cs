@@ -254,7 +254,7 @@ public sealed class BackupTests(OwnerBootstrapPostgreSqlFixture fixture) : IClas
     public async Task The_backup_schedule_is_a_settings_section_with_limits()
     {
         var database = await fixture.CreateDatabaseAsync();
-        await AdminApiFactory.StaffAsync(database, Owner, "System.StoreSettings");
+        await AdminApiFactory.StaffAsync(database, Owner, "System.StoreSettings", "System.ManageBackups");
         await using var factory = AdminApiFactory.Create(database.ConnectionString);
         using var owner = await AdminApiFactory.SignedInAsync(factory, Owner);
         var url = "/api/v1/admin/storefront/settings";
@@ -264,17 +264,17 @@ public sealed class BackupTests(OwnerBootstrapPostgreSqlFixture fixture) : IClas
             current.RootElement.GetProperty("backup").GetProperty("hourCairo").GetInt32(), current.RootElement.GetProperty("backup").GetProperty("retentionDays").GetInt32()));
         var version = current.RootElement.GetProperty("rowVersion").GetInt64();
 
-        var tooShort = await Put(owner, url, new { enabled = true, hourCairo = 3, retentionDays = 2 }, version);
-        var badHour = await Put(owner, url, new { enabled = true, hourCairo = 24, retentionDays = 14 }, version);
-        var saved = await Put(owner, url, new { enabled = true, hourCairo = 5, retentionDays = 30 }, version);
+        var tooShort = await Put(owner, factory, url, new { enabled = true, hourCairo = 3, retentionDays = 2 }, version);
+        var badHour = await Put(owner, factory, url, new { enabled = true, hourCairo = 24, retentionDays = 14 }, version);
+        var saved = await Put(owner, factory, url, new { enabled = true, hourCairo = 5, retentionDays = 30 }, version);
 
         Assert.Equal(HttpStatusCode.BadRequest, tooShort);
         Assert.Equal(HttpStatusCode.BadRequest, badHour);
         Assert.Equal(HttpStatusCode.OK, saved);
     }
 
-    private static async Task<HttpStatusCode> Put(HttpClient client, string url, object value, long rowVersion) =>
-        (await TestSignIn.SendJsonAsync(client, HttpMethod.Put, $"{url}/backup", new { value, rowVersion })).StatusCode;
+    private static async Task<HttpStatusCode> Put(HttpClient client, IdentityLoginApiFactory factory, string url, object value, long rowVersion) =>
+        (await TestSignIn.SendJsonAsync(client, HttpMethod.Put, $"{url}/backup", new { value, rowVersion }, await AdminApiFactory.StepUpAsync(client, factory, Owner))).StatusCode;
 
     private static async Task<HttpRequestMessage> StepUpGetAsync(HttpClient client, IdentityLoginApiFactory factory, string email, string url)
     {

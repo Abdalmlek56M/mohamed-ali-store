@@ -219,7 +219,7 @@ function OrderBody({ order, whatsApp, pickupAddress, onCancelled }: { order: Ord
 export function OrderDetail({ id, whatsApp, pickupAddress }: { id: string; whatsApp: OrderWhatsApp; pickupAddress: string | null }) {
   const t = useTranslations("account.order");
   const load = useCallback(() => fetchOrder(id), [id]);
-  const { state, reload } = useLoad(load);
+  const { state, reload } = useLoad(load, undefined, { refetchOnReturn: true });
 
   return (
     <LoadBoundary state={state} reload={reload}>

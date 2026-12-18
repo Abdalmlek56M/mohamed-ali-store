@@ -30,7 +30,9 @@ test("a new customer orders a part for pickup and follows it from the tracking l
 
   await page.getByRole("textbox", { name: ar.checkout.customer.name, exact: true }).fill(uniqueName("عميل اختبار"));
   await page.getByRole("textbox", { name: ar.checkout.customer.phone, exact: true }).fill(uniquePhone());
+  await page.getByRole("button", { name: ar.checkout.wizard.continueDelivery }).click();
   await page.getByRole("radio", { name: /^الاستلام من المتجر/ }).check({ force: true });
+  await page.getByRole("button", { name: ar.checkout.wizard.continuePayment }).click();
   await page.getByRole("radio", { name: ar.checkout.payment.methods.CashOnDelivery }).check({ force: true });
   await page.getByRole("checkbox", { name: /^أوافق على/ }).check({ force: true });
   await page.getByRole("button", { name: ar.checkout.summary.confirm }).click();

@@ -14,7 +14,7 @@ describe("shapeLines", () => {
   it("prints a single item as one row with its facts", () => {
     const [row] = shapeLines([line("MA-1", [part("MA-1", { serialNumber: "S1", warrantyLabel: "3 شهور" })])]);
     assert.equal(row?.kind, "item");
-    assert.deepEqual(row?.kind === "item" && row.codes, ["MA-1"]);
+    assert.ok(row && !("codes" in row));
     assert.deepEqual(row?.kind === "item" && row.serials, ["S1"]);
     assert.deepEqual(row?.kind === "item" && row.warranties, [{ label: "3 شهور", endsAtUtc: null }]);
   });

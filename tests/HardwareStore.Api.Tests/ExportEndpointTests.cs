@@ -69,7 +69,7 @@ public sealed class ExportEndpointTests(OwnerBootstrapPostgreSqlFixture fixture)
 
         foreach (var dataset in Datasets)
         {
-            using var response = await ExportAsync(client, dataset, headers: dataset == "customers" ? await AdminApiFactory.StepUpAsync(client, factory, Exporter) : null);
+            using var response = await ExportAsync(client, dataset, headers: dataset is "customers" or "orders" or "returns" or "audit" ? await AdminApiFactory.StepUpAsync(client, factory, Exporter) : null);
             var csv = Lines(await CsvAsync(response));
             Assert.True(csv.Length >= 2, $"{dataset} exported no rows");
             Assert.Equal("no-store", response.Headers.CacheControl!.ToString());
@@ -105,8 +105,8 @@ public sealed class ExportEndpointTests(OwnerBootstrapPostgreSqlFixture fixture)
         Assert.Equal("stock-items", root.Attribute("dataset")!.Value);
         Assert.Contains(root.Descendants("col"), col => col.Value == "Export GPU");
 
-        Assert.Equal(HttpStatusCode.BadRequest, (await ExportAsync(client, "orders", "?format=pdf")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await ExportAsync(client, "orders", "?format=csv&from=2026-11-02&to=2026-11-01")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ExportAsync(client, "orders", "?format=pdf", await AdminApiFactory.StepUpAsync(client, factory, Exporter))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await ExportAsync(client, "orders", "?format=csv&from=2026-11-02&to=2026-11-01", await AdminApiFactory.StepUpAsync(client, factory, Exporter))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await ExportAsync(client, "secrets")).StatusCode);
     }
 
@@ -125,15 +125,15 @@ public sealed class ExportEndpointTests(OwnerBootstrapPostgreSqlFixture fixture)
 
         foreach (var dataset in Datasets.Where(dataset => dataset != "orders"))
             Assert.Equal(HttpStatusCode.Forbidden, (await ExportAsync(ordersOnly, dataset)).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await ExportAsync(ordersOnly, "orders")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await ExportAsync(ordersOnly, "orders", headers: await AdminApiFactory.StepUpAsync(ordersOnly, factory, "orders-only@example.test"))).StatusCode);
 
         var plainItems = Lines(await CsvAsync(await ExportAsync(plain, "stock-items")));
         var bossItems = Lines(await CsvAsync(await ExportAsync(boss, "stock-items")));
         Assert.DoesNotContain("cost", plainItems[0]);
         Assert.Contains("stock cost", bossItems[0]);
         Assert.EndsWith(",800.00,1200.00", bossItems[1]);
-        var plainOrders = await CsvAsync(await ExportAsync(plain, "orders"));
-        var bossOrders = await CsvAsync(await ExportAsync(boss, "orders"));
+        var plainOrders = await CsvAsync(await ExportAsync(plain, "orders", headers: await AdminApiFactory.StepUpAsync(plain, factory, Exporter)));
+        var bossOrders = await CsvAsync(await ExportAsync(boss, "orders", headers: await AdminApiFactory.StepUpAsync(boss, factory, "boss@example.test")));
         Assert.DoesNotContain("phone", plainOrders);
         Assert.DoesNotContain("01099998888", plainOrders);
         Assert.Contains("01099998888", bossOrders);

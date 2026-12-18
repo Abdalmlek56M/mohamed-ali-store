@@ -18,7 +18,7 @@ import { isPickupWaiting } from "./cashier-rules";
 interface CashierOrderPreviewProps {
   order: Order | null;
   onClose: () => void;
-  onHandOver: (order: Order) => Promise<void>;
+  onHandOver: (order: Order) => Promise<boolean>;
 }
 
 function statusTone(status: string): BadgeTone {
@@ -54,8 +54,7 @@ export function CashierOrderPreview({ order, onClose, onHandOver }: CashierOrder
     if (!order || busy) return;
     setBusy(true);
     try {
-      await onHandOver(order);
-      onClose();
+      if (await onHandOver(order)) onClose();
     } finally {
       setBusy(false);
     }

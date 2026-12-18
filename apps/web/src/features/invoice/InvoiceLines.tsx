@@ -8,18 +8,17 @@ const CELL = "border border-line px-2 py-2";
 const CENTER = `${CELL} text-center tabular-nums`;
 const MONEY = `${CELL} whitespace-nowrap text-end tabular-nums`;
 /** Column widths in pixels; the item column takes what is left. */
-const WIDTHS = [36, null, 78, 112, 46, 92, 100];
+const WIDTHS = [36, null, 78, 112, 50, 94, 100];
 
-/** The name, then one quiet line: the part type, its code(s) and serial number(s). */
+/** The name, then one quiet line: the part type, and serial number(s). */
 async function ItemCell({ facts }: { facts: UnitFacts }) {
   const t = await getTranslations("invoice");
   return (
     <td className={CELL}>
       <div className="flex flex-col gap-0.5">
-        <span dir="auto" className="text-start font-bold [unicode-bidi:isolate]">{facts.name}</span>
+        <span dir="auto" className="text-start font-bold [overflow-wrap:anywhere] [unicode-bidi:isolate]">{facts.name}</span>
         <span className="flex flex-wrap gap-x-2.5 text-[11px] text-ink-muted">
           {facts.category ? <span>{facts.category}</span> : null}
-          {facts.codes.length ? <span>{t("code")} <bdi dir="ltr" className="font-mono">{facts.codes.join(", ")}</bdi></span> : null}
           {facts.serials.length ? <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{t("serial", { serial: facts.serials.join(", ") })}</bdi> : null}
         </span>
       </div>
@@ -51,14 +50,14 @@ async function WarrantyCell({ warranties }: { warranties: UnitFacts["warranties"
   );
 }
 
-function ItemRows({ row }: { row: Extract<InvoiceRow, { kind: "item" }> }) {
+function ItemRows({ row, showWarranty }: { showWarranty: boolean; row: Extract<InvoiceRow, { kind: "item" }> }) {
   return (
     <tbody className="break-inside-avoid">
       <tr className="align-top">
         <td className={`${CENTER} text-ink-muted`}>{row.no}</td>
         <ItemCell facts={row} />
         <ConditionCell conditions={row.conditions} />
-        <WarrantyCell warranties={row.warranties} />
+        {showWarranty ? <WarrantyCell warranties={row.warranties} /> : null}
         <td className={CENTER}>{row.quantity}</td>
         <td className={MONEY}>{formatAmount(row.unitPrice)}</td>
         <td className={`${MONEY} font-bold`}>{formatAmount(row.lineTotal)}</td>
@@ -68,14 +67,14 @@ function ItemRows({ row }: { row: Extract<InvoiceRow, { kind: "item" }> }) {
 }
 
 /** A build: its name across the table, each part with its condition and warranty (priced as one), and the build's subtotal. */
-async function BuildRows({ row }: { row: Extract<InvoiceRow, { kind: "build" }> }) {
+async function BuildRows({ row, showWarranty }: { showWarranty: boolean; row: Extract<InvoiceRow, { kind: "build" }> }) {
   const t = await getTranslations("invoice");
   const band = "bg-paper font-bold [print-color-adjust:exact]";
   return (
     <tbody className="break-inside-avoid border-y-2 border-ink">
       <tr className={`${band} break-after-avoid`}>
         <td className={CENTER}>{row.no}</td>
-        <th scope="rowgroup" colSpan={6} className={`${CELL} text-start`}>
+        <th scope="rowgroup" colSpan={showWarranty ? 6 : 5} className={`${CELL} text-start`}>
           {row.name ? <>{t("build")}: <bdi>{row.name}</bdi></> : t("build")}
         </th>
       </tr>
@@ -84,7 +83,7 @@ async function BuildRows({ row }: { row: Extract<InvoiceRow, { kind: "build" }> 
           <td className={`${CENTER} text-[11px] text-ink-muted`}><bdi dir="ltr">{row.no}.{index + 1}</bdi></td>
           <ItemCell facts={part} />
           <ConditionCell conditions={part.conditions} />
-          <WarrantyCell warranties={part.warranties} />
+          {showWarranty ? <WarrantyCell warranties={part.warranties} /> : null}
           <td className={CENTER}>{part.quantity}</td>
           {index === 0 ? (
             <td rowSpan={row.parts.length} colSpan={2} className={`${CELL} text-center align-middle text-xs text-ink-muted`}>{t("inBuild")}</td>
@@ -93,7 +92,7 @@ async function BuildRows({ row }: { row: Extract<InvoiceRow, { kind: "build" }> 
       ))}
       <tr className={`${band} break-before-avoid`}>
         <td className={CELL} />
-        <th scope="row" colSpan={3} className={`${CELL} text-start`}>{t("buildTotal")}</th>
+        <th scope="row" colSpan={showWarranty ? 3 : 2} className={`${CELL} text-start`}>{t("buildTotal")}</th>
         <td className={CENTER}>{row.quantity}</td>
         <td className={MONEY}>{formatAmount(row.unitPrice)}</td>
         <td className={MONEY}>{formatAmount(row.lineTotal)}</td>
@@ -106,24 +105,25 @@ async function BuildRows({ row }: { row: Extract<InvoiceRow, { kind: "build" }> 
  * The invoice's table: number, item, condition, warranty, quantity, unit price and total. Its header repeats on every printed page and a
  * row (or a whole build, when it fits a page) is never cut between two pages.
  */
-export async function InvoiceLines({ lines }: { lines: Schemas["InvoiceLineView"][] }) {
+export async function InvoiceLines({ lines, showWarranty }: { showWarranty: boolean; lines: Schemas["InvoiceLineView"][] }) {
   const t = await getTranslations("invoice");
-  const heads = [t("no"), t("item"), t("condition"), t("warranty"), t("qty"), t("price"), t("lineTotal")];
-  const align = (index: number) => (index === 1 || index === 3 ? "text-start" : index >= 5 ? "text-end" : "text-center");
+  const columns = (["no", "item", "condition", "warranty", "qty", "price", "lineTotal"] as const)
+    .map((key, index) => ({ key, width: WIDTHS[index], align: index === 1 || index === 3 ? "text-start" : index >= 5 ? "text-end" : "text-center" }))
+    .filter(({ key }) => showWarranty || key !== "warranty");
 
   return (
     <table className="w-full table-fixed border-collapse text-[13px]">
       <colgroup>
-        {WIDTHS.map((width, index) => <col key={index} style={width ? { width } : undefined} />)}
+        {columns.map(({ key, width }) => <col key={key} style={width ? { width } : undefined} />)}
       </colgroup>
       <thead>
         <tr className="bg-carbon text-on-carbon [print-color-adjust:exact] print:bg-paper print:text-ink">
-          {heads.map((head, index) => (
-            <th key={head} scope="col" className={`border border-carbon px-2 py-2 text-xs font-bold print:border-ink ${align(index)}`}>{head}</th>
+          {columns.map(({ key, align }) => (
+            <th key={key} scope="col" className={`border border-carbon px-2 py-2 text-xs font-bold print:border-ink ${align}`}>{t(key)}</th>
           ))}
         </tr>
       </thead>
-      {shapeLines(lines).map((row) => (row.kind === "build" ? <BuildRows key={row.no} row={row} /> : <ItemRows key={row.no} row={row} />))}
+      {shapeLines(lines).map((row) => (row.kind === "build" ? <BuildRows key={row.no} showWarranty={showWarranty} row={row} /> : <ItemRows key={row.no} showWarranty={showWarranty} row={row} />))}
     </table>
   );
 }

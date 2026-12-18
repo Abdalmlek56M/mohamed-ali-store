@@ -27,6 +27,7 @@ import {
   bannerToForm,
   emptyBannerForm,
   formToBannerInput,
+  bannerVisual,
   resolveBannerHref,
   type BannerFormState,
   type BannerLinkType,
@@ -55,6 +56,7 @@ const SCHEDULE_TONE: Record<BannerScheduleState, BadgeTone> = {
 /** ADM-Banners: manage storefront hero slider & promotional strip banners with live preview, scheduling, ordering, and image upload. */
 export function BannersScreen() {
   const t = useTranslations("admin.banners");
+  const hero = useTranslations("home.hero");
   const locale = useLocale();
   const isAr = locale === "ar";
   const toast = useToast();
@@ -180,6 +182,7 @@ export function BannersScreen() {
   const now = new Date();
   const previewTitle = isAr ? (form.titleAr || form.titleEn || t("previewPlaceholder")) : (form.titleEn || form.titleAr || t("previewPlaceholder"));
   const previewSubtitle = isAr ? (form.subtitleAr || form.subtitleEn) : (form.subtitleEn || form.subtitleAr);
+  const previewHref = resolveBannerHref(form.linkType, form.linkTarget);
   const previewCta = isAr ? (form.ctaLabelAr || form.ctaLabelEn) : (form.ctaLabelEn || form.ctaLabelAr);
 
   return (
@@ -225,9 +228,9 @@ export function BannersScreen() {
                     tone={(BANNER_TONES.find((k) => k === banner.tone) ?? "navy")}
                     title={title}
                     {...(subtitle ? { text: subtitle } : {})}
-                    ctaLabel={cta || (isAr ? "تصفح" : "View")}
-                    href={href ?? "/products"}
-                    {...(banner.imageStorageKey ? { imageSrc: mediaUrl(banner.imageStorageKey) } : {})}
+                    ctaLabel={cta || hero(href === "/builder" ? "builder.cta" : "details")}
+                    href={href}
+                    {...bannerVisual(href, banner.imageStorageKey ? mediaUrl(banner.imageStorageKey) : undefined)}
                     icon="offers"
                   />
                 </div>
@@ -323,13 +326,13 @@ export function BannersScreen() {
           <div className="flex flex-col gap-1.5">
             <span className="text-caption font-semibold text-text-2">{t("livePreview")}</span>
             <PromoBanner
-              size="sm"
+              size={form.placement === "hero" ? "lg" : "sm"}
               tone={form.tone}
               title={previewTitle}
               {...(previewSubtitle ? { text: previewSubtitle } : {})}
-              ctaLabel={previewCta || (isAr ? "تصفح" : "View")}
-              href={resolveBannerHref(form.linkType, form.linkTarget) ?? "/products"}
-              {...(editing?.imageStorageKey ? { imageSrc: mediaUrl(editing.imageStorageKey) } : {})}
+              ctaLabel={previewCta || hero(previewHref === "/builder" ? "builder.cta" : "details")}
+              href={previewHref}
+              {...bannerVisual(previewHref, editing?.imageStorageKey ? mediaUrl(editing.imageStorageKey) : undefined)}
               icon="offers"
             />
           </div>

@@ -6,8 +6,8 @@ import { BRAND_NAME } from "./brand";
 import { absoluteUrl, languageAlternates, localizedPath, siteOrigin } from "./urls";
 
 /** The locales search engines should see: English only while it is switched on in settings. */
-export async function indexedLocales(): Promise<readonly string[]> {
-  const { englishEnabled } = await loadStorefront();
+export async function indexedLocales(forIndex = false): Promise<readonly string[]> {
+  const { englishEnabled } = await loadStorefront(forIndex);
   return englishEnabled ? routing.locales : [routing.defaultLocale];
 }
 

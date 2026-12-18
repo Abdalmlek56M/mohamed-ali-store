@@ -125,7 +125,7 @@ function Overview({ orders }: { orders: Order[] }) {
 
 /** The account overview: three figures, then the person's orders (newest first, the API's order) as a table or cards. */
 export function OrdersList() {
-  const { state, reload } = useLoad(fetchOrders);
+  const { state, reload } = useLoad(fetchOrders, undefined, { refetchOnReturn: true });
 
   return (
     <div className="flex flex-col gap-8">

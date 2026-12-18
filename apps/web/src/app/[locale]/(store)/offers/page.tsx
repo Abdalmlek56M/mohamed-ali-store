@@ -49,12 +49,14 @@ export default async function OffersPage({ params }: Props) {
       <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
 
       <header className="flex flex-col gap-2 border-b border-border pb-6">
-        <div className="flex items-center gap-2 text-sale">
-          <Percent className="size-5" aria-hidden="true" />
-          <span className="text-overline font-semibold uppercase">{t("eyebrow")}</span>
-        </div>
+        {offers.length > 0 ? (
+          <div className="flex items-center gap-2 text-sale">
+            <Percent className="size-5" aria-hidden="true" />
+            <span className="text-overline font-semibold uppercase">{t("eyebrow")}</span>
+          </div>
+        ) : null}
         <h1 className="font-display text-h2 text-text md:text-h1">{t("title")}</h1>
-        <p className="max-w-2xl text-body text-text-2">{t("subtitle")}</p>
+        {offers.length > 0 ? <p className="max-w-2xl text-body text-text-2">{t("subtitle")}</p> : null}
       </header>
 
       {offers.length === 0 ? (

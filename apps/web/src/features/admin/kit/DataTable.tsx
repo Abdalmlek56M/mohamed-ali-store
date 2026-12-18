@@ -68,7 +68,7 @@ function SortMark({ direction }: { direction: SortState["direction"] | null }) {
 const PINNED_HEAD = " md:sticky md:end-0 md:bg-surface-2";
 const PINNED_CELL = " md:sticky md:end-0 md:bg-surface md:border-t md:border-border/70";
 
-const FULL_WIDTH_KEYS = new Set(["content", "items", "period", "description", "note", "notes", "address", "reason", "details", "changes"]);
+const FULL_WIDTH_KEYS = new Set(["email", "content", "items", "period", "description", "note", "notes", "address", "reason", "details", "changes"]);
 const STATUS_KEYS = new Set(["status", "state"]);
 
 function isWideMobileColumn<T>(col: Column<T>): boolean {
@@ -157,13 +157,13 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
     Boolean((target as HTMLElement).closest("a,button,input,select,textarea,label,summary,[role=button]"));
 
   const toolbar = showTools ? (
-    <div className="mb-2 flex items-center justify-end gap-2 max-md:hidden">
+    <div className="mb-2 flex items-center justify-end gap-2">
       <div ref={menuRef} className="relative">
         <button
           type="button"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((current) => !current)}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-caption font-semibold transition-all duration-200 ease-standard ${
+          className={`inline-flex h-11 items-center gap-1.5 md:h-8 rounded-xl border px-3 text-caption font-semibold transition-all duration-200 ease-standard ${
             hiddenCount > 0 || menuOpen
               ? "border-primary bg-primary-soft text-link"
               : "border-border/80 bg-surface text-text-2 hover:bg-surface-2 hover:text-text"
@@ -204,7 +204,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
                       aria-checked={checked}
                       disabled={lastVisible}
                       onClick={() => handleToggleColumn(column.key)}
-                      className="flex w-full items-center gap-2 rounded-xs px-2 py-1.5 text-start text-small text-text transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-text-3"
+                      className="flex min-h-11 w-full items-center gap-2 rounded-xs px-2 py-1.5 md:min-h-0 text-start text-small text-text transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:text-text-3"
                     >
                       <span
                         aria-hidden="true"
@@ -224,7 +224,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
         ) : null}
       </div>
 
-      <div role="group" aria-label={t("table.viewTable")} className="inline-flex rounded-xl border border-border/80 bg-surface p-0.5 shadow-2xs">
+      <div role="group" aria-label={t("table.viewTable")} className="hidden rounded-xl border border-border/80 bg-surface p-0.5 shadow-2xs md:inline-flex">
         <button
           type="button"
           aria-pressed={prefs.view === "table"}

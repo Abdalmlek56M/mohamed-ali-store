@@ -13,7 +13,6 @@ import { FilterBar, FilterSelect, SearchBox } from "../kit/FilterBar";
 import { PageHeader } from "../kit/PageHeader";
 import { Pager } from "../kit/Pager";
 import { ReportPrintBar } from "../kit/ReportPrintBar";
-import { datasetExportHref } from "../stocktake/stocktake-api";
 import { useToast } from "../kit/Toast";
 import { pageNumber } from "../kit/url-filters";
 import { useUrlFilters } from "../kit/use-url-filters";
@@ -57,7 +56,7 @@ export function Inventory() {
     inStock: triState(values.stock),
     hidden: triState(values.hidden),
     page
-  }), [values.q, values.category, values.condition, values.stock, values.hidden, page]));
+  }), [values.q, values.category, values.condition, values.stock, values.hidden, page]), "catalog");
 
   const items = useMemo<readonly StockItem[]>(() => (state.status === "ready" ? state.data.items : []), [state]);
   const picked = pickedIds(selected, items);
@@ -128,9 +127,6 @@ export function Inventory() {
             <ReportPrintBar
               dataset="stock-items"
               pdfTitle={t("title")}
-              excelHref={datasetExportHref("stock-items", "xlsx")}
-              xmlHref={datasetExportHref("stock-items", "xml")}
-              csvHref={datasetExportHref("stock-items", "csv")}
             />
             <Button variant="outline" size="sm" iconStart={Printer} onClick={() => setStickerOpen(true)}>
               {isAr ? "طباعة استيكر" : "Print Sticker"}

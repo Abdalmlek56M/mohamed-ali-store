@@ -55,7 +55,7 @@ export function Accordion({ items, name, className }: AccordionProps) {
                     <item.icon className="size-4" strokeWidth={ICON_STROKE} />
                   </span>
                 ) : null}
-                <span className="truncate">{item.title}</span>
+                <span className="min-w-0 text-start text-wrap [overflow-wrap:anywhere]">{item.title}</span>
               </span>
               <ChevronDown
                 className={cx(

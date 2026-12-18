@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { IconButton } from "./IconButton";
@@ -16,7 +16,7 @@ interface BannerSliderProps {
   slides: BannerSlide[];
   /** Accessible name of the carousel. */
   label: string;
-  /** Autoplay delay in ms (design-system.md §6: 6 s). */
+  /** Autoplay delay in ms (default 5 s). */
   interval?: number;
   className?: string;
 }
@@ -26,12 +26,14 @@ const SWIPE_DISTANCE = 40;
 /** Banner carousel: silky 5s autoplay that pauses on hover and focus and never runs under reduced motion; glass arrows, soft pill dots, swipe. */
 export function BannerSlider({ slides, label, interval = 5000, className }: BannerSliderProps) {
   const t = useTranslations("ds");
-  const [index, setIndex] = useState(0);
+  const [position, setIndex] = useState(0);
+  const [hovered, setHovered] = useState(false);
   const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(true);
   const root = useRef<HTMLDivElement>(null);
   const touchX = useRef<number | null>(null);
   const count = slides.length;
+  const index = count ? position % count : 0;
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -42,12 +44,15 @@ export function BannerSlider({ slides, label, interval = 5000, className }: Bann
   }, []);
 
   useEffect(() => {
-    if (paused || reduceMotion || count < 2) return;
+    if (paused || hovered || reduceMotion || count < 2) return;
     const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), interval);
     return () => window.clearInterval(timer);
-  }, [paused, reduceMotion, count, interval]);
+  }, [paused, hovered, reduceMotion, count, interval]);
 
-  const go = (next: number) => setIndex((next + count) % count);
+  const go = (next: number) => {
+    setPaused(true);
+    setIndex((next + count) % count);
+  };
 
   function onTouchEnd(event: TouchEvent<HTMLDivElement>) {
     const start = touchX.current;
@@ -68,16 +73,26 @@ export function BannerSlider({ slides, label, interval = 5000, className }: Bann
       role="region"
       aria-roledescription="carousel"
       aria-label={label}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      onFocus={(event) => { if (event.target.matches(":focus-visible")) setPaused(true); }}
       onTouchStart={(event) => {
         touchX.current = event.touches[0]?.clientX ?? null;
       }}
       onTouchEnd={onTouchEnd}
       className={cx("group/slider relative overflow-hidden rounded-2xl shadow-sm sm:rounded-3xl", className)}
     >
+      {count > 1 && !reduceMotion ? (
+        <div className="absolute end-2 top-2 z-10">
+          <IconButton
+            icon={paused ? Play : Pause}
+            variant="outline"
+            className="size-11 rounded-full bg-surface/95 shadow-sm"
+            label={t(paused ? "playSlides" : "pauseSlides")}
+            onClick={() => setPaused((value) => !value)}
+          />
+        </div>
+      ) : null}
       <div
         className="flex transition-transform duration-500 ease-standard motion-reduce:transition-none"
         style={{ transform: `translateX(calc(var(--dir) * ${-index * 100}%))` }}
@@ -92,7 +107,7 @@ export function BannerSlider({ slides, label, interval = 5000, className }: Bann
             inert={position !== index}
             className="w-full shrink-0"
           >
-            <PromoBanner {...slide} size="lg" priority={position === 0} cut={false} className="rounded-none md:px-20" />
+            <PromoBanner {...slide} size="lg" priority={position === 0} cut={false} className={cx("rounded-none", !slide.isArtwork && "h-full md:px-20", count > 1 && !slide.isArtwork && "pt-14 pb-14")} />
           </div>
         ))}
       </div>
@@ -105,7 +120,7 @@ export function BannerSlider({ slides, label, interval = 5000, className }: Bann
           <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 opacity-80 transition-opacity duration-200 group-hover/slider:opacity-100 md:block">
             <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("nextSlide")} onClick={() => go(index + 1)} className="rounded-full border-0 bg-surface/80 shadow-md backdrop-blur-md hover:bg-surface" />
           </div>
-          <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center">
             {slides.map((slide, position) => (
               <button
                 key={slide.id}
@@ -113,9 +128,9 @@ export function BannerSlider({ slides, label, interval = 5000, className }: Bann
                 aria-label={t("goToSlide", { n: position + 1 })}
                 aria-current={position === index}
                 onClick={() => go(position)}
-                className="group/dot inline-flex size-6 items-center justify-center"
+                className="group/dot pointer-events-auto inline-flex h-11 w-9 items-center justify-center"
               >
-                <span className={cx("h-2 rounded-full transition-all duration-300 ease-standard", position === index ? "w-7 bg-primary shadow-xs" : "w-2 bg-surface/75 shadow-xs group-hover/dot:bg-surface")} />
+                <span className={cx("h-2 rounded-full transition-all duration-300 ease-standard", position === index ? "w-7 bg-primary shadow-xs" : "w-2 bg-text-3 shadow-xs ring-1 ring-surface group-hover/dot:bg-primary")} />
               </button>
             ))}
           </div>

@@ -237,7 +237,7 @@ public sealed class PreviewInitializationPostgreSqlTests : IAsyncLifetime
         Assert.Equal(32, first.StockItems);
         Assert.Equal(3, first.Builds);
         Assert.Equal(10, first.Customers);
-        Assert.Equal(16, first.OnlineOrders);
+        Assert.Equal(0, first.OnlineOrders);
         Assert.Equal(5, first.PosSales);
         Assert.Equal(6, first.Expenses);
 
@@ -259,6 +259,18 @@ public sealed class PreviewInitializationPostgreSqlTests : IAsyncLifetime
             Assert.Contains("SeaSonic S12III 500W", soldOut);
         }
 
+        // Only the integration test supplies photo references. The preview never manufactures customer artwork.
+        var stock = new StockItemAdminService(retail, TimeProvider.System);
+        await using (var db = await retail.CreateDbContextAsync())
+        {
+            foreach (var id in await db.StockItems.Select(item => item.Id).ToListAsync())
+            {
+                for (var index = 0; index < StockItemRules.MinPhotosToPublish; index++)
+                    await stock.AddPhotoAsync(id, new StockItemPhoto($"items/{id}/{index}.webp", $"items/{id}/{index}-t.webp"));
+            }
+        }
+        var published = await service.InitializeAsync("bootstrap-key");
+        Assert.Equal(16, published.OnlineOrders);
         var second = await service.InitializeAsync("bootstrap-key");
         Assert.Equal(0, second.StockItems);
         Assert.Equal(0, second.Builds);

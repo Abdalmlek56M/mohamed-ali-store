@@ -63,13 +63,14 @@ public sealed class BackupRulesTests
     }
 
     [Fact]
-    public void Resetting_customers_needs_business_in_the_same_call()
+    public void Customers_require_orders_and_business_expands_to_orders_stock_and_finance()
     {
         Assert.Equal(400, Assert.Throws<DataResetException>(() => DataResetRules.Validate(["customers"], "RESET")).StatusCode);
         Assert.Equal(400, Assert.Throws<DataResetException>(() => DataResetRules.Validate(["customers", "content"], "RESET")).StatusCode);
 
         var chosen = DataResetRules.Validate(["Customers", "business", "business"], "RESET");
 
-        Assert.Equal(["business", "customers"], chosen.Order());
+        Assert.Equal(["customers", "finance", "orders", "stock"], chosen.Order());
+        Assert.Equal(["customers", "orders"], DataResetRules.Validate(["customers", "orders"], "RESET").Order());
     }
 }

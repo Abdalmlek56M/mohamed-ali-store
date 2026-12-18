@@ -16,7 +16,7 @@ export interface PromoBannerData {
   title: string;
   text?: string;
   ctaLabel: string;
-  href: string;
+  href: string | null;
   /** Banner photo; full-bleed uploaded banners render cleanly without dark overlays, while `.png` hardware cutouts float beside text. */
   imageSrc?: string;
   /** Set true when `imageSrc` is a full-bleed banner artwork (even if PNG), false for hardware cutouts. */
@@ -27,7 +27,7 @@ export interface PromoBannerData {
 const SIZES: Record<PromoBannerSize, { box: string; title: string; image: string; icon: string }> = {
   sm: { box: "min-h-40 p-5", title: "text-h3 font-bold", image: "w-1/2", icon: "size-20" },
   md: { box: "min-h-56 p-6 md:p-8", title: "text-h2 font-bold", image: "w-3/5", icon: "size-32" },
-  lg: { box: "min-h-72 p-6 md:min-h-96 md:p-12", title: "text-display font-bold", image: "w-3/5", icon: "size-48" }
+  lg: { box: "min-h-64 p-5 sm:p-8 md:min-h-96 md:p-12", title: "text-h2 sm:text-display font-bold", image: "w-2/5 sm:w-[46%]", icon: "size-48" }
 };
 
 const TONES: Record<PromoBannerTone, string> = {
@@ -56,52 +56,48 @@ export function PromoBanner({ title, text, ctaLabel, href, imageSrc, isArtwork, 
 
   // Owner-uploaded banner artwork: show the full clean image at wide cinema proportions with zero forced dark gradient covering it.
   if (isFullArtwork && imageSrc) {
-    return (
-      <Link
-        href={href}
-        aria-label={title}
-        className={cx(
-          "group/banner relative block w-full overflow-hidden rounded-2xl bg-surface-2 shadow-xs transition-shadow duration-300 ease-standard hover:shadow-md sm:rounded-3xl",
-          size === "lg" ? "aspect-[16/9] max-h-[560px] sm:aspect-[21/9] lg:aspect-[2.5/1]" : "aspect-[16/7]",
-          className
-        )}
-      >
-        <Image
-          src={imageSrc}
-          alt={title}
-          fill
-          priority={priority}
-          sizes={size === "lg" ? "100vw" : "(min-width: 1024px) 50vw, 100vw"}
-          className="object-cover object-center transition-transform duration-700 ease-standard motion-reduce:transition-none group-hover/banner:scale-[1.02]"
-        />
-        {ctaLabel ? (
-          <span className="pointer-events-none absolute bottom-4 start-4 hidden items-center gap-1.5 rounded-full bg-surface/90 px-4 py-2 text-small font-bold text-text shadow-md backdrop-blur-md transition-transform duration-200 ease-standard group-hover/banner:translate-x-0.5 rtl:group-hover/banner:-translate-x-0.5 sm:bottom-6 sm:start-6 sm:inline-flex">
-            <span>{ctaLabel}</span>
-            <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          </span>
-        ) : null}
-      </Link>
+    const frame = cx(
+      "relative block w-full overflow-hidden rounded-2xl bg-surface-2 shadow-xs sm:rounded-3xl",
+      size === "lg" ? "aspect-[16/9] sm:aspect-[21/9]" : "aspect-[16/7]",
+      className
     );
+    const artwork = (
+      <Image
+        src={imageSrc}
+        alt={title}
+        fill
+        priority={priority}
+        sizes={size === "lg" ? "100vw" : "(min-width: 1024px) 50vw, 100vw"}
+        className="object-contain"
+      />
+    );
+    return href ? (
+      <Link href={href} aria-label={ctaLabel ? `${title} · ${ctaLabel}` : title} className={frame}>
+        {artwork}
+      </Link>
+    ) : <div className={frame}>{artwork}</div>;
   }
 
   return (
     <div className={cx("group/banner relative flex items-center overflow-hidden rounded-2xl shadow-xs transition-[transform,box-shadow] duration-300 ease-standard hover:shadow-md sm:rounded-3xl", TONES[tone], scale.box, className)}>
-      <div className={cx("relative z-10 flex flex-col items-start gap-3.5 sm:w-3/5", imageSrc ? "w-3/5 pe-2" : "w-full")}>
+      <div className={cx("relative z-10 flex flex-col items-start gap-3.5 [overflow-wrap:anywhere]", imageSrc ? "w-3/5 pe-2 sm:w-[54%]" : "w-full sm:w-3/4")}>
         <h3 className={cx("font-display text-balance leading-tight tracking-tight", scale.title)}>{title}</h3>
-        {text && size !== "sm" ? <p className="max-w-prose text-body opacity-85">{text}</p> : null}
-        <Button href={href} variant={tone === "navy" ? "primary" : "secondary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="min-h-[44px] rounded-full shadow-xs">
-          {ctaLabel}
-        </Button>
+        {text ? <p className="max-w-prose text-body opacity-85">{text}</p> : null}
+        {href ? (
+          <Button href={href} variant={tone === "navy" ? "primary" : "secondary"} size={size === "sm" ? "sm" : "md"} iconEnd={ArrowRight} flipIconEnd className="min-h-[44px] rounded-full shadow-xs">
+            {ctaLabel}
+          </Button>
+        ) : null}
       </div>
       {imageSrc ? (
-        <div className={cx("pointer-events-none absolute inset-y-0 end-0 overflow-hidden", size === "sm" ? "w-2/5 sm:w-1/2" : scale.image)}>
+        <div className={cx("pointer-events-none absolute inset-y-0 end-0 overflow-hidden", size === "sm" ? "w-2/5 sm:w-[46%]" : scale.image)}>
           <Image
             src={imageSrc}
             alt=""
             fill
             sizes="(min-width: 1024px) 45vw, 60vw"
             priority={priority}
-            className="object-contain p-3 transition-transform duration-500 ease-standard motion-reduce:transition-none group-hover/banner:scale-105 sm:p-4"
+            className="object-contain p-1.5 transition-transform duration-500 ease-standard motion-reduce:transition-none group-hover/banner:scale-105 sm:p-4"
           />
         </div>
       ) : (

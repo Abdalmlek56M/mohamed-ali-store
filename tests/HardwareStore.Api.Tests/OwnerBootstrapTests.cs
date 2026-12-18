@@ -60,12 +60,14 @@ public sealed class OwnerBootstrapPostgreSqlTests(OwnerBootstrapPostgreSqlFixtur
     [Fact]
     public async Task Audit_failure_rolls_back_the_owner_account_and_role()
     {
+        int initialPermissions;
         var database = await fixture.CreateDatabaseAsync();
         await using (var db = database.CreateIdentityContext())
         await using (var audit = database.CreateAuditContext())
         {
             await db.Database.MigrateAsync();
             await audit.Database.MigrateAsync();
+            initialPermissions = await db.RolePermissions.CountAsync();
             await audit.Database.ExecuteSqlRawAsync("DROP TABLE security_audit_events");
         }
 
@@ -77,8 +79,7 @@ public sealed class OwnerBootstrapPostgreSqlTests(OwnerBootstrapPostgreSqlFixtur
         await using var verify = database.CreateIdentityContext();
         Assert.Equal(0, await verify.Roles.CountAsync(role => role.Code == "Owner"));
         Assert.Equal(0, await verify.UserAccounts.CountAsync());
-        // Only the built-in cashier role (migration M49) keeps its permissions.
-        Assert.Equal(0, await verify.RolePermissions.CountAsync(item => item.Role.Code != "Cashier"));
+        Assert.Equal(initialPermissions, await verify.RolePermissions.CountAsync());
     }
 
     [Fact]
