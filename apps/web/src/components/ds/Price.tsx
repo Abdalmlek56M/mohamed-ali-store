@@ -33,11 +33,11 @@ export function Price({ amount, previousAmount, size = "md", showSaving = false,
   return (
     <div className={cx("flex flex-col gap-0.5", className)}>
       <div className="flex flex-wrap items-baseline gap-x-2">
-        <span className={cx(CURRENT[size], "tabular-nums", soldOut ? "text-text-3 line-through" : "text-price-ink")}>
+        <span className={cx(CURRENT[size], "whitespace-nowrap tabular-nums", soldOut ? "text-text-3 line-through" : "text-price-ink")}>
           <bdi>{formatAmount(amount)}</bdi> <span className={cx(CURRENCY[size], "font-sans font-semibold")}>{currency}</span>
         </span>
         {previousAmount !== undefined && previousAmount > amount ? (
-          <span className="font-price text-price-sm tabular-nums text-text-3 line-through">
+          <span className="whitespace-nowrap font-price text-price-sm tabular-nums text-text-3 line-through">
             <bdi>{formatAmount(previousAmount)}</bdi> <span className="font-sans">{currency}</span>
           </span>
         ) : null}

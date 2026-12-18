@@ -38,17 +38,20 @@ export async function CatalogHeader({ state, tree, category, title, total }: Cat
           ...(trail.at(-1)?.label === title ? [] : [{ label: title }])
         ]}
       />
-      <div className="flex flex-col gap-4 rounded-2xl bg-surface p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-6 sm:py-5">
-        <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-1 items-center gap-4 rounded-2xl bg-surface p-4 shadow-sm lg:grid-cols-[1fr_auto_1fr] lg:px-6 lg:py-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-start">
           <h1 className="font-display text-h2 text-text md:text-h1">{title}</h1>
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary-soft via-primary-soft/80 to-surface-2 px-3.5 py-1 text-small font-semibold text-link shadow-2xs ring-1 ring-link/15">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary-soft via-primary-soft/80 to-surface-2 px-3.5 py-1 text-small font-semibold text-link shadow-2xs ring-1 ring-link/15 lg:hidden">
             <Package className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
             <span className="font-price font-bold tabular-nums">{total}</span>
             <span>{t("products", { count: total })}</span>
           </span>
         </div>
 
-        <nav aria-label={t("filters.condition")} className="inline-flex w-full items-center gap-1 rounded-2xl bg-surface-2 p-1.5 shadow-inner sm:w-auto">
+        <nav
+          aria-label={t("filters.condition")}
+          className="inline-flex w-full items-center justify-center gap-1 justify-self-center rounded-2xl bg-surface-2 p-1.5 shadow-inner sm:w-auto"
+        >
           {conditionTabs.map(({ value, label, icon: Icon }) => {
             const active = (state.condition ?? null) === value;
             return (
@@ -69,6 +72,14 @@ export async function CatalogHeader({ state, tree, category, title, total }: Cat
             );
           })}
         </nav>
+
+        <div className="hidden items-center justify-end lg:flex">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary-soft via-primary-soft/80 to-surface-2 px-3.5 py-1.5 text-small font-semibold text-link shadow-2xs ring-1 ring-link/15">
+            <Package className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+            <span className="font-price font-bold tabular-nums">{total}</span>
+            <span>{t("products", { count: total })}</span>
+          </span>
+        </div>
       </div>
     </header>
   );

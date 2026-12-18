@@ -298,7 +298,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         ) : null}
       </div>
       {utilityButtons}
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-3 p-4">
+      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 p-3 sm:gap-3 sm:p-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           {product.brand ? (
             <span dir="auto" className="text-overline uppercase tracking-wider text-link">
@@ -321,9 +321,9 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
             </span>
           ) : null}
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-3">
+        <div className="flex items-center justify-between gap-1.5 border-t border-border/60 pt-2.5 sm:gap-2 sm:pt-3">
           <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>
-            <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} />
+            <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} className="[&_.text-price]:max-sm:text-[15px]" />
           </span>
           {quickAction}
         </div>

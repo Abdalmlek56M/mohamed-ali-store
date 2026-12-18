@@ -96,7 +96,9 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
             return (
               <FilterChip
                 key={`${chip.specKey}:${chip.value}`}
-                label={`${formatBuilderSpecValue(chip.specKey, chip.value)} (${chip.count})`}
+                label={formatBuilderSpecValue(chip.specKey, chip.value)}
+                count={chip.count}
+                dir="ltr"
                 selected={active}
                 onToggle={() => setSpecFilter(active ? null : { specKey: chip.specKey, value: chip.value })}
               />

@@ -558,3 +558,14 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
   - **Admin & Cashier Modern UI/UX Overhaul (`ADMIN-UI-01`, `BIZ-04`, `OPS-02`):** Upgraded Admin & Cashier screens, standardized payment channel labels ("الحسابات المالية": نقدي (كاش)، InstaPay، محفظة إلكترونية، حساب بنكي), wired `MaxDisplayedCount` inputs in Inventory, and polished B&W print invoices.
   - **Interactive Visual PC Builder & Storefront Polish (`BuildVisualMap`, `UI-06`, `UI-04`):** Built the `BuildVisualMap` interactive PC Builder architecture diagram, completed `UI-06`/`UI-04` polish, and removed `BLD-` internal code fallbacks from public build titles.
   - **Cleanup:** Removed unused legacy assets.
+
+## Hillclimb Visual QA Round 2 (`fix/visual-hillclimb-round2`)
+- **Branch:** `fix/visual-hillclimb-round2`
+- **Done:**
+  - **PC Builder Visual Map & Picker BiDi/Mobile Polish (`BuildVisualMap.tsx`, `FilterChip.tsx`, `OptionPicker.tsx`):** Made unselected/warning/conflict node cards solid opaque so SVG bus lines tuck cleanly behind cards instead of bleeding through labels; isolated LTR counter (`3 / 8`) and spec filter pills (`8 GB (2)`, `115 W (1)`) against RTL BiDi reversal; converted compact `< sm` mobile nodes to a clean stacked card layout eliminating `360px` text truncation (`"م.."` / `"ك.."`).
+  - **Catalog Header Centering, Mobile Prices & Select Alignment (`CatalogHeader.tsx`, `Price.tsx`, `ProductCard.tsx`, `Select.tsx`):** Switched `CatalogHeader` desktop grid to `lg:grid-cols-[1fr_auto_1fr]` so `All | New | Used` sits dead-center with title at start and count pill at end; added `whitespace-nowrap` and mobile price scaling so prices never wrap onto two lines at `360px`; balanced vertical padding/line-height on native `<select>` so Arabic text sits centered.
+  - **Brand Logo Balance & Zero CSP Console Errors (`BrandTile.tsx`, `BrandsScroller.tsx`, `csp.ts`, `csp.test.ts`):** Standardized brand logo container proportions (`h-8 w-28 sm:h-9 sm:w-32`) with outer rail padding; added Cloudflare Web Analytics (`static.cloudflareinsights.com` / `cloudflareinsights.com`) to CSP so live storefront console errors drop to `0`.
+  - **Verified:** `typecheck` (0 errors), `lint --max-warnings 0` (0 warnings), `npm test -w @mas/web` (`1017/1017 PASS`), `next build` (`119/119 routes`).
+- **Left:** (nothing)
+- **Needs owner:** Optional edit of live test banner `link_target` (`/bulider` → `/builder`) from Admin → Banners.
+- **Needs backend:** (nothing)

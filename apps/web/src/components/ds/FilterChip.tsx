@@ -4,6 +4,10 @@ import { cx, ICON_STROKE } from "./variants";
 
 interface FilterChipProps {
   label: string;
+  /** Optional count rendered beside the label without disrupting BiDi order of LTR technical specs. */
+  count?: number;
+  /** Optional explicit text direction for technical specs like "8 GB" or "115 W". */
+  dir?: "ltr" | "rtl" | "auto";
   /** Adds a remove button (active filters). */
   onRemove?: () => void;
   /** Makes the chip a toggle button instead (quick filters). */
@@ -15,8 +19,21 @@ interface FilterChipProps {
 
 const BASE = "inline-flex h-8 items-center gap-1 rounded-full border text-small font-medium transition-[background-color,border-color,color,transform] duration-200 ease-standard active:scale-[0.98]";
 
-export function FilterChip({ label, onRemove, onToggle, selected = false, disabled = false, className }: FilterChipProps) {
+export function FilterChip({ label, count, dir = "auto", onRemove, onToggle, selected = false, disabled = false, className }: FilterChipProps) {
   const t = useTranslations("ds");
+
+  const content = (
+    <>
+      <bdi dir={dir} className="[unicode-bidi:isolate]">
+        {label}
+      </bdi>
+      {count !== undefined ? (
+        <span dir="ltr" className="font-price text-[11px] opacity-75 tabular-nums [unicode-bidi:isolate]">
+          ({count})
+        </span>
+      ) : null}
+    </>
+  );
 
   if (onToggle) {
     return (
@@ -33,14 +50,14 @@ export function FilterChip({ label, onRemove, onToggle, selected = false, disabl
           className
         )}
       >
-        {label}
+        {content}
       </button>
     );
   }
 
   return (
     <span className={cx(BASE, "border-transparent bg-primary-soft text-link", onRemove ? "ps-3 pe-1" : "px-3", className)}>
-      {label}
+      {content}
       {onRemove ? (
         <button
           type="button"

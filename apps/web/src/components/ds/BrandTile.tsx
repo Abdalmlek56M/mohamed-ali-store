@@ -24,14 +24,14 @@ export function BrandTile({ name, href, logoSrc, countLabel, className }: BrandT
       )}
     >
       {logoSrc ? (
-        <span className="relative flex h-9 w-24 items-center justify-center">
+        <span className="relative flex h-8 w-28 items-center justify-center px-1 sm:h-9 sm:w-32">
           <Image
             src={logoSrc}
             alt=""
             fill
-            sizes="96px"
+            sizes="128px"
             unoptimized={logoSrc.endsWith(".svg")}
-            className="object-contain transition-transform duration-300 ease-standard group-hover/brand:scale-105"
+            className="object-contain p-0.5 transition-transform duration-300 ease-standard group-hover/brand:scale-105"
           />
         </span>
       ) : null}
