@@ -80,10 +80,11 @@ export function Warranties() {
     {
       key: "period",
       header: t("columns.period"),
+      phoneFull: true,
       cell: (warranty) => (
         <span className="flex flex-col items-start gap-0.5">
-          <span className="text-small text-text">{warranty.label}</span>
-          <span dir="ltr" className="whitespace-nowrap font-price text-caption text-text-3">
+          <span className="text-small font-semibold text-text">{warranty.label}</span>
+          <span dir="ltr" className="font-price text-caption text-text-3 [unicode-bidi:isolate]">
             {formatDate(warranty.startsAtUtc, locale)} → {warranty.endsAtUtc ? formatDate(warranty.endsAtUtc, locale) : "—"}
           </span>
           {warranty.extendedMonths > 0 ? <span className="text-caption text-text-2">{t("extendedBy", { months: warranty.extendedMonths })}</span> : null}
@@ -110,7 +111,15 @@ export function Warranties() {
             <Button size="sm" variant="outline" iconStart={CalendarPlus} onClick={() => setExtending(warranty)}>{t("extend.action")}</Button>
           ) : null}
           {canVoid(warranty) ? (
-            <Button size="sm" variant="ghost" iconStart={Ban} onClick={() => setVoiding(warranty)}>{t("void.action")}</Button>
+            <Button
+              size="sm"
+              variant="outline"
+              iconStart={Ban}
+              onClick={() => setVoiding(warranty)}
+              className="border-danger/35 bg-danger-soft/45 text-danger hover:border-danger hover:bg-danger-soft"
+            >
+              {t("void.action")}
+            </Button>
           ) : null}
         </span>
       ))

@@ -31,10 +31,12 @@ public static class InvoiceDocuments
         IReadOnlyDictionary<Guid, string> categoryNames, bool warrantyOn, bool includeContact = true,
         bool includeSerials = true)
     {
+        var exposePublicToken = includeContact && includeSerials;
         var shown = invoice with
         {
             PhoneNumber = includeContact ? invoice.PhoneNumber : WarrantyRules.MaskPhone(invoice.PhoneNumber),
             Address = includeContact ? invoice.Address : null,
+            AccessToken = exposePublicToken ? invoice.AccessToken : "",
             Lines = invoice.Lines.Select(line => line with
             {
                 Parts = line.Parts.Select(part => part with
@@ -48,7 +50,7 @@ public static class InvoiceDocuments
             }).ToList()
         };
         var branding = Branding(settings) with { ShowWarrantyQr = warrantyOn && settings.Invoice.ShowWarrantyQr };
-        return new InvoiceDocument(shown, branding, links.InvoiceUrl(invoice.AccessToken),
+        return new InvoiceDocument(shown, branding, exposePublicToken ? links.InvoiceUrl(invoice.AccessToken) : "",
             branding.ShowWarrantyQr ? links.WarrantyLookupUrl(invoice.Number) : null, warrantyOn);
     }
 }

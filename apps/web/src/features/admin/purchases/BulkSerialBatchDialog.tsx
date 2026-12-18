@@ -1,6 +1,6 @@
 "use client";
 
-import { Boxes, PackageCheck, Plus, Trash2, Wand2 } from "lucide-react";
+import { Boxes, Package, PackageCheck, PackageX, Plus, Trash2, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
@@ -228,16 +228,42 @@ export function BulkSerialBatchDialog({
             onChange={applyWarrantyToAll}
             options={warrantyLabels}
           />
-          <div className="flex items-end pb-1">
-            <label className="flex min-h-10 cursor-pointer items-center gap-2 rounded-xl border border-border bg-surface-2 px-3 text-small font-semibold text-text">
-              <input
-                type="checkbox"
-                checked={base.hasBox}
-                onChange={(event) => applyBoxToAll(event.target.checked)}
-                className="size-4 accent-primary"
-              />
-              <span>{isAr ? "الافتراضي: بعلبة (تُطبّق على الكل)" : "Default: With Box (applies to all)"}</span>
-            </label>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-caption font-semibold text-text-2">
+              {isAr ? "حالة العلبة (تُطبّق على الكل)" : "Default Box State (applies to all)"}
+            </span>
+            <div
+              role="radiogroup"
+              aria-label={isAr ? "حالة العلبة الافتراضية" : "Default box state"}
+              className="inline-flex h-10 w-full items-center gap-1 rounded-xl bg-surface-2 p-1 ring-1 ring-border/70"
+            >
+              <button
+                type="button"
+                role="radio"
+                aria-checked={base.hasBox}
+                onClick={() => applyBoxToAll(true)}
+                className={cx(
+                  "inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-caption font-bold transition-all duration-150",
+                  base.hasBox ? "bg-success text-on-status shadow-2xs" : "text-text-2 hover:bg-surface hover:text-text"
+                )}
+              >
+                <Package className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span>{isAr ? "بعلبة" : "With Box"}</span>
+              </button>
+              <button
+                type="button"
+                role="radio"
+                aria-checked={!base.hasBox}
+                onClick={() => applyBoxToAll(false)}
+                className={cx(
+                  "inline-flex h-full flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-caption font-bold transition-all duration-150",
+                  !base.hasBox ? "bg-surface text-text shadow-2xs ring-1 ring-border-strong" : "text-text-2 hover:bg-surface hover:text-text"
+                )}
+              >
+                <PackageX className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span>{isAr ? "بدون علبة" : "No Box"}</span>
+              </button>
+            </div>
           </div>
           <PartnerFields
             source={partners}
@@ -313,18 +339,42 @@ export function BulkSerialBatchDialog({
                   <span dir="ltr" className="min-w-28 flex-1 truncate font-mono text-small font-semibold text-text">
                     {unit.serial}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => updateUnit(unit.id, { hasBox: !unit.hasBox })}
-                    className={cx(
-                      "rounded-lg border px-2.5 py-1 text-caption font-semibold transition-colors",
-                      unit.hasBox
-                        ? "border-success/35 bg-success-soft text-success"
-                        : "border-border bg-surface-2 text-text-3"
-                    )}
+                  <div
+                    role="radiogroup"
+                    aria-label={isAr ? `حالة العلبة للقطعة ${unit.serial}` : `Box state for ${unit.serial}`}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-xl bg-surface-2 p-0.5 ring-1 ring-border/70"
                   >
-                    {unit.hasBox ? (isAr ? "بعلبة" : "With Box") : (isAr ? "بدون علبة" : "No Box")}
-                  </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={unit.hasBox}
+                      onClick={() => updateUnit(unit.id, { hasBox: true })}
+                      className={cx(
+                        "inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition-all duration-150",
+                        unit.hasBox
+                          ? "bg-success text-on-status shadow-2xs"
+                          : "text-text-3 hover:text-text"
+                      )}
+                    >
+                      <Package className="size-3 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                      <span>{isAr ? "بعلبة" : "Box"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      role="radio"
+                      aria-checked={!unit.hasBox}
+                      onClick={() => updateUnit(unit.id, { hasBox: false })}
+                      className={cx(
+                        "inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition-all duration-150",
+                        !unit.hasBox
+                          ? "bg-surface text-text shadow-2xs ring-1 ring-border-strong"
+                          : "text-text-3 hover:text-text"
+                      )}
+                    >
+                      <PackageX className="size-3 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                      <span>{isAr ? "بدون" : "None"}</span>
+                    </button>
+                  </div>
                   {warrantyLabels && warrantyLabels.length > 0 ? (
                     <select
                       value={unit.warrantyLabel}

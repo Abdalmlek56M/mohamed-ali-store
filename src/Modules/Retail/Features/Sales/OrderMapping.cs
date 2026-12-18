@@ -1,9 +1,9 @@
 namespace HardwareStore.Modules.Retail;
 
-/// <summary>Maps an order to its API view; contact details are masked unless the caller may see them.</summary>
-internal static class OrderMapping
+/// <summary>Maps an order to its API view; contact details and costs are hidden by default unless the caller may see them.</summary>
+public static class OrderMapping
 {
-    public static OrderView ToView(StoreOrder order, bool includeContact = true, bool includeCosts = true) => new(order.Id, order.Reference, order.TrackingToken,
+    public static OrderView ToView(StoreOrder order, bool includeContact = false, bool includeCosts = false) => new(order.Id, order.Reference, order.TrackingToken,
         order.UserAccountId, order.Channel, order.CustomerName, includeContact ? order.PhoneNumber : Mask(order.PhoneNumber),
         order.PhoneHasWhatsApp, includeContact ? order.CustomerEmail : null, includeContact ? AddressOf(order) : null,
         order.FulfillmentMethod, order.LeadSource, order.Usage, order.UsageNote, order.Status, order.PaymentStatus, order.PaymentMethod,
@@ -58,6 +58,33 @@ internal static class OrderMapping
 
     public static OrderEvent Event(string type, string? notes, Guid? actorId, DateTimeOffset at) =>
         new() { Id = Guid.CreateVersion7(), EventType = type, Notes = notes, ActorUserAccountId = actorId, CreatedAtUtc = at };
+
+    /// <summary>Redacts contact PII and unit cost/profit fields on an already-projected <see cref="OrderView"/> based on caller permissions.</summary>
+    public static OrderView Redact(OrderView view, bool includeContact, bool includeCosts)
+    {
+        if (includeContact && includeCosts) return view;
+        return view with
+        {
+            PhoneNumber = includeContact ? view.PhoneNumber : Mask(view.PhoneNumber),
+            CustomerEmail = includeContact ? view.CustomerEmail : null,
+            Address = includeContact ? view.Address : null,
+            WhatsAppNumber = includeContact ? view.WhatsAppNumber : null,
+            Items = includeCosts
+                ? view.Items
+                : view.Items.Select(item => item with
+                {
+                    DirectExpenseAmount = 0m,
+                    DirectExpenseNote = null,
+                    NetProfit = 0m,
+                    Components = item.Components.Select(c => c with
+                    {
+                        DirectExpenseAmount = 0m,
+                        CostAmount = 0m,
+                        NetProfit = 0m
+                    }).ToList()
+                }).ToList()
+        };
+    }
 
     private static string Mask(string value) =>
         string.IsNullOrWhiteSpace(value) ? "—" : new string('•', Math.Min(12, Math.Max(4, value.Length)));

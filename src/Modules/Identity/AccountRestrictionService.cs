@@ -24,6 +24,7 @@ public sealed record ReinstatementRequest(string? Reason, long RowVersion);
 
 public sealed class AccountRestrictionService(
     IDbContextFactory<IdentityDbContext> contextFactory,
+    IdentityAdministrationSupport adminSupport,
     ISecurityAuditTransactionWriter auditWriter,
     TimeProvider timeProvider)
 {
@@ -63,6 +64,11 @@ public sealed class AccountRestrictionService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await IdentityAdministrationSupport.LockAuthorizationStateAsync(db, cancellationToken);
+            var actor = await adminSupport.RequireActorAsync(db, actorId, cancellationToken);
+            var targetAuthority = await adminSupport.GetUserAuthorityAsync(db, targetAccountId, cancellationToken)
+                ?? throw new IdentityException(404, "Account was not found.");
+            IdentityDelegationPolicy.EnsureCanManageUser(actor, targetAccountId, targetAuthority.IsOwner, targetAuthority.Permissions);
             var target = await db.UserAccounts.Include(item => item.UserRoles).ThenInclude(item => item.Role)
                 .SingleOrDefaultAsync(item => item.Id == targetAccountId, cancellationToken)
                 ?? throw new IdentityException(404, "Account was not found.");
@@ -115,9 +121,14 @@ public sealed class AccountRestrictionService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await IdentityAdministrationSupport.LockAuthorizationStateAsync(db, cancellationToken);
+            var actor = await adminSupport.RequireActorAsync(db, actorId, cancellationToken);
             var restriction = await db.AccountRestrictions
                 .SingleOrDefaultAsync(item => item.Id == restrictionId, cancellationToken)
                 ?? throw new IdentityException(404, "Restriction was not found.");
+            var targetAuthority = await adminSupport.GetUserAuthorityAsync(db, restriction.UserAccountId, cancellationToken)
+                ?? throw new IdentityException(404, "Account was not found.");
+            IdentityDelegationPolicy.EnsureCanManageUser(actor, restriction.UserAccountId, targetAuthority.IsOwner, targetAuthority.Permissions);
             if (restriction.RevokedAtUtc is not null)
                 throw new IdentityException(409, "The restriction is already revoked.");
             if (restriction.RowVersion != request.RowVersion)

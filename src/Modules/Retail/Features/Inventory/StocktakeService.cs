@@ -86,7 +86,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<StocktakeDetailView> GetDetailAsync(Guid id, bool includeCosts, CancellationToken cancellationToken = default)
+    public async Task<StocktakeDetailView> GetDetailAsync(Guid id, bool includeCosts, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var session = await db.StocktakeSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken)
@@ -99,9 +99,9 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
         if (session.Status != StocktakeStatus.Open)
         {
             var historicalMissing = session.MissingSnapshot
-                .Select(m => new StocktakeMissingUnitView(m.UnitId, m.StockItemCode, m.Name, m.Condition, m.SerialNumber, includeCosts ? m.AcquisitionCost : null))
+                .Select(m => new StocktakeMissingUnitView(m.UnitId, m.StockItemCode, m.Name, m.Condition, includeSerials ? m.SerialNumber : null, includeCosts ? m.AcquisitionCost : null))
                 .ToList();
-            return new StocktakeDetailView(MapSummary(session), scans.Select(MapScan).ToList(), historicalMissing);
+            return new StocktakeDetailView(MapSummary(session), scans.Select(s => MapScan(s, includeSerials)).ToList(), historicalMissing);
         }
 
         var scannedUnitIds = scans.Where(s => s.UnitId.HasValue).Select(s => s.UnitId!.Value).ToHashSet();
@@ -112,10 +112,10 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
 
         var missing = availableUnits
             .Where(u => !scannedUnitIds.Contains(u.Id))
-            .Select(u => new StocktakeMissingUnitView(u.Id, u.StockItem.Code, u.Name, u.Condition, u.SerialNumber, includeCosts ? u.AcquisitionCost : null))
+            .Select(u => new StocktakeMissingUnitView(u.Id, u.StockItem.Code, u.Name, u.Condition, includeSerials ? u.SerialNumber : null, includeCosts ? u.AcquisitionCost : null))
             .ToList();
 
-        return new StocktakeDetailView(BuildLiveSummary(session, availableUnits.Count, scans), scans.Select(MapScan).ToList(), missing);
+        return new StocktakeDetailView(BuildLiveSummary(session, availableUnits.Count, scans), scans.Select(s => MapScan(s, includeSerials)).ToList(), missing);
     }
 
     /// <summary>Scans one barcode (item code MA-..., serial number, or direct unit id) into an open stocktake session.</summary>
@@ -343,9 +343,9 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<(string Code, ExportTable Table)> ExportAsync(Guid id, bool includeCosts, CancellationToken cancellationToken = default)
+    public async Task<(string Code, ExportTable Table)> ExportAsync(Guid id, bool includeCosts, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
-        var detail = await GetDetailAsync(id, includeCosts, cancellationToken);
+        var detail = await GetDetailAsync(id, includeCosts, includeSerials, cancellationToken);
         List<string> columns = ["result", "code", "model", "condition", "serial", "scanned code", "scanned at"];
         if (includeCosts) columns.Add("cost");
 
@@ -409,6 +409,8 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
     private static StocktakeSummaryView MapSummary(StocktakeSession s) => new(s.Id, s.Code, s.Title, s.Status, s.Notes,
         s.ExpectedCount, s.MatchedCount, s.MissingCount, s.ExtraCount, s.CreatedAtUtc, s.CompletedAtUtc, s.RowVersion);
 
-    private static StocktakeScanView MapScan(StocktakeScan s) => new(s.Id, s.UnitId, s.ScannedCode, s.ItemCode,
-        s.ItemName, s.SerialNumber, s.Condition, s.Outcome, s.ScannedAtUtc);
+    private static StocktakeScanView MapScan(StocktakeScan s) => MapScan(s, includeSerials: true);
+
+    private static StocktakeScanView MapScan(StocktakeScan s, bool includeSerials) => new(s.Id, s.UnitId, s.ScannedCode, s.ItemCode,
+        s.ItemName, includeSerials ? s.SerialNumber : null, s.Condition, s.Outcome, s.ScannedAtUtc);
 }

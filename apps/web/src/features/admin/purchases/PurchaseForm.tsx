@@ -1,7 +1,9 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { cx } from "@/components/ds/variants";
 import type { Category } from "../categories/categories-api";
 import type { PartnerSource } from "../stock/use-partners";
 import { Button } from "../kit/Button";
@@ -159,8 +161,57 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
   const firstFour = missingLabels.slice(0, 4);
   const items = firstFour.join(t("missing.separator")) + (missingLabels.length > 4 ? ` ${t("missing.more", { count: missingLabels.length - 4 })}` : "");
 
+  const isAr = locale === "ar";
+  const sellerDone = Boolean(form.sellerId);
+  const typeDone = form.kind !== "FullPc" || form.buildName.trim().length > 0;
+  const linesDone = form.lines.length > 0 && form.lines.every((l) => l.modelName.trim().length > 0 && Number(l.unitCost) > 0);
+  const paymentDone = !missing.some((m) => m.line === null && m.field !== "sellerId" && m.field !== "buildName");
+
+  const stages = [
+    { id: "purchase-step-seller", num: 1, label: isAr ? "المورد" : "Seller", done: sellerDone },
+    { id: "purchase-step-type", num: 2, label: isAr ? "نوع التوريد" : "Intake Type", done: typeDone },
+    { id: "purchase-step-lines", num: 3, label: isAr ? `القطع (${form.lines.length})` : `Items (${form.lines.length})`, done: linesDone },
+    { id: "purchase-step-payment", num: 4, label: isAr ? "الدفع والاستلام" : "Payment", done: paymentDone && linesDone }
+  ];
+
+  function jumpToStage(stageId: string) {
+    const el = document.getElementById(stageId);
+    if (!el) return;
+    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
+
   return (
     <>
+      {!readOnly ? (
+        <nav
+          aria-label={isAr ? "مراحل فاتورة الشراء" : "Purchase steps"}
+          className="grid grid-cols-2 gap-2 rounded-2xl border border-border/70 bg-surface p-2.5 shadow-2xs sm:grid-cols-4"
+        >
+          {stages.map((stage) => (
+            <button
+              key={stage.id}
+              type="button"
+              onClick={() => jumpToStage(stage.id)}
+              className={cx(
+                "flex min-h-[42px] items-center gap-2 rounded-xl border px-3 py-2 text-start text-xs font-bold transition-all duration-150 hover:border-primary/50 hover:bg-primary-soft/40",
+                stage.done ? "border-success/35 bg-success-soft/45 text-text" : "border-border/60 bg-surface-2/60 text-text-2"
+              )}
+            >
+              <span
+                className={cx(
+                  "inline-flex size-5 shrink-0 items-center justify-center rounded-full font-price text-[11px] font-bold",
+                  stage.done ? "bg-success text-on-status" : "bg-surface text-text-3 ring-1 ring-border"
+                )}
+              >
+                {stage.done ? <Check className="size-3" strokeWidth={2.5} aria-hidden="true" /> : stage.num}
+              </span>
+              <span className="truncate">{stage.label}</span>
+            </button>
+          ))}
+        </nav>
+      ) : null}
+
       {draftOffer ? (
         <section role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary bg-surface p-4">
           <p className="m-0 text-sm font-bold">{tDraft("found", { time: formatDateTime(draftOffer.savedAt, locale) })}</p>
@@ -171,26 +222,34 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
         </section>
       ) : null}
 
-      <SellerPicker
-        seller={seller} readOnly={readOnly} missing={submitted && !form.sellerId} governorates={lookups.governorates}
-        onPick={(picked) => {
-          setSeller(picked);
-          set({ sellerId: picked?.id ?? "" });
-        }}
-      />
+      <div id="purchase-step-seller" className="scroll-mt-20">
+        <SellerPicker
+          seller={seller} readOnly={readOnly} missing={submitted && !form.sellerId} governorates={lookups.governorates}
+          onPick={(picked) => {
+            setSeller(picked);
+            set({ sellerId: picked?.id ?? "" });
+          }}
+        />
+      </div>
       <fieldset disabled={readOnly} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-        <PurchaseIntakeType form={form} error={error("buildName")} onChange={set} />
-        <PurchaseLines
-          key={`${reveal.key ?? "all"}-${reveal.nonce}`}
-          lines={form.lines} minLines={form.kind === "FullPc" ? 2 : 1} tree={lookups.tree} brands={brands} partners={lookups.partners}
-          warrantyLabels={lookups.warrantyLabels} errors={submit.errors.fields} missing={missing} submitted={submitted} revealKey={reveal.key}
-          onChange={(lines) => set({ lines })}
-          onBrandCreated={(brand) => setExtraBrands((current) => (current.some((known) => known.id === brand.id) ? current : [...current, brand]))}
-        />
-        <PurchasePayment
-          form={form} errors={submit.errors.fields} missing={missing.filter((entry) => entry.line === null).map((entry) => entry.field)}
-          submitted={submitted} onChange={changeForm}
-        />
+        <div id="purchase-step-type" className="scroll-mt-20">
+          <PurchaseIntakeType form={form} error={error("buildName")} onChange={set} />
+        </div>
+        <div id="purchase-step-lines" className="scroll-mt-20">
+          <PurchaseLines
+            key={`${reveal.key ?? "all"}-${reveal.nonce}`}
+            lines={form.lines} minLines={form.kind === "FullPc" ? 2 : 1} tree={lookups.tree} brands={brands} partners={lookups.partners}
+            warrantyLabels={lookups.warrantyLabels} errors={submit.errors.fields} missing={missing} submitted={submitted} revealKey={reveal.key}
+            onChange={(lines) => set({ lines })}
+            onBrandCreated={(brand) => setExtraBrands((current) => (current.some((known) => known.id === brand.id) ? current : [...current, brand]))}
+          />
+        </div>
+        <div id="purchase-step-payment" className="scroll-mt-20">
+          <PurchasePayment
+            form={form} errors={submit.errors.fields} missing={missing.filter((entry) => entry.line === null).map((entry) => entry.field)}
+            submitted={submitted} onChange={changeForm}
+          />
+        </div>
       </fieldset>
       {purchase ? <SellerPaymentCard purchase={purchase} onUpdated={onUpdated} onStale={onStale} /> : null}
       <FormMessage message={submit.errors.general ?? error("lines") ?? error("sellerId") ?? null} />

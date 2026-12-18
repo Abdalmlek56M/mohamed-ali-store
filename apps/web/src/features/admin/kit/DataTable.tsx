@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Check, Inbox, LayoutGrid, RefreshCw, SlidersHorizontal, Table2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Check, ChevronRight, Inbox, LayoutGrid, RefreshCw, SlidersHorizontal, Table2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
@@ -68,9 +68,12 @@ function SortMark({ direction }: { direction: SortState["direction"] | null }) {
 const PINNED_HEAD = " md:sticky md:end-0 md:bg-surface-2";
 const PINNED_CELL = " md:sticky md:end-0 md:bg-surface md:border-t md:border-border/70";
 
-// On a phone each row becomes a card: the column names sit above the values (`data-label`), the header row is hidden and empty cells vanish.
-const PHONE_ROW = "max-md:mb-2.5 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:rounded-2xl max-md:bg-surface max-md:p-3.5 max-md:shadow-xs max-md:ring-1 max-md:ring-border/60";
-const PHONE_CELL = "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:text-start max-md:empty:hidden max-md:before:text-caption max-md:before:text-text-3 max-md:before:content-[attr(data-label)]";
+const FULL_WIDTH_KEYS = new Set(["content", "items", "period", "description", "note", "notes", "address", "reason", "details", "changes"]);
+const STATUS_KEYS = new Set(["status", "state"]);
+
+function isWideMobileColumn<T>(col: Column<T>): boolean {
+  return Boolean(col.phoneFull || FULL_WIDTH_KEYS.has(col.key));
+}
 
 const EMPTY_PREFS_RAW = "";
 const prefsListeners = new Set<() => void>();
@@ -250,47 +253,116 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
     </div>
   ) : null;
 
-  // Desktop cards view mode (when user selects Cards view from the toolbar)
-  if (showTools && prefs.view === "cards" && state.status === "ready" && state.data.length > 0) {
-    const primaryCol = activeColumns.find(isToggleableColumn) ?? activeColumns[0];
-    const restCols = activeColumns.filter((col) => col !== primaryCol && !col.pinned && col.key !== "select");
-    const pinnedCols = activeColumns.filter((col) => col.pinned);
+  const selectCol = activeColumns.find((col) => col.key === "select");
+  const primaryCol = activeColumns.find((col) => col.key !== "select" && !col.pinned && !STATUS_KEYS.has(col.key)) ?? activeColumns[0];
+  const statusCol = activeColumns.find((col) => col !== primaryCol && !col.pinned && STATUS_KEYS.has(col.key));
+  const pinnedCols = activeColumns.filter((col) => col.pinned);
+  const restCols = activeColumns.filter((col) => col !== selectCol && col !== primaryCol && col !== statusCol && !col.pinned);
+
+  const cardsView = (gridClass: string) => {
+    if (state.status === "loading") {
+      return (
+        <div className="flex flex-col gap-3">
+          {Array.from({ length: 4 }, (_, index) => (
+            <div key={index} className="rounded-2xl bg-surface p-4 shadow-xs ring-1 ring-border/60">
+              <Skeleton className="mb-3 h-5 w-2/3" />
+              <div className="grid grid-cols-2 gap-3">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    if (state.status === "error") {
+      return (
+        <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl bg-surface px-4 py-8 text-center shadow-xs ring-1 ring-border/60">
+          <p className="text-body font-semibold text-text">{t("loadFailed")}</p>
+          <Button variant="outline" size="sm" iconStart={RefreshCw} onClick={onRetry}>
+            {t("retry")}
+          </Button>
+        </div>
+      );
+    }
+    if (state.data.length === 0) {
+      return (
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-surface px-4 py-10 text-center text-text-2 shadow-xs ring-1 ring-border/60">
+          <span aria-hidden="true" className="inline-flex size-12 items-center justify-center rounded-full bg-surface-3">
+            <Inbox className="size-6" strokeWidth={ICON_STROKE} />
+          </span>
+          <p className="text-body font-medium">{empty}</p>
+        </div>
+      );
+    }
     return (
-      <div>
-        {toolbar}
-        <ul aria-label={label} className="m-0 grid list-none gap-4 p-0 md:grid-cols-2 xl:grid-cols-3">
-          {state.data.map((row) => (
-            <li
-              key={rowKey(row)}
-              onClick={onRowClick ? (event) => { if (!isInteractiveClick(event.target)) onRowClick(row); } : undefined}
-              className={`${onRowClick ? "cursor-pointer hover:ring-primary/40 hover:shadow-md " : ""}flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 transition-all duration-200 ease-standard`}
-            >
-              {primaryCol ? (
-                <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2/70 px-4 py-3">
-                  <div className="min-w-0 flex-1 text-body font-bold text-text">{primaryCol.cell(row)}</div>
+      <ul aria-label={label} className={`m-0 grid list-none gap-3 p-0 ${gridClass}`}>
+        {state.data.map((row) => (
+          <li
+            key={rowKey(row)}
+            onClick={onRowClick ? (event) => { if (!isInteractiveClick(event.target)) onRowClick(row); } : undefined}
+            className={`${
+              onRowClick
+                ? "cursor-pointer hover:shadow-md hover:ring-primary/40 active:scale-[0.995] "
+                : ""
+            }flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/70 transition-[box-shadow,transform,border-color] duration-200 ease-standard`}
+          >
+            {primaryCol ? (
+              <div className="flex items-start justify-between gap-3 border-b border-border/70 bg-surface-2/65 px-4 py-3">
+                <div className="flex min-w-0 flex-1 items-start gap-2.5">
+                  {selectCol ? <div className="shrink-0 pt-0.5">{selectCol.cell(row)}</div> : null}
+                  <div className="min-w-0 flex-1 break-words text-body font-bold text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
+                    {primaryCol.cell(row)}
+                  </div>
                 </div>
-              ) : null}
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {statusCol ? <div className="shrink-0">{statusCol.cell(row)}</div> : null}
+                  {onRowClick ? (
+                    <ChevronRight className="size-4 shrink-0 text-text-3 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
+
+            {restCols.length > 0 ? (
               <dl className="m-0 grid flex-1 grid-cols-2 gap-x-4 gap-y-3 p-4">
                 {restCols.map((column) => (
                   <div
                     key={column.key}
-                    className={`flex min-w-0 flex-col items-start gap-0.5 empty:hidden${column.phoneFull ? " col-span-2" : ""}`}
+                    className={`flex min-w-0 flex-col items-start gap-1 empty:hidden${isWideMobileColumn(column) ? " col-span-2" : ""}`}
                   >
-                    {header(column) ? <dt className="text-caption text-text-3">{header(column)}</dt> : null}
-                    <dd className="m-0 min-w-0 text-small font-medium text-text">{column.cell(row)}</dd>
+                    {header(column) ? (
+                      <dt className="text-[11px] font-semibold tracking-wide text-text-3">{header(column)}</dt>
+                    ) : null}
+                    <dd className="m-0 w-full min-w-0 break-words text-small font-medium text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
+                      {column.cell(row)}
+                    </dd>
                   </div>
                 ))}
               </dl>
-              {pinnedCols.length > 0 ? (
-                <div className="flex items-center justify-end gap-2 border-t border-border bg-surface-2/40 px-4 py-2.5">
-                  {pinnedCols.map((column) => (
-                    <div key={column.key}>{column.cell(row)}</div>
-                  ))}
-                </div>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+            ) : null}
+
+            {pinnedCols.length > 0 ? (
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-surface-2/45 px-4 py-2.5">
+                {pinnedCols.map((column) => (
+                  <div key={column.key} className="flex flex-wrap items-center gap-2">
+                    {column.cell(row)}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    );
+  };
+
+  // Desktop cards view mode (when user selects Cards view from the toolbar)
+  if (showTools && prefs.view === "cards") {
+    return (
+      <div>
+        {toolbar}
+        {cardsView("grid-cols-1 md:grid-cols-2 xl:grid-cols-3")}
       </div>
     );
   }
@@ -335,13 +407,12 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
       <tr
         key={rowKey(row)}
         onClick={onRowClick ? (event) => { if (!isInteractiveClick(event.target)) onRowClick(row); } : undefined}
-        className={`${onRowClick ? "cursor-pointer " : ""}border-t border-border/70 transition-colors duration-200 ease-standard hover:bg-surface-2/80 max-md:border-t-0 max-md:hover:bg-surface ${PHONE_ROW}`}
+        className={`${onRowClick ? "cursor-pointer " : ""}border-t border-border/70 transition-colors duration-200 ease-standard hover:bg-surface-2/80`}
       >
         {activeColumns.map((column) => (
           <td
             key={column.key}
-            data-label={header(column)}
-            className={`px-4 py-[var(--row-py,0.625rem)] align-middle text-body text-text ${cellAlign(column)} ${PHONE_CELL}${column.phoneFull ? " max-md:col-span-2" : ""}${column.pinned ? PINNED_CELL : ""}`}
+            className={`px-4 py-[var(--row-py,0.625rem)] align-middle text-body text-text ${cellAlign(column)}${column.pinned ? PINNED_CELL : ""}`}
           >
             {column.cell(row)}
           </td>
@@ -353,8 +424,11 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   return (
     <div>
       {toolbar}
-      <div className="overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 max-md:overflow-visible max-md:bg-transparent max-md:shadow-none max-md:ring-0">
-        <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-small max-md:block ${fixed ? "table-fixed" : ""}`}>
+      {/* Mobile (< md): clean 2026 structured entity cards with header, zero-collision grid, and tinted action footer */}
+      <div className="md:hidden">{cardsView("grid-cols-1")}</div>
+      {/* Desktop (>= md): full sortable data table */}
+      <div className="hidden overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 md:block">
+        <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-small ${fixed ? "table-fixed" : ""}`}>
           {fixed ? (
             <colgroup>
               {activeColumns.map((column) => (
@@ -362,7 +436,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
               ))}
             </colgroup>
           ) : null}
-          <thead className="border-b border-border bg-surface-2 text-caption text-text-3 max-md:hidden">
+          <thead className="border-b border-border bg-surface-2 text-caption text-text-3">
             <tr>
               {activeColumns.map((column) => (
                 <th
@@ -383,7 +457,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
               ))}
             </tr>
           </thead>
-          <tbody className="max-md:block">{body}</tbody>
+          <tbody>{body}</tbody>
         </table>
       </div>
     </div>

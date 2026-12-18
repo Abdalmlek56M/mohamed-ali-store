@@ -69,9 +69,9 @@ public static partial class RetailEndpoints
         TimeZoneInfo businessTimeZone, CancellationToken ct) =>
         TypedResults.Ok(await months.CloseMonthAsync(request, businessTimeZone, ct));
 
-    private static async Task<Ok<UnitView>> AssignUnitPartnerAsync(Guid id, UnitPartnerRequest request, UnitPartnerService units, CancellationToken ct) =>
-        TypedResults.Ok(await units.AssignAsync(id, request, ct));
+    private static async Task<Ok<UnitView>> AssignUnitPartnerAsync(Guid id, UnitPartnerRequest request, HttpContext context, UnitPartnerService units, CancellationToken ct) =>
+        TypedResults.Ok(await units.AssignAsync(id, request, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
 
-    private static async Task<Ok<UnitView>> SetUnitStockValueAsync(Guid id, UnitStockValueRequest request, UnitStockValueService units, CancellationToken ct) =>
-        TypedResults.Ok(await units.SetExcludedAsync(id, request, ct));
+    private static async Task<Ok<UnitView>> SetUnitStockValueAsync(Guid id, UnitStockValueRequest request, HttpContext context, UnitStockValueService units, CancellationToken ct) =>
+        TypedResults.Ok(await units.SetExcludedAsync(id, request, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
 }

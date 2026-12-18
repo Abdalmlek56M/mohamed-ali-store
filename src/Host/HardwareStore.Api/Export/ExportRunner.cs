@@ -15,11 +15,11 @@ public sealed class ExportRunner(IServiceProvider services, ISecurityAuditWriter
     public const string ExportedEvent = "System.Exported";
 
     public async Task<ExportResult> RunAsync(ExportDataset dataset, string? formatText, DateOnly? from, DateOnly? to, bool includeCosts,
-        bool includeContact, Guid actorId, CancellationToken cancellationToken)
+        bool includeContact, bool includeSerials, Guid actorId, CancellationToken cancellationToken)
     {
         var format = ExportFiles.ParseFormat(formatText);
         var (start, end) = ExportRules.Range(from, to, BusinessDay.Today(timeProvider, businessZone));
-        var table = await dataset.Build(services, new ExportQuery(start, end, includeCosts, includeContact), cancellationToken);
+        var table = await dataset.Build(services, new ExportQuery(start, end, includeCosts, includeContact, includeSerials), cancellationToken);
         ExportRules.EnsureWithinLimit(table.Rows.Count);
         var file = ExportFiles.Write(table, format, dataset.Name, timeProvider.GetUtcNow());
         await audit.WriteAsync(new SecurityAuditEntry(ExportedEvent, "Succeeded", "User", actorId, SafeMetadata: JsonSerializer.Serialize(new

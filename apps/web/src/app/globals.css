@@ -1065,8 +1065,36 @@ dialog[data-sheet][open]::backdrop {
   }
 }
 
+@keyframes mas-power-flow-reverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 32;
+  }
+}
+
+@keyframes mas-signal-pulse {
+  0%, 100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.18);
+  }
+}
+
 .animate-power-flow {
-  animation: mas-power-flow 1.8s linear infinite;
+  animation: mas-power-flow 1.4s linear infinite;
+}
+
+.animate-power-flow-reverse {
+  animation: mas-power-flow-reverse 1.9s linear infinite;
+}
+
+.animate-signal-pulse {
+  animation: mas-signal-pulse 2.2s ease-in-out infinite;
 }
 
 /* —— Reduced Motion: ALL animations & transitions off —— */
@@ -1075,7 +1103,9 @@ dialog[data-sheet][open]::backdrop {
     scroll-behavior: auto;
   }
 
-  .animate-power-flow {
+  .animate-power-flow,
+  .animate-power-flow-reverse,
+  .animate-signal-pulse {
     animation: none !important;
   }
 

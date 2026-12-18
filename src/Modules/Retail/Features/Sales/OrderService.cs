@@ -30,11 +30,11 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
         var (usage, usageNote) = OrderUsage.Parse(request.Usage, request.UsageNote);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
         var items = await OrderDrafting.PriceLinesAsync(db, request.Items, OrderChannel.Online, policy.BuildPrice, cancellationToken,
-            policy.PriceOptions, policy.OfferPriceForStockItem, policy.OfferPriceForAssembly);
+            policy.PriceOptions, policy.OfferPriceForStockItem, policy.OfferPriceForAssembly, now);
         var itemsTotal = items.Sum(item => item.LineTotal - item.DiscountAmount);
         if (itemsTotal < policy.MinimumOrder) throw new RetailException(400, $"The minimum order is {policy.MinimumOrder:0.##} EGP.");
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
         var coupon = await CouponRedemption.RedeemAsync(db, request.CouponCode, request.Customer?.Phone, items, now, cancellationToken);
         var shipping = policy.ShippingFor(items.Sum(item => item.LineTotal - item.DiscountAmount));
         var order = OrderDrafting.NewOrder(request.Customer, fulfillment, address, OrderChannel.Online, items, shipping, now);
@@ -55,7 +55,7 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
         db.Orders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return new PlacedOrder(OrderMapping.ToView(order), OrderMapping.ToCustomerView(order));
+        return new PlacedOrder(OrderMapping.ToView(order, includeContact: true, includeCosts: false), OrderMapping.ToCustomerView(order));
     }
 
     public async Task<IReadOnlyList<OrderView>> ListOrdersAsync(string? status, bool includeContact = true, bool includeCosts = true, CancellationToken cancellationToken = default)
@@ -118,7 +118,7 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
             order.Events.Add(OrderMapping.Event("CustomerCancelled", cleanReason, userAccountId, now));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return new PlacedOrder(OrderMapping.ToView(order), OrderMapping.ToCustomerView(order));
+            return new PlacedOrder(OrderMapping.ToView(order, includeContact: true, includeCosts: false), OrderMapping.ToCustomerView(order));
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

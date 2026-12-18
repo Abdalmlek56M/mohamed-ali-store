@@ -40,9 +40,18 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var order = await FindAsync(db, token, tracked: false, cancellationToken);
+        EnsureCanUploadTransferReceipt(order);
+        return order.Id;
+    }
+
+    private static void EnsureCanUploadTransferReceipt(StoreOrder order)
+    {
         if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
             throw new RetailException(409, "Transfer receipts can no longer be uploaded for this order.");
-        return order.Id;
+        if (string.Equals(order.TransferReceiptStatus, "Approved", StringComparison.OrdinalIgnoreCase))
+            throw new RetailException(409, "The transfer receipt for this order has already been approved.");
+        if (order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Waived or PaymentStatus.Refunded)
+            throw new RetailException(409, "Payment for this order is already settled.");
     }
 
     public async Task<(string? PreviousStorageKey, TrackingView Tracking)> SetTransferReceiptAsync(string token, string storageKey, CancellationToken cancellationToken = default)
@@ -54,8 +63,7 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
             var existing = await FindAsync(db, token, tracked: false, cancellationToken);
             await db.LockOrderAsync(existing.Id, cancellationToken);
             var order = await FindAsync(db, token, tracked: true, cancellationToken);
-            if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
-                throw new RetailException(409, "Transfer receipts can no longer be uploaded for this order.");
+            EnsureCanUploadTransferReceipt(order);
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var previous = order.TransferReceiptStorageKey;
             order.TransferReceiptStorageKey = storageKey;

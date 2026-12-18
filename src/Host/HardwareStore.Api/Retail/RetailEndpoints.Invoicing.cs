@@ -37,7 +37,8 @@ public static partial class RetailEndpoints
     private static async Task<Ok<PagedResult<InvoiceSummaryView>>> ListInvoicesAsync(HttpContext context, InvoiceService invoices, CancellationToken ct, string? q = null, int page = 1)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await invoices.ListAdminAsync(q, page, ct));
+        var exposeToken = context.HasPermission("Sales.ViewCustomerContact") && context.HasPermission("Inventory.ViewSerials");
+        return TypedResults.Ok(await invoices.ListAdminAsync(q, page, exposeToken, ct));
     }
 
     /// <summary>Shareable price quote: no invoice number and no customer data.</summary>

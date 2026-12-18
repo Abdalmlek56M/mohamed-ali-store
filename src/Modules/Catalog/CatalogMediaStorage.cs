@@ -363,7 +363,7 @@ public sealed class LocalCatalogMediaStorage(
         CatalogImageUpload image,
         CancellationToken cancellationToken = default)
     {
-        if (area is not ("requests" or "receipts") || ownerId == Guid.Empty)
+        if (area is not ("requests" or "receipts" or "order-receipts") || ownerId == Guid.Empty)
             throw new CatalogValidationException("image", "The media owner is invalid.");
         return await SaveSingleImageAsync(
             $"{CatalogMediaKeys.PrivatePrefix}{area}/{ownerId:N}/{Guid.NewGuid():N}.webp", image, cancellationToken);

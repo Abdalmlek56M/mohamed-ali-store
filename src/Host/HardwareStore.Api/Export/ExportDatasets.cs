@@ -3,7 +3,7 @@ using HardwareStore.Modules.Purchasing;
 using HardwareStore.Modules.Retail;
 
 /// <summary>The range and the sensitive-column permissions of one export request.</summary>
-public sealed record ExportQuery(DateOnly From, DateOnly To, bool IncludeCosts, bool IncludeContact);
+public sealed record ExportQuery(DateOnly From, DateOnly To, bool IncludeCosts, bool IncludeContact, bool IncludeSerials = false);
 
 /// <summary>
 /// One exportable dataset: its name in the route, the permission its list page already needs, whether it is customer data
@@ -27,9 +27,9 @@ public static class ExportDatasets
         new("money-movements", "Finance.ViewVaults", false, (services, query, ct) =>
             services.GetRequiredService<RetailExportService>().MoneyMovementsAsync(query.From, query.To, ct)),
         new("returns", "Sales.ViewOrders", false, (services, query, ct) =>
-            services.GetRequiredService<RetailExportService>().ReturnsAsync(query.From, query.To, ct)),
+            services.GetRequiredService<RetailExportService>().ReturnsAsync(query.From, query.To, query.IncludeContact, ct)),
         new("supplier-returns", "Purchasing.View", false, (services, query, ct) =>
-            services.GetRequiredService<RetailExportService>().SupplierReturnsAsync(query.From, query.To, ct)),
+            services.GetRequiredService<RetailExportService>().SupplierReturnsAsync(query.From, query.To, query.IncludeSerials, ct)),
         new("audit", "System.ViewAuditLogs", false, (services, query, ct) =>
             services.GetRequiredService<AuditLogService>().ExportAsync(query.From, query.To, ct)),
         new("customers", "Customers.View", true, (services, query, ct) =>

@@ -62,3 +62,5 @@
 | External third-party penetration test before public launch (optional) | Normal | 5 |
 | ~~Rate limits for notify-me submissions~~ | Closed in 2.12: notify-me goes through the rate-limited requests endpoint | 2 |
 | ~~Rate limits for public & compute endpoints (warranty lookup, tracking, builder compute, reviews, order cancel)~~ | Closed (14 Dec 2026) | 2/5 |
+
+| ~~OWASP 2026 Deep Audit Round 2 (Cashier standalone return bypass, Admin invoice `AccessToken` PII/serial bypass, duplicate checkout line `MaxDisplayedCount`/stock bypass, fail-closed `OrderMapping.ToView` BOPLA, online checkout `PublishAtUtc`/`UnpublishAtUtc` enforcement, `"order-receipts"` storage area + approved receipt overwrite lock, secondary BOPLA across Units/Returns/SupplierReturns/Warranties/Stocktakes/Exports + `LikePattern` escaping, `AccountRestrictionService` delegation checks, avatar upload rate-limit, self Google unlink Step-Up + pre-link active/restriction check)~~ | Closed (18 Dec 2026) | Deep Audit |

@@ -176,6 +176,11 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
             onQuantity={b.changeQuantity}
             picker={wide ? picker : null}
           />
+          {b.evaluation.parts.length > 0 ? (
+            <section aria-label={t("summary.label")} className="rounded-2xl border border-border/70 bg-surface p-4 shadow-sm lg:hidden">
+              <BuildSummary {...summary} />
+            </section>
+          ) : null}
           <p className="text-small text-text-2">
             {t("help")}{" "}
             <Link href="/#recommend" className="text-link hover:underline">
@@ -187,7 +192,15 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
           <BuildSummary {...summary} />
         </aside>
       </div>
-      <MobileBuildBar evaluation={b.evaluation} slotCount={slots.length} checking={b.checking} onOpenSummary={() => setSummaryOpen(true)} />
+      <MobileBuildBar
+        evaluation={b.evaluation}
+        slotCount={slots.length}
+        slotNames={slotNames}
+        whatsApp={whatsApp}
+        shareLink={(buildSharingEnabled ? b.share?.url : null) ?? summary.fallbackLink}
+        checking={b.checking}
+        onOpenSummary={() => setSummaryOpen(true)}
+      />
       <Drawer open={!wide && openSlot !== null} onClose={() => setChosen(null)} title={t("options.title", { slot: slotNames[openSlot ?? ""] ?? "" })}>
         {wide ? null : picker}
       </Drawer>

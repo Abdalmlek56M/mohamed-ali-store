@@ -569,3 +569,17 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Left:** (nothing)
 - **Needs owner:** Optional edit of live test banner `link_target` (`/bulider` → `/builder`) from Admin → Banners.
 - **Needs backend:** (nothing)
+
+## Mobile Admin Cards, Cart Alignment, Interactive PCB Builder & OWASP Deep Audit (`feat/ux-security-overhaul-2026`)
+- **Branch:** `feat/ux-security-overhaul-2026`
+- **Done:**
+  - **2026 Structured Mobile Admin Cards (`DataTable.tsx`, `Warranties.tsx`, `CashierScreen.tsx`):** Replaced raw mobile CSS grid table hacks with structured entity cards across all 15+ admin tables & Cashier lookup — tinted header strip (primary anchor + status badge + tap chevron), zero-collision 2-column `<dl>` grid with full-width long content/date spans (`overflow-wrap: anywhere`), tinted action footer, and distinct soft-danger bordered Void action instead of bare ghost text.
+  - **Consistent Cart Drawer Alignment (`CartLine.tsx`):** Anchored Delete button cleanly in top-end corner and kept Price + Stepper on a single aligned bottom row so narrow and wide prices never wrap unevenly on `360px` phones.
+  - **Unmistakable Serial Box Segmented Toggle (`BulkSerialBatchDialog.tsx`):** Replaced ambiguous `"بعلبة"` click text with an explicit `[ 📦 بعلبة | بدون ]` segmented radio toggle per unit and on the batch default bar.
+  - **Interactive PCB PC Builder (Desktop + Mobile `360px`) & Discoverable Mobile Summary (`BuildVisualMap.tsx`, `MobileBuildBar.tsx`, `BuilderApp.tsx`, `globals.css`):** Added chamfered PCB traces with animated bidirectional `<animateMotion>` energy/data packets and hover bus highlighting on Desktop, PLUS a live central SVG PCB spine & horizontal branch traces with pulsing packets on Mobile (`< sm`); upgraded `MobileBuildBar` to a 2-tier dock with direct WhatsApp CTA, highlighted `"ملخص التجميعة الكامل · عرض سعر"` trigger strip, and inline mobile `<BuildSummary>`.
+  - **Simplified Admin Workflows (`OrderDetail.tsx`, `PurchaseForm.tsx`):** Converted the 11-card vertical Order Drawer stack into a pinned header + 4 segmented tabs (`الإجراءات` / `القطع` / `العميل` / `السجل`) with pending-receipt indicator; added a 4-stage live progress & quick-jump bar to `PurchaseForm`.
+  - **OWASP 2026 Deep Security & Business Logic Audit (10 Confirmed Findings Closed):** Closed Cashier standalone return guard bypass (`ReturnService`), Admin invoice `AccessToken` PII/serial bypass (`InvoiceService`/`InvoiceDocuments`), duplicate checkout line `MaxDisplayedCount`/stock bypass + online scheduling window enforcement (`OrderDrafting`), fail-closed `OrderMapping.ToView` + BOPLA redaction across 10 order mutation endpoints + Units/Returns/SupplierReturns/Warranties/Stocktakes/Exports, `"order-receipts"` storage area fix + approved receipt overwrite lock (`CatalogMediaStorage`/`OrderTrackingService`), `AccountRestrictionService` delegation checks, avatar upload rate-limiting, and self Google unlink Step-Up + pre-link account checks.
+  - **Verified:** `dotnet build` (`0` warnings/errors), `typecheck` (`0` errors), `lint --max-warnings 0` (`0` warnings), `npm test -w @mas/web` (`1017/1017 PASS`), `next build` (`119/119 routes`).
+- **Left:** (nothing)
+- **Needs owner:** (nothing)
+- **Needs backend:** (nothing)

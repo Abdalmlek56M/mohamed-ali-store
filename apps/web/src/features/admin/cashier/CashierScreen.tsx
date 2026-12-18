@@ -477,72 +477,123 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                 <EmptyState icon={Search} title={t("lookup.empty")} />
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60">
-                <table className="w-full border-collapse text-small">
-                  <thead className="border-b border-border bg-surface-2 text-caption text-text-2">
-                    <tr>
-                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.reference")}</th>
-                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.customer")}</th>
-                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.status")}</th>
-                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.total")}</th>
-                      <th className="px-4 py-3 text-start font-semibold">{t("lookup.date")}</th>
-                      <th className="px-4 py-3 text-end font-semibold">{t("lookup.action")}</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border">
-                    {lookupMatches.map((order) => (
-                      <tr key={order.id} className="hover:bg-surface-2">
-                        <td dir="ltr" className="px-4 py-3 font-price font-semibold text-text">
-                          {order.reference}
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="font-medium text-text">{order.customerName}</div>
-                          <div dir="ltr" className="font-price text-caption text-text-3">
-                            {order.phoneNumber}
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-1.5">
-                            <Badge tone={statusTone(order.status)}>{statusLabel(order.status)}</Badge>
-                            <Badge tone={order.paymentStatus === "Paid" ? "success" : "neutral"}>{paymentLabel(order.paymentStatus)}</Badge>
-                          </div>
-                        </td>
-                        <td className="px-4 py-3">
-                          <Price amount={order.total} size="sm" />
-                        </td>
-                        <td dir="ltr" className="px-4 py-3 font-price text-caption text-text-3">
-                          {formatDateTime(order.createdAtUtc, locale)}
-                        </td>
-                        <td className="px-4 py-3 text-end">
-                          <div className="flex flex-wrap justify-end gap-1.5">
-                          <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
-                            {t("lookup.preview")}
+              <>
+                {/* Mobile (< md): Structured zero-collision cashier order cards */}
+                <ul className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
+                  {lookupMatches.map((order) => (
+                    <li key={order.id} className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/70">
+                      <div className="flex items-start justify-between gap-3 border-b border-border/70 bg-surface-2/65 px-4 py-3">
+                        <div className="min-w-0 flex-1">
+                          <div dir="ltr" className="font-price text-small font-bold text-text">{order.reference}</div>
+                          <div dir="ltr" className="font-price text-caption text-text-3">{formatDateTime(order.createdAtUtc, locale)}</div>
+                        </div>
+                        <div className="flex shrink-0 flex-wrap justify-end gap-1">
+                          <Badge tone={statusTone(order.status)}>{statusLabel(order.status)}</Badge>
+                          <Badge tone={order.paymentStatus === "Paid" ? "success" : "neutral"}>{paymentLabel(order.paymentStatus)}</Badge>
+                        </div>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 px-4 py-3">
+                        <div className="min-w-0">
+                          <div className="truncate text-small font-semibold text-text">{order.customerName}</div>
+                          <div dir="ltr" className="font-price text-caption text-text-3">{order.phoneNumber}</div>
+                        </div>
+                        <Price amount={order.total} size="sm" className="shrink-0" />
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-surface-2/45 px-4 py-2.5">
+                        <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
+                          {t("lookup.preview")}
+                        </Button>
+                        {hasInvoice(order) ? (
+                          invoiceFor === order.id ? (
+                            <OrderInvoiceLinks order={order} />
+                          ) : (
+                            <Button variant="outline" size="sm" iconStart={FileText} onClick={() => setInvoiceFor(order.id)}>
+                              {t("lookup.invoice")}
+                            </Button>
+                          )
+                        ) : null}
+                        {isPickupWaiting(order) ? (
+                          <Button variant="primary" size="sm" onClick={() => setPreviewOrder(order)}>
+                            {t("pickup.handOver")}
                           </Button>
-                          {hasInvoice(order) ? (
-                            invoiceFor === order.id ? (
-                              <OrderInvoiceLinks order={order} />
-                            ) : (
-                              <Button variant="outline" size="sm" iconStart={FileText} onClick={() => setInvoiceFor(order.id)}>
-                                {t("lookup.invoice")}
-                              </Button>
-                            )
-                          ) : null}
-                          {isPickupWaiting(order) ? (
-                            <Button variant="primary" size="sm" onClick={() => setPreviewOrder(order)}>
-                              {t("pickup.handOver")}
-                            </Button>
-                          ) : showAdminLink ? (
-                            <Button href={`/admin/orders?id=${order.id}`} variant="outline" size="sm">
-                              {t("lookup.open")}
-                            </Button>
-                          ) : null}
-                          </div>
-                        </td>
+                        ) : showAdminLink ? (
+                          <Button href={`/admin/orders?id=${order.id}`} variant="outline" size="sm">
+                            {t("lookup.open")}
+                          </Button>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Desktop (>= md): Full cashier lookup table */}
+                <div className="hidden overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 md:block">
+                  <table className="w-full border-collapse text-small">
+                    <thead className="border-b border-border bg-surface-2 text-caption text-text-2">
+                      <tr>
+                        <th className="px-4 py-3 text-start font-semibold">{t("lookup.reference")}</th>
+                        <th className="px-4 py-3 text-start font-semibold">{t("lookup.customer")}</th>
+                        <th className="px-4 py-3 text-start font-semibold">{t("lookup.status")}</th>
+                        <th className="px-4 py-3 text-start font-semibold">{t("lookup.total")}</th>
+                        <th className="px-4 py-3 text-start font-semibold">{t("lookup.date")}</th>
+                        <th className="px-4 py-3 text-end font-semibold">{t("lookup.action")}</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                    </thead>
+                    <tbody className="divide-y divide-border">
+                      {lookupMatches.map((order) => (
+                        <tr key={order.id} className="hover:bg-surface-2">
+                          <td dir="ltr" className="px-4 py-3 font-price font-semibold text-text">
+                            {order.reference}
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="font-medium text-text">{order.customerName}</div>
+                            <div dir="ltr" className="font-price text-caption text-text-3">
+                              {order.phoneNumber}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <div className="flex flex-wrap gap-1.5">
+                              <Badge tone={statusTone(order.status)}>{statusLabel(order.status)}</Badge>
+                              <Badge tone={order.paymentStatus === "Paid" ? "success" : "neutral"}>{paymentLabel(order.paymentStatus)}</Badge>
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <Price amount={order.total} size="sm" />
+                          </td>
+                          <td dir="ltr" className="px-4 py-3 font-price text-caption text-text-3">
+                            {formatDateTime(order.createdAtUtc, locale)}
+                          </td>
+                          <td className="px-4 py-3 text-end">
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <Button variant="outline" size="sm" iconStart={Eye} onClick={() => setPreviewOrder(order)}>
+                                {t("lookup.preview")}
+                              </Button>
+                              {hasInvoice(order) ? (
+                                invoiceFor === order.id ? (
+                                  <OrderInvoiceLinks order={order} />
+                                ) : (
+                                  <Button variant="outline" size="sm" iconStart={FileText} onClick={() => setInvoiceFor(order.id)}>
+                                    {t("lookup.invoice")}
+                                  </Button>
+                                )
+                              ) : null}
+                              {isPickupWaiting(order) ? (
+                                <Button variant="primary" size="sm" onClick={() => setPreviewOrder(order)}>
+                                  {t("pickup.handOver")}
+                                </Button>
+                              ) : showAdminLink ? (
+                                <Button href={`/admin/orders?id=${order.id}`} variant="outline" size="sm">
+                                  {t("lookup.open")}
+                                </Button>
+                              ) : null}
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </div>
         )}
