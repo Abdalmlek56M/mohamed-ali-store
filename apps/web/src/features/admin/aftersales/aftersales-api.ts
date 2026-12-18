@@ -22,8 +22,8 @@ export interface WarrantyQuery {
 export const fetchWarranties = (query: WarrantyQuery) =>
   required(unwrap(api().GET("/api/v1/admin/retail/warranties", { params: { query } })));
 
-export const extendWarranty = (id: string, months: number, reason: string | null) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/warranties/{id}/extend", { ...path(id), body: { months, reason } })));
+export const extendWarranty = (id: string, months: number, reason: string | null, rowVersion?: number | null) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/warranties/{id}/extend", { ...path(id), body: { months, reason, rowVersion: rowVersion ?? null } })));
 
 export const voidWarranty = (id: string, reason: string | null, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/retail/warranties/{id}/void", { ...path(id), body: { reason, rowVersion } })));

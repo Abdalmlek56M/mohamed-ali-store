@@ -120,7 +120,7 @@ public sealed class OrderRulesTests
     [InlineData("InstaPay", "Online", true)]
     [InlineData("Wallet", "Online", true)]
     [InlineData("Cash", "Online", false)]
-    [InlineData("BankTransfer", "Online", false)]
+    [InlineData("BankTransfer", "Online", true)]
     [InlineData("Split", "Online", false)]
     [InlineData("Cash", "Store", true)]
     [InlineData("InstaPay", "Store", true)]

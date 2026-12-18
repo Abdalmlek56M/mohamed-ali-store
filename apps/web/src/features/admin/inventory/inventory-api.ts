@@ -3,12 +3,9 @@ import { browserApi } from "@/lib/api/browser";
 import { refreshCatalogCache } from "@/lib/api/refresh-store";
 import { required } from "@/lib/api/required";
 
-/** Temporary extension until `backend-finance` merges `maxDisplayedCount` into the generated OpenAPI schema. */
-export type WithDisplayCap<T> = T & { maxDisplayedCount?: number | null };
-
-export type StockItem = WithDisplayCap<Schemas["StockItemAdminView"]>;
+export type StockItem = Schemas["StockItemAdminView"];
 export type StockUnit = Schemas["StockUnitView"];
-export type StockItemUpdateRequest = WithDisplayCap<Schemas["StockItemUpdateRequest"]>;
+export type StockItemUpdateRequest = Schemas["StockItemUpdateRequest"];
 
 const api = () => browserApi();
 const path = (id: string) => ({ params: { path: { id } } });

@@ -12,7 +12,10 @@
 - Data-protection key ring must be certificate-protected outside Development.
 - Forwarded headers trusted only from configured proxies.
 - Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`).
-- Double-sale, double-payment, double-refund, and coupon-race prevention: PostgreSQL `FOR UPDATE` / `FOR UPDATE SKIP LOCKED` row locks across order confirmation, order payments/waivers, customer cancellation, returns inspection/rejection, ratings, email-change confirmation, and coupon redemption (verified by `SecurityHardeningTests.cs` concurrency stress tests).
+- Double-sale, double-payment, double-refund, and coupon-race prevention: PostgreSQL `FOR UPDATE` / `FOR UPDATE SKIP LOCKED` row locks across order confirmation, order payments/waivers, customer cancellation, returns inspection/rejection, supplier returns (`AUD-010`), stocktakes (`AUD-013`), partner balances (`AUD-017`), warranty registration/cancellation (`AUD-018`), ratings, email-change confirmation, and coupon redemption (verified by `SecurityHardeningTests.cs` concurrency stress tests).
+- Warranty extension concurrency: `RowVersion` optimistic concurrency token enforced on warranty extend (`409` on stale update).
+- Financial & audit integrity (`AUD-003`, `AUD-012`, `AUD-026`, `AUD-027`): zero `ExecuteUpdate`/`ExecuteDelete` bypasses on audited business entities (`AUD-026`, all mutations go through tracked EF saves and `AuditSaveChangesInterceptor`), `DeleteBehavior.Restrict` on financial tables (`AUD-027`, `M74` + `M57`), `OfferPriceFloor` guard preventing offer prices below acquisition cost (`AUD-003`), and paid-order cancel/auto-release refund guard (`AUD-012`).
+- Phone-to-PC ephemeral barcode bridge (`ScannerBridgeService`): 256-bit CSPRNG pairing token, push-only anonymous mobile endpoint, owner-bound staff long-poll, 15-min sliding TTL (30-min cap), zero store data exposure, `noindex`, and excluded from GA4/Meta Pixel analytics.
 - Server & container hardening: Kestrel `AddServerHeader = false`, 15 MB global `MaxRequestBodySize`, Next.js `poweredByHeader: false`, Docker `no-new-privileges:true`, `cap_drop: [ALL]`, memory & PID limits, and Nginx `server_tokens off` + HSTS `includeSubDomains` + dotfile blocking. Full audit report in `docs/security-audit-report.md`.
 - Public DTOs exclude cost/supplier/serial/partner/private data, except the invoice link (below).
 - Warranty lookup: anonymous, rate-limited 20 / 10 min per IP (`warranty-lookup`); phone masked to last 3 digits; no name, serial or prices.
@@ -51,7 +54,7 @@
 | ~~Password login still exists~~ | Closed: removed in 2.1 | 2 |
 | ~~Google sign-in missing~~ | Closed in 2.1 | 2 |
 | ~~Owner/admin step-up for destructive actions~~ | Closed in 2.1 | 2 |
-| ~~Full audit log (before/after for all entities)~~ | Closed in 2.11 (business audit log). Open part: `ExecuteUpdate`, `ExecuteDelete` and raw SQL writes bypass the interceptor (listed in the 2.11 checkpoint) | 2 |
+| ~~Full audit log (before/after for all entities)~~ | Closed in 2.11 (business audit log) + `AUD-026` (replaced `ExecuteUpdate`/`ExecuteDelete` on audited business entities with tracked saves) | 2 |
 | ~~Content-Security-Policy~~ | Closed in 4.8: static allowlist CSP on the web (no nonce, decision 45) and `default-src 'none'` on the API | 4 |
 | ~~Off-host encrypted backups + restore drill~~ | Closed in 4.8: daily rclone **crypt** copy to Google Drive (`deploy/offsite-backup.sh`, 30 days); restore drill from 2.10 | 2/5 |
 | ~~Migration runner outside dev-only "preview" mode~~ | Closed: `--migrate` (1.2) runs as the one-shot `migrate` service before the API in production (4.8) | 0/1 |
