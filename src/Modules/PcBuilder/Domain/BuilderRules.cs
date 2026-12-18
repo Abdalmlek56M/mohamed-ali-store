@@ -206,9 +206,37 @@ public static class BuilderRules
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static decimal? Number(BuilderPart part, string key) =>
-        part.Specs.TryGetValue(key, out var text) && decimal.TryParse(text, NumberStyles.Number, CultureInfo.InvariantCulture, out var number)
+        part.Specs.TryGetValue(key, out var text) ? ParseLeadingNumber(text) : null;
+
+    /// <summary>
+    /// Parses a plain number ("650", "320.5") or a number followed by a hardware unit ("650W", "320 mm", "165mm").
+    /// Rejects ambiguous non-numeric strings or negative values.
+    /// </summary>
+    public static decimal? ParseLeadingNumber(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+        var span = raw.AsSpan().Trim();
+        var end = 0;
+        var seenDot = false;
+        while (end < span.Length)
+        {
+            var ch = span[end];
+            if (char.IsAsciiDigit(ch)) { end++; continue; }
+            if (ch == '.' && !seenDot) { seenDot = true; end++; continue; }
+            break;
+        }
+        if (end == 0) return null;
+        var rest = span[end..].Trim();
+        // Allow empty suffix or unit suffix (letters, %, spaces — never another number like "2x16" or "120-240").
+        foreach (var ch in rest)
+        {
+            if (char.IsAsciiDigit(ch) || ch == '-' || ch == 'x' || ch == 'X' || ch == '×')
+                return null;
+        }
+        return decimal.TryParse(span[..end], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
             ? number
             : null;
+    }
 
     private static int IndexOf(string slot) => BuilderSlot.All.ToList().IndexOf(slot);
 }

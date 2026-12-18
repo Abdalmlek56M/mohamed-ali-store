@@ -88,6 +88,7 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
   }
 
   function jumpToSlot(slot: string) {
+    setSummaryOpen(false);
     setChosen(slot);
     if (wide && typeof window !== "undefined") {
       const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -124,6 +125,7 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
     slotCount: slots.length,
     slotNames,
     specNames,
+    onSelectSlot: jumpToSlot,
     whatsApp,
     sharingEnabled: buildSharingEnabled,
     shared: b.share,

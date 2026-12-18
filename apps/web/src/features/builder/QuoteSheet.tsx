@@ -87,6 +87,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
     );
   }
   if (outcome.status !== "ready") {
+    const recoveryHref = saved ? `/builder?saved=${encodeURIComponent(saved)}` : parts.length > 0 ? builderPath(parts) : "/builder";
     return (
       <div className={cx(BAR_CONTAINER, "max-w-4xl py-8")}>
         <EmptyState
@@ -94,7 +95,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
           icon={TriangleAlert}
           title={t(outcome.status === "unavailable" ? "unavailable" : "failed")}
           action={
-            <Button href="/builder" variant="outline">
+            <Button href={recoveryHref} variant="outline">
               {t("backToBuilder")}
             </Button>
           }

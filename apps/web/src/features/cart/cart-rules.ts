@@ -118,9 +118,15 @@ export function buildFreshness(build: { salePrice: number; copies: number; offer
 /**
  * Brings lines up to date with the API. `fresh.get(code)`: an item = current data, `null` = gone (404),
  * missing = unknown (request failed), so the line is kept as it is. Sold-out lines are dropped.
+ * Also reports how many kept lines changed price or had their quantity clamped to remaining stock.
  */
-export function reconcile(lines: CartLine[], fresh: ReadonlyMap<string, FreshItem | null>): { lines: CartLine[]; removed: number } {
+export function reconcile(
+  lines: CartLine[],
+  fresh: ReadonlyMap<string, FreshItem | null>
+): { lines: CartLine[]; removed: number; priceChanged: number; quantityAdjusted: number } {
   const kept: CartLine[] = [];
+  let priceChanged = 0;
+  let quantityAdjusted = 0;
   for (const line of lines) {
     const item = fresh.get(line.code);
     if (item === undefined) {
@@ -128,11 +134,15 @@ export function reconcile(lines: CartLine[], fresh: ReadonlyMap<string, FreshIte
     } else if (item !== null && item.available > 0) {
       const option = optionNow(line, item);
       if (option === null) continue;
-      const updated = { ...line, priceOption: option, unitPrice: priceFor(item, option), maxQuantity: item.available };
-      kept.push({ ...updated, quantity: clampQuantity(updated, updated.quantity) });
+      const nextPrice = priceFor(item, option);
+      const updated = { ...line, priceOption: option, unitPrice: nextPrice, maxQuantity: item.available };
+      const nextQty = clampQuantity(updated, updated.quantity);
+      if (nextPrice !== line.unitPrice) priceChanged++;
+      if (nextQty !== line.quantity) quantityAdjusted++;
+      kept.push({ ...updated, quantity: nextQty });
     }
   }
-  return { lines: kept, removed: lines.length - kept.length };
+  return { lines: kept, removed: lines.length - kept.length, priceChanged, quantityAdjusted };
 }
 
 /**

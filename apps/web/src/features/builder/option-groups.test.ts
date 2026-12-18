@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { groupOptions } from "./option-groups.ts";
+import { filterCompatibleGroups, groupOptions } from "./option-groups.ts";
 
 type Options = Parameters<typeof groupOptions>[0];
 
@@ -83,5 +83,23 @@ describe("groupOptions", () => {
     const groups = groupOptions(options([{ code: "MA-1" }, { code: "MA-2", thumb: "t2" }, { code: "MA-3", thumb: "t3" }]), new Set(), false);
     assert.equal(groups[0]?.thumbnailStorageKey, "t2");
     assert.deepEqual(groupOptions([], new Set(), false), []);
+  });
+  it("hides incompatible groups when compatibleOnly is enabled while keeping selected ones", () => {
+    const groups = groupOptions(
+      options([
+        { code: "MA-1", model: "Compat", compatible: true },
+        { code: "MA-2", model: "Incompat", compatible: false },
+        { code: "MA-3", model: "SelectedIncompat", compatible: false }
+      ]),
+      new Set(["MA-3"]),
+      false
+    );
+    const filtered = filterCompatibleGroups(groups, true);
+    assert.deepEqual(filtered.visible.map((g) => g.modelName), ["SelectedIncompat", "Compat"]);
+    assert.equal(filtered.hiddenIncompatible, 1);
+
+    const all = filterCompatibleGroups(groups, false);
+    assert.equal(all.visible.length, 3);
+    assert.equal(all.hiddenIncompatible, 0);
   });
 });

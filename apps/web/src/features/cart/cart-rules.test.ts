@@ -128,6 +128,19 @@ describe("reconcile builds", () => {
     ]);
     const result = reconcile([line({ priceOption: "Alone" }), build()], fresh);
     assert.deepEqual(result.lines.map((l) => [l.code, l.unitPrice]), [["MA-0001", 75], ["BLD-01", 17500]]);
+    assert.equal(result.priceChanged, 2);
+    assert.equal(result.quantityAdjusted, 0);
+  });
+  it("reports priceChanged and quantityAdjusted counts when live stock or prices shift", () => {
+    const fresh = new Map<string, FreshItem | null>([
+      ["MA-0001", { available: 1, prices: { alone: 120, withBoard: 110, inBuild: 100 } }]
+    ]);
+    const result = reconcile([line({ priceOption: "Alone", unitPrice: 100, quantity: 3 })], fresh);
+    assert.equal(result.removed, 0);
+    assert.equal(result.priceChanged, 1);
+    assert.equal(result.quantityAdjusted, 1);
+    assert.equal(result.lines[0]?.quantity, 1);
+    assert.equal(result.lines[0]?.unitPrice, 120);
   });
 });
 

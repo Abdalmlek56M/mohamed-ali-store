@@ -115,13 +115,20 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
                   ) : undefined
                 }
                 actions={
-                  <IconButton
-                    icon={X}
-                    size="sm"
-                    tooltipAlign="end"
-                    label={several ? t("removeModel", { model: part.item.modelName }) : t("remove", { slot: name })}
-                    onClick={() => (several ? onRemove(part.item.code) : onClear(slot))}
-                  />
+                  <div className="flex items-center gap-1.5">
+                    {!part.isAvailable && !open ? (
+                      <Button type="button" variant="outline" size="sm" onClick={() => onToggle(slot)}>
+                        {t("findAlternative")}
+                      </Button>
+                    ) : null}
+                    <IconButton
+                      icon={X}
+                      size="sm"
+                      tooltipAlign="end"
+                      label={several ? t("removeModel", { model: part.item.modelName }) : t("remove", { slot: name })}
+                      onClick={() => (several ? onRemove(part.item.code) : onClear(slot))}
+                    />
+                  </div>
                 }
               />
             </li>

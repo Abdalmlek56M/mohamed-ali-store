@@ -32,6 +32,8 @@ interface CheckoutSummaryProps extends Pick<SectionProps, "form" | "set" | "erro
   /** The warranty policy is linked in the terms only while warranty is shown to customers. */
   warrantyVisible: boolean;
   busy: boolean;
+  /** True on the final checkout step so earlier steps do not show a competing Confirm button on mobile. */
+  canSubmit?: boolean;
   coupon: {
     applied: AppliedCoupon | null;
     problem: string | null;
@@ -47,7 +49,7 @@ interface CheckoutSummaryProps extends Pick<SectionProps, "form" | "set" | "erro
 const POLICY_LINK = "text-link underline hover:no-underline";
 
 /** The items, the coupon, the amounts (shipping and deposit from the quote), the terms and the Place Order button. */
-export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quote, minimum, freeShippingMinimum, warrantyVisible, busy, coupon, problem }: CheckoutSummaryProps) {
+export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quote, minimum, freeShippingMinimum, warrantyVisible, busy, canSubmit = true, coupon, problem }: CheckoutSummaryProps) {
   const t = useTranslations("checkout.summary");
   const tSpec = useTranslations("cart.spec");
   const error = useFieldError(errors);
@@ -63,23 +65,33 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
       total={orderTotal(subtotal, discount, shippingFee)}
       dueNow={quote?.upfrontTotal}
       action={
-        <div className="flex flex-col gap-3.5">
-          <div className="rounded-xl bg-surface-2/75 p-3.5 text-small leading-relaxed ring-1 ring-border/60">
-            <Checkbox
-              name="termsAccepted" checked={form.termsAccepted} onChange={(e) => set("termsAccepted", e.target.checked)} error={error("terms")}
-              label={t.rich(warrantyVisible ? "termsWithWarranty" : "terms", {
-                terms: (chunks) => <Link href="/policies/terms" className={POLICY_LINK}>{chunks}</Link>,
-                warranty: (chunks) => <Link href="/policies/warranty" className={POLICY_LINK}>{chunks}</Link>,
-                returns: (chunks) => <Link href="/policies/returns" className={POLICY_LINK}>{chunks}</Link>
-              })}
-            />
+        canSubmit ? (
+          <div className="flex flex-col gap-3.5">
+            <div className="rounded-xl bg-surface-2/75 p-3.5 text-small leading-relaxed ring-1 ring-border/60">
+              <Checkbox
+                name="termsAccepted" checked={form.termsAccepted} onChange={(e) => set("termsAccepted", e.target.checked)} error={error("terms")}
+                label={t.rich(warrantyVisible ? "termsWithWarranty" : "terms", {
+                  terms: (chunks) => <Link href="/policies/terms" className={POLICY_LINK}>{chunks}</Link>,
+                  warranty: (chunks) => <Link href="/policies/warranty" className={POLICY_LINK}>{chunks}</Link>,
+                  returns: (chunks) => <Link href="/policies/returns" className={POLICY_LINK}>{chunks}</Link>
+                })}
+              />
+            </div>
+            {minimum !== null ? <Alert tone="warning">{t.rich("minimum", { amount: () => <Amount amount={minimum} className="text-text" /> })}</Alert> : null}
+            {problem}
+            <Button type="submit" size="lg" fullWidth loading={busy} disabled={minimum !== null} className="min-h-[48px] rounded-xl shadow-sm">
+              {t("confirm")}
+            </Button>
           </div>
-          {minimum !== null ? <Alert tone="warning">{t.rich("minimum", { amount: () => <Amount amount={minimum} className="text-text" /> })}</Alert> : null}
-          {problem}
-          <Button type="submit" size="lg" fullWidth loading={busy} disabled={minimum !== null} className="min-h-[48px] rounded-xl shadow-sm">
-            {t("confirm")}
-          </Button>
-        </div>
+        ) : (
+          <div className="flex flex-col gap-2.5">
+            {minimum !== null ? <Alert tone="warning">{t.rich("minimum", { amount: () => <Amount amount={minimum} className="text-text" /> })}</Alert> : null}
+            {problem}
+            <p className="m-0 rounded-xl bg-surface-2/80 px-3.5 py-2.5 text-center text-caption text-text-2">
+              {t("finishStepsHint")}
+            </p>
+          </div>
+        )
       }
       note={t("callNote")}
     >

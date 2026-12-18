@@ -19,12 +19,14 @@ interface BuildSummaryProps extends ActionProps {
   slotCount: number;
   slotNames: Readonly<Record<string, string>>;
   specNames: Readonly<Record<string, string>>;
+  /** Jumps straight to a slot when the customer clicks a compatibility fix or PSU suggestion. */
+  onSelectSlot?: (slot: string) => void;
   /** Shows the "Build Summary" heading; a drawer already carries it as its title. */
   heading?: boolean;
 }
 
 /** "Build Summary": how many slots are filled, the build's facts and total, then the actions. On a desktop it is the sticky side column; on a phone it opens in a drawer. */
-export function BuildSummary({ evaluation, checking, checkFailed, onRetry, slotCount, slotNames, specNames, heading = true, ...actions }: BuildSummaryProps) {
+export function BuildSummary({ evaluation, checking, checkFailed, onRetry, slotCount, slotNames, specNames, onSelectSlot, heading = true, ...actions }: BuildSummaryProps) {
   const t = useTranslations("builder.summary");
   const filled = new Set(evaluation.parts.map((part) => part.slot)).size;
 
@@ -46,7 +48,7 @@ export function BuildSummary({ evaluation, checking, checkFailed, onRetry, slotC
           <bdi className="font-price tabular-nums">{filled}</bdi> / <bdi className="font-price tabular-nums">{slotCount}</bdi> {t("filled")}
         </span>
       </div>
-      <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} />
+      <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} onSelectSlot={onSelectSlot} />
       <SummaryActions evaluation={evaluation} checking={checking} slotNames={slotNames} {...actions} />
     </div>
   );

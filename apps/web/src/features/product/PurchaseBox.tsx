@@ -125,10 +125,12 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
               />
             );
           })}
-          <div className="mt-1 flex items-center justify-between border-t border-border/70 pt-3">
-            <span className="text-body font-medium text-text-2">{t("price.total")}</span>
-            <AnimatedPrice amount={unitPrice * count} size="xl" soldOut={soldOut} />
-          </div>
+          {count > 1 ? (
+            <div className="mt-1 flex items-center justify-between border-t border-border/70 pt-2.5 text-small">
+              <span className="text-text-2">{t("price.total")} (×{count})</span>
+              <Price amount={unitPrice * count} size="md" soldOut={soldOut} />
+            </div>
+          ) : null}
         </fieldset>
       ) : null}
 

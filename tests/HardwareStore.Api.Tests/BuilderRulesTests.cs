@@ -143,6 +143,30 @@ public sealed class BuilderRulesTests
     }
 
     [Fact]
+    public void Hardware_unit_suffixes_like_650W_and_320mm_are_parsed_for_power_and_clearance_checks()
+    {
+        Assert.Equal(650m, BuilderRules.ParseLeadingNumber("650W"));
+        Assert.Equal(320.5m, BuilderRules.ParseLeadingNumber(" 320.5 mm "));
+        Assert.Null(BuilderRules.ParseLeadingNumber("2x16GB"));
+        Assert.Null(BuilderRules.ParseLeadingNumber("120-240mm"));
+
+        var keys = new HashSet<string> { "max_gpu_length_mm", BuilderSpecKey.PowerWatts };
+        var check = BuilderRules.Evaluate(
+            [
+                Part(BuilderSlot.Cpu, 1, (BuilderSpecKey.PowerWatts, "125W")),
+                Part(BuilderSlot.Gpu, 1, (BuilderSpecKey.PowerWatts, "320 W"), ("gpu_length_mm", "335mm")),
+                Part(BuilderSlot.Case, 1, ("max_gpu_length_mm", "310 mm")),
+                Part(BuilderSlot.Psu, 1, (BuilderSpecKey.PowerWatts, "500W"))
+            ],
+            keys);
+
+        Assert.Equal(445m, check.PowerEstimateWatts);
+        Assert.Equal(500m, check.PsuCapacityWatts);
+        Assert.Contains(check.Issues, i => i.Code == BuilderIssueCode.OverLimit && i.Slot == BuilderSlot.Gpu);
+        Assert.Contains(check.Issues, i => i.Code == BuilderIssueCode.PowerNearCapacity && i.Slot == BuilderSlot.Psu);
+    }
+
+    [Fact]
     public void Two_parts_of_one_slot_are_never_compared_with_each_other_but_each_is_checked_against_the_others()
     {
         var keys = new HashSet<string> { "interface", "socket" };

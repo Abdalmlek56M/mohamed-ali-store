@@ -45,7 +45,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
   const [step, setStep] = useState<WizardStep>(1);
   const [stepErrors, setStepErrors] = useState<FieldKey[]>([]);
   const {
-    mounted, placed, lines, subtotal, removedNotice, form, set, errors, problem, busy,
+    mounted, placed, lines, subtotal, removedNotice, updatedNotice, form, set, errors, problem, busy,
     coupon, couponProblem, couponPhone, minimum, quote, formRef, submit, applyCoupon, setCouponProblem, removeCoupon,
     receiptFile, setReceiptFile
   } = useCheckoutForm(settings);
@@ -192,10 +192,55 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
             {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
+            {updatedNotice ? <Alert tone="info">{t("updatedNotice")}</Alert> : null}
             {activeMissing.length > 0 ? (
               <Alert tone="danger" title={t("missingTitle")}>
                 {t("missingFields", { fields: joinFieldNames(activeMissing, names) })}
               </Alert>
+            ) : null}
+
+            {/* Compact previous-step recap strip on Steps 2 & 3 so mobile buyers never lose track of typed info */}
+            {step > 1 ? (
+              <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface p-3 text-small shadow-2xs">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0 flex-1 truncate text-text-2">
+                    <span className="font-semibold text-text">{form.name}</span>
+                    {form.phone ? (
+                      <>
+                        {" · "}
+                        <bdi dir="ltr" className="font-price tabular-nums">{form.phone}</bdi>
+                      </>
+                    ) : null}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setStep(1)}
+                    className="shrink-0 text-caption font-semibold text-link hover:underline"
+                  >
+                    {t("wizard.editStep")}
+                  </button>
+                </div>
+                {step === 3 ? (
+                  <div className="flex items-center justify-between gap-2 border-t border-border/60 pt-2">
+                    <div className="min-w-0 flex-1 truncate text-text-2">
+                      {form.fulfillment === "Pickup"
+                        ? t("wizard.recapPickup")
+                        : (() => {
+                            const gov = governorates.find((g) => g.code === form.governorate);
+                            const govName = gov ? (isAr ? gov.name : gov.nameEn) : form.governorate;
+                            return [govName, form.area, form.street].filter(Boolean).join(" — ");
+                          })()}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setStep(2)}
+                      className="shrink-0 text-caption font-semibold text-link hover:underline"
+                    >
+                      {t("wizard.editStep")}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
             ) : null}
 
             {step === 1 ? (
@@ -248,7 +293,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
           <div className="w-full lg:sticky lg:top-24 lg:w-[400px] lg:shrink-0">
             <CheckoutSummary
               form={form} set={set} errors={combinedErrors} lines={lines} count={itemCount(lines)} subtotal={subtotal} quote={quote} minimum={minimum}
-              freeShippingMinimum={settings.freeShippingMinimum} warrantyVisible={warrantyVisible} busy={busy}
+              freeShippingMinimum={settings.freeShippingMinimum} warrantyVisible={warrantyVisible} busy={busy} canSubmit={step === 3}
               coupon={{
                 applied: coupon, problem: couponProblem, phone: couponPhone,
                 onApplied: applyCoupon,

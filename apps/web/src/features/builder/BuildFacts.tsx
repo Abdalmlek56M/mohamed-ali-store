@@ -16,13 +16,14 @@ interface BuildFactsProps {
   evaluation: Evaluation;
   slotNames: Readonly<Record<string, string>>;
   specNames: Readonly<Record<string, string>>;
+  onSelectSlot?: (slot: string) => void;
 }
 
 /**
  * The build's facts in the order a buyer checks them: the total, whether the parts fit (with each problem in words), the power draw against
  * the power supply, and how many parts are new and used. The same block in the builder and on a shared build.
  */
-export function BuildFacts({ evaluation, slotNames, specNames }: BuildFactsProps) {
+export function BuildFacts({ evaluation, slotNames, specNames, onSelectSlot }: BuildFactsProps) {
   const t = useTranslations("builder.summary");
   const td = useTranslations("ds");
   const status = compatibilityStatus(evaluation);
@@ -48,10 +49,10 @@ export function BuildFacts({ evaluation, slotNames, specNames }: BuildFactsProps
             {t(`status.${status}`)}
           </Badge>
         </div>
-        <IssueList issues={withoutPowerIssues(evaluation.issues)} slotNames={slotNames} specNames={specNames} />
+        <IssueList issues={withoutPowerIssues(evaluation.issues)} slotNames={slotNames} specNames={specNames} onSelectSlot={onSelectSlot} />
       </div>
       <Divider />
-      <PowerMeter evaluation={evaluation} />
+      <PowerMeter evaluation={evaluation} onSelectPsu={onSelectSlot ? () => onSelectSlot("PSU") : undefined} />
       <Divider />
       <div className="flex items-center justify-between gap-3">
         <span className="text-small font-medium text-text-2">{t("conditions")}</span>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Copy, MessageCircle, Pencil, ShoppingCart } from "lucide-react";
+import { Check, Copy, FileText, MessageCircle, Pencil, ShoppingCart } from "lucide-react";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import type { Schemas } from "@mas/api-client";
@@ -57,6 +57,9 @@ export function SharedBuildSummary({ token, evaluation, slotNames, specNames, wh
         </Button>
         {!evaluation.canOrder ? <p className="text-small text-warning">{ta("cannotOrder")}</p> : null}
         {canSave ? <SaveBuildButton token={token} /> : null}
+        <Button href={`/builder/quote?saved=${encodeURIComponent(token)}`} {...NEW_TAB} variant="outline" iconStart={FileText} disabled={!evaluation.canOrder} fullWidth>
+          {ta("quote")}
+        </Button>
         <Button href={`/builder?saved=${encodeURIComponent(token)}`} variant="outline" iconStart={Pencil} fullWidth>
           {ts("edit")}
         </Button>

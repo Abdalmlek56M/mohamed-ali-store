@@ -137,3 +137,24 @@ export function matchesSpecFilter(group: OptionGroup, active: { specKey: string;
   if (!active) return true;
   return group.specs[active.specKey]?.trim() === active.value;
 }
+
+/** True when a model group has at least one pickable (or already selected) choice. */
+export function isGroupCompatible(group: OptionGroup): boolean {
+  const hasSelected = Boolean(group.new?.selected || group.used?.selected);
+  if (hasSelected) return true;
+  return Boolean(
+    (group.new && group.new.block !== "incompatible") ||
+    (group.used && group.used.block !== "incompatible")
+  );
+}
+
+/** Splits loaded option groups into compatible/shown vs hidden incompatible count when compatible-only mode is active. */
+export function filterCompatibleGroups(
+  groups: readonly OptionGroup[],
+  compatibleOnly: boolean
+): { visible: OptionGroup[]; hiddenIncompatible: number } {
+  const compatible = groups.filter(isGroupCompatible);
+  const hiddenIncompatible = groups.length - compatible.length;
+  if (!compatibleOnly) return { visible: [...groups], hiddenIncompatible: 0 };
+  return { visible: compatible, hiddenIncompatible };
+}

@@ -503,7 +503,8 @@
       "cta": "Order on WhatsApp",
       "intro": "Hi Mohamed Ali, I'd like to order:",
       "total": "Total"
-    }
+    },
+    "updatedNotice": "Some item prices or available quantities were updated to match current store stock."
   },
   "usage": {
     "Gaming": "Gaming",
@@ -771,7 +772,8 @@
       "add": "Add",
       "close": "Close",
       "remove": "Remove {slot}",
-      "removeModel": "Remove {model}"
+      "removeModel": "Remove {model}",
+      "findAlternative": "Find alternative"
     },
     "options": {
       "title": "Choose {slot}",
@@ -793,14 +795,18 @@
       "unavailable": "Unavailable",
       "incompatible": "Doesn't fit",
       "full": "Full",
-      "chosen": "Selected"
+      "chosen": "Selected",
+      "compatibleOnly": "Compatible only",
+      "hiddenIncompatible": "{count} incompatible option(s) hidden to match your selected parts.",
+      "showAll": "Show all"
     },
     "issues": {
       "conflict": "Conflict",
       "warning": "Notice",
       "specMismatch": "{slot} and {other} don't match on {spec}.",
       "overLimit": "{slot} is over the limit {other} supports ({spec}).",
-      "generic": "There is a problem with the compatibility of {slot}."
+      "generic": "There is a problem with the compatibility of {slot}.",
+      "fixSlot": "Swap {slot}"
     },
     "part": {
       "quantity": "Qty",
@@ -887,7 +893,8 @@
       "near": "The margin is tight. A power supply of {watts} W or more is better.",
       "over": "The power supply is not enough. Choose one of {watts} W or more.",
       "noSupply": "Choose a power supply of {watts} W or more.",
-      "unknown": "Choose parts to see the estimated power."
+      "unknown": "Choose parts to see the estimated power.",
+      "choosePsu": "Choose PSU ({watts} W+)"
     },
     "visibility": {
       "title": "Who can see this build?",
@@ -1122,7 +1129,9 @@
       "continueDelivery": "Continue to Delivery",
       "back": "Back",
       "continuePayment": "Confirm Address & Continue",
-      "backAddress": "Back to Address"
+      "backAddress": "Back to Address",
+      "editStep": "Edit",
+      "recapPickup": "Store pickup"
     },
     "empty": "Your cart is empty",
     "browse": "Browse Products",
@@ -1217,7 +1226,8 @@
       "termsWithWarranty": "I agree to the <terms>terms</terms>, the <warranty>warranty policy</warranty> and the <returns>returns policy</returns>.",
       "minimum": "The minimum order is <amount>x</amount>. Add another item to continue.",
       "confirm": "Place Order",
-      "callNote": "After you place the order we will contact you on WhatsApp to confirm the details."
+      "callNote": "After you place the order we will contact you on WhatsApp to confirm the details.",
+      "finishStepsHint": "Complete the delivery and payment steps to confirm your order."
     },
     "coupon": {
       "label": "Discount code",
@@ -1238,7 +1248,8 @@
       "paymentMethod": "Payment method",
       "terms": "Terms acceptance",
       "whatsAppNumber": "WhatsApp number"
-    }
+    },
+    "updatedNotice": "Some item prices or available quantities were updated to match current store stock."
   },
   "orderSuccess": {
     "pageTitle": "Order Received",

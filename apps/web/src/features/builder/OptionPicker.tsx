@@ -13,7 +13,7 @@ import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { showsInBuildPrice } from "./builder-summary";
 import { sortOptionGroups, type OptionSort } from "./builder-view-rules";
 import { formatBuilderSpecValue } from "./build-visual-map-rules";
-import { extractSpecFilters, groupOptions, matchesSpecFilter } from "./option-groups";
+import { extractSpecFilters, filterCompatibleGroups, groupOptions, matchesSpecFilter } from "./option-groups";
 import { OptionCard } from "./OptionCard";
 import { slotLimit, takesSeveralParts } from "./slot-limits";
 import { useOptions } from "./use-options";
@@ -39,8 +39,10 @@ interface OptionPickerProps {
 export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotFull, slotNames, specNames, warrantyVisible, onPick }: OptionPickerProps) {
   const t = useTranslations("builder.options");
   const td = useTranslations("ds");
+  const hasOtherParts = filledSlots.some((entry) => entry !== slot);
   const [condition, setCondition] = useState<Condition | null>(null);
   const [specFilter, setSpecFilter] = useState<{ specKey: string; value: string } | null>(null);
+  const [compatibleOnly, setCompatibleOnly] = useState(() => hasOtherParts);
   const [sort, setSort] = useState<OptionSort>("default");
   const [search, setSearch] = useState("");
   const query = useDebouncedValue(search.trim(), SEARCH_DELAY_MS);
@@ -49,8 +51,9 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
     groupOptions(options, selectedCodes, showsInBuildPrice(filledSlots.filter((entry) => entry !== slot), slot), slotFull),
     sort
   );
-  const specChips = extractSpecFilters(allGroups, specNames);
-  const groups = allGroups.filter((group) => matchesSpecFilter(group, specFilter));
+  const { visible: compatibilityFiltered, hiddenIncompatible } = filterCompatibleGroups(allGroups, compatibleOnly && hasOtherParts);
+  const specChips = extractSpecFilters(compatibilityFiltered, specNames);
+  const groups = compatibilityFiltered.filter((group) => matchesSpecFilter(group, specFilter));
   const chips: { value: Condition | null; label: string }[] = [
     { value: null, label: t("all") },
     ...CONDITIONS.map((value) => ({ value, label: value === "New" ? td("new") : td("used") }))
@@ -76,6 +79,13 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
           {chips.map((chip) => (
             <FilterChip key={chip.label} label={chip.label} selected={condition === chip.value} onToggle={() => setCondition(chip.value)} />
           ))}
+          {hasOtherParts ? (
+            <FilterChip
+              label={t("compatibleOnly")}
+              selected={compatibleOnly}
+              onToggle={() => setCompatibleOnly((cur) => !cur)}
+            />
+          ) : null}
         </div>
         <Select
           label={t("sort.label")}
@@ -104,6 +114,18 @@ export function OptionPicker({ slot, partsKey, selectedCodes, filledSlots, slotF
               />
             );
           })}
+        </div>
+      ) : null}
+      {hiddenIncompatible > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-border bg-surface px-3 py-2 text-caption text-text-2">
+          <span>{t("hiddenIncompatible", { count: hiddenIncompatible })}</span>
+          <button
+            type="button"
+            onClick={() => setCompatibleOnly(false)}
+            className="font-semibold text-link hover:underline"
+          >
+            {t("showAll")}
+          </button>
         </div>
       ) : null}
       {failed ? (

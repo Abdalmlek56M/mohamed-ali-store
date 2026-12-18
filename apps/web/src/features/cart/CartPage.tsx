@@ -29,7 +29,7 @@ interface CartPageProps {
 export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible, priceLabels }: CartPageProps) {
   const t = useTranslations("cart");
   const mounted = useMounted();
-  const { lines, count, subtotal, refresh, removedNotice } = useCart();
+  const { lines, count, subtotal, refresh, removedNotice, updatedNotice } = useCart();
 
   useEffect(() => {
     void refresh();
@@ -62,6 +62,7 @@ export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible,
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
             {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
+            {updatedNotice ? <Alert tone="info">{t("updatedNotice")}</Alert> : null}
             <section aria-label={t("linesLabel")} className="rounded-2xl border-0 bg-surface px-5 py-1 shadow-sm">
               <CartLines warrantyVisible={warrantyVisible} priceLabels={priceLabels} />
             </section>

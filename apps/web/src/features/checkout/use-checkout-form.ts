@@ -31,7 +31,7 @@ export function useCheckoutForm(settings: CheckoutSettings) {
   const router = useRouter();
   const session = useSession();
   const mounted = useMounted();
-  const { lines, subtotal, clear, refresh, removedNotice } = useCart();
+  const { lines, subtotal, clear, refresh, removedNotice, updatedNotice } = useCart();
   const [form, setForm] = useState<CheckoutFormState>(() => mergeDraft(readCheckoutDraft()));
   const [prefilled, setPrefilled] = useState(false);
   const [errors, setErrors] = useState<FieldKey[]>([]);
@@ -141,6 +141,7 @@ export function useCheckoutForm(settings: CheckoutSettings) {
     lines,
     subtotal,
     removedNotice,
+    updatedNotice,
     form,
     set,
     errors,
