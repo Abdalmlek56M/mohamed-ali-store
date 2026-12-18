@@ -241,7 +241,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         />
       ) : null}
 
-      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-bar px-4 py-2.5 text-on-bar">
+      <header className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-bar px-4 py-3 text-on-bar shadow-sm">
         <div className="flex items-center gap-3">
           <BrandLogo size="sm" />
           <Badge tone="brand" appearance="solid">
@@ -249,19 +249,19 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
           </Badge>
         </div>
 
-        <div className="flex flex-wrap items-center gap-4 text-small">
+        <div className="flex flex-wrap items-center gap-3 text-small">
           {canViewOrders ? (
             <>
-              <div className="hidden items-center gap-2 sm:flex">
+              <div className="hidden items-center gap-2 rounded-full bg-white/8 px-3 py-1.5 sm:flex">
                 <span className="text-on-bar-2">{t("todaySales")}:</span>
-                <span className="font-price font-bold text-on-bar">
+                <span className="font-price font-bold tabular-nums text-on-bar">
                   {todaySummary.count} · {formatEgp(todaySummary.total, locale)}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setTab("pickup")}
-                className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-on-bar transition-colors duration-120 ease-standard hover:bg-white/10"
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-full bg-white/8 px-3 py-1.5 text-on-bar transition-all duration-200 ease-standard hover:bg-white/15"
               >
                 <PackageCheck className="size-4 text-cyan" strokeWidth={ICON_STROKE} aria-hidden="true" />
                 <span>{t("pickupWaiting")}</span>
@@ -297,7 +297,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
             type="button"
             aria-label={theme === "dark" ? tShell("menu.light") : tShell("menu.dark")}
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="inline-flex size-9 items-center justify-center rounded-sm text-on-bar transition-colors duration-120 ease-standard hover:bg-white/10"
+            className="inline-flex size-10 items-center justify-center rounded-xl text-on-bar transition-colors duration-200 ease-standard hover:bg-white/10"
           >
             {theme === "dark" ? (
               <Sun className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -312,15 +312,15 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
             type="button"
             aria-label={tShell("menu.signOut")}
             onClick={() => setConfirmSignOut(true)}
-            className="inline-flex size-9 items-center justify-center rounded-sm text-on-bar transition-colors duration-120 ease-standard hover:bg-white/10"
+            className="inline-flex size-10 items-center justify-center rounded-xl text-on-bar transition-colors duration-200 ease-standard hover:bg-white/10"
           >
             <LogOut className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
           </button>
         </div>
       </header>
 
-      <nav aria-label={t("tabsLabel")} className="border-b border-border bg-surface px-4">
-        <div role="tablist" className="flex flex-wrap gap-1">
+      <nav aria-label={t("tabsLabel")} className="border-b border-border/70 bg-surface px-4 py-2.5">
+        <div role="tablist" className="inline-flex max-w-full flex-wrap gap-1.5 rounded-2xl bg-surface-2/80 p-1">
           {(
             [
               { id: "pos", label: t("tabs.pos"), Icon: ScanBarcode, count: null },
@@ -344,8 +344,8 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                   setTab(id);
                   if (id !== "pos" && canViewOrders) void loadOrders();
                 }}
-                className={`inline-flex min-h-12 items-center gap-2 border-b-2 px-4 text-body font-semibold transition-colors duration-120 ease-standard ${
-                  active ? "border-primary text-link" : "border-transparent text-text-2 hover:text-text"
+                className={`inline-flex min-h-[44px] items-center gap-2 rounded-xl px-4 text-body font-semibold transition-all duration-200 ease-standard ${
+                  active ? "bg-surface text-link shadow-xs ring-1 ring-border/60" : "text-text-2 hover:text-text"
                 }`}
               >
                 <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -378,13 +378,13 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                 <Skeleton variant="row" />
               </div>
             ) : pickupWaiting.length === 0 ? (
-              <div className="rounded-md border border-border bg-surface">
+              <div className="rounded-2xl bg-surface shadow-xs ring-1 ring-border/60">
                 <EmptyState icon={PackageCheck} title={t("pickup.empty")} />
               </div>
             ) : (
-              <ul className="grid gap-3 md:grid-cols-2">
+              <ul className="grid gap-4 md:grid-cols-2">
                 {pickupWaiting.map((order) => (
-                  <li key={order.id} className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5 transition-colors hover:border-border-strong">
+                  <li key={order.id} className="flex flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60 transition-all duration-200 ease-standard hover:shadow-md hover:ring-primary/40">
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex flex-col gap-0.5">
                         <span dir="ltr" className="font-price text-h4 font-bold text-text">
@@ -473,11 +473,11 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
             {ordersError ? (
               <Alert tone="danger">{t("ordersFailed")}</Alert>
             ) : lookupMatches.length === 0 ? (
-              <div className="rounded-md border border-border bg-surface">
+              <div className="rounded-2xl bg-surface shadow-xs ring-1 ring-border/60">
                 <EmptyState icon={Search} title={t("lookup.empty")} />
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-md border border-border bg-surface">
+              <div className="overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60">
                 <table className="w-full border-collapse text-small">
                   <thead className="border-b border-border bg-surface-2 text-caption text-text-2">
                     <tr>

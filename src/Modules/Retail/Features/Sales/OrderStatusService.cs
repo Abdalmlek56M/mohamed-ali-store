@@ -41,6 +41,8 @@ public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contex
                 await WarrantyRegistry.IssueForOrderAsync(db, order, now, cancellationToken);
                 await InvoiceRegistry.IssueForOrderAsync(db, order, invoice, now, cancellationToken);
             }
+            if (next == OrderStatus.Cancelled)
+                OrderRules.EnsureCanCancel(order);
             if (next == OrderStatus.Cancelled && order.Status == OrderStatus.Delivered)
                 await WarrantyRegistry.VoidForOrderAsync(db, order.Id, "Order cancelled", actorId, now, cancellationToken);
             if (next == OrderStatus.Cancelled && order.Status != OrderStatus.New)

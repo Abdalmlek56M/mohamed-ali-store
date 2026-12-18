@@ -128,4 +128,70 @@ public static class PartnerRules
         }
         return result;
     }
+
+    public sealed record OrderComponentExpenseTarget(Guid ComponentId, Guid UnitId, Guid? AssemblyId, decimal NetRevenue);
+
+    /// <summary>
+    /// Business rule §7: net profit of a financed unit = allocated revenue - discount - direct expense - actual purchase cost.
+    /// </summary>
+    public static decimal FinancedUnitNetProfit(decimal revenue, decimal discount, decimal directExpense, decimal cost) =>
+        decimal.Round(revenue - discount - directExpense - cost, 2);
+
+    /// <summary>
+    /// Allocates Direct expenses linked to a unit, assembly, or order across the order's components without double-deducting.
+    /// Precedence per expense: UnitId > AssemblyId > OrderId.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, decimal> AllocateDirectExpenses(
+        Guid orderId,
+        IReadOnlyList<OrderComponentExpenseTarget> components,
+        IReadOnlyList<RetailExpense> directExpenses)
+    {
+        var totals = components.ToDictionary(c => c.ComponentId, _ => 0m);
+        if (components.Count == 0 || directExpenses.Count == 0) return totals;
+
+        foreach (var expense in directExpenses)
+        {
+            if (expense.Classification != ExpenseClassification.Direct || expense.Amount <= 0m) continue;
+            var matches = expense.UnitId is Guid unitId
+                ? components.Where(c => c.UnitId == unitId).ToList()
+                : expense.AssemblyId is Guid assemblyId
+                    ? components.Where(c => c.AssemblyId == assemblyId).ToList()
+                    : expense.OrderId == orderId
+                        ? components.ToList()
+                        : [];
+            if (matches.Count == 0) continue;
+
+            var totalAmount = decimal.Round(expense.Amount, 2);
+            if (matches.Count == 1)
+            {
+                totals[matches[0].ComponentId] += totalAmount;
+                continue;
+            }
+
+            var totalWeight = matches.Sum(m => Math.Max(0m, m.NetRevenue));
+            var assigned = 0m;
+            for (var index = 0; index < matches.Count; index++)
+            {
+                decimal share;
+                if (index == matches.Count - 1)
+                {
+                    share = decimal.Round(totalAmount - assigned, 2);
+                }
+                else
+                {
+                    var weight = Math.Max(0m, matches[index].NetRevenue);
+                    share = totalWeight > 0m
+                        ? decimal.Round(totalAmount * weight / totalWeight, 2)
+                        : decimal.Round(totalAmount / matches.Count, 2);
+                    assigned += share;
+                }
+                totals[matches[index].ComponentId] += share;
+            }
+        }
+
+        foreach (var key in totals.Keys.ToList())
+            totals[key] = decimal.Round(totals[key], 2);
+
+        return totals;
+    }
 }

@@ -141,7 +141,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
             <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 md:block">
               <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("next")} onClick={() => move(1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
             </div>
-            <span dir="ltr" className="pointer-events-none absolute bottom-3 start-1/2 -translate-x-1/2 rounded-full bg-secondary/90 px-3 py-0.5 font-price text-caption tabular-nums text-on-secondary backdrop-blur-xs">
+            <span dir="ltr" className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-secondary/90 px-3 py-0.5 font-price text-caption tabular-nums text-on-secondary backdrop-blur-xs">
               {selected + 1} / {count}
             </span>
           </>

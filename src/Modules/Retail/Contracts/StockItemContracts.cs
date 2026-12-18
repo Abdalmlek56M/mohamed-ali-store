@@ -15,17 +15,20 @@ public sealed record StockItemAdminView(Guid Id, string Code, string Condition, 
     bool HasBox, bool IsHidden, bool IsPublished, string? InternalNote, IReadOnlyDictionary<string, string> Specs,
     IReadOnlyList<StockItemPhoto> Photos, int AvailableCount, int DaysInStock, DateTimeOffset CreatedAtUtc, long RowVersion,
     IReadOnlyList<StockUnitView> Units, ItemPriceOptions? PriceOptions = null, bool ExcludedFromStockValue = false,
-    string? Description = null, string? DescriptionEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
+    string? Description = null, string? DescriptionEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null,
+    int? MaxDisplayedCount = null);
 public sealed record StockItemQuery(string? Search = null, Guid? CategoryId = null, string? Condition = null, bool? Hidden = null,
     bool? InStock = null, int Page = 1, int PageSize = 50);
 /// <summary>Warranty is resolved from the settings list by the caller before it reaches Retail.</summary>
 public sealed record StockItemUpdate(string? ModelName, Guid? CategoryId, Guid? BrandId, Guid? ProductId, decimal Price, decimal? WithBoardExtra,
     decimal? AloneExtra, string? WarrantyLabel, int? WarrantyMonths, bool HasBox, bool IsHidden, string? InternalNote,
     IReadOnlyDictionary<string, string>? Specs, long RowVersion, ItemPriceOptions? PriceOptions = null, bool ExcludedFromStockValue = false,
-    string? Description = null, string? DescriptionEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
+    string? Description = null, string? DescriptionEn = null, DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null,
+    int? MaxDisplayedCount = null);
 public sealed record StockVisibilityRequest(IReadOnlyList<Guid> Ids, bool Hidden);
 /// <summary>More pieces of an item already in stock: how many, what each cost, optional source and per-unit serial numbers.</summary>
-public sealed record RestockRequest(int Quantity, decimal UnitCost, string? Source = null, IReadOnlyList<string>? SerialNumbers = null);
+public sealed record RestockRequest(int Quantity, decimal UnitCost, string? Source = null, IReadOnlyList<string>? SerialNumbers = null,
+    int? MaxDisplayedCount = null);
 /// <summary>Assigns, updates, or clears the serial number of one inventory unit.</summary>
 public sealed record UnitSerialRequest(string? SerialNumber);
 

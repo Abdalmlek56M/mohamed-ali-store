@@ -4,7 +4,7 @@ import type { Category } from "../categories/categories-api.ts";
 import type { Partner } from "../expenses/expenses-api.ts";
 import type { StockItem, StockUnit } from "./inventory-api.ts";
 import {
-  categoryPath, countTooFewPhotos, expectedProfit, groupByBuild, itemCost, itemFormValid, itemModes, itemPartner, restockInput, leftOutOfStockValue, modesOk, pickedIds, STOCK_AGE_DAYS, stockAge, stockState, toItemForm, toUpdateRequest, MIN_PHOTOS_TO_PUBLISH, photosTooFew, triState, unitPercent, unitStatusKey
+  categoryPath, countTooFewPhotos, displayCapValid, displayedStockCount, expectedProfit, groupByBuild, itemCost, itemFormValid, itemModes, itemPartner, parseDisplayCap, restockInput, leftOutOfStockValue, modesOk, pickedIds, STOCK_AGE_DAYS, stockAge, stockState, toItemForm, toUpdateRequest, MIN_PHOTOS_TO_PUBLISH, photosTooFew, triState, unitPercent, unitStatusKey
 } from "./inventory-rules.ts";
 
 const unit = (patch: Partial<StockUnit>): StockUnit => ({
@@ -207,5 +207,32 @@ describe("restockInput", () => {
     for (const [quantity, cost] of [["0", "10"], ["1001", "10"], ["2.5", "10"], ["", "10"], ["3", ""], ["3", "-1"], ["3", "1.234"], ["x", "10"]]) {
       assert.equal(restockInput(quantity!, cost!), null, `${quantity} / ${cost}`);
     }
+  });
+});
+
+describe("storefront display cap (maxDisplayedCount)", () => {
+  it("round-trips null and numeric display caps through the form and update request", () => {
+    const uncapped = item([unit({})]);
+    assert.equal(toItemForm(uncapped).maxDisplayedCount, "");
+    assert.equal(toUpdateRequest(toItemForm(uncapped), uncapped).maxDisplayedCount, null);
+
+    const capped = item([unit({}), unit({ id: "u2" })], { maxDisplayedCount: 1 });
+    assert.equal(toItemForm(capped).maxDisplayedCount, "1");
+    assert.equal(toUpdateRequest(toItemForm(capped), capped).maxDisplayedCount, 1);
+    assert.equal(toUpdateRequest({ ...toItemForm(capped), maxDisplayedCount: "0" }, capped).maxDisplayedCount, 0);
+  });
+
+  it("validates integer range 0..availableCount and computes displayed count", () => {
+    assert.equal(parseDisplayCap(""), null);
+    assert.equal(parseDisplayCap("7"), 7);
+    assert.equal(parseDisplayCap("-1"), null);
+    assert.equal(displayCapValid("", 10), true);
+    assert.equal(displayCapValid("7", 10), true);
+    assert.equal(displayCapValid("0", 10), true);
+    assert.equal(displayCapValid("11", 10), false);
+    assert.equal(displayCapValid("2.5", 10), false);
+    assert.equal(displayedStockCount(10, null), 10);
+    assert.equal(displayedStockCount(10, 7), 7);
+    assert.equal(displayedStockCount(3, 7), 3);
   });
 });

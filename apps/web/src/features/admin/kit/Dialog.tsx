@@ -33,11 +33,11 @@ export function Dialog({ open, onClose, title, children, wide = false }: DialogP
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
-      className={`m-auto ${wide ? "w-[min(760px,calc(100vw-32px))]" : "w-[min(440px,calc(100vw-32px))]"} rounded-lg border border-border bg-surface p-0 text-text shadow-lg backdrop:bg-scrim`}
+      className={`m-auto ${wide ? "w-[min(760px,calc(100vw-32px))]" : "w-[min(440px,calc(100vw-32px))]"} rounded-2xl bg-surface p-0 text-text shadow-lg ring-1 ring-border/70 backdrop:bg-scrim`}
     >
       {open ? (
-        <div className="flex flex-col gap-4 p-5">
-          <h2 id={titleId} className="font-display text-h3 text-text">
+        <div className="flex flex-col gap-4 p-5 sm:p-6">
+          <h2 id={titleId} className="font-display text-h3 font-semibold text-text">
             {title}
           </h2>
           {children}

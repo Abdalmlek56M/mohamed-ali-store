@@ -79,6 +79,41 @@ public sealed class InventoryUnitService(IDbContextFactory<RetailDbContext> cont
         }
     }
 
+    public async Task<bool> HasReceiptForPurchaseAsync(Guid purchaseId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.Receipts.AsNoTracking().AnyAsync(r => r.PurchaseId == purchaseId, cancellationToken);
+    }
+
+    /// <summary>Compensating rollback for a freshly-created receipt when a cross-module purchase receipt fails downstream.</summary>
+    public async Task RollbackUnreceivedReceiptAsync(Guid receiptId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var receipt = await db.Receipts.SingleOrDefaultAsync(r => r.Id == receiptId, cancellationToken);
+            if (receipt is null) return;
+            var units = await db.Units.Where(u => u.ReceiptId == receiptId).ToListAsync(cancellationToken);
+            if (units.Any(u => u.Status != UnitStatus.Available || u.AssemblyId != null))
+                throw new RetailException(409, "Cannot roll back a receipt whose units are already in use.");
+            var itemIds = units.Select(u => u.StockItemId).Distinct().ToList();
+            db.Units.RemoveRange(units);
+            await db.SaveChangesAsync(cancellationToken);
+            if (itemIds.Count > 0)
+            {
+                var emptyItems = await db.StockItems
+                    .Where(item => itemIds.Contains(item.Id) && !db.Units.Any(u => u.StockItemId == item.Id))
+                    .ToListAsync(cancellationToken);
+                db.StockItems.RemoveRange(emptyItems);
+            }
+            db.Receipts.Remove(receipt);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
+    }
+
     internal static UnitView MapUnit(InventoryUnit unit, bool includeCosts, bool includeSerials) => new(unit.Id, unit.StockItemId,
         unit.StockItem.Code, unit.ProductId, unit.Name, unit.Condition, unit.InspectionCondition,
         includeSerials ? unit.SerialNumber : null, includeCosts ? unit.SourceName : null, includeCosts ? unit.SourceType : null,

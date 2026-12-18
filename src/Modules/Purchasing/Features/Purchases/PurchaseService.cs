@@ -112,6 +112,7 @@ public sealed class PurchaseService(IDbContextFactory<PurchasingDbContext> conte
         purchase.EnsureDraft();
         EnsureVersion(purchase, rowVersion);
         purchase.Seller = await FindSellerAsync(db, request.SellerId, cancellationToken);
+        db.PurchaseLines.RemoveRange(purchase.Lines);
         purchase.Revise(purchase.Seller.Id, checkedPurchase, now);
         purchase.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
@@ -154,20 +155,44 @@ public sealed class PurchaseService(IDbContextFactory<PurchasingDbContext> conte
         return ToView(purchase);
     }
 
-    /// <summary>Closes a draft as received. The status check is part of the update, so two receipts cannot both win.</summary>
+    /// <summary>Closes a draft as received. Optimistic concurrency on RowVersion ensures two receipts cannot both win.</summary>
     public async Task<PurchaseView> MarkReceivedAsync(Guid id, Guid? assemblyId, CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var updated = await db.Purchases.Where(purchase => purchase.Id == id && purchase.Status == PurchaseStatus.Draft)
-            .ExecuteUpdateAsync(setters => setters
-                .SetProperty(purchase => purchase.Status, PurchaseStatus.Received)
-                .SetProperty(purchase => purchase.ReceivedAtUtc, now)
-                .SetProperty(purchase => purchase.AssemblyId, assemblyId)
-                .SetProperty(purchase => purchase.UpdatedAtUtc, now)
-                .SetProperty(purchase => purchase.RowVersion, purchase => purchase.RowVersion + 1), cancellationToken);
-        if (updated == 0) throw new PurchasingException(409, "This purchase is no longer a draft.");
-        return ToView(await LoadAsync(db, id, track: false, cancellationToken));
+        var purchase = await db.Purchases.Include(item => item.Seller).Include(item => item.Lines)
+            .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (purchase is null || purchase.Status != PurchaseStatus.Draft)
+            throw new PurchasingException(409, "This purchase is no longer a draft.");
+        purchase.Status = PurchaseStatus.Received;
+        purchase.ReceivedAtUtc = now;
+        purchase.AssemblyId = assemblyId;
+        purchase.UpdatedAtUtc = now;
+        purchase.RowVersion++;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new PurchasingException(409, "This purchase is no longer a draft.");
+        }
+        return ToView(purchase);
+    }
+
+    /// <summary>Compensating rollback: reverts a freshly marked-received purchase back to Draft if downstream payment fails.</summary>
+    public async Task RevertToDraftAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var purchase = await db.Purchases.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (purchase is null || purchase.Status != PurchaseStatus.Received) return;
+        purchase.Status = PurchaseStatus.Draft;
+        purchase.ReceivedAtUtc = null;
+        purchase.AssemblyId = null;
+        purchase.UpdatedAtUtc = now;
+        purchase.RowVersion++;
+        await db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>A PO code ("po-31") matches that purchase; any other text matches the seller's name or phone.</summary>

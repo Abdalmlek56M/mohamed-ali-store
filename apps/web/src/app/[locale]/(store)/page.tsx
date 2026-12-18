@@ -155,18 +155,14 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
               stripBanners.length === 1
                 ? "grid-cols-1"
                 : stripBanners.length === 2
-                  ? "md:grid-cols-2"
-                  : "md:grid-cols-4"
+                  ? "grid-cols-1 md:grid-cols-2"
+                  : stripBanners.length === 3
+                    ? "grid-cols-1 md:grid-cols-3"
+                    : "grid-cols-1 md:grid-cols-2 lg:grid-cols-4"
             )}
           >
-            {stripBanners.map((b, idx) => (
-              <div
-                key={b.id}
-                className={cx(
-                  stripBanners.length >= 3 && idx < 3 && "md:col-span-2",
-                  stripBanners.length >= 3 && idx >= 3 && "md:col-span-1"
-                )}
-              >
+            {stripBanners.map((b) => (
+              <div key={b.id} className="min-w-0">
                 <PromoBanner
                   size="sm"
                   tone={b.tone}
@@ -174,8 +170,9 @@ export default async function HomePage({ params }: { params: Promise<{ locale: s
                   {...(b.text ? { text: b.text } : {})}
                   ctaLabel={b.ctaLabel ?? th("hero.viewOffer")}
                   href={b.href ?? "/products"}
-                  {...(b.imageSrc ? { imageSrc: b.imageSrc } : {})}
+                  {...(b.imageSrc ? { imageSrc: b.imageSrc, isArtwork: true } : {})}
                   icon="offers"
+                  className="h-full"
                 />
               </div>
             ))}

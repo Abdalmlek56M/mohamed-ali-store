@@ -61,24 +61,41 @@ public sealed class CustomerMergeService(
     /// <summary>The source's default address loses its flag when the target already has a default (one default per account).</summary>
     private static async Task<int> MoveAddressesAsync(IdentityDbContext db, Guid targetId, Guid sourceId, CancellationToken cancellationToken)
     {
-        if (await db.CustomerAddresses.AnyAsync(address => address.UserAccountId == targetId && address.IsDefault && !address.IsDeleted, cancellationToken))
-            await db.CustomerAddresses.Where(address => address.UserAccountId == sourceId && address.IsDefault)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(address => address.IsDefault, false), cancellationToken);
-        return await db.CustomerAddresses.Where(address => address.UserAccountId == sourceId && !address.IsDeleted)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(address => address.UserAccountId, targetId), cancellationToken);
+        var clearDefault = await db.CustomerAddresses.AnyAsync(address => address.UserAccountId == targetId && address.IsDefault && !address.IsDeleted, cancellationToken);
+        var addresses = await db.CustomerAddresses.Where(address => address.UserAccountId == sourceId).ToListAsync(cancellationToken);
+        var moved = 0;
+        foreach (var address in addresses)
+        {
+            var changed = false;
+            if (clearDefault && address.IsDefault)
+            {
+                address.IsDefault = false;
+                changed = true;
+            }
+            if (!address.IsDeleted)
+            {
+                address.UserAccountId = targetId;
+                moved++;
+                changed = true;
+            }
+            if (changed) address.RowVersion++;
+        }
+        return moved;
     }
 
     /// <summary>The Google link moves only when the target has none; otherwise the source's link is dropped.</summary>
     private static async Task<bool> MoveGoogleLinkAsync(IdentityDbContext db, Guid targetId, Guid sourceId, CancellationToken cancellationToken)
     {
         var targetHasLink = await db.ExternalLogins.AnyAsync(link => link.UserAccountId == targetId && link.Provider == Authentication.GoogleSignInService.Provider, cancellationToken);
-        var sourceLinks = db.ExternalLogins.Where(link => link.UserAccountId == sourceId && link.Provider == Authentication.GoogleSignInService.Provider);
+        var sourceLinks = await db.ExternalLogins.Where(link => link.UserAccountId == sourceId && link.Provider == Authentication.GoogleSignInService.Provider).ToListAsync(cancellationToken);
+        if (sourceLinks.Count == 0) return false;
         if (targetHasLink)
         {
-            await sourceLinks.ExecuteDeleteAsync(cancellationToken);
+            db.ExternalLogins.RemoveRange(sourceLinks);
             return false;
         }
-        return await sourceLinks.ExecuteUpdateAsync(setters => setters.SetProperty(link => link.UserAccountId, targetId), cancellationToken) > 0;
+        foreach (var link in sourceLinks) link.UserAccountId = targetId;
+        return true;
     }
 
     private static async Task<(UserAccount Target, UserAccount Source)> LoadAsync(IdentityDbContext db, Guid targetId, Guid sourceId,

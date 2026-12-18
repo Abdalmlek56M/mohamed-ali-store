@@ -33,7 +33,7 @@ function Cell({ label, children }: { label: string; children: ReactNode }) {
 
 function LineCard({ below, children }: { below: boolean; children: ReactNode }) {
   return (
-    <li className={`flex flex-col gap-3 rounded-md border p-3.5 ${below ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}>{children}</li>
+    <li className={`flex flex-col gap-3 rounded-2xl p-4 shadow-2xs ring-1 transition-all duration-200 ease-standard ${below ? "bg-danger-soft/60 ring-danger" : "bg-surface ring-border/60"}`}>{children}</li>
   );
 }
 

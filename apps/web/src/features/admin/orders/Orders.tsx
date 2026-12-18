@@ -136,7 +136,7 @@ export function Orders() {
               xmlHref={datasetExportHref("orders", "xml")}
               csvHref={datasetExportHref("orders", "csv")}
             />
-            <div role="group" aria-label={t("view.label")} className="flex rounded-md border border-border bg-surface p-1 print:hidden">
+            <div role="group" aria-label={t("view.label")} className="flex rounded-2xl bg-surface-2/80 p-1 ring-1 ring-border/60 print:hidden">
               <Button size="sm" variant={board ? "ghost" : "primary"} iconStart={List} aria-pressed={!board} onClick={() => set({ view: "" })}>{t("view.table")}</Button>
               <Button size="sm" variant={board ? "primary" : "ghost"} iconStart={Columns3} aria-pressed={board} onClick={() => set({ view: "board", status: "", todo: "" })}>{t("view.board")}</Button>
             </div>

@@ -34,7 +34,7 @@ export function ExtendWarrantyDialog({ warranty, onClose, onDone }: WarrantyDial
           const value = extendMonths(months);
           if (value === null) return;
           void submit.run(async () => {
-            await extendWarranty(warranty.id, value, reason.trim() || null);
+            await extendWarranty(warranty.id, value, reason.trim() || null, warranty.rowVersion);
             onDone();
             onClose();
           }, t("done"));

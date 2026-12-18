@@ -28,17 +28,37 @@ public sealed class PurchaseReceiptService(PurchaseService purchases, InventoryU
                 line.HasBox, line.IsHidden, line.InternalNote, specs, line.PartnerId, line.BrandId));
         }
         var source = new ReceiptSource(purchase.Seller.Name, purchase.Seller.Kind, purchase.Kind, purchase.PurchaseDate);
-        var receipt = await inventory.ReceiveAsync(new ReceiveRequest(purchase.Id, purchase.Notes, source, lines), actorId, cancellationToken);
-        Guid? assemblyId = null;
-        if (purchase.KeepAsBuild)
+        var hadReceiptBefore = await inventory.HasReceiptForPurchaseAsync(purchase.Id, cancellationToken);
+        Guid? createdReceiptId = null;
+        Guid? createdAssemblyId = null;
+        var markedReceived = false;
+        ReceiptResult receipt;
+        PurchaseView received;
+        try
         {
-            var unitIds = receipt.Items.SelectMany(item => item.Units).Select(unit => unit.Id).ToList();
-            var build = await assemblies.CreateAssemblyAsync(new AssemblyCreateRequest(purchase.BuildName ?? $"PC {purchase.Code}", unitIds), cancellationToken: cancellationToken);
-            assemblyId = build.Id;
+            receipt = await inventory.ReceiveAsync(new ReceiveRequest(purchase.Id, purchase.Notes, source, lines), actorId, cancellationToken);
+            if (!hadReceiptBefore) createdReceiptId = receipt.ReceiptId;
+            if (purchase.KeepAsBuild)
+            {
+                var unitIds = receipt.Items.SelectMany(item => item.Units).Select(unit => unit.Id).ToList();
+                var build = await assemblies.CreateAssemblyAsync(new AssemblyCreateRequest(purchase.BuildName ?? $"PC {purchase.Code}", unitIds), cancellationToken: cancellationToken);
+                createdAssemblyId = build.Id;
+            }
+            received = await purchases.MarkReceivedAsync(purchase.Id, createdAssemblyId, cancellationToken);
+            markedReceived = true;
+            if (purchase.PaidAmount > 0 && payKind is not null)
+                await money.PayPurchaseAsync(purchase.Id, purchase.Code, payKind, purchase.PaidAmount, purchase.PurchaseDate, actorId, cancellationToken);
         }
-        var received = await purchases.MarkReceivedAsync(purchase.Id, assemblyId, cancellationToken);
-        if (purchase.PaidAmount > 0 && payKind is not null)
-            await money.PayPurchaseAsync(purchase.Id, purchase.Code, payKind, purchase.PaidAmount, purchase.PurchaseDate, actorId, cancellationToken);
+        catch
+        {
+            if (markedReceived)
+                try { await purchases.RevertToDraftAsync(purchase.Id, CancellationToken.None); } catch { /* preserve original */ }
+            if (createdAssemblyId is Guid aid)
+                try { await assemblies.RollbackDraftBuildAsync(aid, CancellationToken.None); } catch { /* preserve original */ }
+            if (createdReceiptId is Guid rid)
+                try { await inventory.RollbackUnreceivedReceiptAsync(rid, CancellationToken.None); } catch { /* preserve original */ }
+            throw;
+        }
         await CopyPhotosAsync(purchase.Lines, lines, receipt.Items, cancellationToken);
         return new PurchaseReceived(received, receipt);
     }

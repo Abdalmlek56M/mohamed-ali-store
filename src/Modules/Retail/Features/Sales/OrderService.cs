@@ -110,6 +110,7 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
                 ?? throw new RetailException(404, "Order was not found.");
             if (order.Status != OrderStatus.New)
                 throw new RetailException(409, "Only orders awaiting confirmation can be cancelled.");
+            OrderRules.EnsureCanCancel(order);
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             order.Status = OrderStatus.Cancelled;
             order.UpdatedAtUtc = now;

@@ -96,11 +96,13 @@ public sealed class GoogleSignInService(
                     throw new IdentityException(403, "Only an Owner can unlink another Owner's Google account.");
             }
         }
-        var removed = await db.ExternalLogins
+        var links = await db.ExternalLogins
             .Where(link => link.UserAccountId == accountId && link.Provider == Provider)
-            .ExecuteDeleteAsync(cancellationToken);
-        if (removed == 0)
+            .ToListAsync(cancellationToken);
+        if (links.Count == 0)
             throw new IdentityException(404, "No Google account is linked.");
+        db.ExternalLogins.RemoveRange(links);
+        await db.SaveChangesAsync(cancellationToken);
         await AuditAsync("Identity.Google.Unlinked", actorId, accountId, cancellationToken);
     }
 

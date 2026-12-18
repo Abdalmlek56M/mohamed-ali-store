@@ -14,7 +14,7 @@ export function StickySaveBar({ dirty, busy, onReset }: { dirty: boolean; busy: 
     <div
       role="region"
       aria-label={t("label")}
-      className="sticky bottom-3 z-20 -mx-1 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-strong bg-surface p-3 shadow-lg max-md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
+      className="sticky bottom-3 z-20 -mx-1 mt-2 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface p-3.5 shadow-lg ring-1 ring-border-strong/70 max-md:bottom-[calc(0.75rem+env(safe-area-inset-bottom))]"
     >
       <span className="flex items-center gap-2 text-body font-semibold text-text">
         <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-primary" />

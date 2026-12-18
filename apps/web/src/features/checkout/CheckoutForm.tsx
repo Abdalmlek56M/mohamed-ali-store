@@ -86,9 +86,9 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
   }
 
   const wizardSteps: { id: WizardStep; label: string; icon: typeof UserRound }[] = [
-    { id: 1, label: isAr ? "بياناتك" : "Your Info", icon: UserRound },
-    { id: 2, label: isAr ? "التوصيل والعنوان" : "Delivery", icon: MapPin },
-    { id: 3, label: isAr ? "الدفع والتأكيد" : "Payment", icon: CreditCard }
+    { id: 1, label: t("wizard.step1"), icon: UserRound },
+    { id: 2, label: t("wizard.step2"), icon: MapPin },
+    { id: 3, label: t("wizard.step3"), icon: CreditCard }
   ];
 
   const body = (): ReactNode => {
@@ -152,19 +152,19 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
         className="flex flex-col gap-6 pb-24"
       >
         {/* Sleek clickable 3-step progress bar */}
-        <nav aria-label={isAr ? "خطوات إتمام الطلب" : "Checkout steps"} className="rounded-2xl bg-surface p-3 shadow-xs sm:p-4">
-          <ol className="grid grid-cols-3 gap-2 sm:gap-4">
+        <nav aria-label={t("wizard.navLabel")} className="rounded-2xl bg-surface p-2.5 shadow-xs sm:p-4">
+          <ol className="grid grid-cols-3 gap-1.5 sm:gap-4">
             {wizardSteps.map(({ id, label, icon: Icon }) => {
               const done = id < step;
               const current = id === step;
               return (
-                <li key={id}>
+                <li key={id} className="min-w-0">
                   <button
                     type="button"
                     onClick={() => jumpToStep(id)}
                     aria-current={current ? "step" : undefined}
                     className={cx(
-                      "flex w-full items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-small font-semibold transition-[background-color,color,box-shadow] duration-200 ease-standard sm:justify-start sm:px-4",
+                      "flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl px-2 py-2 text-caption font-semibold transition-[background-color,color,box-shadow] duration-200 ease-standard sm:justify-start sm:gap-2 sm:px-4 sm:py-2.5 sm:text-small",
                       current
                         ? "bg-primary text-on-primary shadow-sm"
                         : done
@@ -174,7 +174,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
                   >
                     <span
                       className={cx(
-                        "inline-flex size-6 shrink-0 items-center justify-center rounded-full text-caption font-bold",
+                        "inline-flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-bold sm:size-6 sm:text-caption",
                         current ? "bg-white/20 text-on-primary" : done ? "bg-primary text-on-primary" : "bg-surface text-text-3"
                       )}
                     >
@@ -205,8 +205,8 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
                   onLogin={() => setSigningIn(true)}
                 />
                 <div className="flex justify-end">
-                  <Button type="button" size="lg" iconEnd={ArrowRight} flipIconEnd className="min-h-[46px] rounded-xl px-7 shadow-sm" onClick={() => goToNextStep(2)}>
-                    {isAr ? "المتابعة للتوصيل" : "Continue to Delivery"}
+                  <Button type="button" size="lg" iconEnd={ArrowRight} flipIconEnd className="min-h-[46px] w-full rounded-xl px-7 shadow-sm sm:w-auto" onClick={() => goToNextStep(2)}>
+                    {t("wizard.continueDelivery")}
                   </Button>
                 </div>
               </div>
@@ -220,10 +220,10 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
                 />
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <Button type="button" variant="outline" size="lg" iconStart={isAr ? ArrowRight : ArrowLeft} className="min-h-[46px] rounded-xl px-5" onClick={() => setStep(1)}>
-                    {isAr ? "السابق" : "Back"}
+                    {t("wizard.back")}
                   </Button>
-                  <Button type="button" size="lg" iconEnd={ArrowRight} flipIconEnd className="min-h-[46px] rounded-xl px-7 shadow-sm" onClick={() => goToNextStep(3)}>
-                    {isAr ? "تأكيد العنوان والمتابعة للدفع" : "Confirm Address & Continue"}
+                  <Button type="button" size="lg" iconEnd={ArrowRight} flipIconEnd className="min-h-[46px] flex-1 rounded-xl px-7 shadow-sm sm:flex-initial" onClick={() => goToNextStep(3)}>
+                    {t("wizard.continuePayment")}
                   </Button>
                 </div>
               </div>
@@ -238,7 +238,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
                 <ExtrasSection form={form} set={set} errors={combinedErrors} leadSources={settings.leadSources} />
                 <div className="flex items-center justify-start">
                   <Button type="button" variant="outline" size="md" iconStart={isAr ? ArrowRight : ArrowLeft} className="min-h-[42px] rounded-xl px-5" onClick={() => setStep(2)}>
-                    {isAr ? "العودة لتعديل العنوان" : "Back to Address"}
+                    {t("wizard.backAddress")}
                   </Button>
                 </div>
               </div>

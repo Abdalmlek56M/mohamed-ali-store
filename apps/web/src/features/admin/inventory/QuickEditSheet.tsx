@@ -32,18 +32,18 @@ function Editor({ item, tree, onClose, onChanged }: QuickEditProps & { item: Sto
   }, [canReadWarranties]));
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto overscroll-contain bg-paper p-4 md:p-5">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto overscroll-contain bg-bg p-4 md:p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h2 className="m-0 type-section-title">{t("title")}</h2>
-          <p dir="auto" className="m-0 truncate text-sm text-ink-muted [unicode-bidi:isolate]"><span dir="ltr" className="font-mono font-bold">{item.code}</span> {item.modelName}</p>
+          <h2 className="m-0 font-display text-h3 font-semibold text-text">{t("title")}</h2>
+          <p dir="auto" className="m-0 truncate text-small text-text-2 [unicode-bidi:isolate]"><span dir="ltr" className="font-price font-bold text-text">{item.code}</span> {item.modelName}</p>
         </div>
         <IconButton icon={CloseIcon} label={t("close")} onClick={onClose} />
       </div>
       {state.status === "loading" ? <LoadingCard className="h-48" label={t("loading")} /> : null}
       {state.status === "error" ? <ErrorPanel message={t("failed")} retryLabel={t("retry")} onRetry={reload} /> : null}
       {state.status === "ready" ? (
-        <section className="rounded-card border border-line bg-surface p-4">
+        <section className="rounded-2xl bg-surface p-4 shadow-xs ring-1 ring-border/60 sm:p-5">
           <StockItemForm
             item={item} tree={tree} brands={state.data.brands} warrantyLabels={state.data.warrantyLabels} canEdit showCosts={has("Inventory.ViewCosts")}
             onSaved={() => {

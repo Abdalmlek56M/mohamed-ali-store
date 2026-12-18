@@ -202,7 +202,7 @@ export function BannersScreen() {
       />
 
       {banners.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-surface p-10 text-center">
+        <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-border bg-surface p-10 text-center shadow-xs">
           <p className="m-0 text-body font-semibold text-text">{t("empty")}</p>
           <p className="m-0 max-w-md text-small text-text-2">{t("emptyHint")}</p>
           <Button variant="primary" size="sm" iconStart={Plus} onClick={openNew}>
@@ -218,7 +218,7 @@ export function BannersScreen() {
             const cta = isAr ? banner.ctaLabelAr : banner.ctaLabelEn;
             const href = resolveBannerHref(banner.linkType, banner.linkTarget);
             return (
-              <article key={banner.id} className="flex flex-col overflow-hidden rounded-lg border border-border bg-surface shadow-xs">
+              <article key={banner.id} className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 transition-shadow duration-200 ease-standard hover:shadow-md">
                 <div className="p-3">
                   <PromoBanner
                     size="sm"

@@ -37,7 +37,7 @@ public static partial class RetailEndpoints
         var update = new StockItemUpdate(request.ModelName, request.CategoryId, request.BrandId, request.ProductId, request.Price,
             request.WithBoardExtra, request.AloneExtra, label, months, request.HasBox, request.IsHidden, request.InternalNote,
             await categorySpecs.CheckValuesAsync(request.CategoryId, request.Specs ?? [], ct), request.RowVersion, request.PriceOptions, request.ExcludedFromStockValue,
-            request.Description, request.DescriptionEn, request.PublishAtUtc, request.UnpublishAtUtc);
+            request.Description, request.DescriptionEn, request.PublishAtUtc, request.UnpublishAtUtc, request.MaxDisplayedCount);
         return TypedResults.Ok(await items.UpdateAsync(id, update, context.HasPermission("Inventory.ViewCosts"),
             context.HasPermission("Inventory.ViewSerials"), ct));
     }
@@ -140,5 +140,5 @@ public sealed record StockItemUpdateRequest(string? ModelName, Guid? CategoryId,
     decimal? AloneExtra, string? WarrantyLabel, bool HasBox, bool IsHidden, string? InternalNote,
     Dictionary<string, string>? Specs, long RowVersion, ItemPriceOptions? PriceOptions = null,
     bool ExcludedFromStockValue = false, string? Description = null, string? DescriptionEn = null,
-    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null);
+    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null, int? MaxDisplayedCount = null);
 public sealed record StockVisibilityResult(int Updated);

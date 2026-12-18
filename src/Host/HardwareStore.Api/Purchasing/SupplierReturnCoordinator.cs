@@ -29,7 +29,7 @@ public sealed class SupplierReturnCoordinator(SellerService sellers, PurchaseSer
             throw new RetailException(400, "Select a purchase to deduct from its remaining balance.");
         }
 
-        var created = await returns.CreateAsync(new SupplierReturnCreateCommand(
+        var (created, previousUnitStatus) = await returns.CreateTrackedAsync(new SupplierReturnCreateCommand(
             seller.Id, seller.Name, request.PurchaseId, purchaseCode, request.UnitId,
             request.ItemCode, request.ItemName, request.SerialNumber, request.Category,
             request.Settlement, request.RefundAmount, request.RefundAccountId,
@@ -37,7 +37,16 @@ public sealed class SupplierReturnCoordinator(SellerService sellers, PurchaseSer
 
         if (created.Settlement == SupplierReturnSettlement.DeductFromOwed && created.PurchaseId is Guid pid && created.RefundAmount > 0)
         {
-            await purchases.ApplyReturnDeductionAsync(pid, created.RefundAmount, cancellationToken);
+            try
+            {
+                await purchases.ApplyReturnDeductionAsync(pid, created.RefundAmount, cancellationToken);
+            }
+            catch
+            {
+                try { await returns.CompensateFailedDeductionAsync(created.Id, previousUnitStatus, CancellationToken.None); }
+                catch { /* preserve original failure */ }
+                throw;
+            }
         }
 
         return created;

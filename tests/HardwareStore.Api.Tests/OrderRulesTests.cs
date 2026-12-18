@@ -120,7 +120,7 @@ public sealed class OrderRulesTests
     [InlineData("InstaPay", "Online", true)]
     [InlineData("Wallet", "Online", true)]
     [InlineData("Cash", "Online", false)]
-    [InlineData("BankTransfer", "Online", false)]
+    [InlineData("BankTransfer", "Online", true)]
     [InlineData("Split", "Online", false)]
     [InlineData("Cash", "Store", true)]
     [InlineData("InstaPay", "Store", true)]
@@ -263,5 +263,28 @@ public sealed class OrderRulesTests
         AssertBadRequest(() => OrderUsage.Parse("Other", "   "));
         AssertBadRequest(() => OrderUsage.Parse("Cooking", null));
         AssertBadRequest(() => OrderUsage.Parse("Other", new string('x', 201)));
+    }
+
+    [Fact]
+    public void Paid_or_partially_paid_orders_cannot_be_cancelled_until_refunded()
+    {
+        OrderRules.EnsureCanCancel(Order(paid: 0m));
+        OrderRules.EnsureCanCancel(new StoreOrder
+        {
+            Reference = "R", TrackingToken = "T", CustomerName = "C", PhoneNumber = "01000000000",
+            Status = OrderStatus.Delivered, PaymentStatus = PaymentStatus.Refunded,
+            PaidAmount = 500m, RefundedAmount = 500m
+        });
+
+        var full = Assert.Throws<RetailException>(() => OrderRules.EnsureCanCancel(Order(payment: PaymentStatus.Paid, total: 1000m, paid: 1000m)));
+        Assert.Equal(409, full.StatusCode);
+
+        var partial = Assert.Throws<RetailException>(() => OrderRules.EnsureCanCancel(new StoreOrder
+        {
+            Reference = "R", TrackingToken = "T", CustomerName = "C", PhoneNumber = "01000000000",
+            Status = OrderStatus.Confirmed, PaymentStatus = PaymentStatus.Unpaid,
+            Total = 1000m, PaidAmount = 400m, RefundedAmount = 100m
+        }));
+        Assert.Equal(409, partial.StatusCode);
     }
 }

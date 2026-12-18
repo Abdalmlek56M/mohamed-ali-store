@@ -168,6 +168,14 @@ public static class OrderRules
             throw new RetailException(409, "This customer is on the blacklist: confirm the order only after full prepayment.");
     }
 
+    /// <summary>An order with net paid money cannot be cancelled until the paid balance is refunded.</summary>
+    public static void EnsureCanCancel(StoreOrder order)
+    {
+        var netPaid = decimal.Round(order.PaidAmount - order.RefundedAmount, 2);
+        if (netPaid > 0m)
+            throw new RetailException(409, $"This order has {netPaid:0.##} paid that must be refunded before cancelling.");
+    }
+
     public static decimal Remaining(StoreOrder order) =>
         order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Waived ? 0m : Math.Max(0m, order.Total - order.PaidAmount);
 

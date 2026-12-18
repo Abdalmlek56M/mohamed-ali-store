@@ -37,6 +37,20 @@ public static class StockItemRules
     /// <summary>The same rule as <see cref="IsPublished"/>, for database queries (uses the generated photo count).</summary>
     public static readonly Expression<Func<StockItem, bool>> PublishedFilter = item => !item.IsHidden && item.PhotoCount >= MinPhotosToPublish;
 
+    /// <summary>True when at least one unit is available and not held back from public display by <see cref="StockItem.MaxDisplayedCount"/>.</summary>
+    public static readonly Expression<Func<StockItem, bool>> DisplayedInStockFilter =
+        item => (item.MaxDisplayedCount == null || item.MaxDisplayedCount > 0) && item.Units.Any(unit => unit.Status == UnitStatus.Available);
+
+    /// <summary>Publicly shown and online-orderable quantity, capped by <paramref name="maxDisplayedCount"/> when set.</summary>
+    public static int DisplayedAvailable(int actualAvailable, int? maxDisplayedCount) =>
+        maxDisplayedCount is { } cap ? Math.Max(0, Math.Min(actualAvailable, cap)) : actualAvailable;
+
+    public static void ValidateMaxDisplayedCount(int? maxDisplayedCount)
+    {
+        if (maxDisplayedCount is < 0)
+            throw new RetailException(400, "Max displayed count cannot be negative.");
+    }
+
     /// <summary>
     /// How many units each new item gets for an intake line: a used line of 3 pieces is three items
     /// of one unit each (each piece has its own page); a new line of 3 pieces is one lot of three units.

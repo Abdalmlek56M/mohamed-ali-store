@@ -23,7 +23,7 @@ public sealed class StockModelLookupService(IDbContextFactory<RetailDbContext> c
         var keys = modelKeys.ToArray();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter)
-            .Where(item => keys.Contains(item.ModelKey) && item.Units.Any(unit => unit.Status == UnitStatus.Available))
+            .Where(item => keys.Contains(item.ModelKey)).Where(StockItemRules.DisplayedInStockFilter)
             .OrderBy(item => item.Price).ThenBy(item => item.Code)
             .Select(item => new AvailableModelItem(item.ModelKey, item.Code, item.ModelName, item.Condition)).ToListAsync(cancellationToken);
         return rows.GroupBy(row => row.ModelKey).ToDictionary(group => group.Key,

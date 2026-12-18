@@ -43,9 +43,9 @@ function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapse
             {showGroup ? (
               <li aria-hidden="true">
                 {collapsed ? (
-                  <div className="my-2 border-t border-border" />
+                  <div className="my-2.5 border-t border-border/70" />
                 ) : (
-                  <div className={cx("px-3 pb-1 text-caption font-semibold uppercase tracking-wide text-text-3", index === 0 ? "pt-2" : "pt-4")}>
+                  <div className={cx("px-3.5 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-text-3", index === 0 ? "pt-2" : "pt-5")}>
                     {group}
                   </div>
                 )}
@@ -58,8 +58,8 @@ function NavList({ nav, collapsed, onNavigate }: { nav: AdminNavItem[]; collapse
                 title={collapsed ? label : undefined}
                 aria-current={active ? "page" : undefined}
                 className={cx(
-                  "relative flex h-10 items-center gap-3 rounded-sm px-3 text-body font-medium transition-colors duration-120 ease-standard",
-                  active ? "bg-primary-soft text-link" : "text-text-2 hover:bg-surface-3 hover:text-text"
+                  "relative flex min-h-[44px] items-center gap-3 rounded-full px-3.5 text-body transition-all duration-200 ease-standard md:min-h-0 md:h-10",
+                  active ? "bg-primary-soft font-semibold text-link" : "font-medium text-text-2 hover:bg-surface-3/80 hover:text-text"
                 )}
               >
                 <Icon className="size-5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -91,21 +91,21 @@ export function AdminShell({ nav, title, brandHref, topEnd, children, className 
 
   return (
     <div className={cx("flex min-h-96 bg-bg text-text", className)}>
-      <aside className={cx("hidden shrink-0 flex-col border-e border-border bg-surface transition-[width] duration-200 ease-standard motion-reduce:transition-none md:sticky md:top-0 md:flex md:h-dvh", collapsed ? "w-16" : "w-60")}>
-        <div className="flex h-14 items-center border-b border-border px-3">
-          <Link href={brandHref} className="rounded-sm text-text">
+      <aside className={cx("hidden shrink-0 flex-col border-e border-border/70 bg-surface shadow-xs transition-[width] duration-200 ease-standard motion-reduce:transition-none md:sticky md:top-0 md:flex md:h-dvh", collapsed ? "w-16" : "w-64")}>
+        <div className="flex h-15 items-center border-b border-border/70 px-3.5">
+          <Link href={brandHref} className="rounded-xl text-text">
             <BrandLogo size="sm" showName={!collapsed} />
           </Link>
         </div>
-        <nav aria-label={t("adminNavigation")} className="flex-1 overflow-y-auto p-2">
+        <nav aria-label={t("adminNavigation")} className="flex-1 overflow-y-auto p-2.5">
           <NavList nav={nav} collapsed={collapsed} />
         </nav>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-border bg-surface px-3 md:px-4">
+        <div className="sticky top-0 z-30 flex h-15 items-center gap-3 border-b border-border/70 bg-surface px-3 shadow-2xs md:px-5">
           <span className="md:hidden">
-            <IconButton icon={Menu} size="sm" label={t("openMenu")} onClick={() => setDrawerOpen(true)} />
+            <IconButton icon={Menu} size="sm" className="min-h-[44px] min-w-[44px]" label={t("openMenu")} onClick={() => setDrawerOpen(true)} />
           </span>
           <span className="hidden md:inline-flex">
             <IconButton
@@ -117,10 +117,10 @@ export function AdminShell({ nav, title, brandHref, topEnd, children, className 
               onClick={() => setCollapsed(!collapsed)}
             />
           </span>
-          <p className="min-w-0 flex-1 truncate font-display text-h4 text-text">{title}</p>
+          <p className="min-w-0 flex-1 truncate font-display text-h4 font-semibold text-text">{title}</p>
           {topEnd}
         </div>
-        <main className="flex-1 p-4 md:p-6">{children}</main>
+        <main className="flex-1 p-4 md:p-6 lg:p-7">{children}</main>
       </div>
 
       <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} side="start" title={t("menu")}>

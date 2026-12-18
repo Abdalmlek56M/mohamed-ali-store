@@ -1,7 +1,9 @@
 "use client";
 
+import { Banknote, Building2, Smartphone, Zap, type LucideIcon } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { DocumentIcon, PencilIcon, PlusIcon, SwapIcon, TrashIcon } from "@/components/ui/icons";
 import { toFormErrors } from "../kit/form-errors";
 import { useLoad } from "@/lib/hooks/use-load";
@@ -21,7 +23,14 @@ import { activeBalance } from "./account-rules";
 import { deleteAccount, fetchAccounts, type MoneyAccount } from "./accounts-api";
 import { Badge } from "@/components/ds/Badge";
 
-/** ADM-Accounts: the places money is kept (cash drawer, InstaPay, wallet, bank) with their balances; add, edit, delete or switch off. */
+const KIND_ICON: Record<string, LucideIcon> = {
+  Cash: Banknote,
+  InstaPay: Zap,
+  Wallet: Smartphone,
+  BankTransfer: Building2
+};
+
+/** ADM-Accounts: the payment channels (Cash, InstaPay, E-Wallet, Bank Account) with balances; add, edit, delete or switch off. */
 export function Accounts() {
   const t = useTranslations("admin.accounts");
   const locale = useLocale();
@@ -47,8 +56,22 @@ export function Accounts() {
   }
 
   const columns: Column<MoneyAccount>[] = [
-    { key: "name", header: t("name"), cell: (account) => <span className="font-bold">{account.name}</span> },
-    { key: "kind", header: t("kind"), cell: (account) => t(`kinds.${account.kind as "Cash"}`) },
+    {
+      key: "name",
+      header: t("name"),
+      cell: (account) => {
+        const KindIcon = KIND_ICON[account.kind] ?? Banknote;
+        return (
+          <span className="inline-flex items-center gap-2.5">
+            <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft/70 text-link">
+              <KindIcon className="size-4" strokeWidth={ICON_STROKE} />
+            </span>
+            <span className="font-semibold text-text">{account.name}</span>
+          </span>
+        );
+      }
+    },
+    { key: "kind", header: t("kind"), cell: (account) => <span className="text-text-2">{t(`kinds.${account.kind as "Cash"}`)}</span> },
     { key: "balance", header: t("balance"), align: "end", cell: (account) => <span className="whitespace-nowrap font-price font-bold tabular-nums text-text">{formatEgp(account.balance, locale)}</span> },
     {
       key: "status", header: t("status"),
@@ -78,12 +101,12 @@ export function Accounts() {
           </>
         ) : null}
       >
-        <p className="m-0 text-sm text-ink-muted">{t("hint")}</p>
+        <p className="m-0 text-small text-text-2">{t("hint")}</p>
         <DataTable label={t("title")} columns={columns} state={state} onRetry={reload} rowKey={(account) => account.id} empty={t("empty")} onRowClick={setStatementOf} />
         {accounts.length > 0 ? (
-          <div className="flex flex-col gap-0.5 border-t border-line pt-3">
-            <span className="text-xs text-ink-muted">{t("total")}</span>
-            <strong className="text-lg">{formatEgp(activeBalance(accounts), locale)}</strong>
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface-2/80 px-4 py-3">
+            <span className="text-small font-medium text-text-2">{t("total")}</span>
+            <strong dir="ltr" className="font-price text-h3 font-bold tabular-nums text-text">{formatEgp(activeBalance(accounts), locale)}</strong>
           </div>
         ) : null}
       </SectionCard>

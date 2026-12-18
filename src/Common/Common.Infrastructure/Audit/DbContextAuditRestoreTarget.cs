@@ -16,10 +16,13 @@ public sealed class DbContextAuditRestoreTarget<TContext, TEntity> : IAuditResto
 {
     private const string RowVersion = "RowVersion";
     private readonly IDbContextFactory<TContext> factory;
+    private readonly Func<TContext, TEntity, CancellationToken, Task>? validate;
 
-    public DbContextAuditRestoreTarget(IDbContextFactory<TContext> factory, IReadOnlyCollection<string> restorableFields)
+    public DbContextAuditRestoreTarget(IDbContextFactory<TContext> factory, IReadOnlyCollection<string> restorableFields,
+        Func<TContext, TEntity, CancellationToken, Task>? validate = null)
     {
         this.factory = factory;
+        this.validate = validate;
         RestorableFields = restorableFields;
         using var context = factory.CreateDbContext();
         var type = context.Model.FindEntityType(typeof(TEntity)) ?? throw new InvalidOperationException($"{typeof(TEntity).Name} is not part of the model.");
@@ -51,6 +54,8 @@ public sealed class DbContextAuditRestoreTarget<TContext, TEntity> : IAuditResto
             entry.Property(field).CurrentValue = AuditValues.FromJson(entry.Property(field).Metadata, json);
         if (entry.Metadata.FindProperty(RowVersion) is { } version)
             entry.Property(RowVersion).CurrentValue = Convert.ChangeType((Convert.ToInt64(entry.Property(RowVersion).CurrentValue) + 1), version.ClrType);
+        if (validate is not null)
+            await validate(context, entity, cancellationToken);
         try
         {
             await context.SaveChangesAsync(cancellationToken);

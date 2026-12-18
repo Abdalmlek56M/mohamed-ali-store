@@ -141,4 +141,40 @@ public sealed class PartnerRulesTests
         Assert.Empty(PartnerRules.SplitProfitByCost(60m, []));
         Assert.Equal([-50m], PartnerRules.SplitProfitByCost(-50m, [200m]));
     }
+
+    [Fact]
+    public void FinancedUnitNetProfit_deducts_discount_direct_expense_and_cost()
+    {
+        Assert.Equal(150m, PartnerRules.FinancedUnitNetProfit(300m, 20m, 30m, 100m));
+        Assert.Equal(-25m, PartnerRules.FinancedUnitNetProfit(100m, 10m, 15m, 100m));
+    }
+
+    [Fact]
+    public void AllocateDirectExpenses_applies_unit_assembly_order_precedence_without_double_deduction()
+    {
+        var orderId = Guid.NewGuid();
+        var assemblyId = Guid.NewGuid();
+        var unit1 = Guid.NewGuid();
+        var unit2 = Guid.NewGuid();
+        var comp1 = Guid.NewGuid();
+        var comp2 = Guid.NewGuid();
+        IReadOnlyList<PartnerRules.OrderComponentExpenseTarget> components =
+        [
+            new(comp1, unit1, assemblyId, 200m),
+            new(comp2, unit2, assemblyId, 100m)
+        ];
+        IReadOnlyList<RetailExpense> expenses =
+        [
+            new() { Id = Guid.NewGuid(), Classification = ExpenseClassification.Direct, Amount = 20m, Category = "Repair", OrderId = orderId, UnitId = unit1 },
+            new() { Id = Guid.NewGuid(), Classification = ExpenseClassification.Direct, Amount = 30m, Category = "Build", OrderId = orderId, AssemblyId = assemblyId },
+            new() { Id = Guid.NewGuid(), Classification = ExpenseClassification.Direct, Amount = 60m, Category = "Shipping", OrderId = orderId },
+            new() { Id = Guid.NewGuid(), Classification = ExpenseClassification.GeneralOverhead, Amount = 100m, Category = "Rent", OrderId = orderId }
+        ];
+
+        var allocated = PartnerRules.AllocateDirectExpenses(orderId, components, expenses);
+        // comp1 gets: 20 (unit1) + 20 (2/3 of 30 assembly) + 40 (2/3 of 60 order) = 80
+        // comp2 gets: 0 (unit1 only) + 10 (1/3 of 30 assembly) + 20 (1/3 of 60 order) = 30
+        Assert.Equal(80m, allocated[comp1]);
+        Assert.Equal(30m, allocated[comp2]);
+    }
 }

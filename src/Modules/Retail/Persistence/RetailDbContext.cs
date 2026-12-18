@@ -227,7 +227,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
             e.HasIndex(x => new { x.Status, x.CreatedAtUtc }).HasDatabaseName("ix_store_orders_status_created");
-            e.HasMany(x => x.Payments).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasMany(x => x.Payments).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<OrderPayment>(e =>
         {
@@ -280,8 +280,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.DirectExpenseNote).HasColumnName("direct_expense_note").HasMaxLength(500);
             e.Property(x => x.UnitCostSnapshot).HasColumnName("unit_cost_snapshot").HasPrecision(18, 2);
             e.Property(x => x.NetProfit).HasColumnName("net_profit").HasPrecision(18, 2);
-            e.HasOne(x => x.Order).WithMany(x => x.Items).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
-            e.HasMany(x => x.Components).WithOne(x => x.OrderItem).HasForeignKey(x => x.OrderItemId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne(x => x.Order).WithMany(x => x.Items).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.Components).WithOne(x => x.OrderItem).HasForeignKey(x => x.OrderItemId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<OrderItemComponent>(e =>
         {
@@ -310,7 +310,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(2000);
             e.Property(x => x.ActorUserAccountId).HasColumnName("actor_user_account_id");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
-            e.HasOne<StoreOrder>().WithMany(x => x.Events).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Cascade);
+            e.HasOne<StoreOrder>().WithMany(x => x.Events).HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<Partner>(e =>
         {
@@ -517,6 +517,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.CompletedByUserAccountId).HasColumnName("completed_by_user_account_id");
             e.Property(x => x.CompletedAtUtc).HasColumnName("completed_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
+            StockItemConfiguration.Document(e.Property(x => x.MissingSnapshot).HasColumnName("missing_snapshot"), "'[]'::jsonb");
             e.HasMany(x => x.Scans).WithOne(x => x.Session).HasForeignKey(x => x.SessionId).OnDelete(DeleteBehavior.Cascade);
         });
         model.Entity<StocktakeScan>(e =>
@@ -527,6 +528,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.SessionId).HasColumnName("session_id");
             e.HasIndex(x => x.SessionId).HasDatabaseName("ix_stocktake_scans_session");
             e.Property(x => x.UnitId).HasColumnName("unit_id");
+            e.HasIndex(x => new { x.SessionId, x.UnitId }).IsUnique().HasFilter("unit_id IS NOT NULL")
+                .HasDatabaseName("ux_stocktake_scans_session_unit");
             e.Property(x => x.StockItemId).HasColumnName("stock_item_id");
             e.Property(x => x.ScannedCode).HasColumnName("scanned_code").HasMaxLength(128).IsRequired();
             e.Property(x => x.ItemCode).HasColumnName("item_code").HasMaxLength(64);

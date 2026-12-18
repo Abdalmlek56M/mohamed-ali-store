@@ -64,6 +64,7 @@ public static class MoneySource
     public const string Refund = "Refund";
     public const string SupplierRefund = "SupplierRefund";
     public const string Purchase = "Purchase";
+    public const string PurchaseReversal = "PurchaseReversal";
     public const string Expense = "Expense";
     public const string PartnerPayout = "PartnerPayout";
     public const string CapitalDeposit = "CapitalDeposit";

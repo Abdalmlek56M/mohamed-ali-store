@@ -64,7 +64,7 @@ export function SearchBox({ label, value, onChange, focusKey, onEnter }: SearchB
               }
             : undefined
         }
-        className="h-10 w-full min-w-0 rounded-sm border border-border-strong bg-surface ps-9 pe-3 text-body text-text placeholder:text-text-3 transition-colors duration-120 ease-standard hover:border-text-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus"
+        className="min-h-[44px] w-full min-w-0 rounded-xl border border-border-strong/80 bg-surface ps-9 pe-3 text-body text-text shadow-2xs placeholder:text-text-3 transition-all duration-200 ease-standard hover:border-text-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus md:min-h-0 md:h-10"
       />
     </div>
   );
@@ -89,7 +89,7 @@ export function FilterSelect<V extends string>({ label, value, onChange, options
         const chosen = options.find((option) => option.value === event.target.value);
         if (chosen) onChange(chosen.value);
       }}
-      className="h-10 rounded-sm border border-border-strong bg-surface px-3 text-body text-text transition-colors duration-120 ease-standard hover:border-text-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus"
+      className="min-h-[44px] rounded-xl border border-border-strong/80 bg-surface px-3 text-body text-text shadow-2xs transition-all duration-200 ease-standard hover:border-text-3 focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus md:min-h-0 md:h-10"
     >
       {options.map((option) => (
         <option key={option.value} value={option.value}>

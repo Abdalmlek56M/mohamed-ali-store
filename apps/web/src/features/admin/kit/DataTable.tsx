@@ -66,10 +66,10 @@ function SortMark({ direction }: { direction: SortState["direction"] | null }) {
 }
 
 const PINNED_HEAD = " md:sticky md:end-0 md:bg-surface-2";
-const PINNED_CELL = " md:sticky md:end-0 md:bg-surface md:border-t md:border-border";
+const PINNED_CELL = " md:sticky md:end-0 md:bg-surface md:border-t md:border-border/70";
 
 // On a phone each row becomes a card: the column names sit above the values (`data-label`), the header row is hidden and empty cells vanish.
-const PHONE_ROW = "max-md:mb-2 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:rounded-md max-md:border max-md:border-border max-md:bg-surface max-md:p-3";
+const PHONE_ROW = "max-md:mb-2.5 max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:gap-y-2.5 max-md:rounded-2xl max-md:bg-surface max-md:p-3.5 max-md:shadow-xs max-md:ring-1 max-md:ring-border/60";
 const PHONE_CELL = "max-md:flex max-md:min-w-0 max-md:flex-col max-md:items-start max-md:gap-0.5 max-md:p-0 max-md:text-start max-md:empty:hidden max-md:before:text-caption max-md:before:text-text-3 max-md:before:content-[attr(data-label)]";
 
 const EMPTY_PREFS_RAW = "";
@@ -160,10 +160,10 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
           type="button"
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((current) => !current)}
-          className={`inline-flex h-8 items-center gap-1.5 rounded-sm border px-2.5 text-caption font-semibold transition-colors duration-120 ease-standard ${
+          className={`inline-flex h-8 items-center gap-1.5 rounded-xl border px-3 text-caption font-semibold transition-all duration-200 ease-standard ${
             hiddenCount > 0 || menuOpen
               ? "border-primary bg-primary-soft text-link"
-              : "border-border bg-surface text-text-2 hover:bg-surface-2 hover:text-text"
+              : "border-border/80 bg-surface text-text-2 hover:bg-surface-2 hover:text-text"
           }`}
         >
           <SlidersHorizontal className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -176,7 +176,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
         </button>
 
         {menuOpen ? (
-          <div className="absolute end-0 top-full z-40 mt-1.5 w-56 rounded-md border border-border bg-surface p-2 shadow-md">
+          <div className="absolute end-0 top-full z-40 mt-1.5 w-56 rounded-2xl bg-surface p-2.5 shadow-lg ring-1 ring-border/70">
             <div className="mb-1.5 flex items-center justify-between border-b border-border px-1.5 pb-1.5">
               <span className="text-caption font-semibold text-text-3">{t("table.columns")}</span>
               {hiddenCount > 0 ? (
@@ -221,14 +221,14 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
         ) : null}
       </div>
 
-      <div role="group" aria-label={t("table.viewTable")} className="inline-flex rounded-sm border border-border bg-surface p-0.5">
+      <div role="group" aria-label={t("table.viewTable")} className="inline-flex rounded-xl border border-border/80 bg-surface p-0.5 shadow-2xs">
         <button
           type="button"
           aria-pressed={prefs.view === "table"}
           title={t("table.viewTable")}
           aria-label={t("table.viewTable")}
           onClick={() => handleView("table")}
-          className={`inline-flex h-7 w-8 items-center justify-center rounded-xs transition-colors duration-120 ease-standard ${
+          className={`inline-flex h-7 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-standard ${
             prefs.view === "table" ? "bg-primary text-on-primary" : "text-text-3 hover:bg-surface-2 hover:text-text"
           }`}
         >
@@ -240,7 +240,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
           title={t("table.viewCards")}
           aria-label={t("table.viewCards")}
           onClick={() => handleView("cards")}
-          className={`inline-flex h-7 w-8 items-center justify-center rounded-xs transition-colors duration-120 ease-standard ${
+          className={`inline-flex h-7 w-8 items-center justify-center rounded-lg transition-all duration-200 ease-standard ${
             prefs.view === "cards" ? "bg-primary text-on-primary" : "text-text-3 hover:bg-surface-2 hover:text-text"
           }`}
         >
@@ -263,7 +263,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
             <li
               key={rowKey(row)}
               onClick={onRowClick ? (event) => { if (!isInteractiveClick(event.target)) onRowClick(row); } : undefined}
-              className={`${onRowClick ? "cursor-pointer hover:border-primary/50 hover:shadow-sm " : ""}flex flex-col overflow-hidden rounded-md border border-border bg-surface shadow-xs transition-all duration-150 ease-standard`}
+              className={`${onRowClick ? "cursor-pointer hover:ring-primary/40 hover:shadow-md " : ""}flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 transition-all duration-200 ease-standard`}
             >
               {primaryCol ? (
                 <div className="flex items-center justify-between gap-2 border-b border-border bg-surface-2/70 px-4 py-3">
@@ -335,7 +335,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
       <tr
         key={rowKey(row)}
         onClick={onRowClick ? (event) => { if (!isInteractiveClick(event.target)) onRowClick(row); } : undefined}
-        className={`${onRowClick ? "cursor-pointer " : ""}border-t border-border transition-colors duration-120 ease-standard hover:bg-surface-2 max-md:border-t max-md:hover:bg-surface ${PHONE_ROW}`}
+        className={`${onRowClick ? "cursor-pointer " : ""}border-t border-border/70 transition-colors duration-200 ease-standard hover:bg-surface-2/80 max-md:border-t-0 max-md:hover:bg-surface ${PHONE_ROW}`}
       >
         {activeColumns.map((column) => (
           <td
@@ -353,7 +353,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   return (
     <div>
       {toolbar}
-      <div className="overflow-x-auto rounded-md border border-border bg-surface shadow-xs max-md:overflow-visible max-md:border-0 max-md:bg-transparent max-md:shadow-none">
+      <div className="overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 max-md:overflow-visible max-md:bg-transparent max-md:shadow-none max-md:ring-0">
         <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-small max-md:block ${fixed ? "table-fixed" : ""}`}>
           {fixed ? (
             <colgroup>

@@ -48,11 +48,21 @@ public sealed class CustomerSalesService(IDbContextFactory<RetailDbContext> cont
     public async Task<CustomerSalesMoved> MoveAsync(Guid sourceId, Guid targetId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var orders = await db.Orders.Where(order => order.UserAccountId == sourceId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.UserAccountId, targetId), cancellationToken);
-        var moved = await db.Warranties.Where(warranty => warranty.UserAccountId == sourceId)
-            .ExecuteUpdateAsync(setters => setters.SetProperty(warranty => warranty.UserAccountId, targetId), cancellationToken);
-        return new CustomerSalesMoved(orders, moved);
+        var orders = await db.Orders.Where(order => order.UserAccountId == sourceId).ToListAsync(cancellationToken);
+        foreach (var order in orders)
+        {
+            order.UserAccountId = targetId;
+            order.RowVersion++;
+        }
+        var warranties = await db.Warranties.Where(warranty => warranty.UserAccountId == sourceId).ToListAsync(cancellationToken);
+        foreach (var warranty in warranties)
+        {
+            warranty.UserAccountId = targetId;
+            warranty.RowVersion++;
+        }
+        if (orders.Count > 0 || warranties.Count > 0)
+            await db.SaveChangesAsync(cancellationToken);
+        return new CustomerSalesMoved(orders.Count, warranties.Count);
     }
 
     private static CustomerOrderFacts Facts(StoreOrder order) =>

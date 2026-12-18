@@ -14,7 +14,7 @@ import {
   ScanBarcode,
   ShoppingBag,
   Tag,
-  Vault,
+  WalletCards,
   type LucideIcon
 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -63,7 +63,7 @@ const GROUPS: readonly QuickGroupSpec[] = [
     actions: [
       { id: "expense", permission: "Finance.ManageExpenses", icon: Receipt, href: "/admin/expenses#new-expense" },
       { id: "payroll", permission: "Finance.ManageExpenses", icon: Banknote, href: "/admin/payroll" },
-      { id: "accounts", permission: "Finance.ViewVaults", icon: Vault, href: "/admin/accounts" }
+      { id: "accounts", permission: "Finance.ViewVaults", icon: WalletCards, href: "/admin/accounts" }
     ]
   },
   {

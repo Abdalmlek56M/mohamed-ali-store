@@ -752,6 +752,14 @@
     "unmatched": "These parts are not available in the same model right now. Choose a replacement:",
     "missing": "Some parts are no longer available.",
     "removeMissing": "Remove Them",
+    "map": {
+      "label": "Interactive build architecture map",
+      "title": "Build Architecture",
+      "subtitle": "Click any component to choose or swap it.",
+      "tapToPick": "Tap to choose",
+      "collapse": "Collapse map",
+      "expand": "Expand map"
+    },
     "slots": {
       "empty": "Not chosen yet",
       "chosen": "chosen",
@@ -1100,6 +1108,16 @@
       "cart": "Cart",
       "checkout": "Checkout",
       "confirmation": "Confirmation"
+    },
+    "wizard": {
+      "navLabel": "Checkout steps",
+      "step1": "Your Info",
+      "step2": "Delivery",
+      "step3": "Payment",
+      "continueDelivery": "Continue to Delivery",
+      "back": "Back",
+      "continuePayment": "Confirm Address & Continue",
+      "backAddress": "Back to Address"
     },
     "empty": "Your cart is empty",
     "browse": "Browse Products",
@@ -1727,9 +1745,9 @@
   },
   "admin": {
     "accounts": {
-      "title": "Accounts",
-      "listTitle": "Money accounts",
-      "hint": "Where the store keeps its money: the cash drawer, wallets and the bank account. Sales, purchases and expenses are recorded against them.",
+      "title": "Payment Accounts",
+      "listTitle": "Account balances",
+      "hint": "Where the store keeps its money: cash, InstaPay, e-wallets and the bank account. Sales, purchases and expenses are recorded against them.",
       "name": "Account name",
       "kind": "Type",
       "balance": "Balance",
@@ -1755,10 +1773,10 @@
       "deleted": "The account was deleted.",
       "deleteFailed": "The account could not be deleted.",
       "kinds": {
-        "Cash": "Cash drawer",
+        "Cash": "Cash",
         "InstaPay": "InstaPay",
-        "Wallet": "E-wallet",
-        "BankTransfer": "Bank account"
+        "Wallet": "E-Wallet",
+        "BankTransfer": "Bank Account"
       },
       "transfer": {
         "open": "Transfer between accounts",
@@ -1857,10 +1875,11 @@
         "stockImport": "Import Excel stock",
         "expense": "Record expense",
         "payroll": "Staff payroll",
-        "accounts": "Vaults & accounts",
+        "accounts": "Payment Accounts",
         "banners": "Banners & ads",
         "offers": "Offers"
-      }
+      },
+      "themeToggle": "Toggle theme"
     },
     "nav": {
       "newCount": "{count} new",
@@ -1887,7 +1906,7 @@
         "categories": "Categories",
         "partners": "Partners",
         "expenses": "Expenses",
-        "accounts": "Accounts",
+        "accounts": "Payment Accounts",
         "requests": "Requests inbox",
         "articles": "Articles",
         "faq": "FAQ",
@@ -2094,7 +2113,7 @@
         "empty": "No partner profits this month."
       },
       "accounts": {
-        "title": "Cash boxes and wallets",
+        "title": "Payment Accounts",
         "account": "Account",
         "balance": "Balance",
         "empty": "No accounts."
@@ -3225,7 +3244,8 @@
           "WithBoard": "With board",
           "InBuild": "In a build"
         },
-        "buildPrice": "Build price"
+        "buildPrice": "Build price",
+        "scanHint": "Scan barcode / serial or search by code or name"
       },
       "cart": {
         "title": "Cart",
@@ -3526,7 +3546,18 @@
           "hint": "Leave blank to publish immediately. When set, visibility starts and ends automatically in Cairo time.",
           "publishAt": "Publish at",
           "unpublishAt": "Unpublish at"
-        }
+        },
+        "displayCap": {
+          "title": "Storefront Display Quantity",
+          "hint": "Show all available stock, or limit how many units customers see on the storefront.",
+          "showAll": "Show all available ({count})",
+          "capMode": "Cap displayed quantity",
+          "capLabel": "Displayed quantity (0–{max})",
+          "capPreview": "Customers will see {shown} of {available} available units."
+        },
+        "advancedTitle": "Advanced & Scheduling",
+        "advancedHint": "Descriptions, custom pricing modes, publish schedule, and internal notes.",
+        "pricingTitle": "Pricing & Warranty"
       },
       "photos": {
         "makeMain": "Make this the main photo",
@@ -3655,7 +3686,8 @@
           "inactive": "{name} (inactive)",
           "wholeShop": "{name} (paid from the whole store, finances no parts)"
         }
-      }
+      },
+      "shownCount": "{shown} / {total} shown"
     },
     "suppliers": {
       "title": "Suppliers",
@@ -4220,8 +4252,8 @@
       "money": {
         "amount": "Amount",
         "method": "Method",
-        "account": "Money box",
-        "defaultAccount": "The method's default box",
+        "account": "Account",
+        "defaultAccount": "The method's default account",
         "methods": {
           "Cash": "Cash",
           "InstaPay": "InstaPay",
@@ -5456,7 +5488,7 @@
           },
           "finance": {
             "title": "Money movements, expenses, payroll & partner ledgers",
-            "body": "Deletes vault movements, expenses, recurring templates, salary payments, and partner entries. Vaults and staff profiles stay."
+            "body": "Deletes account movements, expenses, recurring templates, salary payments, and partner entries. Payment accounts and staff profiles stay."
           },
           "content": {
             "title": "Storefront content, banners & offers",
@@ -5735,7 +5767,13 @@
         "backgroundLogo": "Mohamed Ali logo behind the invoice",
         "warrantyQr": "Warranty verification QR",
         "terms": "Terms line under the invoice",
-        "termsHint": "Optional; shows at the end of the invoice."
+        "termsHint": "Optional; shows at the end of the invoice.",
+        "summaryTitle": "Print & Format Summary",
+        "summaryPrefix": "Numbering",
+        "summaryPrint": "B&W Print Ready",
+        "summaryPrintNote": "Crisp high-contrast borders and ink-saving white headers on A4 & thermal printers.",
+        "previewScreen": "Screen view",
+        "previewPrintBw": "B&W print preview"
       },
       "leadSources": {
         "title": "Lead sources",
@@ -6124,7 +6162,7 @@
         "stockHint": "The unit goes back to stock in this condition.",
         "scrapHint": "The unit is scrapped and does not return to stock.",
         "account": "Pay the refund from",
-        "defaultAccount": "Default (cash drawer)",
+        "defaultAccount": "Default (Cash)",
         "notes": "Notes (optional)",
         "cancel": "Cancel",
         "confirm": "Confirm and refund",
@@ -6382,7 +6420,7 @@
     },
     "payroll": {
       "title": "Staff Payroll & Salaries",
-      "hint": "Manage monthly salaries for staff members, link salaries automatically to monthly fixed expenses, and disburse payouts directly from store vaults.",
+      "hint": "Manage monthly salaries for staff members, link salaries automatically to monthly fixed expenses, and pay them directly from the store's payment accounts.",
       "loading": "Loading payroll roster",
       "failed": "Could not load staff payroll.",
       "retry": "Try again",
@@ -6422,8 +6460,8 @@
         "baseSalary": "Base monthly salary (EGP)",
         "payDay": "Pay day of month (1-28)",
         "hiredAt": "Hire date",
-        "defaultAccount": "Default payout vault",
-        "defaultCash": "Default cash vault",
+        "defaultAccount": "Default payout account",
+        "defaultCash": "Default Cash account",
         "autoPost": "Auto-post monthly to Fixed Expenses",
         "autoPostHint": "Keeps a recurring monthly expense in sync so this salary posts automatically on its pay day.",
         "active": "Active on payroll",
@@ -6434,10 +6472,10 @@
       },
       "pay": {
         "title": "Disburse salary — {name}",
-        "hint": "Records a salary expense under Salaries and deducts the net payout from the chosen vault.",
+        "hint": "Records a salary expense under Salaries and deducts the net payout from the chosen account.",
         "month": "Payroll month",
-        "account": "Pay from vault",
-        "defaultCash": "Default cash vault",
+        "account": "Pay from account",
+        "defaultCash": "Default Cash account",
         "base": "Base salary",
         "bonus": "Bonus",
         "deduction": "Deduction",

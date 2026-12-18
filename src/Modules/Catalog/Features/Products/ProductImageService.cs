@@ -35,9 +35,11 @@ public sealed class ProductImageService(
             var makePrimary = isPrimary || !hasPrimary;
             if (makePrimary)
             {
-                await db.ProductImages
+                var existingPrimary = await db.ProductImages
                     .Where(item => item.ProductId == productId && item.IsPrimary)
-                    .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.IsPrimary, false), cancellationToken);
+                    .ToListAsync(cancellationToken);
+                foreach (var item in existingPrimary)
+                    item.IsPrimary = false;
             }
             var sortOrder = await db.ProductImages
                 .Where(item => item.ProductId == productId)
@@ -94,9 +96,11 @@ public sealed class ProductImageService(
             ?? throw new CatalogNotFoundException("Product image was not found.");
         if (isPrimary)
         {
-            await db.ProductImages
+            var existingPrimary = await db.ProductImages
                 .Where(item => item.ProductId == productId && item.IsPrimary && item.Id != imageId)
-                .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.IsPrimary, false), cancellationToken);
+                .ToListAsync(cancellationToken);
+            foreach (var item in existingPrimary)
+                item.IsPrimary = false;
         }
         image.AltText = normalizedAltText;
         image.SortOrder = sortOrder;

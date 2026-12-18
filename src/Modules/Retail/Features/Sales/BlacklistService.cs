@@ -47,9 +47,16 @@ public sealed class BlacklistService(IDbContextFactory<RetailDbContext> contextF
         };
         db.Blacklist.Add(entry);
         await db.SaveChangesAsync(cancellationToken);
-        await db.Orders.Where(order => order.Status == OrderStatus.New && !order.IsBlacklisted &&
+        var matchingOrders = await db.Orders.Where(order => order.Status == OrderStatus.New && !order.IsBlacklisted &&
                 ((phone != null && order.PhoneNumber == phone) || (email != null && order.CustomerEmail == email)))
-            .ExecuteUpdateAsync(setters => setters.SetProperty(order => order.IsBlacklisted, true), cancellationToken);
+            .ToListAsync(cancellationToken);
+        foreach (var order in matchingOrders)
+        {
+            order.IsBlacklisted = true;
+            order.RowVersion++;
+        }
+        if (matchingOrders.Count > 0)
+            await db.SaveChangesAsync(cancellationToken);
         return new BlacklistView(entry.Id, entry.Name, entry.PhoneNumber, entry.Email, entry.AddressText, entry.Reason, entry.CreatedAtUtc);
     }
 

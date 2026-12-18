@@ -49,6 +49,7 @@ const POLICY_LINK = "text-link underline hover:no-underline";
 /** The items, the coupon, the amounts (shipping and deposit from the quote), the terms and the Place Order button. */
 export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quote, minimum, freeShippingMinimum, warrantyVisible, busy, coupon, problem }: CheckoutSummaryProps) {
   const t = useTranslations("checkout.summary");
+  const tSpec = useTranslations("cart.spec");
   const error = useFieldError(errors);
   const discount = coupon.applied?.discount ?? 0;
   const shippingFee = quote ? quote.shippingFee : null;
@@ -105,9 +106,9 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
                 <bdi>{line.modelName}</bdi>
               </span>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                {line.priceOption && line.priceOption !== "Alone" ? (
+                {line.priceOption && (line.priceOption === "WithBoard" || line.priceOption === "InBuild") ? (
                   <span className="inline-flex w-fit items-center rounded-full bg-primary-soft/70 px-2 py-0.5 text-[11px] font-semibold text-link">
-                    {line.priceOption}
+                    {tSpec(line.priceOption)}
                   </span>
                 ) : (
                   <span className="text-[11px] font-medium text-text-3">×{line.quantity}</span>

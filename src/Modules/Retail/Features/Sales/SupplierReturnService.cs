@@ -23,7 +23,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
         return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken)).Select(Map).ToList();
     }
 
-    /// <summary>Lists store units eligible to be returned to a supplier (Available, PendingInspection, or Scrapped).</summary>
+    /// <summary>Lists store units eligible to be returned to a supplier (Available or Scrapped; PendingInspection must be inspected first).</summary>
     public async Task<IReadOnlyList<SupplierReturnUnitCandidate>> ListReturnableUnitsAsync(Guid? purchaseId = null, string? search = null, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -38,7 +38,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
         }
 
         var query = db.Units.AsNoTracking().Include(u => u.StockItem)
-            .Where(u => u.Status == UnitStatus.Available || u.Status == UnitStatus.PendingInspection || u.Status == UnitStatus.Scrapped);
+            .Where(u => u.Status == UnitStatus.Available || u.Status == UnitStatus.Scrapped);
         if (receiptId is Guid rid) query = query.Where(u => u.ReceiptId == rid);
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -62,7 +62,12 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             u.ReceiptId is Guid r && receiptPurchases.TryGetValue(r, out var p) ? p : null)).ToList();
     }
 
-    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateCommand command, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateCommand command, Guid actorId, CancellationToken cancellationToken = default) =>
+        (await CreateTrackedAsync(command, actorId, cancellationToken)).View;
+
+    /// <summary>Creates a supplier return while locking the target inventory unit and returning its prior status for cross-module compensation.</summary>
+    public async Task<(SupplierReturnView View, string? PreviousUnitStatus)> CreateTrackedAsync(SupplierReturnCreateCommand command, Guid actorId,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(command.Reason))
             throw new RetailException(400, "A return reason is required.");
@@ -82,26 +87,35 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             string? itemName = OrderRules.Optional(command.ItemName, 255, "Item name");
             string? serial = OrderRules.Optional(command.SerialNumber, 128, "Serial number");
             Guid? purchaseId = command.PurchaseId;
+            string? previousUnitStatus = null;
 
             if (command.UnitId is Guid unitId)
             {
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM inventory_units WHERE id = {unitId} FOR UPDATE", cancellationToken);
                 var unit = await db.Units.Include(u => u.StockItem).SingleOrDefaultAsync(u => u.Id == unitId, cancellationToken)
                     ?? throw new RetailException(404, "The inventory unit was not found.");
-                if (unit.Status is not (UnitStatus.Available or UnitStatus.PendingInspection or UnitStatus.Scrapped))
-                    throw new RetailException(409, "Only an available, pending-inspection, or scrapped unit can be returned to a supplier.");
+                if (unit.Status == UnitStatus.PendingInspection
+                    || await db.OrderReturns.AnyAsync(r => r.UnitId == unitId && r.Status == ReturnStatus.PendingInspection, cancellationToken))
+                    throw new RetailException(409, "This unit is pending customer return inspection and cannot be returned to a supplier yet.");
+                if (unit.Status is not (UnitStatus.Available or UnitStatus.Scrapped))
+                    throw new RetailException(409, "Only an available or scrapped unit can be returned to a supplier.");
+                if (unit.ReceiptId is Guid receiptId)
+                {
+                    var unitPurchaseId = await db.Receipts.AsNoTracking()
+                        .Where(r => r.Id == receiptId)
+                        .Select(r => (Guid?)r.PurchaseId)
+                        .FirstOrDefaultAsync(cancellationToken);
+                    if (purchaseId is Guid requestedPurchaseId && unitPurchaseId is Guid upid && requestedPurchaseId != upid)
+                        throw new RetailException(400, "The selected unit does not belong to the chosen purchase.");
+                    purchaseId ??= unitPurchaseId;
+                }
+                previousUnitStatus = unit.Status;
                 unit.Status = UnitStatus.Returned;
                 unit.AssemblyId = null;
                 unit.RowVersion++;
                 itemCode ??= unit.StockItem.Code;
                 itemName ??= unit.Name;
                 serial ??= unit.SerialNumber;
-                if (purchaseId is null && unit.ReceiptId is Guid receiptId)
-                {
-                    purchaseId = await db.Receipts.AsNoTracking()
-                        .Where(r => r.Id == receiptId)
-                        .Select(r => (Guid?)r.PurchaseId)
-                        .FirstOrDefaultAsync(cancellationToken);
-                }
             }
 
             if (string.IsNullOrWhiteSpace(itemName))
@@ -141,7 +155,33 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             db.SupplierReturns.Add(entity);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return Map(entity);
+            return (Map(entity), previousUnitStatus);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
+    }
+
+    /// <summary>Compensating rollback if a cross-module purchase deduction fails after the supplier return was recorded.</summary>
+    public async Task CompensateFailedDeductionAsync(Guid returnId, string? previousUnitStatus, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            var entity = await db.SupplierReturns.SingleOrDefaultAsync(r => r.Id == returnId, cancellationToken);
+            if (entity is null) return;
+            if (entity.UnitId is Guid unitId)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM inventory_units WHERE id = {unitId} FOR UPDATE", cancellationToken);
+                var unit = await db.Units.SingleOrDefaultAsync(u => u.Id == unitId, cancellationToken);
+                if (unit is not null && unit.Status == UnitStatus.Returned)
+                {
+                    unit.Status = previousUnitStatus ?? UnitStatus.Available;
+                    unit.RowVersion++;
+                }
+            }
+            db.SupplierReturns.Remove(entity);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

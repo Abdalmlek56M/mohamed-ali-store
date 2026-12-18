@@ -75,7 +75,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
     }
 
     /// <summary>Whole-shop partners share one month base, so their percents together stay within 100%.</summary>
-    private static async Task EnsureWholeShopRoomAsync(RetailDbContext db, Partner partner, CancellationToken cancellationToken)
+    internal static async Task EnsureWholeShopRoomAsync(RetailDbContext db, Partner partner, CancellationToken cancellationToken)
     {
         if (!partner.IsActive || partner.Basis != PartnerBasis.WholeShop) return;
         var others = await db.Partners.AsNoTracking()

@@ -81,23 +81,29 @@ public sealed class RequestFollowUpService(
         return request.ToView();
     }
 
-    /// <summary>One conditional update (still Accepted, same version) so two conversions of one request cannot both win.</summary>
+    /// <summary>Optimistic concurrency on RowVersion ensures two conversions of one request cannot both win.</summary>
     public async Task<CustomerRequestView> MarkConvertedAsync(Guid id, long rowVersion, Guid purchaseId, string purchaseCode,
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var request = await db.CustomerRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
+        if (request is null || request.Status != CustomerRequestStatus.Accepted || request.RowVersion != rowVersion)
+            throw Changed();
         var now = timeProvider.GetUtcNow().ToUniversalTime();
-        var changed = await db.CustomerRequests
-            .Where(item => item.Id == id && item.Status == CustomerRequestStatus.Accepted && item.RowVersion == rowVersion)
-            .ExecuteUpdateAsync(set => set
-                .SetProperty(item => item.Status, CustomerRequestStatus.Converted)
-                .SetProperty(item => item.PurchaseId, (Guid?)purchaseId)
-                .SetProperty(item => item.PurchaseCode, purchaseCode)
-                .SetProperty(item => item.ClosedAtUtc, (DateTimeOffset?)now)
-                .SetProperty(item => item.UpdatedAtUtc, now)
-                .SetProperty(item => item.RowVersion, item => item.RowVersion + 1), cancellationToken);
-        if (changed == 0) throw Changed();
-        var request = await db.CustomerRequests.AsNoTracking().SingleAsync(item => item.Id == id, cancellationToken);
+        request.Status = CustomerRequestStatus.Converted;
+        request.PurchaseId = purchaseId;
+        request.PurchaseCode = purchaseCode;
+        request.ClosedAtUtc = now;
+        request.UpdatedAtUtc = now;
+        request.RowVersion++;
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw Changed();
+        }
         return request.ToView();
     }
 

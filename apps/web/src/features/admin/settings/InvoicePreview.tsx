@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ScaledPaper } from "@/components/document/ScaledPaper";
 import { InfoField, InfoGrid } from "@/components/ui/InfoGrid";
@@ -13,9 +14,8 @@ function Bar({ width }: { width: string }) {
 }
 
 /**
- * The top of the invoice as the customer gets it, drawn from the settings as they are being edited: the store's name and the logo band, the
- * invoice number with the prefix being typed, the faint background name, the warranty QR note and the terms line. It scales the real
- * invoice header, so what is seen here is what the invoice has.
+ * Live preview of the customer invoice header and layout, with an interactive toggle between
+ * full-color screen display and ink-saving B&W print preview.
  */
 export function InvoicePreview({ storeName, prefix, backgroundLogo, warrantyQr, termsLine }: {
   storeName: string;
@@ -26,26 +26,55 @@ export function InvoicePreview({ storeName, prefix, backgroundLogo, warrantyQr, 
 }) {
   const t = useTranslations("invoice");
   const tp = useTranslations("admin.settings.invoicePreview");
+  const ti = useTranslations("admin.settings.invoice");
+  const [bwMode, setBwMode] = useState(false);
   const name = storeName.trim() || "Mohamed Ali";
 
   return (
-    <figure className="m-0 flex flex-col gap-2">
-      <figcaption className="type-label font-bold">{tp("title")}</figcaption>
-      <div role="img" aria-label={tp("alt")} className="overflow-hidden rounded-control border border-line">
+    <figure className="m-0 flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <figcaption className="text-small font-semibold text-text">{tp("title")}</figcaption>
+        <div role="group" aria-label={tp("title")} className="inline-flex rounded-xl bg-surface-2 p-0.5 ring-1 ring-border/70">
+          <button
+            type="button"
+            aria-pressed={!bwMode}
+            onClick={() => setBwMode(false)}
+            className={`min-h-[34px] rounded-lg px-3 text-caption font-semibold transition-all duration-200 ease-standard ${
+              !bwMode ? "bg-surface text-link shadow-2xs" : "text-text-2 hover:text-text"
+            }`}
+          >
+            {ti("previewScreen")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={bwMode}
+            onClick={() => setBwMode(true)}
+            className={`min-h-[34px] rounded-lg px-3 text-caption font-semibold transition-all duration-200 ease-standard ${
+              bwMode ? "bg-surface text-link shadow-2xs" : "text-text-2 hover:text-text"
+            }`}
+          >
+            {ti("previewPrintBw")}
+          </button>
+        </div>
+      </div>
+      <div role="img" aria-label={tp("alt")} className={`overflow-hidden rounded-2xl border border-border/80 shadow-xs ${bwMode ? "grayscale" : ""}`}>
         <ScaledPaper width={INVOICE_WIDTH}>
           <article className="doc-paper relative isolate overflow-hidden bg-surface text-ink">
             {backgroundLogo ? <InvoiceBackgroundMark storeName={name} /> : null}
-            <InvoiceHeader storeName={name} title={t("title")} kindLabel={t("kind.Parts")} />
+            <InvoiceHeader storeName={name} title={t("title")} kindLabel={t("kind.Parts")} bw={bwMode} />
             <div className="flex flex-col gap-5 p-8">
-              <InfoGrid columns={3} className="rounded-card border border-line p-4">
+              <InfoGrid columns={3} className="rounded-xl border border-line p-4">
                 <InfoField label={t("number")} ltr value={sampleInvoiceNumber(prefix, new Date().getFullYear())} />
                 <span className="flex flex-col gap-2 pt-1"><Bar width="70%" /><Bar width="50%" /></span>
                 <span className="flex flex-col gap-2 pt-1"><Bar width="60%" /><Bar width="80%" /></span>
               </InfoGrid>
-              <span className="flex flex-col gap-3"><span aria-hidden="true" className="block h-8 bg-bar" /><Bar width="100%" /><Bar width="92%" /><Bar width="85%" /></span>
+              <span className="flex flex-col gap-3">
+                <span aria-hidden="true" className={`block h-8 ${bwMode ? "border-y-2 border-ink bg-paper" : "bg-bar"}`} />
+                <Bar width="100%" /><Bar width="92%" /><Bar width="85%" />
+              </span>
               {warrantyQr ? (
                 <div className="flex items-start gap-3">
-                  <span aria-hidden="true" className="size-20 shrink-0 rounded-control border-2 border-dashed border-line" />
+                  <span aria-hidden="true" className="size-20 shrink-0 rounded-xl border-2 border-dashed border-line" />
                   <div className="flex max-w-[260px] flex-col gap-1 text-xs text-ink-muted">
                     <b className="text-sm text-ink">{t("warranty")}</b>
                     <span>{t("qrNote")}</span>
