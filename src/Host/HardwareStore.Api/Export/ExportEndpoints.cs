@@ -10,6 +10,7 @@ public static class ExportEndpoints
 {
     private const string ViewCosts = "Inventory.ViewCosts";
     private const string ViewContact = "Sales.ViewCustomerContact";
+    private const string ViewSerials = "Inventory.ViewSerials";
 
     public static IEndpointRouteBuilder MapExportEndpoints(this IEndpointRouteBuilder endpoints)
     {
@@ -31,7 +32,7 @@ public static class ExportEndpoints
     {
         var actorId = context.RequireUserId();
         var result = await runner.RunAsync(dataset, format ?? "csv", from, to, context.HasPermission(ViewCosts),
-            context.HasPermission(ViewContact), actorId, cancellationToken);
+            context.HasPermission(ViewContact), context.HasPermission(ViewSerials), actorId, cancellationToken);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.File(result.File.Content, result.File.ContentType, result.FileName);
     }

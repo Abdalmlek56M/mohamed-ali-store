@@ -8,7 +8,7 @@ namespace HardwareStore.Modules.Retail;
 public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<OrderView> UpdateStatusAsync(Guid id, OrderStatusRequest request, Guid actorId, ReservationPolicy reservation, InvoicePolicy invoice,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool includeContact = false, bool includeCosts = false)
     {
         var next = request.Status?.Trim();
         if (next is not (OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.Shipped or OrderStatus.Delivered or OrderStatus.Cancelled))
@@ -23,7 +23,7 @@ public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contex
             var order = await db.Orders.WithDetails()
                 .SingleOrDefaultAsync(item => item.Id == id, cancellationToken) ?? throw new RetailException(404, "Order was not found.");
             if (order.RowVersion != request.RowVersion) throw new RetailException(409, "The order was changed by another user.");
-            if (order.Status == next) return OrderMapping.ToView(order);
+            if (order.Status == next) return OrderMapping.ToView(order, includeContact, includeCosts);
             if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed) throw new RetailException(409, "A closed order cannot change status.");
             if (!OrderRules.CanMove(order, next)) throw new RetailException(409, $"The order cannot move from {order.Status} to {next}.");
             var now = timeProvider.GetUtcNow().ToUniversalTime();
@@ -53,12 +53,13 @@ public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contex
             order.Events.Add(OrderMapping.Event($"Status:{next}", OrderRules.Optional(request.Notes, 2000, "Notes"), actorId, now));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<OrderView> CompleteOrderAsync(Guid id, CompleteOrderRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> CompleteOrderAsync(Guid id, CompleteOrderRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -68,7 +69,7 @@ public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contex
             var order = await db.Orders.WithDetails()
                 .SingleOrDefaultAsync(item => item.Id == id, cancellationToken) ?? throw new RetailException(404, "Order was not found.");
             if (order.RowVersion != request.RowVersion) throw new RetailException(409, "The order was changed by another user.");
-            if (order.Status == OrderStatus.Completed) return OrderMapping.ToView(order);
+            if (order.Status == OrderStatus.Completed) return OrderMapping.ToView(order, includeContact, includeCosts);
             if (order.Status != OrderStatus.Delivered)
                 throw new RetailException(409, "Only a delivered order can be completed.");
             if (order.PaymentRequired && order.PaymentStatus != PaymentStatus.Paid)
@@ -83,7 +84,7 @@ public sealed class OrderStatusService(IDbContextFactory<RetailDbContext> contex
             order.Events.Add(OrderMapping.Event("Status:Completed", request.Notes?.Trim(), actorId, order.UpdatedAtUtc));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

@@ -20,7 +20,7 @@ public static class GoogleSignInEndpoints
         var methods = endpoints.MapGroup("/api/v1/identity/login-methods").RequireAuthorization();
         methods.MapGet("", GetAsync);
         methods.MapPost("/google", LinkAsync).RequireStepUp();
-        methods.MapDelete("/google", UnlinkAsync);
+        methods.MapDelete("/google", UnlinkAsync).RequireStepUp();
 
         endpoints.MapDelete("/api/v1/admin/identity/users/{id:guid}/google", AdminUnlinkAsync)
             .RequirePermission("System.ManageUsers")

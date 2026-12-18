@@ -45,7 +45,8 @@ public sealed class PosService(IDbContextFactory<RetailDbContext> contextFactory
             await BlacklistService.AnyMatchAsync(db, OrderRules.TryPhone(request.Customer?.Phone), OrderRules.TryEmail(request.Customer?.Email), null, cancellationToken));
     }
 
-    public async Task<OrderView> SellAsync(PosSaleRequest request, PosPolicy policy, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> SellAsync(PosSaleRequest request, PosPolicy policy, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         var fulfillment = OrderRules.Fulfillment(request.FulfillmentMethod);
         var address = OrderRules.Address(request.Address, fulfillment);
@@ -91,7 +92,7 @@ public sealed class PosService(IDbContextFactory<RetailDbContext> contextFactory
             db.Orders.Add(order);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

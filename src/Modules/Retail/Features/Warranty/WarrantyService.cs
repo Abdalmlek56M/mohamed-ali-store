@@ -80,7 +80,7 @@ public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFa
     }
 
     /// <summary>Voids one warranty by hand (for example the Mohamed Ali sticker was removed or damaged).</summary>
-    public async Task<WarrantyAdminView> VoidAsync(Guid id, WarrantyVoidRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<WarrantyAdminView> VoidAsync(Guid id, WarrantyVoidRequest request, Guid actorId, bool includeContact = false, bool includeSerial = false, CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -88,11 +88,11 @@ public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFa
         if (warranty.RowVersion != request.RowVersion) throw new RetailException(409, "The warranty was changed by another user.");
         WarrantyRules.Void(warranty, request.Reason, actorId, now);
         await db.SaveChangesAsync(cancellationToken);
-        return await FullAdminViewAsync(db, warranty, now, cancellationToken);
+        return await FullAdminViewAsync(db, warranty, now, includeContact, includeSerial, cancellationToken);
     }
 
     /// <summary>Adds months to a warranty that has an end date and records why (append-only history).</summary>
-    public async Task<WarrantyAdminView> ExtendAsync(Guid id, WarrantyExtendRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<WarrantyAdminView> ExtendAsync(Guid id, WarrantyExtendRequest request, Guid actorId, bool includeContact = false, bool includeSerial = false, CancellationToken cancellationToken = default)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -113,15 +113,15 @@ public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFa
                 throw new RetailException(409, "The warranty was changed by another user.");
             }
             await transaction.CommitAsync(cancellationToken);
-            return await FullAdminViewAsync(db, warranty, now, cancellationToken);
+            return await FullAdminViewAsync(db, warranty, now, includeContact, includeSerial, cancellationToken);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    private static async Task<WarrantyAdminView> FullAdminViewAsync(RetailDbContext db, Warranty warranty, DateTimeOffset now, CancellationToken cancellationToken)
+    private static async Task<WarrantyAdminView> FullAdminViewAsync(RetailDbContext db, Warranty warranty, DateTimeOffset now, bool includeContact, bool includeSerial, CancellationToken cancellationToken)
     {
         var order = await db.Orders.AsNoTracking().Where(o => o.Id == warranty.OrderId).Select(o => new { o.Reference, o.CustomerName }).SingleAsync(cancellationToken);
-        return (await AdminViewsAsync(db, [(warranty, order.Reference, order.CustomerName)], now, true, true, cancellationToken)).Single();
+        return (await AdminViewsAsync(db, [(warranty, order.Reference, order.CustomerName)], now, includeContact, includeSerial, cancellationToken)).Single();
     }
 
     private static async Task<IReadOnlyList<WarrantyAdminView>> AdminViewsAsync(RetailDbContext db,

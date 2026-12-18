@@ -9,34 +9,34 @@ namespace HardwareStore.Modules.Retail;
 /// </summary>
 public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, TimeZoneInfo businessZone)
 {
-    public async Task<IReadOnlyList<ReturnView>> ListReturnsAsync(string? status, string? category = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ReturnView>> ListReturnsAsync(string? status, string? category = null, bool includeContact = false, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = db.OrderReturns.AsNoTracking().AsQueryable();
         if (!string.IsNullOrWhiteSpace(status)) { var value = status.Trim(); query = query.Where(item => item.Status == value); }
         if (!string.IsNullOrWhiteSpace(category)) { var cat = category.Trim(); query = query.Where(item => item.Category == cat); }
-        return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken)).Select(MapReturn).ToList();
+        return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken)).Select(item => MapReturn(item, includeContact)).ToList();
     }
 
     /// <summary>Finds sold units matching an item code, serial number, order reference, or customer phone/name for fast manual return creation.</summary>
-    public async Task<IReadOnlyList<ReturnLookupCandidate>> LookupSoldUnitsAsync(string? query, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<ReturnLookupCandidate>> LookupSoldUnitsAsync(string? query, bool includeContact = false, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         var q = query?.Trim();
         if (string.IsNullOrWhiteSpace(q)) return [];
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var pattern = $"%{q}%";
+        var pattern = LikePattern.Contains(q);
         var matches = await (
             from component in db.OrderItemComponents.AsNoTracking()
             join item in db.OrderItems.AsNoTracking() on component.OrderItemId equals item.Id
             join order in db.Orders.AsNoTracking() on item.OrderId equals order.Id
             join unit in db.Units.AsNoTracking().Include(u => u.StockItem) on component.UnitId equals unit.Id
             where (order.Status == OrderStatus.Delivered || order.Status == OrderStatus.Completed)
-                && (EF.Functions.ILike(unit.SerialNumber ?? "", pattern)
-                    || EF.Functions.ILike(unit.StockItem.Code, pattern)
-                    || EF.Functions.ILike(unit.Name, pattern)
-                    || EF.Functions.ILike(order.Reference, pattern)
-                    || EF.Functions.ILike(order.PhoneNumber, pattern)
-                    || EF.Functions.ILike(order.CustomerName, pattern))
+                && (EF.Functions.ILike(unit.SerialNumber ?? "", pattern, LikePattern.Escape)
+                    || EF.Functions.ILike(unit.StockItem.Code, pattern, LikePattern.Escape)
+                    || EF.Functions.ILike(unit.Name, pattern, LikePattern.Escape)
+                    || EF.Functions.ILike(order.Reference, pattern, LikePattern.Escape)
+                    || EF.Functions.ILike(order.PhoneNumber, pattern, LikePattern.Escape)
+                    || EF.Functions.ILike(order.CustomerName, pattern, LikePattern.Escape))
             orderby order.CreatedAtUtc descending
             select new
             {
@@ -62,8 +62,10 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             .ToListAsync(cancellationToken)).ToHashSet();
 
         return matches.Select(m => new ReturnLookupCandidate(
-            m.Id, m.OrderId, m.OrderItemId, m.Reference, m.CustomerName, m.PhoneNumber,
-            m.Name, m.StockItemCode, m.SerialNumber, Math.Max(0, decimal.Round(m.MaxRefund, 2)),
+            m.Id, m.OrderId, m.OrderItemId, m.Reference, m.CustomerName,
+            includeContact ? m.PhoneNumber : WarrantyRules.MaskPhone(m.PhoneNumber),
+            m.Name, m.StockItemCode, includeSerials ? m.SerialNumber : null,
+            Math.Max(0, decimal.Round(m.MaxRefund, 2)),
             returnedUnits.Contains(m.Id))).ToList();
     }
 
@@ -118,7 +120,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
     }
 
     /// <summary>Opens a manual return by item code/serial & customer (from Admin or Cashier). Links to the sold order/unit automatically when matched.</summary>
-    public async Task<ReturnView> CreateManualReturnAsync(ManualReturnCreateRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<ReturnView> CreateManualReturnAsync(ManualReturnCreateRequest request, Guid actorId, bool allowStandalone = true, bool includeContact = false, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.Reason))
             throw new RetailException(400, "A return reason is required.");
@@ -184,10 +186,13 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
                         order.UpdatedAtUtc = now; order.RowVersion++;
                         await db.SaveChangesAsync(cancellationToken);
                         await transaction.CommitAsync(cancellationToken);
-                        return MapReturn(entity);
+                        return MapReturn(entity, includeContact);
                     }
                 }
             }
+
+            if (!allowStandalone)
+                throw new RetailException(403, "Only staff with return processing permission can create unlinked manual returns. Select a matching delivered unit first.");
 
             // Standalone manual return (not linked to a system order/unit)
             var itemName = OrderRules.Optional(request.ItemName, 255, "Item name");
@@ -209,7 +214,7 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             db.OrderReturns.Add(manualEntity);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return MapReturn(manualEntity);
+            return MapReturn(manualEntity, includeContact);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -322,8 +327,9 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             : throw new RetailException(400, "Return category must be Warranty, Damaged, or NotReceived.");
     }
 
-    private static ReturnView MapReturn(OrderReturn entity) => new(entity.Id, entity.OrderId, entity.OrderItemId,
+    private static ReturnView MapReturn(OrderReturn entity, bool includeContact = true) => new(entity.Id, entity.OrderId, entity.OrderItemId,
         entity.UnitId, entity.RefundAmount, entity.Reason, entity.Status, entity.InspectionCondition,
         entity.InspectionNotes, entity.InspectedByUserAccountId, entity.InspectedAtUtc, entity.CreatedAtUtc, entity.RowVersion,
-        entity.Category, entity.IsManual, entity.ItemCode, entity.ItemName, entity.CustomerName, entity.CustomerPhone);
+        entity.Category, entity.IsManual, entity.ItemCode, entity.ItemName, entity.CustomerName,
+        includeContact ? entity.CustomerPhone : (entity.CustomerPhone is null ? null : WarrantyRules.MaskPhone(entity.CustomerPhone)));
 }

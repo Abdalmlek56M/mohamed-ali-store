@@ -10,7 +10,8 @@ namespace HardwareStore.Modules.Retail;
 public sealed class OrderPaymentService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, TimeZoneInfo businessZone)
 {
     /// <summary>Records money received; the order turns Paid once the payments cover its total.</summary>
-    public async Task<OrderView> AddPaymentAsync(Guid id, OrderPaymentRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> AddPaymentAsync(Guid id, OrderPaymentRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -27,7 +28,7 @@ public sealed class OrderPaymentService(IDbContextFactory<RetailDbContext> conte
             order.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -52,7 +53,8 @@ public sealed class OrderPaymentService(IDbContextFactory<RetailDbContext> conte
         order.Events.Add(OrderMapping.Event($"Payment:{method}", $"{amount:0.##}", actorId, now));
     }
 
-    public async Task<OrderView> UpdatePaymentAsync(Guid id, PaymentStatusRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> UpdatePaymentAsync(Guid id, PaymentStatusRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         var next = request.PaymentStatus?.Trim();
         if (next is not (PaymentStatus.Unpaid or PaymentStatus.PendingVerification))
@@ -73,20 +75,21 @@ public sealed class OrderPaymentService(IDbContextFactory<RetailDbContext> conte
             if (next == order.PaymentStatus)
             {
                 await transaction.CommitAsync(cancellationToken);
-                return OrderMapping.ToView(order);
+                return OrderMapping.ToView(order, includeContact, includeCosts);
             }
             order.PaymentStatus = next;
             order.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime(); order.RowVersion++;
             order.Events.Add(OrderMapping.Event($"Payment:{next}", request.Notes?.Trim(), actorId, order.UpdatedAtUtc));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     /// <summary>Drops only the deposit from what the customer must pay upfront (shipping stays); needs a reason, and is logged on the order.</summary>
-    public async Task<OrderView> WaiveDepositAsync(Guid id, WaiveDepositRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> WaiveDepositAsync(Guid id, WaiveDepositRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length < 5)
             throw new RetailException(400, "A waiver reason of at least 5 characters is required.");
@@ -106,12 +109,13 @@ public sealed class OrderPaymentService(IDbContextFactory<RetailDbContext> conte
             order.Events.Add(OrderMapping.Event("Deposit:Waived", request.Reason.Trim(), actorId, now));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<OrderView> WaivePaymentAsync(Guid id, WaivePaymentRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> WaivePaymentAsync(Guid id, WaivePaymentRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length < 5)
             throw new RetailException(400, "A waiver reason of at least 5 characters is required.");
@@ -137,7 +141,7 @@ public sealed class OrderPaymentService(IDbContextFactory<RetailDbContext> conte
             order.Events.Add(OrderMapping.Event("Payment:Waived", request.Reason.Trim(), actorId, now));
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return OrderMapping.ToView(order);
+            return OrderMapping.ToView(order, includeContact, includeCosts);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

@@ -14,17 +14,17 @@ public sealed record SupplierReturnCreateCommand(Guid SellerId, string SellerNam
 /// </summary>
 public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, TimeZoneInfo businessZone)
 {
-    public async Task<IReadOnlyList<SupplierReturnView>> ListAsync(Guid? sellerId = null, string? category = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SupplierReturnView>> ListAsync(Guid? sellerId = null, string? category = null, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = db.SupplierReturns.AsNoTracking().AsQueryable();
         if (sellerId is Guid sid) query = query.Where(item => item.SellerId == sid);
         if (!string.IsNullOrWhiteSpace(category)) { var cat = category.Trim(); query = query.Where(item => item.Category == cat); }
-        return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken)).Select(Map).ToList();
+        return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken)).Select(item => Map(item, includeSerials)).ToList();
     }
 
     /// <summary>Lists store units eligible to be returned to a supplier (Available or Scrapped; PendingInspection must be inspected first).</summary>
-    public async Task<IReadOnlyList<SupplierReturnUnitCandidate>> ListReturnableUnitsAsync(Guid? purchaseId = null, string? search = null, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SupplierReturnUnitCandidate>> ListReturnableUnitsAsync(Guid? purchaseId = null, string? search = null, bool includeCosts = false, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         Guid? receiptId = null;
@@ -42,11 +42,11 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
         if (receiptId is Guid rid) query = query.Where(u => u.ReceiptId == rid);
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var pattern = $"%{search.Trim()}%";
-            query = query.Where(u => EF.Functions.ILike(u.Name, pattern)
-                || EF.Functions.ILike(u.StockItem.Code, pattern)
-                || EF.Functions.ILike(u.SerialNumber ?? "", pattern)
-                || EF.Functions.ILike(u.SourceName ?? "", pattern));
+            var pattern = LikePattern.Contains(search.Trim());
+            query = query.Where(u => EF.Functions.ILike(u.Name, pattern, LikePattern.Escape)
+                || EF.Functions.ILike(u.StockItem.Code, pattern, LikePattern.Escape)
+                || EF.Functions.ILike(u.SerialNumber ?? "", pattern, LikePattern.Escape)
+                || EF.Functions.ILike(u.SourceName ?? "", pattern, LikePattern.Escape));
         }
 
         var units = await query.OrderByDescending(u => u.ReceivedAtUtc).Take(30).ToListAsync(cancellationToken);
@@ -58,7 +58,8 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
                 .ToDictionaryAsync(r => r.Id, r => r.PurchaseId, cancellationToken);
 
         return units.Select(u => new SupplierReturnUnitCandidate(
-            u.Id, u.StockItem.Code, u.Name, u.Condition, u.SerialNumber, u.AcquisitionCost, u.Status,
+            u.Id, u.StockItem.Code, u.Name, u.Condition, includeSerials ? u.SerialNumber : null,
+            includeCosts ? u.AcquisitionCost : 0m, u.Status,
             u.ReceiptId is Guid r && receiptPurchases.TryGetValue(r, out var p) ? p : null)).ToList();
     }
 
@@ -195,7 +196,9 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             : throw new RetailException(400, "Settlement must be DeductFromOwed, RefundToAccount, or CreditNote.");
     }
 
-    private static SupplierReturnView Map(SupplierReturn e) => new(e.Id, e.SellerId, e.SellerName, e.PurchaseId,
-        e.PurchaseCode, e.UnitId, e.ItemCode, e.ItemName, e.SerialNumber, e.Category, e.Settlement, e.RefundAmount,
+    private static SupplierReturnView Map(SupplierReturn e) => Map(e, includeSerials: true);
+
+    private static SupplierReturnView Map(SupplierReturn e, bool includeSerials) => new(e.Id, e.SellerId, e.SellerName, e.PurchaseId,
+        e.PurchaseCode, e.UnitId, e.ItemCode, e.ItemName, includeSerials ? e.SerialNumber : null, e.Category, e.Settlement, e.RefundAmount,
         e.RefundAccountId, e.Reason, e.Notes, e.CreatedByUserAccountId, e.CreatedAtUtc);
 }

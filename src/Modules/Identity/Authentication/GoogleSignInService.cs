@@ -45,6 +45,22 @@ public sealed class GoogleSignInService(
         {
             if (!google.EmailVerified)
                 return new GoogleSignInResult(false, null, null, false, "GoogleEmailNotVerified");
+            var normalizedEmail = google.Email.Trim().ToLowerInvariant();
+            var existingAccount = await db.UserAccounts.AsNoTracking()
+                .Where(item => item.NormalizedEmail == normalizedEmail)
+                .Select(item => new { item.Id, item.IsActive })
+                .SingleOrDefaultAsync(cancellationToken);
+            if (existingAccount is not null)
+            {
+                if (!existingAccount.IsActive)
+                    return new GoogleSignInResult(false, existingAccount.Id, null, false, "AccountInactive");
+                var now = timeProvider.GetUtcNow();
+                var restricted = await db.AccountRestrictions.AsNoTracking()
+                    .Where(item => item.UserAccountId == existingAccount.Id && item.RevokedAtUtc == null)
+                    .ToListAsync(cancellationToken);
+                if (restricted.Any(item => AccountRestrictionService.IsActive(item, now)))
+                    return new GoogleSignInResult(false, existingAccount.Id, null, false, "AccountRestricted");
+            }
             var account = await provisioner.FindOrCreateVerifiedAsync(db, google.Email, cancellationToken);
             isNew = account.IsNew;
             if (await db.ExternalLogins.AnyAsync(

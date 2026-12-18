@@ -17,7 +17,7 @@ public static partial class RetailEndpoints
     private static async Task<Ok<StocktakeDetailView>> GetStocktakeDetailAsync(Guid id, HttpContext context, StocktakeService stocktakes, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await stocktakes.GetDetailAsync(id, context.HasPermission("Inventory.ViewCosts"), ct));
+        return TypedResults.Ok(await stocktakes.GetDetailAsync(id, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
     }
 
     private static async Task<Ok<StocktakeScanResult>> ScanStocktakeAsync(Guid id, StocktakeScanRequest request, HttpContext context, StocktakeService stocktakes, CancellationToken ct) =>
@@ -39,7 +39,7 @@ public static partial class RetailEndpoints
     {
         context.Response.Headers.CacheControl = "no-store";
         var parsedFormat = ExportFiles.ParseFormat(format);
-        var (code, table) = await stocktakes.ExportAsync(id, context.HasPermission("Inventory.ViewCosts"), ct);
+        var (code, table) = await stocktakes.ExportAsync(id, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct);
         var file = ExportFiles.Write(table, parsedFormat, $"stocktake-{code}", timeProvider.GetUtcNow());
         return TypedResults.File(file.Content, file.ContentType, $"mas-stocktake-{code}.{file.Extension}");
     }

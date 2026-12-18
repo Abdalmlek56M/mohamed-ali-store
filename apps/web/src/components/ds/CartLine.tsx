@@ -51,48 +51,56 @@ export function CartLine(props: CartLineProps) {
       ) : (
         <span className={TILE}>{photo}</span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        <div className="flex flex-col gap-1">
-          {line.href ? (
-            <Link href={line.href} dir="auto" className="line-clamp-2 text-start text-body font-bold leading-snug text-text transition-colors duration-200 hover:text-link">
-              <bdi>{line.name}</bdi>
-            </Link>
-          ) : (
-            <p dir="auto" className="line-clamp-2 text-start text-body font-bold leading-snug text-text">
-              <bdi>{line.name}</bdi>
-            </p>
-          )}
-          {line.spec ? (
-            <p dir="auto" className="text-start text-caption font-medium text-text-3">
-              {line.spec}
-            </p>
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            {line.href ? (
+              <Link href={line.href} dir="auto" className="line-clamp-2 text-start text-small font-bold leading-snug text-text transition-colors duration-200 hover:text-link sm:text-body">
+                <bdi>{line.name}</bdi>
+              </Link>
+            ) : (
+              <p dir="auto" className="line-clamp-2 text-start text-small font-bold leading-snug text-text sm:text-body">
+                <bdi>{line.name}</bdi>
+              </p>
+            )}
+            {line.spec ? (
+              <p dir="auto" className="text-start text-caption font-medium text-text-3">
+                {line.spec}
+              </p>
+            ) : null}
+          </div>
+          {!props.readOnly ? (
+            <IconButton
+              icon={Trash2}
+              size="sm"
+              label={t("removeItem")}
+              onClick={() => props.onRemove(line.id)}
+              className="-me-1 -mt-1 shrink-0 rounded-xl text-text-3 hover:bg-danger-soft hover:text-danger"
+            />
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
-          <Price amount={line.unitPrice * line.quantity} size="md" />
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <Price amount={line.unitPrice * line.quantity} size="sm" className="shrink-0 sm:[&_.text-price-sm]:text-price" />
           {props.readOnly ? (
             <span
               dir="ltr"
               aria-label={`${t("quantity")}: ${line.quantity}`}
-              className="inline-flex h-7 items-center rounded-full bg-surface-2 px-2.5 font-price text-small font-bold tabular-nums text-text"
+              className="inline-flex h-7 shrink-0 items-center rounded-full bg-surface-2 px-2.5 font-price text-small font-bold tabular-nums text-text"
+            >
+              ×{line.quantity}
+            </span>
+          ) : line.maxQuantity === 1 ? (
+            <span
+              dir="ltr"
+              aria-label={t("onePiece")}
+              className="inline-flex h-8 shrink-0 items-center rounded-full bg-surface-2 px-3 font-price text-caption font-bold tabular-nums text-text ring-1 ring-border/60"
             >
               ×{line.quantity}
             </span>
           ) : (
-            <div className="flex items-center gap-2">
-              {line.maxQuantity === 1 ? (
-                <span
-                  dir="ltr"
-                  aria-label={t("onePiece")}
-                  className="inline-flex h-8 items-center rounded-full bg-surface-2 px-3 font-price text-small font-bold tabular-nums text-text"
-                >
-                  ×{line.quantity}
-                </span>
-              ) : (
-                <QuantityStepper size="sm" value={line.quantity} min={1} max={line.maxQuantity} onChange={(next) => props.onQuantityChange(line.id, next)} />
-              )}
-              <IconButton icon={Trash2} size="sm" label={t("removeItem")} onClick={() => props.onRemove(line.id)} className="rounded-xl text-text-3 hover:bg-danger-soft hover:text-danger" />
+            <div className="shrink-0">
+              <QuantityStepper size="sm" value={line.quantity} min={1} max={line.maxQuantity} onChange={(next) => props.onQuantityChange(line.id, next)} />
             </div>
           )}
         </div>

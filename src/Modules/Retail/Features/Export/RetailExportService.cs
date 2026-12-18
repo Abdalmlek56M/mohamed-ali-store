@@ -83,7 +83,7 @@ public sealed class RetailExportService(IDbContextFactory<RetailDbContext> conte
     }
 
     /// <summary>Customer sales returns created in the range.</summary>
-    public async Task<ExportTable> ReturnsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    public async Task<ExportTable> ReturnsAsync(DateOnly from, DateOnly to, bool includeContact = false, CancellationToken cancellationToken = default)
     {
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -96,13 +96,15 @@ public sealed class RetailExportService(IDbContextFactory<RetailDbContext> conte
             [
                 ExportCell.Instant(item.CreatedAtUtc, businessZone), ExportCell.Text(item.Status), ExportCell.Text(item.Category),
                 ExportCell.Flag(item.IsManual), ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName),
-                ExportCell.Text(item.CustomerName), ExportCell.Text(item.CustomerPhone), ExportCell.Number(item.RefundAmount),
+                ExportCell.Text(item.CustomerName),
+                ExportCell.Text(includeContact ? item.CustomerPhone : (item.CustomerPhone is null ? null : WarrantyRules.MaskPhone(item.CustomerPhone))),
+                ExportCell.Number(item.RefundAmount),
                 ExportCell.Text(item.InspectionCondition), ExportCell.Text(item.Reason), ExportCell.Text(item.InspectionNotes)
             ])]);
     }
 
     /// <summary>Supplier purchase returns recorded in the range.</summary>
-    public async Task<ExportTable> SupplierReturnsAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken = default)
+    public async Task<ExportTable> SupplierReturnsAsync(DateOnly from, DateOnly to, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -114,7 +116,7 @@ public sealed class RetailExportService(IDbContextFactory<RetailDbContext> conte
             [.. rows.Select(item => (IReadOnlyList<ExportCell>)
             [
                 ExportCell.Instant(item.CreatedAtUtc, businessZone), ExportCell.Text(item.SellerName), ExportCell.Text(item.PurchaseCode),
-                ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName), ExportCell.Text(item.SerialNumber),
+                ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName), ExportCell.Text(includeSerials ? item.SerialNumber : null),
                 ExportCell.Text(item.Category), ExportCell.Text(item.Settlement), ExportCell.Number(item.RefundAmount),
                 ExportCell.Text(item.Reason), ExportCell.Text(item.Notes)
             ])]);

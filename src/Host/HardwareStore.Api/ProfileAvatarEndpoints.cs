@@ -8,7 +8,9 @@ public static class ProfileAvatarEndpoints
 {
     public static IEndpointRouteBuilder MapProfileAvatarEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost("/api/v1/identity/profile/avatar", UploadAsync).RequireAuthorization();
+        endpoints.MapPost("/api/v1/identity/profile/avatar", UploadAsync)
+            .RequireAuthorization()
+            .RequireRateLimiting(IdentityRateLimitPolicies.RequestPhoto);
         endpoints.MapDelete("/api/v1/identity/profile/avatar", DeleteAsync).RequireAuthorization();
         return endpoints;
     }

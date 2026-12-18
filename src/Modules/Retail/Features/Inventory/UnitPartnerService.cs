@@ -5,7 +5,7 @@ namespace HardwareStore.Modules.Retail;
 /// <summary>Sets or clears who finances an unsold unit, with an optional percent that overrides the partner's default.</summary>
 public sealed class UnitPartnerService(IDbContextFactory<RetailDbContext> contextFactory)
 {
-    public async Task<UnitView> AssignAsync(Guid unitId, UnitPartnerRequest request, CancellationToken cancellationToken = default)
+    public async Task<UnitView> AssignAsync(Guid unitId, UnitPartnerRequest request, bool includeCosts = false, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         var partnerId = request.PartnerId;
         var percent = partnerId is null ? null : request.Percent;
@@ -20,6 +20,6 @@ public sealed class UnitPartnerService(IDbContextFactory<RetailDbContext> contex
         unit.RowVersion++;
         try { await db.SaveChangesAsync(cancellationToken); }
         catch (DbUpdateConcurrencyException) { throw new RetailException(409, "The unit was changed by another user."); }
-        return InventoryUnitService.MapUnit(unit, true, false);
+        return InventoryUnitService.MapUnit(unit, includeCosts, includeSerials);
     }
 }

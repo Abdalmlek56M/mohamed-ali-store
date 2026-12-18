@@ -45,10 +45,13 @@ public static partial class RetailEndpoints
         var actorId = context.RequireUserId();
         var store = await settings.GetAdminAsync(ct);
         var seller = request.Status?.Trim() == OrderStatus.Delivered ? await profiles.GetFullNameAsync(actorId, ct) : null;
+        var canContact = context.HasPermission("Sales.ViewCustomerContact");
+        var canCosts = context.HasPermission("Inventory.ViewCosts");
         var order = await statuses.UpdateStatusAsync(id, request, actorId, new ReservationPolicy(store.Sales.ReservationHours, store.Sales.ReservationAutoRelease),
-            new InvoicePolicy(store.Invoice.NumberPrefix, seller, businessTimeZone), ct);
+            new InvoicePolicy(store.Invoice.NumberPrefix, seller, businessTimeZone), ct, includeContact: true, includeCosts: canCosts);
         // Same row version = the order was already in that status, so nothing changed and no email goes out again.
-        if (order.Status != request.Status?.Trim() || order.RowVersion == request.RowVersion) return TypedResults.Ok(order);
+        if (order.Status != request.Status?.Trim() || order.RowVersion == request.RowVersion)
+            return TypedResults.Ok(OrderMapping.Redact(order, canContact, canCosts));
         await OrderNotifications.AddAsync(notifications, order, ct);
         if (order.Status == OrderStatus.Delivered) await OrderEmails.QueueInvoiceAsync(outbox, links, order, invoices, await warranty.IsEnabledAsync(ct), ct);
         var stage = order.Status switch
@@ -62,13 +65,14 @@ public static partial class RetailEndpoints
         if (stage is not null)
             await OrderEmails.QueueAsync(outbox, links, order, stage, ct,
                 cancellationReason: order.Status == OrderStatus.Cancelled ? request.Notes : null);
-        return TypedResults.Ok(order);
+        return TypedResults.Ok(OrderMapping.Redact(order, canContact, canCosts));
     }
 
     private static async Task<Ok<OrderView>> AddPaymentAsync(Guid id, OrderPaymentRequest request, HttpContext context, OrderPaymentService payments, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await payments.AddPaymentAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await payments.AddPaymentAsync(id, request, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     /// <summary>Courier and waybill; an empty courier takes the default courier from the shipping settings.</summary>
@@ -77,13 +81,15 @@ public static partial class RetailEndpoints
     {
         var actorId = context.RequireUserId();
         var courier = string.IsNullOrWhiteSpace(request.CourierName) ? (await settings.GetAdminAsync(ct)).Shipping.CourierName : request.CourierName;
-        return TypedResults.Ok(await fulfillment.SetShippingAsync(id, request with { CourierName = courier }, actorId, ct));
+        return TypedResults.Ok(await fulfillment.SetShippingAsync(id, request with { CourierName = courier }, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     private static async Task<Ok<OrderView>> SetReservationAsync(Guid id, OrderReservationRequest request, HttpContext context, OrderFulfillmentService fulfillment, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await fulfillment.SetReservationAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await fulfillment.SetReservationAsync(id, request, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     /// <summary>The store could not reach the customer: the order timeline records it and the customer is emailed (order details, tracking link, ask to reply).</summary>
@@ -91,9 +97,11 @@ public static partial class RetailEndpoints
         OrderFulfillmentService fulfillment, IdentityEmailOutboxWriter outbox, OrderLinks links, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        var order = await fulfillment.MarkCustomerUnreachableAsync(id, request, actorId, ct);
+        var canContact = context.HasPermission("Sales.ViewCustomerContact");
+        var canCosts = context.HasPermission("Inventory.ViewCosts");
+        var order = await fulfillment.MarkCustomerUnreachableAsync(id, request, actorId, ct, includeContact: true, includeCosts: canCosts);
         await OrderEmails.QueueAsync(outbox, links, order, OrderEmailMessage.Unreachable, ct);
-        return TypedResults.Ok(order);
+        return TypedResults.Ok(OrderMapping.Redact(order, canContact, canCosts));
     }
 
     private static async Task<Ok<IReadOnlyList<BlacklistView>>> ListBlacklistAsync(HttpContext context, BlacklistService blacklist, CancellationToken ct)
@@ -138,7 +146,8 @@ public static partial class RetailEndpoints
     {
         var actorId = context.RequireUserId();
         await EnsureLeadSourceAsync(settings, request.LeadSource, ct);
-        return TypedResults.Ok(await pos.SellAsync(request, await PosPolicyAsync(context, settings, ct), actorId, ct));
+        return TypedResults.Ok(await pos.SellAsync(request, await PosPolicyAsync(context, settings, ct), actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     private static async Task<Ok<IReadOnlyList<PosCustomerView>>> SearchPosCustomersAsync(PosService pos, CancellationToken ct, string? search = null) =>
@@ -154,31 +163,35 @@ public static partial class RetailEndpoints
     private static async Task<Ok<OrderView>> CompleteOrderAsync(Guid id, CompleteOrderRequest request, HttpContext context, OrderStatusService statuses, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await statuses.CompleteOrderAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await statuses.CompleteOrderAsync(id, request, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     private static async Task<Ok<OrderView>> UpdatePaymentAsync(Guid id, PaymentStatusRequest request, HttpContext context, OrderPaymentService payments, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await payments.UpdatePaymentAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await payments.UpdatePaymentAsync(id, request, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     private static async Task<Ok<OrderView>> WaiveDepositAsync(Guid id, WaiveDepositRequest request, HttpContext context, OrderPaymentService payments, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await payments.WaiveDepositAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await payments.WaiveDepositAsync(id, request, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     private static async Task<Ok<OrderView>> WaivePaymentAsync(Guid id, WaivePaymentRequest request, HttpContext context, OrderPaymentService payments, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await payments.WaivePaymentAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await payments.WaivePaymentAsync(id, request, actorId, ct,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewCosts")));
     }
 
     private static async Task<Ok<IReadOnlyList<ReturnView>>> ListReturnsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? status = null, string? category = null)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await returns.ListReturnsAsync(status, category, ct));
+        return TypedResults.Ok(await returns.ListReturnsAsync(status, category, context.HasPermission("Sales.ViewCustomerContact"), ct));
     }
 
     private static async Task<Results<Ok<IReadOnlyList<ReturnLookupCandidate>>, ForbidHttpResult>> LookupReturnUnitsAsync(HttpContext context, ReturnService returns, CancellationToken ct, string? q = null)
@@ -186,7 +199,7 @@ public static partial class RetailEndpoints
         if (!context.HasPermission("Sales.ProcessReturn") && !context.HasPermission("Sales.CreatePOS"))
             return TypedResults.Forbid();
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await returns.LookupSoldUnitsAsync(q, ct));
+        return TypedResults.Ok(await returns.LookupSoldUnitsAsync(q, context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewSerials"), ct));
     }
 
     private static async Task<Ok<ReturnView>> CreateReturnAsync(ReturnCreateRequest request, HttpContext context, ReturnService returns, CancellationToken ct)
@@ -201,11 +214,12 @@ public static partial class RetailEndpoints
         var canPos = context.HasPermission("Sales.CreatePOS");
         if (!canProcessReturn && !canPos)
             return TypedResults.Forbid();
-        // Cashiers without Sales.ProcessReturn may only open manual returns linked to a real unit/code/serial, never unbounded standalone cash refunds.
+        // Cashiers without Sales.ProcessReturn may only open manual returns linked to a real sold unit, never unbounded standalone cash refunds.
         if (!canProcessReturn && request.UnitId is null && string.IsNullOrWhiteSpace(request.ItemCodeOrSerial))
             return TypedResults.Forbid();
         var actorId = context.RequireUserId();
-        return TypedResults.Ok(await returns.CreateManualReturnAsync(request, actorId, ct));
+        return TypedResults.Ok(await returns.CreateManualReturnAsync(request, actorId, allowStandalone: canProcessReturn,
+            includeContact: context.HasPermission("Sales.ViewCustomerContact"), cancellationToken: ct));
     }
 
     private static async Task<Ok<ReturnView>> InspectReturnAsync(Guid id, ReturnInspectRequest request, HttpContext context,
@@ -229,13 +243,14 @@ public static partial class RetailEndpoints
     private static async Task<Ok<IReadOnlyList<SupplierReturnView>>> ListSupplierReturnsAsync(HttpContext context, SupplierReturnService returns, CancellationToken ct, Guid? sellerId = null, string? category = null)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await returns.ListAsync(sellerId, category, ct));
+        return TypedResults.Ok(await returns.ListAsync(sellerId, category, context.HasPermission("Inventory.ViewSerials"), ct));
     }
 
     private static async Task<Ok<IReadOnlyList<SupplierReturnUnitCandidate>>> ListSupplierReturnUnitsAsync(HttpContext context, SupplierReturnService returns, CancellationToken ct, Guid? purchaseId = null, string? q = null)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await returns.ListReturnableUnitsAsync(purchaseId, q, ct));
+        return TypedResults.Ok(await returns.ListReturnableUnitsAsync(purchaseId, q,
+            context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct));
     }
 
     private static async Task<Ok<SupplierReturnView>> CreateSupplierReturnAsync(SupplierReturnCreateRequest request, HttpContext context, SupplierReturnCoordinator coordinator, CancellationToken ct)

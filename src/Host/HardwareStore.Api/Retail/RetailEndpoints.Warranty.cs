@@ -33,13 +33,15 @@ public static partial class RetailEndpoints
     {
         var actorId = context.RequireUserId();
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await warranties.VoidAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await warranties.VoidAsync(id, request, actorId,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewSerials"), ct));
     }
 
     private static async Task<Ok<WarrantyAdminView>> ExtendWarrantyAsync(Guid id, WarrantyExtendRequest request, HttpContext context, WarrantyService warranties, CancellationToken ct)
     {
         var actorId = context.RequireUserId();
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await warranties.ExtendAsync(id, request, actorId, ct));
+        return TypedResults.Ok(await warranties.ExtendAsync(id, request, actorId,
+            context.HasPermission("Sales.ViewCustomerContact"), context.HasPermission("Inventory.ViewSerials"), ct));
     }
 }

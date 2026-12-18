@@ -5,7 +5,8 @@ namespace HardwareStore.Modules.Retail;
 /// <summary>Shipping details (courier, waybill), the stock reservation of a confirmed order and what happens when it ends.</summary>
 public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
 {
-    public async Task<OrderView> SetShippingAsync(Guid id, OrderShippingRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> SetShippingAsync(Guid id, OrderShippingRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var order = await LoadAsync(db, id, request.RowVersion, cancellationToken);
@@ -14,24 +15,26 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
         order.WaybillNumber = OrderRules.Optional(request.WaybillNumber, 80, "Waybill number");
         Touch(order, "Shipping", $"{order.CourierName} {order.WaybillNumber}".Trim(), actorId);
         await db.SaveChangesAsync(cancellationToken);
-        return OrderMapping.ToView(order);
+        return OrderMapping.ToView(order, includeContact, includeCosts);
     }
 
     /// <summary>
     /// Records that the store could not reach the customer (timeline event <c>Contact:Unreachable</c>); the caller then emails the
     /// customer and the admin page opens WhatsApp. Only an order still open can be marked.
     /// </summary>
-    public async Task<OrderView> MarkCustomerUnreachableAsync(Guid id, OrderContactRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> MarkCustomerUnreachableAsync(Guid id, OrderContactRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var order = await LoadAsync(db, id, request.RowVersion, cancellationToken);
         Touch(order, "Contact:Unreachable", null, actorId);
         await db.SaveChangesAsync(cancellationToken);
-        return OrderMapping.ToView(order);
+        return OrderMapping.ToView(order, includeContact, includeCosts);
     }
 
     /// <summary>Restarts the hold for <c>Hours</c> from now (when given) and sets what happens when it ends.</summary>
-    public async Task<OrderView> SetReservationAsync(Guid id, OrderReservationRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<OrderView> SetReservationAsync(Guid id, OrderReservationRequest request, Guid actorId, CancellationToken cancellationToken = default,
+        bool includeContact = false, bool includeCosts = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var order = await LoadAsync(db, id, request.RowVersion, cancellationToken);
@@ -45,7 +48,7 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
         order.ReservationAutoRelease = request.AutoRelease;
         Touch(order, "Reservation", $"{order.ReservedUntilUtc:u} · {(order.ReservationAutoRelease ? "release" : "notify")}", actorId);
         await db.SaveChangesAsync(cancellationToken);
-        return OrderMapping.ToView(order);
+        return OrderMapping.ToView(order, includeContact, includeCosts);
     }
 
     /// <summary>
@@ -106,7 +109,7 @@ public sealed class OrderFulfillmentService(IDbContextFactory<RetailDbContext> c
             order.UpdatedAtUtc = now; order.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return autoReleased ? OrderMapping.ToView(order) : null;
+            return autoReleased ? OrderMapping.ToView(order, includeContact: true, includeCosts: false) : null;
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
