@@ -9,7 +9,7 @@ export type AdminAreaKey =
   | "customizer" | "banners" | "articles" | "faq" | "policies" | "customerBuilds"
   | "users" | "audit" | "system" | "settings";
 
-export type AdminGroupKey = "home" | "sales" | "stock" | "money" | "customers" | "content" | "system";
+export type AdminGroupKey = "home" | "sales" | "stock" | "money" | "content" | "system";
 
 export interface AdminArea {
   key: AdminAreaKey;
@@ -45,9 +45,10 @@ export const ADMIN_NAV: readonly AdminGroup[] = [
     areas: [
       { key: "pos", href: "/admin/pos", anyOf: ["Sales.CreatePOS"] },
       { key: "orders", href: "/admin/orders", anyOf: ["Sales.ViewOrders"] },
-      { key: "warranties", href: "/admin/warranties", anyOf: ["Sales.ViewOrders"] },
-      { key: "returns", href: "/admin/returns", anyOf: ["Sales.ViewOrders"] },
+      { key: "requests", href: "/admin/requests", anyOf: ["Requests.View"] },
       { key: "customers", href: "/admin/customers", anyOf: ["Customers.View"] },
+      { key: "returns", href: "/admin/returns", anyOf: ["Sales.ViewOrders"] },
+      { key: "warranties", href: "/admin/warranties", anyOf: ["Sales.ViewOrders"] },
       { key: "offers", href: "/admin/offers", anyOf: ["System.StoreSettings"] },
       { key: "coupons", href: "/admin/coupons", anyOf: ["System.StoreSettings"] }
     ]
@@ -72,13 +73,6 @@ export const ADMIN_NAV: readonly AdminGroup[] = [
       { key: "expenses", href: "/admin/expenses", anyOf: ["Finance.ViewReports"] },
       { key: "payroll", href: "/admin/payroll", anyOf: ["Finance.ViewReports"] },
       { key: "accounts", href: "/admin/accounts", anyOf: ["Finance.ViewVaults"] }
-    ]
-  },
-  {
-    key: "customers",
-    areas: [
-      // Campaigns and customer tiers come back here in Phase 5, when their pages exist (4.10b owner decision).
-      { key: "requests", href: "/admin/requests", anyOf: ["Requests.View"] }
     ]
   },
   {

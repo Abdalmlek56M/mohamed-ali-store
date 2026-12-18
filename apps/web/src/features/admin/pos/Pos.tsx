@@ -19,7 +19,7 @@ import { PosShortcutsDialog } from "./PosShortcutsDialog";
 import { PosSummary } from "./PosSummary";
 import { isTypingTarget, posShortcut } from "./pos-shortcuts";
 import type { SetForm } from "./pos-parts";
-import { addToCart, EMPTY_POS_FORM, sendableLines, toSaleRequest, validateSale, withCustomer, type CartLine, type PosForm } from "./pos-rules";
+import { addToCart, EMPTY_POS_FORM, fillRemaining, sendableLines, toSaleRequest, validateSale, withCustomer, type CartLine, type PosForm } from "./pos-rules";
 import { Check, Clock, Keyboard } from "lucide-react";
 import { Button } from "@/components/ds/Button";
 import { IconButton } from "@/components/ds/IconButton";
@@ -110,6 +110,10 @@ export function Pos({ leadSources, governorates, onSold, onRecent }: PosProps) {
         const field = document.querySelector<HTMLInputElement>(`[data-focus="${shortcut === "focusItems" ? "pos-items" : "pos-customer"}"]`);
         field?.focus();
         field?.select();
+      } else if (shortcut === "fillCash") {
+        if (total !== null && total > 0) {
+          setForm((current) => ({ ...current, payments: fillRemaining(current.payments, total) }));
+        }
       } else if (cart.length > 0 && !submit.busy) sell(shortcut === "confirm");
     };
     window.addEventListener("keydown", onKey);

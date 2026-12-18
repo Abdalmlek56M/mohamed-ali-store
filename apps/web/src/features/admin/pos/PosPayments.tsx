@@ -5,6 +5,7 @@ import { useRef, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { IconButton } from "@/components/ds/IconButton";
+import { Kbd } from "@/components/ds/Kbd";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { formatEgp } from "@/lib/format";
 import { STORE_PAYMENT_METHODS, type StorePaymentMethod } from "../orders/order-rules";
@@ -93,7 +94,12 @@ export function PosPayments({ form, set, errors, total }: PosPaymentsProps) {
       </ul>
       <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="outline" iconStart={Plus} onClick={() => setRows([...rows, { key: `p${nextKey.current++}`, method: "Cash", amount: "" }])}>{t("add")}</Button>
-        {state.kind === "due" ? <Button size="sm" variant="outline" iconStart={WalletCards} onClick={() => setRows(fillRemaining(rows, total ?? 0))}>{t("fill")}</Button> : null}
+        {state.kind === "due" ? (
+          <Button size="sm" variant="secondary" iconStart={WalletCards} onClick={() => setRows(fillRemaining(rows, total ?? 0))}>
+            <span>{t("fill")}</span>
+            <span className="hidden lg:inline-flex" dir="ltr"><Kbd>F8</Kbd></span>
+          </Button>
+        ) : null}
       </div>
 
       <dl aria-label={t("summary")} className="m-0 flex flex-col divide-y divide-border/70 rounded-2xl bg-surface-2/50 px-3.5 py-1.5 ring-1 ring-border/60">

@@ -72,6 +72,42 @@ export function completeBlock(order: OrderState): "notDelivered" | "unpaid" | "n
   return null;
 }
 
+export type PrimaryOrderAction = "advance" | "complete" | "recordPayment" | null;
+
+export interface OrderActionPermissions {
+  approve: boolean;
+  complete: boolean;
+  verifyPayment: boolean;
+}
+
+/**
+ * Selects the single primary next action for an order so the drawer never shows competing primary buttons:
+ * - If the forward status step is blocked by payment (blacklist prepayment or upfront due), recording payment takes priority.
+ * - Else if the order has an unblocked forward step and staff can approve orders, advancing takes priority.
+ * - Else if the order is Delivered, completing takes priority when unblocked, or recording payment when unpaid blocks completion.
+ * - Else if staff can still record payment on an open order, recording payment is the primary action.
+ */
+export function primaryOrderAction(order: OrderState, perms: OrderActionPermissions): PrimaryOrderAction {
+  const next = nextStatus(order);
+  const block = nextStatusBlock(order);
+  const takePayment = perms.verifyPayment && canTakePayment(order);
+
+  if (next) {
+    if (block !== null) return takePayment ? "recordPayment" : null;
+    if (perms.approve) return "advance";
+    return takePayment ? "recordPayment" : null;
+  }
+
+  if (order.status === "Delivered") {
+    const compBlock = completeBlock(order);
+    if (compBlock === null && perms.complete) return "complete";
+    if (compBlock !== null && takePayment) return "recordPayment";
+    return null;
+  }
+
+  return takePayment ? "recordPayment" : null;
+}
+
 /** Money can be recorded while something is left to pay on an open order. */
 export function canTakePayment(order: OrderState): boolean {
   return !isClosed(order) && order.paymentStatus !== "Waived" && order.paymentStatus !== "Refunded" && order.remaining > 0;

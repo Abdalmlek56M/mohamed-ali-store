@@ -47,8 +47,8 @@ function PaymentStatusForm(props: OrderActionProps) {
 }
 
 /** Record money in a review dialog, set the verified-transfer status, or waive the payment (needs `Finance.VerifyPayment`). */
-export function OrderPaymentActions(props: OrderActionProps & { accounts: readonly MoneyAccount[] | null }) {
-  const { order, accounts } = props;
+export function OrderPaymentActions(props: OrderActionProps & { accounts: readonly MoneyAccount[] | null; isPrimary?: boolean }) {
+  const { order, accounts, isPrimary = false } = props;
   const t = useTranslations("admin.orders");
   const { has } = usePermissions();
   const { apply } = useOrderAction(props);
@@ -64,33 +64,51 @@ export function OrderPaymentActions(props: OrderActionProps & { accounts: readon
 
   return (
     <div className="flex flex-col gap-4">
-      {take ? <Button variant="primary" icon={WalletIcon} className="self-start" onClick={() => setRecording(true)}>{t("payment.record.button")}</Button> : null}
+      {take ? (
+        <Button
+          variant={isPrimary ? "primary" : "secondary"}
+          icon={WalletIcon}
+          className={isPrimary ? "w-full" : "self-start"}
+          onClick={() => setRecording(true)}
+        >
+          {t("payment.record.button")}
+        </Button>
+      ) : null}
       {recording ? (
         <RecordPaymentDialog
           order={order} accounts={accounts} onUpdated={props.onUpdated} onStale={props.onStale} onClose={() => setRecording(false)}
         />
       ) : null}
       {setStatus ? <PaymentStatusForm {...props} /> : null}
+      {waiveDepositOnly || waive ? (
+        <details className="rounded-xl border border-border/70 bg-surface-2/50 px-3 py-2">
+          <summary className="cursor-pointer select-none text-xs font-semibold text-text-2 hover:text-text">
+            {t("payment.waiversTitle")}
+          </summary>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {waiveDepositOnly ? (
+              <Button size="sm" icon={BanIcon} onClick={() => setWaivingDeposit(true)}>{t("payment.waiveDeposit.button")}</Button>
+            ) : null}
+            {waive ? (
+              <Button size="sm" icon={BanIcon} onClick={() => setWaiving(true)}>{t("payment.waive.button")}</Button>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
       {waiveDepositOnly ? (
-        <>
-          <Button icon={BanIcon} className="self-start" onClick={() => setWaivingDeposit(true)}>{t("payment.waiveDeposit.button")}</Button>
-          <ReasonDialog
-            open={waivingDeposit} title={t("payment.waiveDeposit.title")} body={t("payment.waiveDeposit.body", { amount: order.depositAmount ?? 0 })}
-            label={t("payment.waiveDeposit.reason")} field="reason" maxLength={500} valid={waiverReasonValid}
-            confirmLabel={t("payment.waiveDeposit.confirm")} success={t("payment.waiveDeposit.done")}
-            onClose={() => setWaivingDeposit(false)} onConfirm={(reason) => apply(() => waiveDeposit(order.id, reason, order.rowVersion))}
-          />
-        </>
+        <ReasonDialog
+          open={waivingDeposit} title={t("payment.waiveDeposit.title")} body={t("payment.waiveDeposit.body", { amount: order.depositAmount ?? 0 })}
+          label={t("payment.waiveDeposit.reason")} field="reason" maxLength={500} valid={waiverReasonValid}
+          confirmLabel={t("payment.waiveDeposit.confirm")} success={t("payment.waiveDeposit.done")}
+          onClose={() => setWaivingDeposit(false)} onConfirm={(reason) => apply(() => waiveDeposit(order.id, reason, order.rowVersion))}
+        />
       ) : null}
       {waive ? (
-        <>
-          <Button icon={BanIcon} className="self-start" onClick={() => setWaiving(true)}>{t("payment.waive.button")}</Button>
-          <ReasonDialog
-            open={waiving} title={t("payment.waive.title")} body={t("payment.waive.body")} label={t("payment.waive.reason")} field="reason"
-            maxLength={500} valid={waiverReasonValid} confirmLabel={t("payment.waive.confirm")} success={t("payment.waive.done")}
-            onClose={() => setWaiving(false)} onConfirm={(reason) => apply(() => waivePayment(order.id, reason, order.rowVersion))}
-          />
-        </>
+        <ReasonDialog
+          open={waiving} title={t("payment.waive.title")} body={t("payment.waive.body")} label={t("payment.waive.reason")} field="reason"
+          maxLength={500} valid={waiverReasonValid} confirmLabel={t("payment.waive.confirm")} success={t("payment.waive.done")}
+          onClose={() => setWaiving(false)} onConfirm={(reason) => apply(() => waivePayment(order.id, reason, order.rowVersion))}
+        />
       ) : null}
     </div>
   );

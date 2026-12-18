@@ -1852,7 +1852,8 @@
         "signOut": "Sign out",
         "density": "Table density",
         "comfortable": "Comfortable",
-        "compact": "Compact"
+        "compact": "Compact",
+        "language": "Language"
       },
       "roles": {
         "Owner": "Owner",
@@ -2310,6 +2311,13 @@
           "reservedUntil": "Held until",
           "autoRelease": "When the hold ends",
           "releaseOnEnd": "Release automatically and return the pieces to stock"
+        },
+        "moreActions": "More",
+        "tabs": {
+          "actions": "Actions",
+          "items": "Items",
+          "customer": "Customer",
+          "timeline": "Timeline"
         }
       },
       "actions": {
@@ -2420,7 +2428,8 @@
           "reason": "Reason (at least 5 characters)",
           "confirm": "Waive",
           "done": "Payment waived"
-        }
+        },
+        "waiversTitle": "Exceptional waivers"
       },
       "blacklist": {
         "title": "Blacklist",
@@ -3394,7 +3403,8 @@
           "focusCustomer": "Search for a customer",
           "confirm": "Confirm the sale",
           "savePending": "Save as a pending order",
-          "help": "Show this list"
+          "help": "Show this list",
+          "fillCash": "Fill remaining in cash"
         },
         "scanHint": "Type or scan an item code, then press Enter to add the item at once."
       }

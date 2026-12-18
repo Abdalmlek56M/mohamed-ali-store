@@ -21,6 +21,7 @@ import {
   orderTimeline,
   orderTrail,
   paymentAmountValid,
+  primaryOrderAction,
   reservationHoursValid,
   reservationState
 } from "./order-rules.ts";
@@ -56,6 +57,20 @@ describe("order workflow", () => {
     assert.equal(completeBlock(order({ status: "Delivered", paymentRequired: false, paymentStatus: "Unpaid" })), "notWaived");
     assert.equal(completeBlock(order({ status: "Delivered", paymentRequired: false, paymentStatus: "Paid" })), null);
     assert.equal(completeBlock(order({ status: "Delivered", paymentRequired: false, paymentStatus: "Waived" })), null);
+  });
+
+  it("picks a single primary next action per order state and permissions", () => {
+    const all = { approve: true, complete: true, verifyPayment: true };
+    const financeOnly = { approve: false, complete: false, verifyPayment: true };
+    assert.equal(primaryOrderAction(order({ status: "New" }), all), "advance");
+    assert.equal(primaryOrderAction(order({ status: "New", isBlacklisted: true }), all), "recordPayment");
+    assert.equal(primaryOrderAction(order({ status: "Confirmed", upfrontDue: 200 }), all), "recordPayment");
+    assert.equal(primaryOrderAction(order({ status: "Confirmed", upfrontDue: 0 }), all), "advance");
+    assert.equal(primaryOrderAction(order({ status: "Delivered", paymentStatus: "Paid", remaining: 0 }), all), "complete");
+    assert.equal(primaryOrderAction(order({ status: "Delivered", paymentStatus: "Unpaid", remaining: 500 }), all), "recordPayment");
+    assert.equal(primaryOrderAction(order({ status: "Completed", paymentStatus: "Paid", remaining: 0 }), all), null);
+    assert.equal(primaryOrderAction(order({ status: "Cancelled", remaining: 500 }), all), null);
+    assert.equal(primaryOrderAction(order({ status: "Confirmed" }), financeOnly), "recordPayment");
   });
 });
 

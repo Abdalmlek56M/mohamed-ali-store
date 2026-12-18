@@ -1,9 +1,9 @@
 /**
  * The point-of-sale keyboard shortcuts, read from a key event. The cashier keeps their hands on the keyboard: F2 or / for the item
- * search, F4 for the customer search, Ctrl+Enter to confirm the sale, Ctrl+Shift+Enter to save it as pending, ? for the list.
- * Pure, so it is tested; the screen decides what each one does.
+ * search, F4 for the customer search, F8 to fill exact remaining payment in cash, Ctrl+Enter to confirm the sale,
+ * Ctrl+Shift+Enter to save it as pending, ? for the list. Pure, so it is tested; the screen decides what each one does.
  */
-export type PosShortcut = "focusItems" | "focusCustomer" | "confirm" | "savePending" | "help";
+export type PosShortcut = "focusItems" | "focusCustomer" | "fillCash" | "confirm" | "savePending" | "help";
 
 export interface PosKeyEvent {
   key: string;
@@ -19,6 +19,7 @@ export interface PosKeyEvent {
 export const POS_SHORTCUT_KEYS: readonly { shortcut: PosShortcut; keys: readonly string[] }[] = [
   { shortcut: "focusItems", keys: ["F2", "/"] },
   { shortcut: "focusCustomer", keys: ["F4"] },
+  { shortcut: "fillCash", keys: ["F8"] },
   { shortcut: "confirm", keys: ["Ctrl", "Enter"] },
   { shortcut: "savePending", keys: ["Ctrl", "Shift", "Enter"] },
   { shortcut: "help", keys: ["?"] }
@@ -35,6 +36,7 @@ export function posShortcut(event: PosKeyEvent, typing: boolean): PosShortcut | 
   }
   if (event.key === "F2") return "focusItems";
   if (event.key === "F4") return "focusCustomer";
+  if (event.key === "F8") return "fillCash";
   if (typing) return null;
   if (event.code === "Slash") return event.shiftKey ? "help" : "focusItems";
   return null;

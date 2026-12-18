@@ -1,17 +1,14 @@
 "use client";
 
 import {
-  Globe,
   Inbox,
-  Moon,
   ScanBarcode,
   Search,
   ShoppingBag,
-  Store,
-  Sun
+  Store
 } from "lucide-react";
 import { Suspense, useEffect, useState, type ReactNode } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { AdminShell as DsAdminShell, type AdminNavItem } from "@/components/ds/AdminShell";
 import { Alert } from "@/components/ds/Alert";
 import { QuickCreate } from "./QuickCreate";
@@ -25,7 +22,6 @@ import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
-import { persistLocalePreference } from "@/lib/locale-preference";
 import { setTheme, useTheme } from "@/lib/use-theme";
 import { ADMIN_HOME, CASHIER_HOME, areaFor, canOpen, firstAreaHref, isCashierOnly, isStaff, visibleNav } from "./admin-nav";
 import { AREA_ICONS } from "./admin-nav-icons";
@@ -73,7 +69,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const t = useTranslations("admin.shell");
   const tNav = useTranslations("admin.nav");
   const tPalette = useTranslations("admin.palette");
-  const locale = useLocale();
   const session = useSession();
   const router = useRouter();
   const pathname = usePathname();
@@ -202,13 +197,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <span className="hidden lg:inline">{tPalette("open")}</span>
                 <span className="hidden sm:inline-flex" dir="ltr"><Kbd>Ctrl+K</Kbd></span>
               </button>
-              <IconButton
-                icon={theme === "dark" ? Sun : Moon}
-                size="sm"
-                variant="ghost"
-                label={t("themeToggle")}
-                onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              />
               {permissions.includes("Sales.CreatePOS") ? (
                 <>
                   <span className="hidden xl:inline-flex">
@@ -221,33 +209,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </span>
                 </>
               ) : null}
-              <Button
-                variant="outline"
-                size="sm"
-                iconStart={Globe}
-                onClick={() => {
-                  const nextLocale = locale === "ar" ? "en" : "ar";
-                  persistLocalePreference(nextLocale);
-                  router.replace(pathname, { locale: nextLocale });
-                }}
-              >
-                <span className="font-sans font-semibold">{locale === "ar" ? "EN" : "عربي"}</span>
-              </Button>
-              <span className="hidden xl:inline-flex">
-                <Button href="/" variant="outline" size="sm" iconStart={Store}>
-                  {t("forbidden.store")}
-                </Button>
-              </span>
-              <span className="inline-flex xl:hidden">
-                <IconButton
-                  icon={Store}
-                  size="sm"
-                  variant="ghost"
-                  href="/"
-                  label={t("forbidden.store")}
-                />
-              </span>
-              <AdminUserMenu user={user} onSignOut={() => setConfirmingLeave(true)} />
+              <AdminUserMenu
+                user={user}
+                onSignOut={() => setConfirmingLeave(true)}
+                extraLinks={[{ href: "/", label: t("forbidden.store"), icon: Store }]}
+              />
             </div>
           }
         >

@@ -1,12 +1,13 @@
 "use client";
 
-import { ChevronDown, LayoutGrid, List, LogOut, Moon, Sun, User } from "lucide-react";
+import { ChevronDown, Globe, LayoutGrid, List, LogOut, Moon, Sun, User, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from "react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Avatar } from "@/components/ds/Avatar";
-import { ICON_STROKE } from "@/components/ds/variants";
+import { cx, ICON_STROKE } from "@/components/ds/variants";
 import type { SessionUser } from "@/features/auth/session-store";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname, useRouter } from "@/i18n/navigation";
+import { persistLocalePreference } from "@/lib/locale-preference";
 import { setTheme, useTheme, type Theme } from "@/lib/use-theme";
 import { useDensity } from "./kit/use-density";
 
@@ -22,15 +23,30 @@ const CHOICE =
   "text-text-2 transition-colors duration-120 ease-standard hover:bg-surface-2 hover:text-text " +
   "aria-checked:border-primary aria-checked:bg-primary-soft aria-checked:font-semibold aria-checked:text-link";
 
+export interface UserMenuLink {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
 interface AdminUserMenuProps {
   user: SessionUser;
   onSignOut: () => void;
   onNavigate?: () => void;
+  /** Shows the table density selector (useful in Admin tables; optional in Cashier). */
+  showDensity?: boolean;
+  /** Optional extra navigation links shown inside the dropdown menu (e.g. Back to Admin / Open Store on Cashier). */
+  extraLinks?: readonly UserMenuLink[];
+  /** Renders trigger colors suitable for dark bar headers (e.g. Cashier top bar). */
+  onBar?: boolean;
 }
 
-/** Compact top-bar user menu: avatar, name, role, theme, table density, profile and sign out. */
-export function AdminUserMenu({ user, onSignOut, onNavigate }: AdminUserMenuProps) {
+/** Compact top-bar user menu: avatar, name, role, theme, language, optional table density, extra links, profile and sign out. */
+export function AdminUserMenu({ user, onSignOut, onNavigate, showDensity = true, extraLinks = [], onBar = false }: AdminUserMenuProps) {
   const t = useTranslations("admin.shell");
+  const locale = useLocale();
+  const pathname = usePathname();
+  const router = useRouter();
   const theme = useTheme();
   const [density, setDensity] = useDensity(user.username);
   const [open, setOpen] = useState(false);
@@ -61,6 +77,16 @@ export function AdminUserMenu({ user, onSignOut, onNavigate }: AdminUserMenuProp
   function chooseTheme(next: Theme) {
     setTheme(next);
     close(true);
+  }
+
+  function switchLocale(nextLocale: "ar" | "en") {
+    if (nextLocale === locale) {
+      close(true);
+      return;
+    }
+    persistLocalePreference(nextLocale);
+    close(false);
+    router.replace(pathname, { locale: nextLocale });
   }
 
   function menuKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -95,15 +121,18 @@ export function AdminUserMenu({ user, onSignOut, onNavigate }: AdminUserMenuProp
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((current) => !current)}
-        className="flex h-10 items-center gap-2 rounded-sm px-2 text-start transition-colors duration-120 ease-standard hover:bg-surface-3"
+        className={cx(
+          "flex h-10 items-center gap-2 rounded-xl px-2 text-start transition-colors duration-120 ease-standard",
+          onBar ? "text-on-bar hover:bg-white/10" : "hover:bg-surface-3"
+        )}
       >
         <Avatar name={name} size="sm" />
         <span className="hidden min-w-0 flex-col text-start lg:flex">
-          <span dir="auto" className="max-w-36 truncate text-small font-semibold leading-tight text-text">{name}</span>
-          <span className="truncate text-caption text-text-3">{roleLabel}</span>
+          <span dir="auto" className={cx("max-w-36 truncate text-small font-semibold leading-tight", onBar ? "text-on-bar" : "text-text")}>{name}</span>
+          <span className={cx("truncate text-caption", onBar ? "text-on-bar-2" : "text-text-3")}>{roleLabel}</span>
         </span>
         <ChevronDown
-          className={`size-4 text-text-3 transition-transform duration-120 ease-standard ${open ? "rotate-180" : ""}`}
+          className={cx("size-4 transition-transform duration-120 ease-standard", onBar ? "text-on-bar-2" : "text-text-3", open && "rotate-180")}
           strokeWidth={ICON_STROKE}
           aria-hidden="true"
         />
@@ -115,7 +144,7 @@ export function AdminUserMenu({ user, onSignOut, onNavigate }: AdminUserMenuProp
           id={menuId}
           role="menu"
           aria-label={t("menu.label")}
-          className="absolute end-0 top-full z-50 mt-1.5 flex w-56 flex-col gap-1 rounded-md border border-border bg-surface p-2 text-text shadow-md"
+          className="absolute end-0 top-full z-50 mt-1.5 flex w-60 flex-col gap-1 rounded-md border border-border bg-surface p-2 text-text shadow-md"
         >
           <div role="group" aria-label={t("menu.appearance")} className="flex flex-col gap-1 px-1 pt-0.5">
             <span aria-hidden="true" className="px-1 text-caption font-semibold text-text-3">
@@ -131,21 +160,53 @@ export function AdminUserMenu({ user, onSignOut, onNavigate }: AdminUserMenuProp
             </div>
           </div>
 
-          <div role="group" aria-label={t("menu.density")} className="flex flex-col gap-1 px-1 pt-1">
-            <span aria-hidden="true" className="px-1 text-caption font-semibold text-text-3">
-              {t("menu.density")}
+          <div role="group" aria-label={t("menu.language")} className="flex flex-col gap-1 px-1 pt-1">
+            <span aria-hidden="true" className="inline-flex items-center gap-1 px-1 text-caption font-semibold text-text-3">
+              <Globe className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+              {t("menu.language")}
             </span>
             <div className="grid grid-cols-2 gap-1">
-              <button type="button" role="menuitemradio" aria-checked={density === "comfortable"} onClick={() => setDensity("comfortable")} className={CHOICE}>
-                <LayoutGrid className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" /> {t("menu.comfortable")}
+              <button type="button" role="menuitemradio" aria-checked={locale === "ar"} onClick={() => switchLocale("ar")} className={CHOICE}>
+                العربية
               </button>
-              <button type="button" role="menuitemradio" aria-checked={density === "compact"} onClick={() => setDensity("compact")} className={CHOICE}>
-                <List className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" /> {t("menu.compact")}
+              <button type="button" role="menuitemradio" aria-checked={locale === "en"} onClick={() => switchLocale("en")} className={CHOICE}>
+                English
               </button>
             </div>
           </div>
 
+          {showDensity ? (
+            <div role="group" aria-label={t("menu.density")} className="flex flex-col gap-1 px-1 pt-1">
+              <span aria-hidden="true" className="px-1 text-caption font-semibold text-text-3">
+                {t("menu.density")}
+              </span>
+              <div className="grid grid-cols-2 gap-1">
+                <button type="button" role="menuitemradio" aria-checked={density === "comfortable"} onClick={() => setDensity("comfortable")} className={CHOICE}>
+                  <LayoutGrid className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" /> {t("menu.comfortable")}
+                </button>
+                <button type="button" role="menuitemradio" aria-checked={density === "compact"} onClick={() => setDensity("compact")} className={CHOICE}>
+                  <List className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" /> {t("menu.compact")}
+                </button>
+              </div>
+            </div>
+          ) : null}
+
           <div role="separator" className="my-1 h-px bg-border" />
+
+          {extraLinks.map(({ href, label, icon: Icon }) => (
+            <Link
+              key={href + label}
+              href={href}
+              role="menuitem"
+              onClick={() => {
+                close(false);
+                onNavigate?.();
+              }}
+              className={ITEM}
+            >
+              <Icon className="size-4 text-text-2" strokeWidth={ICON_STROKE} aria-hidden="true" /> {label}
+            </Link>
+          ))}
 
           <Link
             href="/account/profile"

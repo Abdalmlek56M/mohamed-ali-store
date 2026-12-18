@@ -5,10 +5,12 @@ import { POS_SHORTCUT_KEYS, posShortcut, type PosKeyEvent } from "./pos-shortcut
 const key = (patch: Partial<PosKeyEvent>): PosKeyEvent => ({ key: "", code: "", ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...patch });
 
 describe("posShortcut", () => {
-  it("F2 and / jump to the item search, F4 to the customer search", () => {
+  it("F2 and / jump to the item search, F4 to the customer search, F8 fills remaining cash", () => {
     assert.equal(posShortcut(key({ key: "F2" }), false), "focusItems");
     assert.equal(posShortcut(key({ key: "/", code: "Slash" }), false), "focusItems");
     assert.equal(posShortcut(key({ key: "F4" }), false), "focusCustomer");
+    assert.equal(posShortcut(key({ key: "F8" }), false), "fillCash");
+    assert.equal(posShortcut(key({ key: "F8" }), true), "fillCash");
   });
   it("/ works on any keyboard layout, because it follows the physical key", () => {
     assert.equal(posShortcut(key({ key: "ظ", code: "Slash" }), false), "focusItems");
@@ -30,6 +32,6 @@ describe("posShortcut", () => {
     assert.equal(posShortcut(key({ key: "Enter" }), false), null);
   });
   it("lists every shortcut once for the legend", () => {
-    assert.deepEqual(POS_SHORTCUT_KEYS.map((entry) => entry.shortcut), ["focusItems", "focusCustomer", "confirm", "savePending", "help"]);
+    assert.deepEqual(POS_SHORTCUT_KEYS.map((entry) => entry.shortcut), ["focusItems", "focusCustomer", "fillCash", "confirm", "savePending", "help"]);
   });
 });

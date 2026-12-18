@@ -1,11 +1,12 @@
 "use client";
 
-import { CheckCircle2, Eye, FileText, Globe, LayoutDashboard, LogOut, Moon, PackageCheck, RefreshCw, ScanBarcode, Search, Store, Sun, Undo2 } from "lucide-react";
+import { CheckCircle2, Eye, FileText, LayoutDashboard, PackageCheck, RefreshCw, ScanBarcode, Search, Store, Undo2 } from "lucide-react";
 import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStoreChanges } from "@/lib/use-store-changes";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Badge, type BadgeTone } from "@/components/ds/Badge";
+import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { BrandLogo } from "@/components/ds/BrandLogo";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
@@ -19,10 +20,11 @@ import { ICON_STROKE } from "@/components/ds/variants";
 import { loginHref } from "@/features/auth/auth-rules";
 import { signOut } from "@/features/auth/session-store";
 import { useSession } from "@/features/auth/use-session";
-import { usePathname, useRouter } from "@/i18n/navigation";
+import { useRouter } from "@/i18n/navigation";
 import { formatDateTime, formatEgp } from "@/lib/format";
-import { setTheme, useTheme } from "@/lib/use-theme";
+import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 import { ADMIN_HOME, isCashierOnly, isStaff } from "../admin-nav";
+import { AdminUserMenu, type UserMenuLink } from "../AdminUserMenu";
 import { cairoToday } from "../dashboard/dashboard-rules";
 import { ToastProvider, useToast } from "../kit/Toast";
 import { fetchOrders, setOrderStatus, type Order } from "../orders/orders-api";
@@ -66,9 +68,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const statusLabel = (status: string) => tOrderStatus(orderStatusKey(status));
   const paymentLabel = (paymentStatus: string) => tPaymentStatus(paymentStatusKey(paymentStatus));
   const router = useRouter();
-  const pathname = usePathname();
   const session = useSession();
-  const theme = useTheme();
   const toast = useToast();
 
   const [tab, setTab] = useState<CashierTab>("pos");
@@ -110,11 +110,16 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
     }
   }, [canViewOrders]);
 
-  // Alt+1 / Alt+2 / Alt+3 switch the tab without the mouse.
+  // Alt+1 / Alt+2 / Alt+3 switch tabs, Alt+4 opens Manual Return without the mouse.
   useEffect(() => {
     const order: CashierTab[] = canViewOrders ? ["pos", "pickup", "lookup"] : ["pos"];
     const onKey = (event: KeyboardEvent) => {
       if (!event.altKey || event.ctrlKey || event.metaKey || event.repeat || document.querySelector("dialog[open]")) return;
+      if (event.code === "Digit4") {
+        event.preventDefault();
+        setOpeningManualReturn(true);
+        return;
+      }
       const next = order[Number(event.code.replace("Digit", "")) - 1];
       if (!next) return;
       event.preventDefault();
@@ -217,6 +222,11 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
     );
   }
 
+  const menuLinks: UserMenuLink[] = [
+    ...(showAdminLink ? [{ href: ADMIN_HOME, label: t("backToAdmin"), icon: LayoutDashboard }] : []),
+    { href: "/", label: tShell("forbidden.store"), icon: Store }
+  ];
+
   return (
     <div className="flex min-h-dvh flex-col bg-bg text-text">
       <ConfirmDialog
@@ -274,49 +284,18 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
           ) : null}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+        <div className="flex items-center gap-2">
           <Button variant="secondary" size="sm" iconStart={Undo2} onClick={() => setOpeningManualReturn(true)}>
-            {t("manualReturn")}
+            <span>{t("manualReturn")}</span>
+            <span className="hidden lg:inline-flex" dir="ltr"><Kbd>Alt+4</Kbd></span>
           </Button>
-          {showAdminLink ? (
-            <Button href={ADMIN_HOME} aria-label={t("backToAdmin")} variant="secondary" size="sm" iconStart={LayoutDashboard}>
-              <span className="hidden sm:inline">{t("backToAdmin")}</span>
-            </Button>
-          ) : null}
-          <Button href="/" aria-label={tShell("forbidden.store")} variant="secondary" size="sm" iconStart={Store}>
-            <span className="hidden sm:inline">{tShell("forbidden.store")}</span>
-          </Button>
-          <Button
-            variant="secondary"
-            size="sm"
-            className="[&>svg]:max-sm:hidden" iconStart={Globe}
-            onClick={() => router.replace(pathname, { locale: locale === "ar" ? "en" : "ar" })}
-          >
-            <span className="font-sans font-semibold">{locale === "ar" ? "English" : "العربية"}</span>
-          </Button>
-          <button
-            type="button"
-            aria-label={theme === "dark" ? tShell("menu.light") : tShell("menu.dark")}
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="inline-flex size-10 items-center justify-center rounded-xl text-on-bar transition-colors duration-200 ease-standard hover:bg-white/10"
-          >
-            {theme === "dark" ? (
-              <Sun className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            ) : (
-              <Moon className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            )}
-          </button>
-          <span className="hidden max-w-36 truncate text-small font-medium text-on-bar-2 md:inline">
-            {user.fullName || user.email}
-          </span>
-          <button
-            type="button"
-            aria-label={tShell("menu.signOut")}
-            onClick={() => setConfirmSignOut(true)}
-            className="inline-flex size-10 items-center justify-center rounded-xl text-on-bar transition-colors duration-200 ease-standard hover:bg-white/10"
-          >
-            <LogOut className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          </button>
+          <AdminUserMenu
+            user={user}
+            onBar
+            showDensity={false}
+            extraLinks={menuLinks}
+            onSignOut={() => setConfirmSignOut(true)}
+          />
         </div>
       </header>
 
@@ -439,16 +418,26 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         ) : (
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <TextField
-                label={t("lookup.label")}
-                placeholder={t("lookup.placeholder")}
-                startIcon={Search}
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                onClear={() => setQuery("")}
-                wrapperClassName="w-full max-w-md"
-              />
+              <div className="flex w-full max-w-lg items-end gap-2">
+                <TextField
+                  label={t("lookup.label")}
+                  placeholder={t("lookup.placeholder")}
+                  startIcon={Search}
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  onClear={() => setQuery("")}
+                  wrapperClassName="min-w-0 flex-1"
+                />
+                <BarcodeScanButton
+                  onScan={(code) => {
+                    const normalized = normalizeScannedSerial(code);
+                    setQuery(normalized);
+                    setLookupFilter("all");
+                  }}
+                  className="min-h-[44px] shrink-0"
+                />
+              </div>
               <Button variant="outline" size="md" iconStart={RefreshCw} onClick={() => void loadOrders()} loading={loadingOrders}>
                 {t("refresh")}
               </Button>

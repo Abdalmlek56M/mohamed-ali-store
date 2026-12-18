@@ -4,15 +4,15 @@ import { Clock, ClipboardCheck, Package, UserRound } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
-import { Link, getPathname } from "@/i18n/navigation";
+import { getPathname } from "@/i18n/navigation";
 import { whatsAppUrl } from "@/lib/contact";
 import { formatDateTime, formatEgp, joinValues } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { OrderStatusBadge, PaymentStatusBadge } from "./OrderBadges";
 import { OrderItems, OrderTimeline, OrderUnits } from "./OrderBody";
-import { OrderBlacklistAction } from "./OrderBlacklistAction";
 import { OrderCustomer, OrderDelivery, OrderMoney } from "./OrderCustomer";
 import { OrderFulfillmentActions } from "./OrderFulfillmentActions";
+import { OrderMoreMenu } from "./OrderMoreMenu";
 import { OrderPaymentActions } from "./OrderPaymentActions";
 import { OrderStatusActions } from "./OrderStatusActions";
 import { OrderTransferReceiptCard } from "./OrderTransferReceiptCard";
@@ -23,9 +23,8 @@ import { SectionCard } from "../kit/SectionCard";
 import { usePermissions } from "../use-permissions";
 import { OpenReturnDialog } from "../aftersales/OpenReturnDialog";
 import { fetchOrder, type Order, type OrderUnit } from "./orders-api";
-import { OrderUnreachableAction } from "./OrderUnreachableAction";
-import { canSetPaymentStatus, canTakePayment, canWaivePayment, hasShipping, holdsReservation, nextStatus, orderTrail, orderWhatsAppNumber } from "./order-rules";
-import { CheckIcon, CloseIcon, CopyIcon, ExternalIcon, GearIcon, RefreshIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/ds/icons";
+import { canSetPaymentStatus, canTakePayment, canWaivePayment, hasShipping, holdsReservation, nextStatus, orderTrail, orderWhatsAppNumber, primaryOrderAction } from "./order-rules";
+import { CheckIcon, CloseIcon, CopyIcon, RefreshIcon, TruckIcon, WalletIcon, WhatsAppIcon } from "@/components/ds/icons";
 import { cardClass } from "@/components/ds/Card";
 import { Button, buttonClass, buttonIconSize } from "../kit/Button";
 
@@ -61,7 +60,7 @@ function Trail({ order }: { order: Order }) {
   );
 }
 
-function Tracking({ token }: { token: string }) {
+function CopyTrackingButton({ token }: { token: string }) {
   const t = useTranslations("admin.orders.detail.tracking");
   const locale = useLocale();
   const [copied, setCopied] = useState(false);
@@ -75,22 +74,21 @@ function Tracking({ token }: { token: string }) {
     }
   }
   return (
-    <>
-      <Button icon={copied ? CheckIcon : CopyIcon} onClick={() => void copy()}>{copied ? t("copied") : t("copy")}</Button>
-      <Link href={`/t/${token}`} target="_blank" className={buttonClass()}><ExternalIcon size={buttonIconSize()} />{t("open")}</Link>
-    </>
+    <Button size="sm" icon={copied ? CheckIcon : CopyIcon} onClick={() => void copy()}>
+      {copied ? t("copied") : t("copy")}
+    </Button>
   );
 }
 
 /**
- * Modern 2026 Tabbed Order Drawer:
- * - Compact pinned summary header (order #, badges, total, quick WhatsApp & tracking link).
- * - 4 clear segmented tabs (Actions · Items & Units · Customer & Delivery · Timeline) replacing the 11-card vertical stack.
+ * Tabbed Order Drawer:
+ * - Compact pinned summary header (order #, badges, total, calm WhatsApp + Copy Tracking + More menu).
+ * - Single highlighted primary next action computed via `primaryOrderAction` (never competing primary buttons).
+ * - 4 clear segmented tabs (Actions · Items · Customer · Timeline).
  */
 export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id: string; onClose: () => void; onChanged: () => void; onBlacklistChanged: () => void }) {
   const t = useTranslations("admin.orders");
   const locale = useLocale();
-  const isAr = locale === "ar";
   const { has } = usePermissions();
   const canSeeAccounts = has("Finance.ViewVaults");
   const load = useCallback(
@@ -137,12 +135,17 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
   const canReturn = has("Sales.ProcessReturn") && (order.status === "Delivered" || order.status === "Completed");
   const fulfillment = has("Sales.ApproveOrder") && (holdsReservation(order) || hasShipping(order));
   const receiptPending = Boolean(order.hasTransferReceipt && (order.transferReceiptStatus ?? "Pending") === "Pending");
+  const primary = primaryOrderAction(order, {
+    approve: has("Sales.ApproveOrder"),
+    complete: has("Sales.CompleteOrder"),
+    verifyPayment: has("Finance.VerifyPayment")
+  });
 
   const tabs: { id: DetailTab; label: string; icon: typeof ClipboardCheck; badge?: string | number; alert?: boolean }[] = [
-    { id: "actions", label: isAr ? "الإجراءات" : "Actions", icon: ClipboardCheck, alert: receiptPending },
-    { id: "items", label: isAr ? "القطع" : "Items", icon: Package, badge: order.items.length },
-    { id: "customer", label: isAr ? "العميل" : "Customer", icon: UserRound },
-    { id: "timeline", label: isAr ? "السجل" : "Timeline", icon: Clock }
+    { id: "actions", label: t("detail.tabs.actions"), icon: ClipboardCheck, alert: receiptPending },
+    { id: "items", label: t("detail.tabs.items"), icon: Package, badge: order.items.length },
+    { id: "customer", label: t("detail.tabs.customer"), icon: UserRound },
+    { id: "timeline", label: t("detail.tabs.timeline"), icon: Clock }
   ];
 
   return (
@@ -165,14 +168,17 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-border/60 pt-2.5">
-          {whatsApp ? (
-            <a href={whatsAppUrl(whatsApp)} target="_blank" rel="noreferrer" className={buttonClass({ variant: "primary" })}>
-              <WhatsAppIcon size={buttonIconSize()} />
-              {t("actions.whatsapp")}
-            </a>
-          ) : null}
-          <Tracking token={order.trackingToken} />
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            {whatsApp ? (
+              <a href={whatsAppUrl(whatsApp)} target="_blank" rel="noreferrer" className={buttonClass({ variant: "secondary", size: "sm" })}>
+                <WhatsAppIcon size={buttonIconSize("sm")} />
+                {t("actions.whatsapp")}
+              </a>
+            ) : null}
+            <CopyTrackingButton token={order.trackingToken} />
+          </div>
+          <OrderMoreMenu {...actionProps} onBlacklistChanged={onBlacklistChanged} />
         </div>
       </header>
 
@@ -216,7 +222,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
         <div className="flex flex-col gap-3.5">
           <SectionCard title={t("statusCard.title")} icon={CheckIcon}>
             <Trail order={order} />
-            <OrderStatusActions {...actionProps} />
+            <OrderStatusActions {...actionProps} isPrimary={primary === "advance" || primary === "complete"} showCancel={false} />
           </SectionCard>
           <OrderTransferReceiptCard
             key={`receipt-${formKey}`}
@@ -227,7 +233,7 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
           />
           {payment ? (
             <SectionCard title={t("payment.title")} icon={WalletIcon}>
-              <OrderPaymentActions key={`payment-${formKey}`} {...actionProps} />
+              <OrderPaymentActions key={`payment-${formKey}`} {...actionProps} isPrimary={primary === "recordPayment"} />
             </SectionCard>
           ) : null}
           {fulfillment ? (
@@ -247,17 +253,11 @@ export function OrderDetail({ id, onClose, onChanged, onBlacklistChanged }: { id
         </div>
       ) : null}
 
-      {/* Tab 3: Customer, Delivery & Risk Actions */}
+      {/* Tab 3: Customer & Delivery */}
       {tab === "customer" ? (
         <div className="flex flex-col gap-3.5">
           <OrderCustomer order={order} governorates={state.data.governorates} />
           <OrderDelivery order={order} />
-          <SectionCard title={t("moreCard.title")} icon={GearIcon}>
-            <div className="flex flex-wrap items-center gap-2">
-              <OrderUnreachableAction {...actionProps} />
-            </div>
-            <OrderBlacklistAction order={order} onAdded={onBlacklistChanged} />
-          </SectionCard>
         </div>
       ) : null}
 

@@ -11,7 +11,7 @@ const ids = (entries: readonly PaletteEntry[]) => entries.map((entry) => entry.i
 describe("staticEntries", () => {
   it("offers only the pages and actions the permissions open", () => {
     const entries = staticEntries(["Sales.ViewOrders"], labels);
-    assert.deepEqual(ids(entries), ["action:newOrders", "action:toggleTheme", "action:toggleDensity", "page:orders", "page:warranties", "page:returns"]);
+    assert.deepEqual(ids(entries), ["action:newOrders", "action:toggleTheme", "action:toggleDensity", "page:orders", "page:returns", "page:warranties"]);
     assert.equal(entries.find((entry) => entry.id === "page:orders")?.hint, "group:sales");
   });
   it("offers the sale and purchase actions to the people who may do them", () => {

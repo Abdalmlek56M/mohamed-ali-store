@@ -15,9 +15,9 @@ import { useOrderAction, type OrderActionProps } from "./use-order-action";
 import { ArrowEndIcon, BanIcon, CheckIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
-/** The forward step, complete, cancel and the invoice. */
-export function OrderStatusActions(props: OrderActionProps) {
-  const { order } = props;
+/** The forward step, complete, optional inline cancel and the invoice. */
+export function OrderStatusActions(props: OrderActionProps & { isPrimary?: boolean; showCancel?: boolean }) {
+  const { order, isPrimary = true, showCancel = true } = props;
   const t = useTranslations("admin.orders.actions");
   const locale = useLocale();
   const { has } = usePermissions();
@@ -30,6 +30,7 @@ export function OrderStatusActions(props: OrderActionProps) {
   const complete = order.status === "Delivered" && has("Sales.CompleteOrder");
   const completeReason = complete ? completeBlock(order) : null;
   const approve = has("Sales.ApproveOrder");
+  const inlineCancel = showCancel && approve && canCancel(order);
 
   return (
     <section className="flex flex-col gap-3">
@@ -46,7 +47,14 @@ export function OrderStatusActions(props: OrderActionProps) {
           }}
         >
           <TextField label={t("noteLabel")} name="notes" value={note} onChange={setNote} error={submit.errors.fields.notes} />
-          <Button type="submit" variant="primary" icon={ArrowEndIcon} className="w-full" loading={submit.busy} disabled={block !== null}>
+          <Button
+            type="submit"
+            variant={isPrimary && block === null ? "primary" : "secondary"}
+            icon={ArrowEndIcon}
+            className="w-full"
+            loading={submit.busy}
+            disabled={block !== null}
+          >
             {t(`next.${forward}`)}
           </Button>
           {block ? <p className="m-0 text-xs text-danger">{t(`blocks.${block}`, { amount: formatEgp(order.upfrontDue, locale) })}</p> : null}
@@ -55,7 +63,11 @@ export function OrderStatusActions(props: OrderActionProps) {
       {complete ? (
         <div className="flex flex-col gap-2">
           <Button
-            variant="primary" icon={CheckIcon} loading={submit.busy} disabled={completeReason !== null}
+            variant={isPrimary && completeReason === null ? "primary" : "secondary"}
+            icon={CheckIcon}
+            className="w-full"
+            loading={submit.busy}
+            disabled={completeReason !== null}
             onClick={() => void run(() => completeOrder(order.id, null, order.rowVersion), t("complete.done"))}
           >
             {t("complete.button")}
@@ -64,10 +76,10 @@ export function OrderStatusActions(props: OrderActionProps) {
         </div>
       ) : null}
       <FormMessage message={submit.errors.general} />
-      {hasInvoice(order) || (approve && canCancel(order)) ? (
+      {hasInvoice(order) || inlineCancel ? (
         <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-3">
-          <div>{hasInvoice(order) ? <OrderInvoiceLinks order={order} /> : null}</div>
-          {approve && canCancel(order) ? (
+          <div className="flex flex-wrap items-center gap-2">{hasInvoice(order) ? <OrderInvoiceLinks order={order} /> : null}</div>
+          {inlineCancel ? (
             <>
               <Button variant="danger" icon={BanIcon} className="self-start" disabled={submit.busy} onClick={() => setCancelling(true)}>
                 {t("cancel.button")}

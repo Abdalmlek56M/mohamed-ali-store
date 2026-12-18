@@ -119,6 +119,7 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
   // `?q=` opens the picker already searching; `?add=` (the inventory's "add to the till" actions) adds that item's code at once.
   const params = useSearchParams();
   const [query, setQuery] = useState(params.get("q") ?? "");
+  const [searchKey, setSearchKey] = useState(0);
   const addCode = params.get("add");
   const added = useRef(false);
 
@@ -129,6 +130,9 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
       const only = soleMatch(await searchItems(text, fullInventory), text);
       if (!only) return false;
       onAdd(itemLine(only));
+      window.requestAnimationFrame(() => {
+        document.querySelector<HTMLInputElement>('[data-focus="pos-items"]')?.focus();
+      });
       return true;
     } catch {
       return false;
@@ -138,7 +142,10 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
     if (!addCode || added.current) return;
     added.current = true;
     void addFromCode(addCode).then((done) => {
-      if (!done) setQuery(addCode);
+      if (!done) {
+        setQuery(addCode);
+        setSearchKey((k) => k + 1);
+      }
     });
     // Only the code the page was opened with matters, once.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -153,12 +160,15 @@ export function PosPicker({ onAdd }: { onAdd: (line: CartLine) => void }) {
       </div>
       <div className="flex items-center gap-2 rounded-2xl bg-primary-soft/35 p-2 ring-1 ring-primary/25">
         <div className="min-w-0 flex-1">
-          <SearchBox label={t("scanHint")} value={query} onChange={setQuery} focusKey="pos-items" onEnter={addFromCode} />
+          <SearchBox key={searchKey} label={t("scanHint")} value={query} onChange={setQuery} focusKey="pos-items" onEnter={addFromCode} />
         </div>
         <BarcodeScanButton
           onScan={(code) => {
-            setQuery(code);
-            void addFromCode(code);
+            const normalized = normalizeScannedSerial(code);
+            void addFromCode(normalized).then((ok) => {
+              setQuery(ok ? "" : normalized);
+              setSearchKey((k) => k + 1);
+            });
           }}
           className="min-h-[44px] shrink-0"
         />
