@@ -78,7 +78,7 @@ public static class BusinessReportRules
         var additionalDirect = decimal.Round(expenses.Where(item => item.Classification == ExpenseClassification.Direct).Sum(item => item.Amount), 2);
         var overhead = decimal.Round(expenses.Where(item => item.Classification == ExpenseClassification.GeneralOverhead).Sum(item => item.Amount), 2);
         var storeNet = decimal.Round(netItem - additionalDirect - overhead, 2);
-        var accrued = decimal.Round(earnings.Where(item => item.Amount > 0).Sum(item => item.Amount), 2);
+        var accrued = decimal.Round(earnings.Where(item => item.Status != EarningStatus.Reversed && item.Amount > 0).Sum(item => item.Amount), 2);
         var paid = decimal.Round(settlements.Sum(item => item.Amount), 2);
         var recoverable = Math.Abs(decimal.Round(openAdjustments.Sum(item => item.Amount - item.AppliedAmount), 2));
         return new BusinessReportView(from, to, gross, discounts, refunds, cogs, itemDirect, additionalDirect,

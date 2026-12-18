@@ -132,7 +132,12 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
             ?? throw new RetailException(404, "Order was not found.");
         var components = order.Items.SelectMany(item => item.Components).GroupBy(component => component.UnitId).ToDictionary(group => group.Key, group => group.First());
         var unitIds = components.Keys.ToList();
-        var returned = (await db.OrderReturns.AsNoTracking().Where(entry => entry.OrderId == id).Select(entry => entry.UnitId).ToListAsync(cancellationToken)).ToHashSet();
+        var returned = (await db.OrderReturns.AsNoTracking()
+                .Where(entry => entry.OrderId == id && entry.Status != ReturnStatus.Rejected && entry.OrderItemId != null && entry.UnitId != null)
+                .Select(entry => new { OrderItemId = entry.OrderItemId!.Value, UnitId = entry.UnitId!.Value })
+                .ToListAsync(cancellationToken))
+            .Select(entry => (entry.OrderItemId, entry.UnitId))
+            .ToHashSet();
         var rows = await db.Units.AsNoTracking().Where(unit => unitIds.Contains(unit.Id))
             .Select(unit => new { unit.Id, unit.ProductId, unit.Name, Code = unit.StockItem.Code, unit.Condition, unit.InspectionCondition, unit.SerialNumber, unit.Status })
             .ToListAsync(cancellationToken);
@@ -141,7 +146,7 @@ public sealed class OrderService(IDbContextFactory<RetailDbContext> contextFacto
             var component = components[unit.Id];
             return new AdminOrderUnitView(unit.Id, unit.ProductId, unit.Name, unit.Code, unit.Condition, unit.InspectionCondition,
                 includeSerials ? unit.SerialNumber : null, unit.Status, component.OrderItemId,
-                Math.Max(0, component.RevenueAmount - component.DiscountAmount), returned.Contains(unit.Id));
+                Math.Max(0, component.RevenueAmount - component.DiscountAmount), returned.Contains((component.OrderItemId, unit.Id)));
         }).ToList();
         return new AdminOrderDetailView(OrderMapping.ToView(order, includeContact, includeCosts), units);
     }

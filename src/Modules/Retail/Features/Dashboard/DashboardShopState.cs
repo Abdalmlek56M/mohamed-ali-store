@@ -59,7 +59,7 @@ internal static class DashboardShopState
         var fromUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(start, zone), TimeSpan.Zero);
         var toUtc = new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(start.AddMonths(1), zone), TimeSpan.Zero);
         var earned = await db.PartnerEarnings.AsNoTracking()
-            .Where(item => item.Amount > 0 && item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
+            .Where(item => item.Status != EarningStatus.Reversed && item.Amount > 0 && item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
             .GroupBy(item => item.PartnerId).Select(group => new { PartnerId = group.Key, Earned = group.Sum(item => item.Amount) })
             .ToListAsync(cancellationToken);
         var ids = earned.Select(item => item.PartnerId).ToList();

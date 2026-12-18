@@ -10,14 +10,52 @@ internal static class DashboardBreakdowns
     private const string Unknown = "Unknown";
     private const int TopCategoryCount = 10;
 
-    private sealed record ComponentRow(Guid? CategoryId, string Condition, decimal Sales, decimal Cost, DateTimeOffset ReceivedAtUtc, DateTimeOffset SoldAtUtc);
+    private sealed record ComponentRow(Guid? CategoryId, string Condition, decimal Sales, decimal Cost, DateTimeOffset ReceivedAtUtc, Guid OrderId);
 
-    /// <summary>Completed orders whose last update falls in the days (business days, like the business report).</summary>
-    public static IQueryable<StoreOrder> CompletedOrders(RetailDbContext db, DateOnly from, DateOnly to, TimeZoneInfo zone)
+    /// <summary>
+    /// Completed orders whose immutable business timestamp (<see cref="BusinessReportRules.OrderBusinessTimeUtc"/>)
+    /// falls within [from, to] in the store time zone. Never uses mutable UpdatedAtUtc so post-completion returns or
+    /// ratings cannot shift historical sales into a later period.
+    /// </summary>
+    public static async Task<Dictionary<Guid, DateTimeOffset>> CompletedOrderTimesAsync(RetailDbContext db, DateOnly from, DateOnly to,
+        TimeZoneInfo zone, CancellationToken cancellationToken)
     {
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, zone);
-        return db.Orders.AsNoTracking().Where(order => order.Status == OrderStatus.Completed && order.UpdatedAtUtc >= fromUtc && order.UpdatedAtUtc < toUtc);
+        var candidates = await db.Orders.AsNoTracking()
+            .Where(order => order.Status == OrderStatus.Completed &&
+                (order.Events.Any(e => (e.EventType == BusinessReportRules.CompletedEventType || e.EventType == BusinessReportRules.DeliveredEventType)
+                    && e.CreatedAtUtc >= fromUtc && e.CreatedAtUtc < toUtc) ||
+                 (!order.Events.Any(e => e.EventType == BusinessReportRules.CompletedEventType || e.EventType == BusinessReportRules.DeliveredEventType)
+                    && order.CreatedAtUtc >= fromUtc && order.CreatedAtUtc < toUtc)))
+            .Select(order => new
+            {
+                order.Id,
+                order.CreatedAtUtc,
+                CompletedAt = order.Events
+                    .Where(e => e.EventType == BusinessReportRules.CompletedEventType)
+                    .OrderByDescending(e => e.CreatedAtUtc)
+                    .Select(e => (DateTimeOffset?)e.CreatedAtUtc)
+                    .FirstOrDefault(),
+                DeliveredAt = order.Events
+                    .Where(e => e.EventType == BusinessReportRules.DeliveredEventType)
+                    .OrderByDescending(e => e.CreatedAtUtc)
+                    .Select(e => (DateTimeOffset?)e.CreatedAtUtc)
+                    .FirstOrDefault()
+            })
+            .ToListAsync(cancellationToken);
+
+        var result = new Dictionary<Guid, DateTimeOffset>(candidates.Count);
+        foreach (var row in candidates)
+        {
+            var businessTime = row.CompletedAt ?? row.DeliveredAt ?? row.CreatedAtUtc;
+            if (businessTime >= fromUtc && businessTime < toUtc)
+                result[row.Id] = businessTime;
+        }
+        return result;
     }
+
+    public static IQueryable<StoreOrder> CompletedOrders(RetailDbContext db, IReadOnlyCollection<Guid> orderIds) =>
+        db.Orders.AsNoTracking().Where(order => orderIds.Contains(order.Id));
 
     public static async Task<IReadOnlyList<DashboardSourceRow>> BySourceAsync(IQueryable<StoreOrder> orders,
         Expression<Func<StoreOrder, string?>> key, CancellationToken cancellationToken)
@@ -32,18 +70,18 @@ internal static class DashboardBreakdowns
 
     /// <summary>Top categories, new-vs-used and the average days a used unit waited before it sold, from the sold components.</summary>
     public static async Task<(IReadOnlyList<DashboardCategoryRow> Categories, IReadOnlyList<DashboardConditionRow> Conditions, decimal? DaysToSellUsed)>
-        ByComponentAsync(RetailDbContext db, IQueryable<StoreOrder> orders, CancellationToken cancellationToken)
+        ByComponentAsync(RetailDbContext db, IQueryable<StoreOrder> orders, IReadOnlyDictionary<Guid, DateTimeOffset> orderTimes, CancellationToken cancellationToken)
     {
         var rows = await (from component in orders.SelectMany(order => order.Items).SelectMany(item => item.Components)
                           join unit in db.Units on component.UnitId equals unit.Id
                           select new ComponentRow(unit.StockItem.CategoryId, unit.Condition, component.RevenueAmount - component.DiscountAmount,
-                              component.CostAmount, unit.ReceivedAtUtc, component.OrderItem.Order.UpdatedAtUtc)).ToListAsync(cancellationToken);
+                              component.CostAmount, unit.ReceivedAtUtc, component.OrderItem.OrderId)).ToListAsync(cancellationToken);
         var categories = rows.GroupBy(row => row.CategoryId).Select(group => CategoryRow(group.Key, group.ToList()))
             .OrderByDescending(row => row.Sales).Take(TopCategoryCount).ToList();
         var conditions = rows.GroupBy(row => row.Condition).Select(group => ConditionRow(group.Key, group.ToList()))
             .OrderByDescending(row => row.Sales).ToList();
-        var used = rows.Where(row => row.Condition == StockCondition.Used).ToList();
-        decimal? days = used.Count == 0 ? null : decimal.Round((decimal)used.Average(row => (row.SoldAtUtc - row.ReceivedAtUtc).TotalDays), 1);
+        var used = rows.Where(row => row.Condition == StockCondition.Used && orderTimes.ContainsKey(row.OrderId)).ToList();
+        decimal? days = used.Count == 0 ? null : decimal.Round((decimal)used.Average(row => (orderTimes[row.OrderId] - row.ReceivedAtUtc).TotalDays), 1);
         return (categories, conditions, days);
     }
 

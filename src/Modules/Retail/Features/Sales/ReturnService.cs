@@ -55,18 +55,20 @@ public sealed class ReturnService(IDbContextFactory<RetailDbContext> contextFact
             .ToListAsync(cancellationToken);
 
         if (matches.Count == 0) return [];
-        var unitIds = matches.Select(m => m.Id).Distinct().ToList();
-        var returnedUnits = (await db.OrderReturns.AsNoTracking()
-            .Where(r => r.UnitId != null && unitIds.Contains(r.UnitId.Value))
-            .Select(r => r.UnitId!.Value)
-            .ToListAsync(cancellationToken)).ToHashSet();
+        var orderItemIds = matches.Select(m => m.OrderItemId).Distinct().ToList();
+        var returnedPairs = (await db.OrderReturns.AsNoTracking()
+            .Where(r => r.OrderItemId != null && r.UnitId != null && orderItemIds.Contains(r.OrderItemId.Value) && r.Status != ReturnStatus.Rejected)
+            .Select(r => new { OrderItemId = r.OrderItemId!.Value, UnitId = r.UnitId!.Value })
+            .ToListAsync(cancellationToken))
+            .Select(r => (r.OrderItemId, r.UnitId))
+            .ToHashSet();
 
         return matches.Select(m => new ReturnLookupCandidate(
             m.Id, m.OrderId, m.OrderItemId, m.Reference, m.CustomerName,
             includeContact ? m.PhoneNumber : WarrantyRules.MaskPhone(m.PhoneNumber),
             m.Name, m.StockItemCode, includeSerials ? m.SerialNumber : null,
             Math.Max(0, decimal.Round(m.MaxRefund, 2)),
-            returnedUnits.Contains(m.Id))).ToList();
+            returnedPairs.Contains((m.OrderItemId, m.Id)))).ToList();
     }
 
     public async Task<ReturnView> CreateReturnAsync(ReturnCreateRequest request, Guid actorId, bool includeContact = true, CancellationToken cancellationToken = default)

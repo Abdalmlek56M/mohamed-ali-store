@@ -24,8 +24,9 @@ public sealed class DashboardService(IDbContextFactory<RetailDbContext> contextF
         var recurringDue = await recurring.CountDueAsync(zone, cancellationToken);
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var orders = DashboardBreakdowns.CompletedOrders(db, from, to, zone);
-        var (categories, conditions, daysToSellUsed) = await DashboardBreakdowns.ByComponentAsync(db, orders, cancellationToken);
+        var orderTimes = await DashboardBreakdowns.CompletedOrderTimesAsync(db, from, to, zone, cancellationToken);
+        var orders = DashboardBreakdowns.CompletedOrders(db, orderTimes.Keys);
+        var (categories, conditions, daysToSellUsed) = await DashboardBreakdowns.ByComponentAsync(db, orders, orderTimes, cancellationToken);
         return new DashboardView(from, to, previousFrom, previousTo, current, previous, Changes(current, previous),
             await DashboardShopState.SnapshotAsync(db, cancellationToken), await DailySeriesAsync(db, to, zone, cancellationToken),
             await DashboardShopState.TodoAsync(db, recurringDue, cancellationToken),
@@ -50,13 +51,16 @@ public sealed class DashboardService(IDbContextFactory<RetailDbContext> contextF
     private static async Task<IReadOnlyList<DashboardDay>> DailySeriesAsync(RetailDbContext db, DateOnly to, TimeZoneInfo zone, CancellationToken cancellationToken)
     {
         var first = to.AddDays(1 - ChartDays);
-        var orders = DashboardBreakdowns.CompletedOrders(db, first, to, zone);
+        var orderTimes = await DashboardBreakdowns.CompletedOrderTimesAsync(db, first, to, zone, cancellationToken);
+        var orders = DashboardBreakdowns.CompletedOrders(db, orderTimes.Keys);
         var rows = await orders.Select(order => new
         {
-            order.UpdatedAtUtc, order.Total,
+            order.Id, order.Total,
             Net = order.Items.SelectMany(item => item.Components).Sum(component => component.NetProfit)
         }).ToListAsync(cancellationToken);
-        var byDay = rows.GroupBy(row => BusinessDay.Of(row.UpdatedAtUtc, zone)).ToDictionary(group => group.Key);
+        var byDay = rows.Where(row => orderTimes.ContainsKey(row.Id))
+            .GroupBy(row => BusinessDay.Of(orderTimes[row.Id], zone))
+            .ToDictionary(group => group.Key);
         return Enumerable.Range(0, ChartDays).Select(offset =>
         {
             var date = first.AddDays(offset);

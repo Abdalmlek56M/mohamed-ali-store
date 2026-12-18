@@ -144,15 +144,26 @@ public sealed class PurchaseService(IDbContextFactory<PurchasingDbContext> conte
         return ToView(purchase);
     }
 
-    /// <summary>Deducts a supplier return amount from what is still owed on a received purchase.</summary>
+    /// <summary>Deducts a supplier return amount from what is still owed on a received purchase (serialized via row lock).</summary>
     public async Task<PurchaseView> ApplyReturnDeductionAsync(Guid id, decimal amount, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var purchase = await LoadAsync(db, id, track: true, cancellationToken);
-        purchase.ApplyReturnDeduction(amount, timeProvider.GetUtcNow().ToUniversalTime());
-        purchase.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
-        return ToView(purchase);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM purchases WHERE id = {id} FOR UPDATE", cancellationToken);
+            var purchase = await LoadAsync(db, id, track: true, cancellationToken);
+            purchase.ApplyReturnDeduction(amount, timeProvider.GetUtcNow().ToUniversalTime());
+            purchase.RowVersion++;
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return ToView(purchase);
+        }
+        catch
+        {
+            try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* preserve original */ }
+            throw;
+        }
     }
 
     /// <summary>Closes a draft as received. Optimistic concurrency on RowVersion ensures two receipts cannot both win.</summary>

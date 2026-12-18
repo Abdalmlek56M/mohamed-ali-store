@@ -159,4 +159,17 @@ public sealed class BusinessReportRulesTests
         Assert.Equal(-150m, view.StoreNetResult);
         Assert.Equal(1, view.Returns);
     }
+
+    [Fact]
+    public void Reversed_partner_earnings_are_excluded_from_partner_accrued()
+    {
+        var order = Order(DateTimeOffset.Parse("2026-10-01T10:00:00Z"), DateTimeOffset.Parse("2026-10-05T10:00:00Z"), 300m, 100m, 200m);
+        var activeEarning = new PartnerEarning { Id = Guid.NewGuid(), PartnerId = Guid.NewGuid(), Amount = 40m, Status = EarningStatus.Outstanding };
+        var reversedEarning = new PartnerEarning { Id = Guid.NewGuid(), PartnerId = Guid.NewGuid(), Amount = 60m, Status = EarningStatus.Reversed };
+
+        var view = BusinessReportRules.Summarize(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31),
+            [order], [], [], [activeEarning, reversedEarning], [], []);
+
+        Assert.Equal(40m, view.PartnerAccrued);
+    }
 }

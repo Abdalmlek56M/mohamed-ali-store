@@ -20,26 +20,25 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
         var openIds = sessions.Where(s => s.Status == StocktakeStatus.Open).Select(s => s.Id).ToList();
         if (openIds.Count == 0) return sessions.Select(MapSummary).ToList();
 
-        var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, cancellationToken);
-        var scanStats = await db.StocktakeScans.AsNoTracking()
+        var availableUnitIds = (await db.Units.AsNoTracking()
+            .Where(u => u.Status == UnitStatus.Available)
+            .Select(u => u.Id)
+            .ToListAsync(cancellationToken)).ToHashSet();
+        var openScans = await db.StocktakeScans.AsNoTracking()
             .Where(s => openIds.Contains(s.SessionId))
-            .GroupBy(s => s.SessionId)
-            .Select(g => new
-            {
-                SessionId = g.Key,
-                Matched = g.Count(x => x.Outcome == StocktakeScanOutcome.Matched),
-                Extra = g.Count(x => x.Outcome != StocktakeScanOutcome.Matched)
-            })
-            .ToDictionaryAsync(x => x.SessionId, cancellationToken);
+            .Select(s => new { s.SessionId, s.UnitId, s.Outcome })
+            .ToListAsync(cancellationToken);
+        var scansBySession = openScans.GroupBy(s => s.SessionId).ToDictionary(g => g.Key, g => g.ToList());
 
         return sessions.Select(s =>
         {
             if (s.Status != StocktakeStatus.Open) return MapSummary(s);
-            var stat = scanStats.GetValueOrDefault(s.Id);
-            var matched = stat?.Matched ?? 0;
-            var extra = stat?.Extra ?? 0;
+            var sessionScans = scansBySession.GetValueOrDefault(s.Id);
+            var matched = sessionScans?.Where(x => x.Outcome == StocktakeScanOutcome.Matched && x.UnitId is Guid uid && availableUnitIds.Contains(uid))
+                .Select(x => x.UnitId!.Value).Distinct().Count() ?? 0;
+            var extra = sessionScans?.Count(x => x.Outcome != StocktakeScanOutcome.Matched) ?? 0;
             return new StocktakeSummaryView(s.Id, s.Code, s.Title, s.Status, s.Notes,
-                availableCount, matched, Math.Max(0, availableCount - matched), extra,
+                availableUnitIds.Count, matched, Math.Max(0, availableUnitIds.Count - matched), extra,
                 s.CreatedAtUtc, s.CompletedAtUtc, s.RowVersion);
         }).ToList();
     }
@@ -104,18 +103,22 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
             return new StocktakeDetailView(MapSummary(session), scans.Select(s => MapScan(s, includeSerials)).ToList(), historicalMissing);
         }
 
-        var scannedUnitIds = scans.Where(s => s.UnitId.HasValue).Select(s => s.UnitId!.Value).ToHashSet();
+        var matchedUnitIds = scans
+            .Where(s => s.Outcome == StocktakeScanOutcome.Matched && s.UnitId.HasValue)
+            .Select(s => s.UnitId!.Value)
+            .ToHashSet();
         var availableUnits = await db.Units.AsNoTracking().Include(u => u.StockItem)
             .Where(u => u.Status == UnitStatus.Available)
             .OrderBy(u => u.StockItem.Code).ThenBy(u => u.SerialNumber)
             .ToListAsync(cancellationToken);
 
+        var availableUnitIds = availableUnits.Select(u => u.Id).ToHashSet();
         var missing = availableUnits
-            .Where(u => !scannedUnitIds.Contains(u.Id))
+            .Where(u => !matchedUnitIds.Contains(u.Id))
             .Select(u => new StocktakeMissingUnitView(u.Id, u.StockItem.Code, u.Name, u.Condition, includeSerials ? u.SerialNumber : null, includeCosts ? u.AcquisitionCost : null))
             .ToList();
 
-        return new StocktakeDetailView(BuildLiveSummary(session, availableUnits.Count, scans), scans.Select(s => MapScan(s, includeSerials)).ToList(), missing);
+        return new StocktakeDetailView(BuildLiveSummary(session, availableUnitIds, scans), scans.Select(s => MapScan(s, includeSerials)).ToList(), missing);
     }
 
     /// <summary>Scans one barcode (item code MA-..., serial number, or direct unit id) into an open stocktake session.</summary>
@@ -294,18 +297,22 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
             if (session.Status != StocktakeStatus.Open) throw new RetailException(409, "Only an open stocktake can be completed.");
 
             var scans = await db.StocktakeScans.AsNoTracking().Where(s => s.SessionId == id).ToListAsync(cancellationToken);
-            var scannedUnitIds = scans.Where(s => s.UnitId.HasValue).Select(s => s.UnitId!.Value).ToHashSet();
+            var matchedUnitIds = scans
+                .Where(s => s.Outcome == StocktakeScanOutcome.Matched && s.UnitId.HasValue)
+                .Select(s => s.UnitId!.Value)
+                .ToHashSet();
             var availableUnits = await db.Units.AsNoTracking().Include(u => u.StockItem)
                 .Where(u => u.Status == UnitStatus.Available)
                 .OrderBy(u => u.StockItem.Code).ThenBy(u => u.SerialNumber)
                 .ToListAsync(cancellationToken);
 
+            var availableUnitIds = availableUnits.Select(u => u.Id).ToHashSet();
             var missingSnapshot = availableUnits
-                .Where(u => !scannedUnitIds.Contains(u.Id))
+                .Where(u => !matchedUnitIds.Contains(u.Id))
                 .Select(u => new StocktakeMissingSnapshot(u.Id, u.StockItem.Code, u.Name, u.Condition, u.SerialNumber, u.AcquisitionCost))
                 .ToList();
 
-            var matched = scans.Count(s => s.Outcome == StocktakeScanOutcome.Matched);
+            var matched = availableUnitIds.Count(matchedUnitIds.Contains);
             var extra = scans.Count(s => s.Outcome != StocktakeScanOutcome.Matched);
             var now = timeProvider.GetUtcNow().ToUniversalTime();
 
@@ -394,18 +401,25 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
     private async Task<StocktakeScanResult> BuildScanResultAsync(RetailDbContext db, StocktakeSession session,
         IReadOnlyList<StocktakeScan> scans, StocktakeScan? scan, bool duplicate, string message, bool includeSerials, CancellationToken ct)
     {
-        var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, ct);
-        var live = BuildLiveSummary(session, availableCount, scans);
+        var availableUnitIds = (await db.Units.AsNoTracking()
+            .Where(u => u.Status == UnitStatus.Available)
+            .Select(u => u.Id)
+            .ToListAsync(ct)).ToHashSet();
+        var live = BuildLiveSummary(session, availableUnitIds, scans);
         return new StocktakeScanResult(scan is null ? null : MapScan(scan, includeSerials), duplicate, message,
             live.ExpectedCount, live.MatchedCount, live.MissingCount, live.ExtraCount);
     }
 
-    private static StocktakeSummaryView BuildLiveSummary(StocktakeSession session, int availableCount, IReadOnlyList<StocktakeScan> scans)
+    private static StocktakeSummaryView BuildLiveSummary(StocktakeSession session, HashSet<Guid> availableUnitIds, IReadOnlyList<StocktakeScan> scans)
     {
-        var matched = scans.Count(s => s.Outcome == StocktakeScanOutcome.Matched);
+        var matched = scans
+            .Where(s => s.Outcome == StocktakeScanOutcome.Matched && s.UnitId is Guid uid && availableUnitIds.Contains(uid))
+            .Select(s => s.UnitId!.Value)
+            .Distinct()
+            .Count();
         var extra = scans.Count(s => s.Outcome != StocktakeScanOutcome.Matched);
         return new StocktakeSummaryView(session.Id, session.Code, session.Title, session.Status, session.Notes,
-            availableCount, matched, Math.Max(0, availableCount - matched), extra,
+            availableUnitIds.Count, matched, Math.Max(0, availableUnitIds.Count - matched), extra,
             session.CreatedAtUtc, session.CompletedAtUtc, session.RowVersion);
     }
 

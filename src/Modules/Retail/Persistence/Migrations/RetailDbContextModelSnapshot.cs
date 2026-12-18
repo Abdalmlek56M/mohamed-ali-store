@@ -1068,7 +1068,8 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.HasIndex("OrderItemId", "UnitId")
                         .IsUnique()
-                        .HasDatabaseName("ux_order_returns_item_unit");
+                        .HasDatabaseName("ux_order_returns_item_unit")
+                        .HasFilter("order_item_id IS NOT NULL AND unit_id IS NOT NULL AND status <> 'Rejected'");
 
                     b.ToTable("order_returns", null, t =>
                         {

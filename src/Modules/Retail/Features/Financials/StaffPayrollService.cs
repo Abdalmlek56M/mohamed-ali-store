@@ -171,6 +171,23 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
             if (await db.StaffPayrollPayments.AnyAsync(p => p.UserAccountId == userAccountId && p.PayrollMonth == month, cancellationToken))
                 throw new RetailException(409, $"Salary for {month:yyyy-MM} has already been paid for this staff member.");
 
+            if (profile.RecurringExpenseId is Guid recId)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM recurring_expenses WHERE id = {recId} FOR UPDATE", cancellationToken);
+                var recurring = await db.RecurringExpenses.SingleOrDefaultAsync(r => r.Id == recId, cancellationToken);
+                if (recurring is not null)
+                {
+                    var monthEnd = month.AddMonths(1);
+                    if (await db.Expenses.AnyAsync(e => e.RecurringExpenseId == recId && e.ExpenseDate >= month && e.ExpenseDate < monthEnd, cancellationToken))
+                        throw new RetailException(409, $"Salary for {month:yyyy-MM} was already posted by recurring expenses.");
+                    if (recurring.LastPostedMonth is null || recurring.LastPostedMonth < month)
+                    {
+                        recurring.LastPostedMonth = month;
+                        recurring.RowVersion++;
+                    }
+                }
+            }
+
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var today = BusinessDay.Today(timeProvider, businessZone);
             await EnsureSalaryExpenseTypeAsync(db, now, cancellationToken);

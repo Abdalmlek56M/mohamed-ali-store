@@ -77,6 +77,7 @@ public sealed class RecurringExpenseService(IDbContextFactory<RetailDbContext> c
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM recurring_expenses WHERE id = {templateId} FOR UPDATE", cancellationToken);
             var template = await db.RecurringExpenses.SingleAsync(item => item.Id == templateId, cancellationToken);
             var month = ExpenseRules.MonthStart(date);
             if (!template.IsActive || template.LastPostedMonth >= month) return Outcome.Skipped;

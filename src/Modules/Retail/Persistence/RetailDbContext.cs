@@ -454,7 +454,10 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.OrderId).HasColumnName("order_id");
             e.Property(x => x.OrderItemId).HasColumnName("order_item_id");
             e.Property(x => x.UnitId).HasColumnName("unit_id");
-            e.HasIndex(x => new { x.OrderItemId, x.UnitId }).IsUnique().HasDatabaseName("ux_order_returns_item_unit");
+            e.HasIndex(x => new { x.OrderItemId, x.UnitId })
+                .IsUnique()
+                .HasFilter("order_item_id IS NOT NULL AND unit_id IS NOT NULL AND status <> 'Rejected'")
+                .HasDatabaseName("ux_order_returns_item_unit");
             e.Property(x => x.RefundAmount).HasColumnName("refund_amount").HasPrecision(18, 2);
             e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500).IsRequired();
             e.Property(x => x.Category).HasColumnName("category").HasMaxLength(24);
