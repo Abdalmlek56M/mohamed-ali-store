@@ -27,7 +27,7 @@ export function WhatsAppForm({ view, onSaved, onStale }: SectionProps) {
         <TextAreaField label={t("requestReply")} name="requestReply" value={form.requestReply} onChange={(requestReply) => set({ requestReply })} rows={2} maxLength={500} required />
         <TextAreaField label={t("backInStock")} name="backInStock" value={form.backInStock} onChange={(backInStock) => set({ backInStock })} rows={2} maxLength={500} required />
       </div>
-      <p dir="auto" className="m-0 text-xs text-ink-muted">{t("placeholders", { list: WHATSAPP_PLACEHOLDERS.join(" ") })}</p>
+      <p dir="auto" className="m-0 text-xs text-text-3">{t("placeholders", { list: WHATSAPP_PLACEHOLDERS.join(" ") })}</p>
     </SectionForm>
   );
 }

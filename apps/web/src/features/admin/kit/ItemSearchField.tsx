@@ -14,7 +14,7 @@ const DEBOUNCE_MS = 250;
 
 function Thumb({ hit }: { hit: ItemHit }) {
   return (
-    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-control bg-paper">
+    <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-2">
       {hit.thumbnailStorageKey ? (
         // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
         <img src={mediaUrl(hit.thumbnailStorageKey)} alt="" className="size-full object-contain" />
@@ -27,7 +27,7 @@ function Described({ hit }: { hit: ItemHit }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col text-start">
       <span dir="auto" className="truncate text-sm font-bold [unicode-bidi:isolate]">{hit.name || hit.code}</span>
-      <span dir="ltr" className="self-start font-mono text-xs font-normal text-ink-muted">{hit.code}</span>
+      <span dir="ltr" className="self-start font-mono text-xs font-normal text-text-3">{hit.code}</span>
     </span>
   );
 }
@@ -113,7 +113,7 @@ export function ItemSearchField({ label, name, value, onChange, placeholder, err
     return (
       <div className="flex min-w-0 flex-col gap-1.5 text-[13px] font-bold">
         <span>{label}</span>
-        <div className="flex min-w-0 items-center gap-3 rounded-control border border-input-line bg-surface p-2">
+        <div className="flex min-w-0 items-center gap-3 rounded-xl border border-input-line bg-surface p-2">
           <Thumb hit={shown} />
           <Described hit={shown} />
           <IconButton icon={CloseIcon} label={t("clear")} variant="ghost" size="sm" onClick={() => onChange("")} />
@@ -142,23 +142,23 @@ export function ItemSearchField({ label, name, value, onChange, placeholder, err
           onChange={(event) => { setQuery(event.target.value); setOpen(true); setActive(0); }}
           onFocus={() => setOpen(true)}
           onKeyDown={onKeyDown}
-          className={`h-12 w-full rounded-control border bg-surface px-3 text-sm font-normal text-ink placeholder:text-muted ${error ? "border-error" : "border-input-line"}`}
+          className={`h-12 w-full rounded-xl border bg-surface px-3 text-sm font-normal text-text placeholder:text-muted ${error ? "border-danger" : "border-input-line"}`}
         />
         {open ? (
           <ul
             id={listId} role="listbox" aria-label={label} onMouseDown={(event) => event.preventDefault()}
-            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-72 list-none flex-col overflow-y-auto rounded-control border border-input-line bg-surface p-1 shadow-lift"
+            className="absolute inset-x-0 top-full z-20 m-0 mt-1 flex max-h-72 list-none flex-col overflow-y-auto rounded-xl border border-input-line bg-surface p-1 shadow-lift"
           >
             {hits.map((hit, index) => (
               <li
                 key={hit.code} id={optionId(index)} role="option" aria-selected={index === activeRow} onClick={() => choose(hit)}
-                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-control px-2 ${index === activeRow ? "bg-paper" : "hover:bg-paper"}`}
+                className={`flex min-h-12 cursor-pointer items-center gap-3 rounded-xl px-2 ${index === activeRow ? "bg-surface-2" : "hover:bg-surface-2"}`}
               >
                 <Thumb hit={hit} />
                 <Described hit={hit} />
               </li>
             ))}
-            {status ? <li role="presentation" className="px-2.5 py-2 text-sm font-normal text-ink-muted">{status}</li> : null}
+            {status ? <li role="presentation" className="px-2.5 py-2 text-sm font-normal text-text-3">{status}</li> : null}
           </ul>
         ) : null}
       </div>

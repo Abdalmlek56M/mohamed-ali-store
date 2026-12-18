@@ -34,17 +34,17 @@ export function StoreInfoForm({ view, onSaved, onStale }: SectionProps) {
         warrantyQr={view.invoice.showWarrantyQr ?? true} termsLine={view.invoice.termsLine ?? ""}
       />
 
-      <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <div className="flex flex-col gap-3 border-t border-border pt-3">
         <h3 className="m-0 text-[15px] font-bold">{t("pickupTitle")}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField label={t("pickupAddress")} name="pickupAddress" value={form.pickupAddress} onChange={(pickupAddress) => set({ pickupAddress })} />
           <TextField label={t("pickupHours")} name="pickupHours" value={form.pickupHours} onChange={(pickupHours) => set({ pickupHours })} />
         </div>
         <TextAreaField label={t("pickupInstructions")} name="pickupInstructions" value={form.pickupInstructions} onChange={(pickupInstructions) => set({ pickupInstructions })} rows={2} maxLength={1000} />
-        <p className="m-0 text-xs text-ink-muted">{t("pickupHint")}</p>
+        <p className="m-0 text-xs text-text-3">{t("pickupHint")}</p>
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-line pt-3">
+      <div className="flex flex-col gap-3 border-t border-border pt-3">
         <h3 className="m-0 text-[15px] font-bold">{t("summariesTitle")}</h3>
         <div className="grid gap-3 lg:grid-cols-3">
           <TextAreaField label={t("warrantySummary")} name="warrantySummary" value={form.warrantySummary} onChange={(warrantySummary) => set({ warrantySummary })} rows={3} maxLength={1000} />

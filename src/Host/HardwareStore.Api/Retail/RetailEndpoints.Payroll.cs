@@ -27,6 +27,16 @@ public static partial class RetailEndpoints
         return TypedResults.Ok<IReadOnlyList<StaffPayrollRosterRow>>(rows);
     }
 
+    private static async Task<AdminIdentityUser> RequireStaffUserAsync(IdentityAdministrationService identity, Guid userId, CancellationToken ct)
+    {
+        var user = await identity.GetUserAsync(userId, ct)
+            ?? throw new RetailException(404, "Staff user was not found.");
+        var isStaff = user.RoleCodes.Any(code => !string.Equals(code, "Customer", StringComparison.OrdinalIgnoreCase));
+        if (!isStaff)
+            throw new RetailException(400, "Payroll profiles and salary payments are only allowed for staff accounts.");
+        return user;
+    }
+
     private static async Task<Ok<StaffSalaryView>> UpsertStaffSalaryAsync(
         Guid userId,
         StaffSalaryBody body,
@@ -36,9 +46,9 @@ public static partial class RetailEndpoints
         TimeZoneInfo businessZone,
         CancellationToken ct)
     {
-        var user = await identity.GetUserAsync(userId, ct);
+        var user = await RequireStaffUserAsync(identity, userId, ct);
         var request = new StaffSalaryUpsertRequest(
-            user?.FullName, body.JobTitle, body.BaseMonthlySalary, body.PayDayOfMonth,
+            user.FullName, body.JobTitle, body.BaseMonthlySalary, body.PayDayOfMonth,
             body.DefaultMoneyAccountId, body.AutoPostMonthly, body.HiredAt, body.Notes, body.IsActive);
         return TypedResults.Ok(await payroll.UpsertSalaryAsync(userId, request, context.RequireUserId(), businessZone, ct));
     }
@@ -52,9 +62,11 @@ public static partial class RetailEndpoints
         TimeZoneInfo businessZone,
         CancellationToken ct)
     {
-        var user = await identity.GetUserAsync(userId, ct);
+        var user = await RequireStaffUserAsync(identity, userId, ct);
+        if (!user.IsActive)
+            throw new RetailException(409, "Cannot pay a salary to an inactive staff account.");
         var request = new StaffPayrollPayRequest(
-            user?.FullName, body.PayrollMonth, body.BaseAmount, body.BonusAmount,
+            user.FullName, body.PayrollMonth, body.BaseAmount, body.BonusAmount,
             body.DeductionAmount, body.MoneyAccountId, body.Note);
         return TypedResults.Ok(await payroll.PaySalaryAsync(userId, request, context.RequireUserId(), businessZone, ct));
     }

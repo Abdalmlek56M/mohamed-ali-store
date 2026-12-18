@@ -46,7 +46,7 @@ export function Requests() {
         return (
           <button type="button" aria-current={values.id === row.id ? "true" : undefined} onClick={() => select(row.id)} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${values.id === row.id ? "text-link" : ""}`}>
             {title ? <span dir="auto" className="max-w-56 truncate font-bold [unicode-bidi:isolate]">{title}</span> : null}
-            <span dir="ltr" className={`font-mono text-xs ${title ? "text-ink-muted" : "font-bold"}`}>{row.code}</span>
+            <span dir="ltr" className={`font-mono text-xs ${title ? "text-text-3" : "font-bold"}`}>{row.code}</span>
           </button>
         );
       }

@@ -29,13 +29,13 @@ export function PurchasePayment({ form, errors, missing, submitted, onChange }: 
   return (
     <section data-field="payment" className={cardClass({ className: "gap-3" })}>
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
-      <dl className="m-0 grid grid-cols-2 gap-3 rounded-control bg-paper p-3 text-sm">
+      <dl className="m-0 grid grid-cols-2 gap-3 rounded-xl bg-surface-2 p-3 text-sm">
         <div className="flex flex-col gap-0.5">
-          <dt className="text-ink-muted">{t("total")}</dt>
+          <dt className="text-text-3">{t("total")}</dt>
           <dd className="m-0 text-lg font-bold">{formatEgp(total, locale)}</dd>
         </div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-ink-muted">{t("remaining")}</dt>
+          <dt className="text-text-3">{t("remaining")}</dt>
           <dd className="m-0 text-lg font-bold">{formatEgp(remainingAmount(total, paid, tradeIn), locale)}</dd>
         </div>
       </dl>
@@ -49,14 +49,14 @@ export function PurchasePayment({ form, errors, missing, submitted, onChange }: 
         <DateField label={t("date")} name="purchaseDate" value={form.purchaseDate} onChange={(purchaseDate) => set({ purchaseDate })} error={errors.purchaseDate} />
       </div>
       {hasMoney(form.paymentMethod) ? (
-        <label className="flex items-start gap-2 rounded-control border border-line bg-paper p-3 text-sm">
+        <label className="flex items-start gap-2 rounded-xl border border-border bg-surface-2 p-3 text-sm">
           <input
             type="checkbox" checked={form.payFromCash} onChange={(event) => set({ payFromCash: event.target.checked })}
             className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
           />
           <span className="flex flex-col gap-0.5">
             <b>{t("payFromCash")}</b>
-            <span className="text-xs font-normal text-ink-muted">{t(form.payFromCash ? "payFromCashOn" : "payFromCashOff")}</span>
+            <span className="text-xs font-normal text-text-3">{t(form.payFromCash ? "payFromCashOn" : "payFromCashOff")}</span>
           </span>
         </label>
       ) : null}

@@ -80,7 +80,7 @@ export function RolesView({ values, set }: { values: UserValues; set: UserSet })
   return (
     <>
       <FilterBar actions={<Button variant="primary" icon={PlusIcon} onClick={() => set({ role: NEW_ROLE })}>{t("roleEditor.open")}</Button>}>
-        <p className="m-0 text-sm text-ink-muted">{t("rolesHint")}</p>
+        <p className="m-0 text-sm text-text-3">{t("rolesHint")}</p>
       </FilterBar>
       <DataTable label={t("views.roles")} columns={columns} state={tableState} onRetry={reload} rowKey={(role) => role.id} empty={t("emptyRoles")} />
       <div ref={detailRef} className="scroll-mt-20 empty:hidden">

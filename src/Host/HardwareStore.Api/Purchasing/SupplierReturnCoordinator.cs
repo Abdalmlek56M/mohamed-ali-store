@@ -6,7 +6,7 @@ using HardwareStore.Modules.Retail;
 /// </summary>
 public sealed class SupplierReturnCoordinator(SellerService sellers, PurchaseService purchases, SupplierReturnService returns)
 {
-    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateRequest request, Guid actorId, CancellationToken cancellationToken)
+    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateRequest request, Guid actorId, bool includeSerials = true, CancellationToken cancellationToken = default)
     {
         var seller = await sellers.GetAsync(request.SellerId, false, cancellationToken);
         string? purchaseCode = null;
@@ -33,7 +33,7 @@ public sealed class SupplierReturnCoordinator(SellerService sellers, PurchaseSer
             seller.Id, seller.Name, request.PurchaseId, purchaseCode, request.UnitId,
             request.ItemCode, request.ItemName, request.SerialNumber, request.Category,
             request.Settlement, request.RefundAmount, request.RefundAccountId,
-            request.Reason, request.Notes), actorId, cancellationToken);
+            request.Reason, request.Notes), actorId, includeSerials, cancellationToken);
 
         if (created.Settlement == SupplierReturnSettlement.DeductFromOwed && created.PurchaseId is Guid pid && created.RefundAmount > 0)
         {

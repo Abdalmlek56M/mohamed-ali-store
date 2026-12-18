@@ -43,7 +43,7 @@ export function ReasonDialog({ open, title, body, label, field, maxLength, valid
 
   return (
     <Dialog open={open} onClose={onClose} title={title}>
-      {body ? <p className="m-0 text-sm text-ink-muted">{body}</p> : null}
+      {body ? <p className="m-0 text-sm text-text-3">{body}</p> : null}
       <TextAreaField label={label} name={field} value={text} onChange={setText} maxLength={maxLength} error={submit.errors.fields[field]} />
       <FormMessage message={submit.errors.general} />
       <div className="flex flex-wrap justify-end gap-2">

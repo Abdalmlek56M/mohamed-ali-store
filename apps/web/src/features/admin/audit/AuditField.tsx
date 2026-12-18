@@ -3,7 +3,7 @@ export function AuditField({ label, value, mono = false }: { label: string; valu
   if (!value) return null;
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dt className="text-xs text-text-3">{label}</dt>
       <dd dir={mono ? "ltr" : "auto"} className={`m-0 text-sm ${mono ? "font-mono text-[13px]" : ""} [overflow-wrap:anywhere]`}>{value}</dd>
     </div>
   );

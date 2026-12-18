@@ -17,4 +17,4 @@ public sealed record UnitView(Guid Id, Guid StockItemId, string StockItemCode, G
 /// <summary>Sets whether one unit is left out of the stock value.</summary>
 public sealed record UnitStockValueRequest(bool Excluded);
 /// <summary>Items created by one receipt, in line order (one entry per created item).</summary>
-public sealed record ReceiptResult(Guid ReceiptId, IReadOnlyList<StockItemAdminView> Items);
+public sealed record ReceiptResult(Guid ReceiptId, IReadOnlyList<StockItemAdminView> Items, [property: System.Text.Json.Serialization.JsonIgnore] bool CreatedNow = false);

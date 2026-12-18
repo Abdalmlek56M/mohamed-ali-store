@@ -55,17 +55,17 @@ export function ModelInput({ value, categoryId, name, error, onType, onPick }: {
     >
       <TextField label={t("model")} name={name} value={value} onChange={onType} error={error} placeholder={t("modelPlaceholder")} />
       {items.length > 0 ? (
-        <ul aria-label={t("suggestions")} className="absolute inset-x-0 top-full z-10 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-control border border-input-line bg-surface p-1 shadow-[0_6px_24px_rgba(21,23,27,.15)]">
+        <ul aria-label={t("suggestions")} className="absolute inset-x-0 top-full z-10 m-0 mt-1 flex max-h-56 list-none flex-col overflow-y-auto rounded-xl border border-input-line bg-surface p-1 shadow-[0_6px_24px_rgba(21,23,27,.15)]">
           {items.map((item) => (
             <li key={`${item.modelName}-${item.productId ?? ""}`}>
               <button
                 type="button" onClick={() => { onPick(item); setOpen(false); }}
-                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-control px-2 text-start text-sm hover:bg-paper"
+                className="flex min-h-11 w-full items-center justify-between gap-2 rounded-xl px-2 text-start text-sm hover:bg-surface-2"
               >
                 <span dir="auto" className="[unicode-bidi:isolate]">{item.modelName}</span>
-                <span className="flex shrink-0 flex-col items-end whitespace-nowrap text-xs text-ink-muted">
+                <span className="flex shrink-0 flex-col items-end whitespace-nowrap text-xs text-text-3">
                   <span>{t("inStock", { count: item.itemCount })}</span>
-                  {item.template ? <span className="font-bold text-ink">{t("copyFrom", { code: item.template.code })}</span> : null}
+                  {item.template ? <span className="font-bold text-text">{t("copyFrom", { code: item.template.code })}</span> : null}
                 </span>
               </button>
             </li>

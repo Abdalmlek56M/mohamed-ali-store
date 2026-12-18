@@ -57,8 +57,8 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
   }
 
   const verifiedCell = (run: BackupRun) => {
-    if (!backupSucceeded(run)) return <span className="text-ink-muted">—</span>;
-    if (run.verifyPassed == null) return <span className="text-ink-muted">{t("notVerified")}</span>;
+    if (!backupSucceeded(run)) return <span className="text-text-3">—</span>;
+    if (run.verifyPassed == null) return <span className="text-text-3">{t("notVerified")}</span>;
     return run.verifyPassed
       ? <span className="font-bold">{t("verifiedOk", { tables: run.verifyTables ?? 0, rows: run.verifyRows ?? 0 })}</span>
       : <span className="font-bold text-error-text [overflow-wrap:anywhere]">{run.verifyError || t("verifiedFailed")}</span>;
@@ -75,7 +75,7 @@ export function BackupsSection({ canDownload }: { canDownload: boolean }) {
       return (
         <span className="flex flex-col gap-0.5">
           <span className={`font-bold ${backupSucceeded(run) ? "" : "text-error-text"}`}>{key ? t(`status.${key}`) : run.status}</span>
-          {run.error ? <span dir="ltr" className="text-xs text-ink-muted [overflow-wrap:anywhere]">{run.error}</span> : null}
+          {run.error ? <span dir="ltr" className="text-xs text-text-3 [overflow-wrap:anywhere]">{run.error}</span> : null}
         </span>
       );
     } },

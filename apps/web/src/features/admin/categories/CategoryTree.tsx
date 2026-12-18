@@ -43,7 +43,7 @@ export function CategoryTree({ nodes, selectedId, collapsed, onSelect, onToggle,
   };
 
   return (
-    <div aria-label={t("treeLabel")} role="group" className="rounded-card border border-line bg-surface">
+    <div aria-label={t("treeLabel")} role="group" className="rounded-2xl border border-border bg-surface">
       <DragSort onMove={drop}>
         <ul className="m-0 flex list-none flex-col p-0">
           {rows.map(({ node, depth }) => {
@@ -53,13 +53,13 @@ export function CategoryTree({ nodes, selectedId, collapsed, onSelect, onToggle,
             return (
               <DragItem
                 key={node.id} id={node.id} handle disabled={!onReorder} label={t("drag")} onStep={(direction) => step(node.id, direction)}
-                className={`flex min-h-11 items-center gap-1.5 border-b border-line bg-surface pe-2 last:border-b-0 ${selected ? "border-s-[3px] border-s-orange bg-primary-soft" : ""}`}
+                className={`flex min-h-11 items-center gap-1.5 border-b border-border bg-surface pe-2 last:border-b-0 ${selected ? "border-s-[3px] border-s-orange bg-primary-soft" : ""}`}
               >
                 <span className="flex min-w-0 flex-1 items-center gap-1.5" style={{ paddingInlineStart: depth * 22 }}>
                   {hasChildren ? (
                     <button
                       type="button" aria-expanded={open} aria-label={t("toggle", { name: node.name })} onClick={() => onToggle(node.id)}
-                      className="flex h-8 w-6 shrink-0 items-center justify-center text-xs text-ink-muted"
+                      className="flex h-8 w-6 shrink-0 items-center justify-center text-xs text-text-3"
                     >
                       <span aria-hidden="true" className={open ? undefined : "rtl:-scale-x-100"}>{open ? "▾" : "▸"}</span>
                     </button>
@@ -68,7 +68,7 @@ export function CategoryTree({ nodes, selectedId, collapsed, onSelect, onToggle,
                   )}
                   <button type="button" aria-current={selected ? "true" : undefined} onClick={() => onSelect(node.id)} className={`flex min-w-0 flex-1 items-center gap-2 py-2 text-start text-sm ${depth === 0 ? "font-bold" : ""}`}>
                     <span dir="auto" className="truncate [unicode-bidi:isolate]">{node.name}</span>
-                    {node.code ? <span className="shrink-0 rounded-control border border-input-line px-1.5 py-0.5 font-mono text-[11px] font-bold">{node.code}</span> : null}
+                    {node.code ? <span className="shrink-0 rounded-xl border border-input-line px-1.5 py-0.5 font-mono text-[11px] font-bold">{node.code}</span> : null}
                     {!node.isActive || !node.isEffectivelyActive ? <StatusBadge tone="neutral">{t("hidden")}</StatusBadge> : null}
                   </button>
                 </span>

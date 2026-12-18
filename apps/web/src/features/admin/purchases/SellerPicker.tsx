@@ -53,7 +53,7 @@ export function SellerPicker({ seller, readOnly, missing = false, governorates, 
   };
 
   return (
-    <section data-field="seller" className={`flex flex-col gap-3 rounded-card border bg-surface p-5 ${missing ? "border-error" : "border-line"}`}>
+    <section data-field="seller" className={`flex flex-col gap-3 rounded-2xl border bg-surface p-5 ${missing ? "border-danger" : "border-border"}`}>
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
       {missing ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("required")}</p> : null}
       {editing ? (
@@ -63,10 +63,10 @@ export function SellerPicker({ seller, readOnly, missing = false, governorates, 
           onCancel={() => setEditing(null)}
         />
       ) : seller ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control bg-paper p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surface-2 p-3">
           <div className="flex flex-col gap-0.5">
             <span dir="auto" className="font-bold [unicode-bidi:isolate]">{seller.name}</span>
-            <span className="text-xs text-ink-muted">{t(`kinds.${seller.kind === "Trader" || seller.kind === "Company" ? seller.kind : "Person"}`)}{listSeparator(locale)}<span dir="ltr" className="font-mono">{seller.phone}</span></span>
+            <span className="text-xs text-text-3">{t(`kinds.${seller.kind === "Trader" || seller.kind === "Company" ? seller.kind : "Person"}`)}{listSeparator(locale)}<span dir="ltr" className="font-mono">{seller.phone}</span></span>
           </div>
           {readOnly ? null : (
             <div className="flex flex-wrap gap-2">
@@ -82,13 +82,13 @@ export function SellerPicker({ seller, readOnly, missing = false, governorates, 
             <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
               {matches.state.data.map((match) => (
                 <li key={match.id}>
-                  <button type="button" onClick={() => onPick(toSummary(match))} className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-paper px-3 py-2 text-start text-sm">
+                  <button type="button" onClick={() => onPick(toSummary(match))} className="flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-start text-sm">
                     <span dir="auto" className="font-bold [unicode-bidi:isolate]">{match.name}</span>
-                    <span dir="ltr" className="font-mono text-xs text-ink-muted">{match.phone}</span>
+                    <span dir="ltr" className="font-mono text-xs text-text-3">{match.phone}</span>
                   </button>
                 </li>
               ))}
-              {matches.state.data.length === 0 ? <li className="text-sm text-ink-muted">{t("noMatch")}</li> : null}
+              {matches.state.data.length === 0 ? <li className="text-sm text-text-3">{t("noMatch")}</li> : null}
             </ul>
           ) : null}
           {matches.state.status === "error" ? <p role="alert" className="m-0 text-sm font-bold text-error-text">{t("searchFailed")}</p> : null}

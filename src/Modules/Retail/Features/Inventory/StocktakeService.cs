@@ -119,7 +119,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
     }
 
     /// <summary>Scans one barcode (item code MA-..., serial number, or direct unit id) into an open stocktake session.</summary>
-    public async Task<StocktakeScanResult> ScanAsync(Guid sessionId, StocktakeScanRequest request, Guid actorId, CancellationToken cancellationToken = default)
+    public async Task<StocktakeScanResult> ScanAsync(Guid sessionId, StocktakeScanRequest request, Guid actorId, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
         var raw = request.Code?.Trim();
         if (string.IsNullOrWhiteSpace(raw) && request.UnitId is null)
@@ -147,7 +147,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
             if (request.UnitId is Guid directUnitId)
             {
                 if (scannedUnitIds.Contains(directUnitId))
-                    return await DuplicateResultAsync(db, session, existingScans, "This unit was already scanned in this session.", cancellationToken);
+                    return await DuplicateResultAsync(db, session, existingScans, "This unit was already scanned in this session.", includeSerials, cancellationToken);
 
                 await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM inventory_units WHERE id = {directUnitId} FOR UPDATE", cancellationToken);
                 matchedUnit = await db.Units.AsNoTracking().Include(u => u.StockItem)
@@ -158,16 +158,19 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
             }
             else if (!string.IsNullOrWhiteSpace(raw))
             {
-                // 1) Try exact serial number match first
+                var rawLower = raw.ToLowerInvariant();
+                // 1) Try exact case-insensitive serial number match first (never ILike wildcard!)
                 var bySerial = await db.Units.AsNoTracking().Include(u => u.StockItem)
-                    .Where(u => u.SerialNumber != null && EF.Functions.ILike(u.SerialNumber, raw))
+                    .Where(u => u.SerialNumber != null && u.SerialNumber.ToLower() == rawLower)
                     .OrderByDescending(u => u.Status == UnitStatus.Available)
                     .FirstOrDefaultAsync(cancellationToken);
 
                 if (bySerial is not null)
                 {
                     if (scannedUnitIds.Contains(bySerial.Id))
-                        return await DuplicateResultAsync(db, session, existingScans, $"Serial {bySerial.SerialNumber} was already scanned.", cancellationToken);
+                        return await DuplicateResultAsync(db, session, existingScans,
+                            includeSerials ? $"Serial {bySerial.SerialNumber} was already scanned." : "This unit was already scanned in this session.",
+                            includeSerials, cancellationToken);
 
                     await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM inventory_units WHERE id = {bySerial.Id} FOR UPDATE", cancellationToken);
                     matchedUnit = await db.Units.AsNoTracking().Include(u => u.StockItem)
@@ -176,9 +179,9 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
                 }
                 else
                 {
-                    // 2) Try stock item code match (pick next unscanned Available unit)
+                    // 2) Try exact stock item code match (pick next unscanned Available unit)
                     var stockItem = await db.StockItems.AsNoTracking()
-                        .SingleOrDefaultAsync(i => EF.Functions.ILike(i.Code, raw), cancellationToken);
+                        .SingleOrDefaultAsync(i => i.Code.ToLower() == rawLower, cancellationToken);
                     if (stockItem is not null)
                     {
                         var itemUnits = await db.Units.AsNoTracking().Include(u => u.StockItem)
@@ -220,7 +223,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
                             await db.SaveChangesAsync(cancellationToken);
                             await transaction.CommitAsync(cancellationToken);
                             existingScans.Add(overage);
-                            return await BuildScanResultAsync(db, session, existingScans, overage, false, "Extra unit scanned beyond expected stock count.", cancellationToken);
+                            return await BuildScanResultAsync(db, session, existingScans, overage, false, "Extra unit scanned beyond expected stock count.", includeSerials, cancellationToken);
                         }
                     }
                 }
@@ -253,7 +256,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
                 StocktakeScanOutcome.Unexpected => $"Unexpected status ({matchedUnit?.Status}): {scan.ItemName}",
                 _ => $"Unknown code: {scannedCode}"
             };
-            return await BuildScanResultAsync(db, session, existingScans, scan, false, msg, cancellationToken);
+            return await BuildScanResultAsync(db, session, existingScans, scan, false, msg, includeSerials, cancellationToken);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -385,15 +388,15 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
     }
 
     private async Task<StocktakeScanResult> DuplicateResultAsync(RetailDbContext db, StocktakeSession session,
-        IReadOnlyList<StocktakeScan> scans, string message, CancellationToken ct) =>
-        await BuildScanResultAsync(db, session, scans, null, true, message, ct);
+        IReadOnlyList<StocktakeScan> scans, string message, bool includeSerials, CancellationToken ct) =>
+        await BuildScanResultAsync(db, session, scans, null, true, message, includeSerials, ct);
 
     private async Task<StocktakeScanResult> BuildScanResultAsync(RetailDbContext db, StocktakeSession session,
-        IReadOnlyList<StocktakeScan> scans, StocktakeScan? scan, bool duplicate, string message, CancellationToken ct)
+        IReadOnlyList<StocktakeScan> scans, StocktakeScan? scan, bool duplicate, string message, bool includeSerials, CancellationToken ct)
     {
         var availableCount = await db.Units.AsNoTracking().CountAsync(u => u.Status == UnitStatus.Available, ct);
         var live = BuildLiveSummary(session, availableCount, scans);
-        return new StocktakeScanResult(scan is null ? null : MapScan(scan), duplicate, message,
+        return new StocktakeScanResult(scan is null ? null : MapScan(scan, includeSerials), duplicate, message,
             live.ExpectedCount, live.MatchedCount, live.MissingCount, live.ExtraCount);
     }
 
@@ -409,8 +412,12 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
     private static StocktakeSummaryView MapSummary(StocktakeSession s) => new(s.Id, s.Code, s.Title, s.Status, s.Notes,
         s.ExpectedCount, s.MatchedCount, s.MissingCount, s.ExtraCount, s.CreatedAtUtc, s.CompletedAtUtc, s.RowVersion);
 
-    private static StocktakeScanView MapScan(StocktakeScan s) => MapScan(s, includeSerials: true);
-
-    private static StocktakeScanView MapScan(StocktakeScan s, bool includeSerials) => new(s.Id, s.UnitId, s.ScannedCode, s.ItemCode,
-        s.ItemName, includeSerials ? s.SerialNumber : null, s.Condition, s.Outcome, s.ScannedAtUtc);
+    private static StocktakeScanView MapScan(StocktakeScan s, bool includeSerials)
+    {
+        var safeScannedCode = !includeSerials && !string.IsNullOrWhiteSpace(s.SerialNumber)
+            ? (s.ItemCode ?? "•••")
+            : s.ScannedCode;
+        return new(s.Id, s.UnitId, safeScannedCode, s.ItemCode,
+            s.ItemName, includeSerials ? s.SerialNumber : null, s.Condition, s.Outcome, s.ScannedAtUtc);
+    }
 }

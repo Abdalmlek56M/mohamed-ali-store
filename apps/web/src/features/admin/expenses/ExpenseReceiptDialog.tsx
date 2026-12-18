@@ -12,7 +12,7 @@ export function ExpenseReceiptDialog({ id, onClose }: { id: string; onClose: () 
   return (
     <Dialog open onClose={onClose} title={t("title")}>
       {/* eslint-disable-next-line @next/next/no-img-element -- private admin media needs the session cookie */}
-      <img src={expenseReceiptUrl(id)} alt={t("alt")} className="max-h-[60vh] w-full rounded-control border border-line object-contain" />
+      <img src={expenseReceiptUrl(id)} alt={t("alt")} className="max-h-[60vh] w-full rounded-xl border border-border object-contain" />
       <div className="flex justify-end">
         <Button icon={CloseIcon} onClick={onClose}>{t("close")}</Button>
       </div>

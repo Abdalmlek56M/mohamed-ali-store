@@ -6,8 +6,8 @@ import { cardClass } from "@/components/ui/Card";
 import type { PurchaseForm } from "./purchase-rules";
 
 const card = (selected: boolean) =>
-  `flex cursor-pointer items-start gap-3 rounded-control border p-4 transition-colors duration-150 motion-reduce:transition-none ${
-    selected ? "border-primary-text bg-primary-soft" : "border-line bg-paper"
+  `flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition-colors duration-150 motion-reduce:transition-none ${
+    selected ? "border-primary-text bg-primary-soft" : "border-border bg-surface-2"
   }`;
 
 /** The first choice of a purchase: separate parts, or a whole PC kept as a build (with an opt-out to split it). */
@@ -32,7 +32,7 @@ export function PurchaseIntakeType({ form, error, onChange }: {
           />
           <span className="flex flex-col gap-1">
             <b>{t("partsTitle")}</b>
-            <span className="text-xs font-normal text-ink-muted">{t("partsHint")}</span>
+            <span className="text-xs font-normal text-text-3">{t("partsHint")}</span>
           </span>
         </label>
         <label className={card(fullPc)}>
@@ -43,7 +43,7 @@ export function PurchaseIntakeType({ form, error, onChange }: {
           />
           <span className="flex flex-col gap-1">
             <b>{t("buildTitle")}</b>
-            <span className="text-xs font-normal text-ink-muted">{t("buildHint")}</span>
+            <span className="text-xs font-normal text-text-3">{t("buildHint")}</span>
           </span>
         </label>
       </fieldset>
@@ -51,7 +51,7 @@ export function PurchaseIntakeType({ form, error, onChange }: {
       {fullPc ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <span className="hidden sm:block" aria-hidden="true" />
-          <div className="flex flex-col gap-3 rounded-control border border-line bg-paper p-3">
+          <div className="flex flex-col gap-3 rounded-xl border border-border bg-surface-2 p-3">
             <label className="flex items-start gap-2 text-sm">
               <input
                 type="checkbox" checked={!form.keepAsBuild}
@@ -60,7 +60,7 @@ export function PurchaseIntakeType({ form, error, onChange }: {
               />
               <span className="flex flex-col gap-0.5">
                 <b>{t("splitTitle")}</b>
-                <span className="text-xs font-normal text-ink-muted">{t("splitHint")}</span>
+                <span className="text-xs font-normal text-text-3">{t("splitHint")}</span>
               </span>
             </label>
             {form.keepAsBuild ? (

@@ -22,7 +22,7 @@ function Field({ label, value, mono = false, wide = false, children }: {
   if (!value && !children) return null;
   return (
     <div className={`flex min-w-0 flex-col gap-0.5 ${wide ? "sm:col-span-2" : ""}`}>
-      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dt className="text-xs text-text-3">{label}</dt>
       <dd className="m-0 flex min-w-0 flex-wrap items-center gap-2 text-sm font-bold">
         {children ?? <span dir={mono ? "ltr" : "auto"} className={`[unicode-bidi:isolate] ${mono ? "font-mono" : ""}`}>{value}</span>}
       </dd>
@@ -117,31 +117,31 @@ export function OrderMoney({ order }: { order: Order }) {
     <SectionCard title={t("detail.money.title")} icon={WalletIcon}>
       <dl className="m-0 flex flex-col">
         {rows.filter((row) => row.always || row.strong || row.amount > 0).map((row) => (
-          <div key={row.label} className="flex items-center justify-between gap-3 border-t border-line py-2 text-sm first:border-t-0">
-            <dt className="text-ink-muted">{row.label}</dt>
+          <div key={row.label} className="flex items-center justify-between gap-3 border-t border-border py-2 text-sm first:border-t-0">
+            <dt className="text-text-3">{row.label}</dt>
             <dd className={`m-0 whitespace-nowrap ${row.strong ? "font-bold" : ""} ${row.orange ? "text-link" : ""}`}>
               {row.minus ? "− " : ""}{formatEgp(row.amount, locale)}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="m-0 text-sm"><span className="text-ink-muted">{t("detail.money.method")}: </span><span className="font-bold">{method(order.paymentMethod)}</span></p>
+      <p className="m-0 text-sm"><span className="text-text-3">{t("detail.money.method")}: </span><span className="font-bold">{method(order.paymentMethod)}</span></p>
       {order.paymentWaivedAtUtc ? (
-        <p className="m-0 rounded-control bg-paper p-3 text-sm">
+        <p className="m-0 rounded-xl bg-surface-2 p-3 text-sm">
           {t("detail.money.waived", { date: formatDateTime(order.paymentWaivedAtUtc, locale), reason: order.paymentWaiverReason ?? "" })}
         </p>
       ) : null}
-      <div className="flex flex-col gap-2 border-t border-line pt-3">
+      <div className="flex flex-col gap-2 border-t border-border pt-3">
         <h3 className="m-0 text-sm font-bold">{t("detail.payments.title")}</h3>
-        {order.payments.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("detail.payments.empty")}</p> : (
+        {order.payments.length === 0 ? <p className="m-0 text-sm text-text-3">{t("detail.payments.empty")}</p> : (
           <ul className="m-0 flex list-none flex-col p-0">
             {order.payments.map((payment, index) => (
-              <li key={`${payment.createdAtUtc}-${index}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line py-2 text-sm first:border-t-0">
+              <li key={`${payment.createdAtUtc}-${index}`} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border py-2 text-sm first:border-t-0">
                 <span className="flex flex-col">
                   <span className="font-bold">{method(payment.method)}{listSeparator(locale)}{formatEgp(payment.amount, locale)}</span>
-                  {payment.note ? <span dir="auto" className="text-xs text-ink-muted">{payment.note}</span> : null}
+                  {payment.note ? <span dir="auto" className="text-xs text-text-3">{payment.note}</span> : null}
                 </span>
-                <span dir="ltr" className="font-mono text-xs text-ink-muted">{formatDateTime(payment.createdAtUtc, locale)}</span>
+                <span dir="ltr" className="font-mono text-xs text-text-3">{formatDateTime(payment.createdAtUtc, locale)}</span>
               </li>
             ))}
           </ul>

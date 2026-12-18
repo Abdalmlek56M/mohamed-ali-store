@@ -44,32 +44,32 @@ export function ResetSection() {
     <SectionCard title={t("title")} hint={t("hint")} danger>
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="danger" icon={TrashIcon} onClick={() => { setResult(null); setStep("pick"); }}>{t("open")}</Button>
-        <p className="m-0 text-xs text-ink-muted">{t("stepUpNote")}</p>
+        <p className="m-0 text-xs text-text-3">{t("stepUpNote")}</p>
       </div>
-      <div className="flex items-start gap-2 rounded-control border border-border bg-paper px-3 py-2 text-xs text-ink-muted">
+      <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs text-text-3">
         <span className="mt-0.5 shrink-0 text-primary"><ShieldIcon size={16} /></span>
         <span>{t("auditProtectedNote")}</span>
       </div>
-      {result ? <p role="status" className="m-0 rounded-control bg-paper px-3 py-2 text-sm font-bold">{t("result", { rows: result.rowsDeleted })}</p> : null}
+      {result ? <p role="status" className="m-0 rounded-xl bg-surface-2 px-3 py-2 text-sm font-bold">{t("result", { rows: result.rowsDeleted })}</p> : null}
 
       <Dialog open={step === "pick"} onClose={close} title={t("pickTitle")}>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); if (selected.length > 0) setStep("type"); }}>
           <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-            <legend className="mb-2 text-sm text-ink-muted">{t("sections")}</legend>
+            <legend className="mb-2 text-sm text-text-3">{t("sections")}</legend>
             {RESET_SECTIONS.map((section) => (
-              <label key={section} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-control p-2 text-sm hover:bg-paper has-[:checked]:bg-paper">
+              <label key={section} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl p-2 text-sm hover:bg-surface-2 has-[:checked]:bg-surface-2">
                 <input type="checkbox" checked={selected.includes(section)} onChange={() => setSelected(toggleResetSection(selected, section))} className="mt-0.5 size-4 accent-error" />
                 <span className="flex flex-col gap-0.5">
                   <span className="font-bold">{t(`options.${section}.title`)}</span>
-                  <span className="text-xs text-ink-muted">{t(`options.${section}.body`)}</span>
+                  <span className="text-xs text-text-3">{t(`options.${section}.body`)}</span>
                 </span>
               </label>
             ))}
           </fieldset>
           {selected.includes("customers") || selected.includes("stock") ? (
-            <p className="m-0 text-xs text-ink-muted">{t("ordersDependencyNote")}</p>
+            <p className="m-0 text-xs text-text-3">{t("ordersDependencyNote")}</p>
           ) : null}
-          <div className="flex items-start gap-2 rounded-control border border-border bg-paper px-3 py-2 text-xs text-ink-muted">
+          <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs text-text-3">
             <span className="mt-0.5 shrink-0 text-primary"><ShieldIcon size={15} /></span>
             <span>{t("auditProtectedNote")}</span>
           </div>
@@ -82,8 +82,8 @@ export function ResetSection() {
 
       <Dialog open={step === "type"} onClose={close} title={t("typeTitle")}>
         <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void reset(); }}>
-          <p className="m-0 text-sm text-ink-muted">{t("typeBody")}</p>
-          <ul className="m-0 flex list-none flex-col gap-1 rounded-control bg-paper p-3 text-sm font-bold">
+          <p className="m-0 text-sm text-text-3">{t("typeBody")}</p>
+          <ul className="m-0 flex list-none flex-col gap-1 rounded-xl bg-surface-2 p-3 text-sm font-bold">
             {selected.map((section) => <li key={section}>{t(`options.${section}.title`)}</li>)}
           </ul>
           <TextField label={t("typeLabel")} name="confirm" autoComplete="off" value={typed} onChange={setTyped} error={submit.errors.fields.confirm} />

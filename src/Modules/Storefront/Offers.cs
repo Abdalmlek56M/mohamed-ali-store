@@ -497,7 +497,7 @@ public sealed class OfferService(
             {
                 var minCost = costContext.MinCostFor(item.ItemKind, item.ProductId);
                 if (OfferPriceFloor.IsBelowCost(item.OfferPrice, minCost))
-                    throw new StorefrontException(400, $"Offer price ({item.OfferPrice:0.##}) cannot be below the minimum acquisition cost ({minCost:0.##}).");
+                    throw new StorefrontException(400, $"Offer price ({item.OfferPrice:0.##}) cannot be below the item's acquisition cost.");
             }
         }
         offer.Status = published ? OfferStatus.Published : OfferStatus.Draft;
@@ -770,7 +770,7 @@ public sealed class OfferService(
 
             var minCost = costContext.MinCostFor(resolvedKind, targetId);
             if (OfferPriceFloor.IsBelowCost(offerPrice, minCost))
-                throw new StorefrontException(400, $"Offer price ({offerPrice:0.##}) cannot be below the minimum acquisition cost ({minCost:0.##}).");
+                throw new StorefrontException(400, $"Offer price ({offerPrice:0.##}) cannot be below the item's acquisition cost.");
 
             normalizedItems.Add(new NormalizedOfferItem(targetId, resolvedKind, discountType, discountValue, offerPrice, sort++));
         }

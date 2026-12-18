@@ -44,7 +44,7 @@ export function NewBuildDialog({ onClose }: { onClose: () => void }) {
       >
         <TextField label={t("name")} name="name" value={name} onChange={setName} error={submit.errors.fields.name} />
         <p className="m-0 text-sm font-bold">{t("firstPart")}</p>
-        <p className="m-0 text-xs text-ink-muted">{t("firstPartHint")}</p>
+        <p className="m-0 text-xs text-text-3">{t("firstPartHint")}</p>
         <StockUnitPicker pickedId={unitId} actionLabel={t("pick")} onPick={(unit) => setUnitId(unit.id)} />
         <FormMessage message={formMessage(submit.errors, ["name"])} />
         <div className="flex flex-wrap justify-end gap-2">

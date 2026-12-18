@@ -32,7 +32,7 @@ function ReservationForm(props: OrderActionProps) {
       <h3 className="m-0 text-sm font-bold">{t("title")}</h3>
       {order.reservedUntilUtc ? <p className="m-0 text-sm">{t("until", { date: formatDateTime(order.reservedUntilUtc, locale) })}</p> : null}
       <TextField label={t("hours")} name="hours" type="number" ltr value={hours} onChange={setHours} error={submit.errors.fields.hours} />
-      <p className="m-0 text-xs text-ink-muted">{t("hoursHint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hoursHint")}</p>
       <SelectField
         label={t("whenEnds")} name="autoRelease" value={mode} onChange={setMode} error={submit.errors.fields.autoRelease}
         options={[{ value: "notify", label: t("notify") }, { value: "release", label: t("release") }]}
@@ -78,7 +78,7 @@ export function OrderFulfillmentActions(props: OrderActionProps) {
   const shipping = hasShipping(order);
   if (!reservation && !shipping) return null;
   return (
-    <section className="flex flex-col gap-4 border-t border-line pt-4">
+    <section className="flex flex-col gap-4 border-t border-border pt-4">
       {reservation ? <ReservationForm {...props} /> : null}
       {shipping ? <ShippingForm {...props} /> : null}
     </section>

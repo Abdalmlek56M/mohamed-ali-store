@@ -62,7 +62,7 @@ export function InviteUserDialog({ roles, onClose, onCreated }: { roles: readonl
           <RoleCheckboxes roles={roles} selected={roleIds} onChange={setRoleIds} />
           {submit.errors.fields.roleIds ? <p role="alert" className="m-0 text-xs font-bold text-error-text">{submit.errors.fields.roleIds}</p> : null}
         </fieldset>
-        <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+        <p className="m-0 text-xs text-text-3">{t("hint")}</p>
         <FormMessage message={formMessage(submit.errors, SHOWN)} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>{kit("cancel")}</Button>

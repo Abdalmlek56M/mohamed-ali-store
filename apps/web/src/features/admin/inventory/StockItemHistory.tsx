@@ -22,30 +22,30 @@ export function StockItemHistory({ itemId }: { itemId: string }) {
   return (
     <section className={cardClass({ className: "gap-3" })}>
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-      {state.status === "loading" ? <div role="status" aria-label={t("loading")} className="h-24 animate-pulse rounded-control bg-paper" /> : null}
+      {state.status === "loading" ? <div role="status" aria-label={t("loading")} className="h-24 animate-pulse rounded-xl bg-surface-2" /> : null}
       {state.status === "error" ? (
         <div role="alert" className="flex flex-col items-start gap-2">
           <p className="m-0 text-sm font-bold">{t("failed")}</p>
           <Button size="sm" icon={RefreshIcon} onClick={reload}>{t("retry")}</Button>
         </div>
       ) : null}
-      {state.status === "ready" && state.data.items.length === 0 ? <p className="m-0 text-sm text-ink-muted">{t("empty")}</p> : null}
+      {state.status === "ready" && state.data.items.length === 0 ? <p className="m-0 text-sm text-text-3">{t("empty")}</p> : null}
       {state.status === "ready" && state.data.items.length > 0 ? (
         <ul className="m-0 flex list-none flex-col gap-2 p-0">
           {state.data.items.map((entry) => (
             <li key={entry.id}>
               <Link
                 href={`/admin/audit?entry=${entry.id}`}
-                className="flex min-h-11 items-start justify-between gap-3 rounded-control border border-line bg-paper px-3 py-2 hover:border-input-line"
+                className="flex min-h-11 items-start justify-between gap-3 rounded-xl border border-border bg-surface-2 px-3 py-2 hover:border-input-line"
               >
                 <span className="flex min-w-0 flex-col gap-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <AuditActionBadge action={entry.action} />
-                    <span className="text-xs text-ink-muted">{formatDateTimeFull(entry.occurredAtUtc, locale)}</span>
+                    <span className="text-xs text-text-3">{formatDateTimeFull(entry.occurredAtUtc, locale)}</span>
                   </span>
                   <span className="text-sm font-bold">{entry.actorName ?? labels.actor(entry.actorKind)}</span>
                   {entry.changes.length > 0 ? (
-                    <span className="text-xs text-ink-muted [overflow-wrap:anywhere]">{entry.changes.map((change) => labels.field(change.field)).join(t("separator"))}</span>
+                    <span className="text-xs text-text-3 [overflow-wrap:anywhere]">{entry.changes.map((change) => labels.field(change.field)).join(t("separator"))}</span>
                   ) : null}
                 </span>
                 <ArrowEndIcon size={16} />

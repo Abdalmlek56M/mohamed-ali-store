@@ -46,13 +46,13 @@ public sealed class InvoiceService(IDbContextFactory<RetailDbContext> contextFac
         return row is null ? null : (row.Number, row.AccessToken);
     }
 
-    public async Task<IReadOnlyList<InvoiceSummaryView>> ListMineAsync(Guid userId, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<InvoiceSummaryView>> ListMineAsync(Guid userId, bool includeAccessToken = true, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var mine = db.Invoices.AsNoTracking().Where(invoice => db.Orders.Any(o => o.Id == invoice.OrderId && o.UserAccountId == userId));
         var rows = await Summaries(db, mine).OrderByDescending(row => row.Invoice.IssuedAtUtc).ThenByDescending(row => row.Invoice.Number)
             .ToListAsync(cancellationToken);
-        return rows.Select(Summary).ToList();
+        return rows.Select(row => Summary(row, includeAccessToken)).ToList();
     }
 
     /// <summary>Admin list; the search text is an invoice number, an order reference (MAS-…) or a customer phone number.</summary>
@@ -86,9 +86,7 @@ public sealed class InvoiceService(IDbContextFactory<RetailDbContext> contextFac
                 HasBuild = order.Items.Any(item => item.AssemblyId != null), Total = order.Total
             });
 
-    private static InvoiceSummaryView Summary(SummaryRow row) => Summary(row, includeAccessToken: true);
-
-    private static InvoiceSummaryView Summary(SummaryRow row, bool includeAccessToken) => new(row.Invoice.Number, InvoiceRules.Kind(row.HasBuild),
+    private static InvoiceSummaryView Summary(SummaryRow row, bool includeAccessToken = true) => new(row.Invoice.Number, InvoiceRules.Kind(row.HasBuild),
         InvoiceRules.Status(row.OrderStatus), row.Invoice.IssuedAtUtc, row.Reference, row.Total, includeAccessToken ? row.Invoice.AccessToken : "");
 
     private async Task<InvoiceView> ViewAsync(RetailDbContext db, Invoice invoice, CancellationToken cancellationToken)

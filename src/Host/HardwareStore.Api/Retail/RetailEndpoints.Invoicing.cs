@@ -21,7 +21,7 @@ public static partial class RetailEndpoints
     {
         var accountId = context.RequireUserId();
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await invoices.ListMineAsync(accountId, ct));
+        return TypedResults.Ok(await invoices.ListMineAsync(accountId, includeAccessToken: true, cancellationToken: ct));
     }
 
     /// <summary>Staff view of an order's invoice: phone masked, address and serials hidden without the matching permissions.</summary>

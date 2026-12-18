@@ -55,11 +55,11 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
           <TextField label={t("salePrice")} name="salePrice" type="number" ltr value={form.salePrice} onChange={(salePrice) => set({ salePrice })} error={error("salePrice")} placeholder={t("salePriceHint")} />
           <TextField label={t("copies")} name="copies" type="number" ltr value={form.copies} onChange={(copies) => set({ copies })} error={error("copies")} />
         </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs text-ink-muted">
+        <div className="flex flex-wrap items-center gap-2 text-xs text-text-3">
           <span>{t("partsTotal", { amount: formatEgp(build.partsTotal, locale) })}</span>
           <Button size="sm" variant="secondary" onClick={() => set({ salePrice: String(build.partsTotal) })}>{t("useTotal")}</Button>
         </div>
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3">
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3">
           <legend className="px-1 text-[13px] font-bold">{t("stockMode.title")}</legend>
           <div className="grid gap-2 sm:grid-cols-2">
             {STOCK_MODES.map((mode) => {
@@ -82,7 +82,7 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
                     />
                     {t(`stockMode.${mode}.label`)}
                   </span>
-                  <span className="text-xs text-ink-muted">{t(`stockMode.${mode}.hint`)}</span>
+                  <span className="text-xs text-text-3">{t(`stockMode.${mode}.hint`)}</span>
                 </label>
               );
             })}
@@ -101,12 +101,12 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
           ) : null}
         </div>
         <WarrantyField value={form.warrantyLabel} onChange={(warrantyLabel) => set({ warrantyLabel })} options={warrantyLabels} error={error("warrantyLabel")} emptyLabel={t("eachPartWarranty")} />
-        <p className="m-0 text-xs text-ink-muted">{t("warrantyHint")}</p>
+        <p className="m-0 text-xs text-text-3">{t("warrantyHint")}</p>
         <TextAreaField label={t("suitableAr")} name="suitableForAr" dir="rtl" value={form.suitableForAr} onChange={(suitableForAr) => set({ suitableForAr })} rows={2} error={error("suitableForAr")} />
         <TextAreaField label={t("suitableEn")} name="suitableForEn" dir="ltr" value={form.suitableForEn} onChange={(suitableForEn) => set({ suitableForEn })} rows={2} error={error("suitableForEn")} />
-        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-control border border-line bg-paper p-3">
+        <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3">
           <legend className="px-1 text-[13px] font-bold">{t("schedule.title")}</legend>
-          <p className="m-0 text-xs text-ink-muted">{t("schedule.hint")}</p>
+          <p className="m-0 text-xs text-text-3">{t("schedule.hint")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField label={t("schedule.publishAt")} name="publishAt" type="datetime-local" ltr value={form.publishAt ?? ""} onChange={(publishAt) => set({ publishAt })} />
             <TextField label={t("schedule.unpublishAt")} name="unpublishAt" type="datetime-local" ltr value={form.unpublishAt ?? ""} onChange={(unpublishAt) => set({ unpublishAt })} />

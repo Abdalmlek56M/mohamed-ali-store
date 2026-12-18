@@ -66,22 +66,22 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
   const margin = lineMargin(line);
 
   return (
-    <li className={`flex flex-col gap-3 rounded-control border bg-paper p-3 ${missing ? "border-error/40" : "border-line"}`}>
+    <li className={`flex flex-col gap-3 rounded-xl border bg-surface-2 p-3 ${missing ? "border-danger/40" : "border-border"}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h3 className="m-0 flex min-w-0 flex-1 items-center">
           <button
             type="button" aria-expanded={open} aria-controls={panelId} onClick={onToggle}
-            className="flex min-h-11 min-w-0 items-center gap-2 rounded-control text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            className="flex min-h-11 min-w-0 items-center gap-2 rounded-xl text-start focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
           >
             <span aria-hidden="true" className={`shrink-0 transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}>
               <ChevronDownIcon size={18} />
             </span>
             <span dir="auto" className="truncate font-bold [unicode-bidi:isolate]">{title}</span>
-            {missing ? <span className="h-2 w-2 shrink-0 rounded-full bg-error" aria-hidden="true" /> : null}
+            {missing ? <span className="h-2 w-2 shrink-0 rounded-full bg-danger" aria-hidden="true" /> : null}
           </button>
         </h3>
         <span className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="text-ink-muted">{t("lineTotal")}</span>
+          <span className="text-text-3">{t("lineTotal")}</span>
           <span className="font-bold">{formatEgp(lineTotal(line), locale)}</span>
           <IconButton icon={Copy} size="sm" variant="outline" label={t("duplicate")} onClick={onDuplicate} />
           {onRemove ? <Button size="sm" variant="danger" icon={TrashIcon} onClick={onRemove}>{t("remove")}</Button> : null}
@@ -129,15 +129,15 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               <TextField label={t("unitCost")} name={field("unitCost")} type="number" ltr value={line.unitCost} onChange={(unitCost) => set({ unitCost })} error={errorFor("unitCost")} />
               <TextField label={t("price")} name={field("price")} type="number" ltr value={line.price} onChange={(price) => set({ price })} error={errorFor("price")} />
               {margin ? (
-                <p aria-live="polite" className="m-0 flex flex-wrap items-baseline gap-x-2 self-end rounded-control bg-surface px-3 py-2 text-sm sm:col-span-2 xl:col-span-1">
-                  <span className="text-ink-muted">{t("margin")}</span>
+                <p aria-live="polite" className="m-0 flex flex-wrap items-baseline gap-x-2 self-end rounded-xl bg-surface px-3 py-2 text-sm sm:col-span-2 xl:col-span-1">
+                  <span className="text-text-3">{t("margin")}</span>
                   <b dir="ltr" className={margin.amount < 0 ? "text-error-text" : ""}>{formatEgp(margin.amount, locale)}</b>
-                  <span dir="ltr" className={`text-xs ${margin.amount < 0 ? "text-error-text" : "text-ink-muted"}`}>{t("marginPercent", { percent: margin.percent })}</span>
+                  <span dir="ltr" className={`text-xs ${margin.amount < 0 ? "text-error-text" : "text-text-3"}`}>{t("marginPercent", { percent: margin.percent })}</span>
                 </p>
               ) : null}
               {prices.withBoard ? <TextField label={t("withBoardExtra")} name={field("withBoardExtra")} type="number" ltr value={line.withBoardExtra} onChange={(withBoardExtra) => set({ withBoardExtra })} error={errorFor("withBoardExtra")} /> : null}
               {prices.alone ? <TextField label={t("aloneExtra")} name={field("aloneExtra")} type="number" ltr value={line.aloneExtra} onChange={(aloneExtra) => set({ aloneExtra })} error={errorFor("aloneExtra")} /> : null}
-              {prices.withBoard || prices.alone ? <p className="m-0 self-start text-xs font-normal text-ink-muted sm:col-span-2 xl:col-span-3">{t("priceHint")}</p> : null}
+              {prices.withBoard || prices.alone ? <p className="m-0 self-start text-xs font-normal text-text-3 sm:col-span-2 xl:col-span-3">{t("priceHint")}</p> : null}
               <WarrantyField name={field("warrantyLabel")} value={line.warrantyLabel} onChange={(warrantyLabel) => set({ warrantyLabel })} options={warrantyLabels} error={errorFor("warrantyLabel")} />
               <PartnerFields
                 source={partners} partnerId={line.partnerId} percent={line.partnerPercent} namePrefix={`line${index}-partner`}
@@ -146,7 +146,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               />
             </div>
             {line.copyPhotosFromItemId ? (
-              <p role="status" className="m-0 flex flex-wrap items-center gap-2 rounded-control bg-primary-soft px-3 py-2 text-sm">
+              <p role="status" className="m-0 flex flex-wrap items-center gap-2 rounded-xl bg-primary-soft px-3 py-2 text-sm">
                 <CopyIcon size={16} />
                 <span className="font-bold">
                   {line.copySource ? t("copied", { code: line.copySource.code, count: line.copySource.photoCount }) : t("copiedSaved")}

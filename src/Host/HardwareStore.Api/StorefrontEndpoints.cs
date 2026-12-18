@@ -17,17 +17,17 @@ public static class StorefrontEndpoints
         MapSection<StoreInfoSettings>(settings);
         MapSection<ContactLinkSettings>(settings);
         MapSection<ShippingSettings>(settings);
-        MapSection<PaymentSettings>(settings);
+        MapSection<PaymentSettings>(settings, requireStepUp: true);
         MapSection<WatermarkSettings>(settings);
-        MapSection<StoreControlSettings>(settings);
+        MapSection<StoreControlSettings>(settings, requireStepUp: true);
         MapSection<WhatsAppTemplateSettings>(settings);
         MapSection<ReviewSettings>(settings);
         MapSection<LanguageSettings>(settings);
         MapSection<InvoiceSettings>(settings);
         MapSection<LeadSourceSettings>(settings);
-        MapSection<SalesSettings>(settings);
+        MapSection<SalesSettings>(settings, requireStepUp: true);
         MapSection<WarrantyOptionSettings>(settings);
-        MapSection<BackupSettings>(settings);
+        MapSection<BackupSettings>(settings, permission: "System.ManageBackups", requireStepUp: true);
         settings.MapPut("/logos/{kind}", SetLogoAsync).RequirePermission(SettingsPermission);
         settings.MapDelete("/logos/{kind}", RemoveLogoAsync).RequirePermission(SettingsPermission);
         settings.MapPost("/watermark/reapply", ReapplyWatermark).RequirePermission(SettingsPermission);
@@ -37,12 +37,13 @@ public static class StorefrontEndpoints
 
     private const string SettingsPermission = "System.StoreSettings";
 
-    private static void MapSection<T>(RouteGroupBuilder group) where T : class, IStoreSettingsSection<T>
+    private static void MapSection<T>(RouteGroupBuilder group, string permission = SettingsPermission, bool requireStepUp = false) where T : class, IStoreSettingsSection<T>
     {
         // Passed as a plain Delegate so the compile-time endpoint generators skip the open generic handler
         // (they cannot emit code for T); the runtime binder handles each closed section type.
         Delegate handler = UpdateSectionAsync<T>;
-        group.MapPut("/" + T.Key, handler).RequirePermission(SettingsPermission);
+        var route = group.MapPut("/" + T.Key, handler).RequirePermission(permission);
+        if (requireStepUp) route.RequireStepUp();
     }
 
     private static async Task<Ok<StoreSettingsPublicView>> GetPublicSettingsAsync(

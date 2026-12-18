@@ -101,7 +101,7 @@ public sealed class PosService(IDbContextFactory<RetailDbContext> contextFactory
     /// "عميل قديم": past buyers matching part of a phone or a name (<see cref="PosCustomerQuery"/>), one per phone number with the
     /// latest details used with it, the most recent buyer first.
     /// </summary>
-    public async Task<IReadOnlyList<PosCustomerView>> SearchCustomersAsync(string? search, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<PosCustomerView>> SearchCustomersAsync(string? search, bool includeContact = true, CancellationToken cancellationToken = default)
     {
         var query = PosCustomerQuery.Parse(search);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -118,8 +118,14 @@ public sealed class PosService(IDbContextFactory<RetailDbContext> contextFactory
         foreach (var group in orders.GroupBy(order => order.PhoneNumber))
         {
             var latest = group.First();
-            customers.Add(new PosCustomerView(latest.CustomerName, latest.PhoneNumber, latest.PhoneHasWhatsApp, latest.CustomerEmail,
-                OrderMapping.AddressOf(latest), group.Count(), await BlacklistService.MatchesAsync(db, latest, cancellationToken)));
+            customers.Add(new PosCustomerView(
+                latest.CustomerName,
+                includeContact ? latest.PhoneNumber : WarrantyRules.MaskPhone(latest.PhoneNumber),
+                latest.PhoneHasWhatsApp,
+                includeContact ? latest.CustomerEmail : null,
+                includeContact ? OrderMapping.AddressOf(latest) : null,
+                group.Count(),
+                await BlacklistService.MatchesAsync(db, latest, cancellationToken)));
         }
         return customers;
     }

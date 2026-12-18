@@ -65,7 +65,7 @@ export function PartnerForm({ partner, today, canEdit, onSaved, onStale, onCance
           label={t("basis")} name="basis" value={form.basis} onChange={(basis) => set({ basis })} error={error("basis")}
           options={PARTNER_BASES.map((basis) => ({ value: basis, label: t(`bases.${basis}`) }))}
         />
-        <p className="m-0 text-xs text-ink-muted">{t(`basisHint.${form.basis}`)}</p>
+        <p className="m-0 text-xs text-text-3">{t(`basisHint.${form.basis}`)}</p>
         <label className={checkbox}>
           <input type="checkbox" checked={form.lossSharingEnabled} onChange={(event) => set({ lossSharingEnabled: event.target.checked })} className="h-5 w-5" />
           {t("lossSharing")}

@@ -8,7 +8,7 @@ export function FieldGrid({ children }: { children: ReactNode }) {
 /** A titled group inside a settings section: a hairline above, the title, then the fields. */
 export function SubSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-3">
+    <div className="flex flex-col gap-3 border-t border-border pt-3">
       <h3 className="m-0 text-[15px] font-bold">{title}</h3>
       {children}
     </div>
@@ -17,5 +17,5 @@ export function SubSection({ title, children }: { title: string; children: React
 
 /** The small grey line under a group of fields. */
 export function FieldNote({ children }: { children: ReactNode }) {
-  return <p className="m-0 text-xs text-ink-muted">{children}</p>;
+  return <p className="m-0 text-xs text-text-3">{children}</p>;
 }

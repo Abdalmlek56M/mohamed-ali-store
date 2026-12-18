@@ -47,7 +47,7 @@ export function MonthClosePanel({ today, onClosed }: { today: string; onClosed: 
   return (
     <section className={cardClass({ className: "gap-3" })}>
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
-      <p className="m-0 text-sm text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-sm text-text-3">{t("hint")}</p>
       <form
         className="flex flex-wrap items-end gap-3"
         onSubmit={(event) => {
@@ -64,18 +64,18 @@ export function MonthClosePanel({ today, onClosed }: { today: string; onClosed: 
         onClose={() => setConfirming(false)} onConfirm={close}
       />
       {result ? (
-        <div role="status" className="flex flex-col gap-2 rounded-control border border-primary p-3">
+        <div role="status" className="flex flex-col gap-2 rounded-xl border border-primary p-3">
           <h3 className="m-0 text-[15px] font-bold">{t("resultTitle", { month: formatMonth(result.month, locale), year: result.month.slice(0, 4) })}</h3>
           <dl className="m-0 flex flex-col">
             {rows.map((row) => (
-              <div key={row.key} className="flex items-center justify-between gap-3 border-t border-line py-1.5 first:border-t-0">
-                <dt className="text-sm text-ink-muted">{row.label}</dt>
+              <div key={row.key} className="flex items-center justify-between gap-3 border-t border-border py-1.5 first:border-t-0">
+                <dt className="text-sm text-text-3">{row.label}</dt>
                 <dd className="m-0 whitespace-nowrap text-sm font-bold">{formatEgp(row.value, locale)}</dd>
               </div>
             ))}
           </dl>
           {result.posted.length === 0 ? (
-            <p className="m-0 text-sm text-ink-muted">{t("nothingPosted")}</p>
+            <p className="m-0 text-sm text-text-3">{t("nothingPosted")}</p>
           ) : (
             <ul className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
               {result.posted.map((earning) => (

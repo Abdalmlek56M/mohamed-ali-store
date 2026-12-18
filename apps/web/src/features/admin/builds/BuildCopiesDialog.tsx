@@ -40,7 +40,7 @@ export function BuildCopiesDialog({ build, onClose }: { build: Build; onClose: (
       >
         <p className="m-0 text-sm font-bold">{t("question")}</p>
         <TextField label={t("count")} name="count" type="number" ltr value={text} onChange={setText} error={submit.errors.fields.count} />
-        <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+        <p className="m-0 text-xs text-text-3">{t("hint")}</p>
         <FormMessage message={formMessage(submit.errors, ["count"])} />
         <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>

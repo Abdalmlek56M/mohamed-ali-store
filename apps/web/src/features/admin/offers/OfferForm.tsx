@@ -26,16 +26,16 @@ function Summary({ offer }: { offer: Offer }) {
     <div className="flex flex-col gap-3 text-sm">
       <p className="m-0 text-xs font-bold text-error-text">{t("cancelledNote")}</p>
       <dl className="m-0 grid gap-2 sm:grid-cols-2">
-        <div><dt className="text-xs text-ink-muted">{t("fields.titleAr")}</dt><dd className="m-0 font-bold">{offer.titleAr}</dd></div>
-        <div><dt className="text-xs text-ink-muted">{t("fields.titleEn")}</dt><dd className="m-0 font-bold">{offer.titleEn}</dd></div>
-        <div><dt className="text-xs text-ink-muted">{t("columns.period")}</dt><dd className="m-0">{formatDateTime(offer.startsAtUtc, locale)}{offer.endsAtUtc ? ` – ${formatDateTime(offer.endsAtUtc, locale)}` : ""}</dd></div>
-        <div><dt className="text-xs text-ink-muted">{t("fields.priority")}</dt><dd className="m-0">{offer.priority}</dd></div>
+        <div><dt className="text-xs text-text-3">{t("fields.titleAr")}</dt><dd className="m-0 font-bold">{offer.titleAr}</dd></div>
+        <div><dt className="text-xs text-text-3">{t("fields.titleEn")}</dt><dd className="m-0 font-bold">{offer.titleEn}</dd></div>
+        <div><dt className="text-xs text-text-3">{t("columns.period")}</dt><dd className="m-0">{formatDateTime(offer.startsAtUtc, locale)}{offer.endsAtUtc ? ` – ${formatDateTime(offer.endsAtUtc, locale)}` : ""}</dd></div>
+        <div><dt className="text-xs text-text-3">{t("fields.priority")}</dt><dd className="m-0">{offer.priority}</dd></div>
       </dl>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {offer.items.map((item) => (
-          <li key={item.productId} className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-1.5 last:border-b-0">
+          <li key={item.productId} className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-1.5 last:border-b-0">
             <span dir="auto" className="font-bold [unicode-bidi:isolate]">{item.productName}</span>
-            <span className="text-xs"><s className="text-ink-muted">{formatEgp(item.basePrice, locale)}</s>{listSeparator(locale)}<b>{formatEgp(item.offerPrice, locale)}</b></span>
+            <span className="text-xs"><s className="text-text-3">{formatEgp(item.basePrice, locale)}</s>{listSeparator(locale)}<b>{formatEgp(item.offerPrice, locale)}</b></span>
           </li>
         ))}
       </ul>

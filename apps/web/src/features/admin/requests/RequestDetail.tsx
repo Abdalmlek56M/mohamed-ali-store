@@ -22,7 +22,7 @@ function Field({ label, value, mono = false }: { label: string; value: string | 
   if (!value) return null;
   return (
     <div className="flex flex-col gap-0.5">
-      <dt className="text-xs text-ink-muted">{label}</dt>
+      <dt className="text-xs text-text-3">{label}</dt>
       <dd dir={mono ? "ltr" : "auto"} className={`m-0 text-sm ${mono ? "font-mono" : "font-bold"}`}>{value}</dd>
     </div>
   );
@@ -36,7 +36,7 @@ function Trail({ steps, current }: { steps: readonly TrailStep[]; current: numbe
         <li
           key={step}
           aria-current={index === current ? "step" : undefined}
-          className={`min-w-20 flex-1 rounded-control px-1 py-2 text-center text-xs font-bold ${index === current ? "bg-primary text-on-primary" : index < current ? "bg-primary-soft text-link" : "bg-paper text-ink-muted"}`}
+          className={`min-w-20 flex-1 rounded-xl px-1 py-2 text-center text-xs font-bold ${index === current ? "bg-primary text-on-primary" : index < current ? "bg-primary-soft text-link" : "bg-surface-2 text-text-3"}`}
         >
           {t(step)}
         </li>
@@ -51,7 +51,7 @@ function BackInStock({ request, onSaved }: { request: Detail; onSaved: () => voi
   const submit = useSubmit();
   if (!canMarkBackInStockSent(request)) return null;
   return (
-    <section className="flex flex-col gap-2 rounded-control border border-line bg-paper p-3">
+    <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2 p-3">
       <h3 className="m-0 text-sm font-bold">{t("title")}</h3>
       <p className="m-0 text-sm">
         {t("available", { code: request.availableItemCode ?? "", date: request.availableAtUtc ? formatDateTime(request.availableAtUtc, locale) : "" })}
@@ -138,9 +138,9 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
       </dl>
 
       {request.message ? (
-        <div className="flex flex-col gap-1.5 border-t border-line pt-4">
+        <div className="flex flex-col gap-1.5 border-t border-border pt-4">
           <h3 className="m-0 text-[15px] font-bold">{t("detail.message")}</h3>
-          <p className="m-0 whitespace-pre-wrap rounded-control bg-paper p-3 text-sm text-ink-muted">{request.message}</p>
+          <p className="m-0 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-text-3">{request.message}</p>
         </div>
       ) : null}
 
@@ -152,7 +152,7 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
               // eslint-disable-next-line @next/next/no-img-element -- private admin media needs the session cookie
               <img
                 key={index} src={requestPhotoUrl(request.id, index)} alt={t("photos.alt", { name: title, index: index + 1 })}
-                loading="lazy" className="aspect-[4/3] w-full rounded-control border border-line object-cover"
+                loading="lazy" className="aspect-[4/3] w-full rounded-xl border border-border object-cover"
               />
             ))}
           </div>
@@ -165,10 +165,10 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
       <RequestActions request={request} canManage={canManage} canConvert={canConvert} onSaved={saved} onStale={reload} />
       <BackInStock request={request} onSaved={saved} />
 
-      <section className="flex flex-col gap-2 border-t border-line pt-4">
+      <section className="flex flex-col gap-2 border-t border-border pt-4">
         <h3 className="m-0 text-[15px] font-bold">{t("whatsapp.title")}</h3>
-        <p className="m-0 whitespace-pre-wrap rounded-control bg-paper p-3 text-sm text-ink-muted">{whatsApp.text}</p>
-        <p className="m-0 text-xs text-ink-muted">{t("whatsapp.note")}</p>
+        <p className="m-0 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-text-3">{whatsApp.text}</p>
+        <p className="m-0 text-xs text-text-3">{t("whatsapp.note")}</p>
         <a href={whatsApp.url} target="_blank" rel="noreferrer" className={`${buttonClass({ variant: "primary" })} self-start`}>
           <WhatsAppIcon size={buttonIconSize()} />
           {t("whatsapp.open")}

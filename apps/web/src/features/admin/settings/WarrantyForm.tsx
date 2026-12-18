@@ -32,7 +32,7 @@ export function WarrantyForm({ view, onSaved, onStale }: SectionProps) {
           </div>
         )}
       />
-      <p className="m-0 text-xs text-ink-muted">{t("monthsHint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("monthsHint")}</p>
     </SectionForm>
   );
 }

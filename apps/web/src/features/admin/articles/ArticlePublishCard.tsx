@@ -55,14 +55,14 @@ export function ArticlePublishCard({ detail, revisions, onSaved, onDeleted, onSt
           <Button icon={UndoIcon} onClick={() => setUnpublishing(true)}>{t("unpublish")}</Button>
         )}
       </div>
-      <p className="m-0 text-xs text-ink-muted">{t("saveFirst")}</p>
+      <p className="m-0 text-xs text-text-3">{t("saveFirst")}</p>
       <FormMessage message={submit.errors.general} />
-      {article.publishedAtUtc && article.status === "Published" ? <p className="m-0 text-xs text-ink-muted">{t("publishedAt", { date: formatDateTime(article.publishedAtUtc, locale) })}</p> : null}
+      {article.publishedAtUtc && article.status === "Published" ? <p className="m-0 text-xs text-text-3">{t("publishedAt", { date: formatDateTime(article.publishedAtUtc, locale) })}</p> : null}
 
-      <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+      <div className="flex flex-col gap-1.5 border-t border-border pt-3">
         <h3 className="m-0 text-sm font-bold">{t("revisions")}</h3>
-        {revisions.length === 0 ? <p className="m-0 text-xs text-ink-muted">{t("noRevisions")}</p> : (
-          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs text-ink-muted">
+        {revisions.length === 0 ? <p className="m-0 text-xs text-text-3">{t("noRevisions")}</p> : (
+          <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs text-text-3">
             {revisions.slice(0, 6).map((revision) => (
               <li key={revision.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>{revision.reason}</span>
@@ -74,7 +74,7 @@ export function ArticlePublishCard({ detail, revisions, onSaved, onDeleted, onSt
       </div>
 
       {detail.products.length > 0 ? (
-        <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+        <div className="flex flex-col gap-1.5 border-t border-border pt-3">
           <h3 className="m-0 text-sm font-bold">{t("products")}</h3>
           <ul className="m-0 flex list-none flex-col gap-1 p-0 text-xs">
             {detail.products.map((product) => (

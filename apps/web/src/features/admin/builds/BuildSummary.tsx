@@ -19,13 +19,13 @@ export function BuildSummary({ build }: { build: Build }) {
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
       <dl className="m-0 flex flex-col">
         {rows.map((row) => (
-          <div key={row.key} className="flex items-center justify-between gap-3 border-t border-line py-2 first:border-t-0">
-            <dt className="text-sm text-ink-muted">{row.label}</dt>
+          <div key={row.key} className="flex items-center justify-between gap-3 border-t border-border py-2 first:border-t-0">
+            <dt className="text-sm text-text-3">{row.label}</dt>
             <dd className={`m-0 whitespace-nowrap text-sm ${row.strong ? "font-bold" : ""}`}>{formatEgp(row.value, locale)}</dd>
           </div>
         ))}
       </dl>
-      <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+      <p className="m-0 text-xs text-text-3">{t("hint")}</p>
     </section>
   );
 }

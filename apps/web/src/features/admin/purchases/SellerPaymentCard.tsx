@@ -47,9 +47,9 @@ export function SellerPaymentCard({ purchase, onUpdated, onStale }: { purchase: 
       actions={purchase.remaining > 0 ? <Button variant="primary" icon={WalletIcon} onClick={() => { setAmount(String(purchase.remaining)); setOpen(true); }}>{t("button")}</Button> : null}
     >
       <dl className="m-0 grid grid-cols-2 gap-3 text-sm">
-        <div className="flex flex-col gap-0.5"><dt className="text-xs text-ink-muted">{t("paid")}</dt><dd className="m-0 font-bold">{formatEgp(purchase.paidAmount, locale)}</dd></div>
+        <div className="flex flex-col gap-0.5"><dt className="text-xs text-text-3">{t("paid")}</dt><dd className="m-0 font-bold">{formatEgp(purchase.paidAmount, locale)}</dd></div>
         <div className="flex flex-col gap-0.5">
-          <dt className="text-xs text-ink-muted">{t("remaining")}</dt>
+          <dt className="text-xs text-text-3">{t("remaining")}</dt>
           <dd className={`m-0 font-bold ${purchase.remaining > 0 ? "text-link" : ""}`}>{purchase.remaining > 0 ? formatEgp(purchase.remaining, locale) : t("settled")}</dd>
         </div>
       </dl>
@@ -61,7 +61,7 @@ export function SellerPaymentCard({ purchase, onUpdated, onStale }: { purchase: 
               options={SELLER_PAYMENT_METHODS.map((value) => ({ value, label: t(`methods.${value}`) }))} error={submit.errors.fields.method}
             />
             <TextField label={t("amount")} name="amount" type="number" ltr value={amount} onChange={setAmount} error={submit.errors.fields.amount} />
-            <p className="m-0 text-xs text-ink-muted">{t("hint", { amount: formatEgp(purchase.remaining, locale) })}</p>
+            <p className="m-0 text-xs text-text-3">{t("hint", { amount: formatEgp(purchase.remaining, locale) })}</p>
             {valid ? <p className="m-0 text-sm">{t("confirmLine", { amount: formatEgp(Number(amount), locale), seller: purchase.seller.name, method: t(`methods.${method}`) })}</p> : null}
             <FormMessage message={submit.errors.general} />
             <div className="flex flex-wrap justify-end gap-2">

@@ -43,6 +43,13 @@ internal static class MoneyLedger
     {
         var account = await ResolveAsync(db, accountId, kind, cancellationToken);
         await LockAsync(db, account.Id, cancellationToken);
+        var freshOpening = await db.MoneyAccounts.AsNoTracking()
+            .Where(item => item.Id == account.Id)
+            .Select(item => new { item.IsActive, item.OpeningBalance })
+            .SingleAsync(cancellationToken);
+        if (!freshOpening.IsActive)
+            throw new RetailException(409, "The money account is not active.");
+        account.OpeningBalance = freshOpening.OpeningBalance;
         MoneyRules.EnsureCanPay(await BalanceAsync(db, account, cancellationToken), entry.Amount);
         db.MoneyMovements.Add(Movement(account.Id, -entry.Amount, entry));
         return account.Id;

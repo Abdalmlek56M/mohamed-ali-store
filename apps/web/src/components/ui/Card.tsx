@@ -17,10 +17,10 @@ export interface CardClassOptions {
   className?: string;
 }
 
-/** Shared bordered surface container: `--panel` background, crisp `--line` outline, zero shadows, zero hover lift. */
+/** Shared bordered surface container aligned with ds tokens: rounded-2xl surface card with subtle ring & shadow. */
 export function cardClass({ padding = "md", interactive = false, layout = "flex", className = "" }: CardClassOptions = {}): string {
-  const base = layout === "grid" ? "grid min-w-0 rounded-md" : "flex min-w-0 flex-col rounded-md";
-  return `${base} border border-line bg-panel ${PADDING[padding]}${interactive ? " transition-colors duration-150 hover:border-blue" : ""}${className ? ` ${className}` : ""}`;
+  const base = layout === "grid" ? "grid min-w-0 rounded-2xl" : "flex min-w-0 flex-col rounded-2xl";
+  return `${base} bg-surface shadow-xs ring-1 ring-border/60 ${PADDING[padding]}${interactive ? " transition-[box-shadow,border-color] duration-150 hover:shadow-sm hover:ring-primary/40" : ""}${className ? ` ${className}` : ""}`;
 }
 
 type CardElement = "section" | "article" | "div" | "li" | "aside" | "nav";
@@ -58,8 +58,12 @@ export function Card({
       {hasTitle || actions ? (
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           {hasTitle ? (
-            <h2 id={titleId} className="m-0 flex min-w-0 items-center gap-2 type-section-title">
-              {Icon ? <span aria-hidden="true" className="flex text-muted"><Icon size={18} /></span> : null}
+            <h2 id={titleId} className="m-0 flex min-w-0 items-center gap-2.5 type-section-title">
+              {Icon ? (
+                <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft/70 text-link">
+                  <Icon size={17} />
+                </span>
+              ) : null}
               <span className="min-w-0">{title}</span>
             </h2>
           ) : (

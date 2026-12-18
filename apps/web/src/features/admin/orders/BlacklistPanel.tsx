@@ -24,25 +24,25 @@ export function BlacklistPanel({ reloadKey, canManage, onChanged }: { reloadKey:
   return (
     <section className={cardClass({ className: "gap-3" })}>
       <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
-      <p className="m-0 text-sm text-ink-muted">{t("note")}</p>
-      {state.status === "loading" ? <div role="status" className="h-16 animate-pulse rounded-control bg-line" /> : null}
+      <p className="m-0 text-sm text-text-3">{t("note")}</p>
+      {state.status === "loading" ? <div role="status" className="h-16 animate-pulse rounded-xl bg-border" /> : null}
       {state.status === "error" ? (
         <div role="alert" className="flex flex-wrap items-center gap-3">
           <p className="m-0 font-bold">{t("failed")}</p>
           <Button variant="primary" icon={RefreshIcon} onClick={reload}>{t("retry")}</Button>
         </div>
       ) : null}
-      {state.status === "ready" && state.data.entries.length === 0 ? <p className="m-0 font-bold text-ink-muted">{t("empty")}</p> : null}
+      {state.status === "ready" && state.data.entries.length === 0 ? <p className="m-0 font-bold text-text-3">{t("empty")}</p> : null}
       {state.status === "ready" ? (
         <ul className="m-0 flex list-none flex-col p-0">
           {state.data.entries.map((entry) => (
-            <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-t-0">
+            <li key={entry.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-border py-3 first:border-t-0">
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-2 font-bold">
                   <span dir="auto">{blacklistTitle(entry) ?? t("unnamed")}</span>
-                  {entry.phoneNumber ? <span dir="ltr" className="font-mono text-xs font-normal text-ink-muted">{maskPhone(entry.phoneNumber)}</span> : null}
+                  {entry.phoneNumber ? <span dir="ltr" className="font-mono text-xs font-normal text-text-3">{maskPhone(entry.phoneNumber)}</span> : null}
                 </span>
-                <span dir="auto" className="text-sm text-ink-muted">{entry.reason}</span>
+                <span dir="auto" className="text-sm text-text-3">{entry.reason}</span>
               </div>
               {canManage ? <Button icon={TrashIcon} onClick={() => setRemoving(entry)}>{t("remove")}</Button> : null}
             </li>

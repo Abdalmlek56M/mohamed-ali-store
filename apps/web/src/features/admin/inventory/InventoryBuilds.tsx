@@ -17,8 +17,8 @@ import { SectionCard } from "../kit/SectionCard";
 import { useToast } from "../kit/Toast";
 import { usePermissions } from "../use-permissions";
 
-const head = "px-2 py-2 text-start text-xs font-bold text-ink-muted";
-const cell = "px-2 py-2 align-middle";
+const head = "px-3 py-2.5 text-start text-caption font-semibold text-text-3";
+const cell = "px-3 py-2.5 align-middle";
 
 /** "التجميعات في المخزون": each build still in stock (draft or published) as one row that opens to its parts, with edit and disassemble. */
 export function InventoryBuilds() {
@@ -59,14 +59,68 @@ export function InventoryBuilds() {
       actions={<Button size="sm" aria-expanded={open} onClick={() => setOpen((current) => !current)}>{t(open ? "hide" : "show")}</Button>}
     >
       {open ? (
-        state.status === "loading" ? <div role="status" aria-label={t("title")} className="h-16 animate-pulse rounded-control bg-line" /> : builds.length === 0 ? (
-          <p className="m-0 text-sm text-ink-muted">{t("empty")}</p>
+        state.status === "loading" ? <div role="status" aria-label={t("title")} className="h-16 animate-pulse rounded-xl bg-border" /> : builds.length === 0 ? (
+          <p className="m-0 text-sm text-text-3">{t("empty")}</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="data-table w-full border-collapse text-sm">
+          <>
+            {/* Mobile (< md): Expandable structured build cards */}
+            <ul className="m-0 flex list-none flex-col gap-3 p-0 md:hidden">
+              {builds.map((build) => {
+                const isOpen = expanded.has(build.id);
+                return (
+                  <li key={build.id} className="flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/70">
+                    <div className="flex items-start justify-between gap-2 border-b border-border/70 bg-surface-2/65 px-3.5 py-3">
+                      <div className="min-w-0 flex-1">
+                        <div dir="auto" className="truncate text-small font-bold text-text [unicode-bidi:isolate]">{build.name}</div>
+                        <div dir="ltr" className="font-mono text-caption text-text-3">{build.code} · {build.units.length}</div>
+                      </div>
+                      <BuildStatusBadge status={build.status} />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 text-small">
+                      <span className="font-price font-bold text-text">{formatEgp(build.salePrice, locale)}</span>
+                      {showCosts && build.componentCost !== null ? (
+                        <span className="font-price text-caption text-text-3">{t("columns.cost")}: {formatEgp(build.componentCost, locale)}</span>
+                      ) : null}
+                    </div>
+                    {isOpen ? (
+                      <div className="border-t border-border/60 bg-surface-2/50 px-3.5 py-2.5">
+                        {build.units.length === 0 ? <span className="text-caption text-text-3">{t("noParts")}</span> : (
+                          <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                            {build.units.map((part) => (
+                              <li key={part.unitId} className="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption">
+                                <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="font-mono font-bold text-link hover:underline">
+                                  {part.stockItemCode}
+                                </Link>
+                                <span dir="auto" className="[unicode-bidi:isolate]">{part.name}</span>
+                                <ConditionBadge condition={part.condition === "New" ? "New" : "Used"} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    ) : null}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 bg-surface-2/40 px-3.5 py-2">
+                      <Button size="sm" variant="ghost" icon={isOpen ? ChevronDownIcon : ChevronStartIcon} aria-expanded={isOpen} onClick={() => toggle(build.id)}>
+                        {t(isOpen ? "collapse" : "expand", { name: "" }).trim()}
+                      </Button>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <Link href={`/admin/builds/${build.id}`} className={buttonClass({ size: "sm" })}><PencilIcon size={buttonIconSize("sm")} />{t("edit")}</Link>
+                        {has("Catalog.ManageProducts") ? (
+                          <Button size="sm" variant="dangerGhost" icon={UnlinkIcon} onClick={() => setDisassembling(build)}>{t("disassemble")}</Button>
+                        ) : null}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+
+            {/* Desktop (>= md): Expandable table */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="data-table w-full border-collapse text-sm">
               <caption className="sr-only">{t("title")}</caption>
               <thead>
-                <tr className="border-b border-line">
+                <tr className="border-b border-border">
                   <th scope="col" className={head}><span className="sr-only">{t("columns.expand")}</span></th>
                   <th scope="col" className={head}>{t("columns.code")}</th>
                   <th scope="col" className={head}>{t("columns.name")}</th>
@@ -82,7 +136,7 @@ export function InventoryBuilds() {
                   const isOpen = expanded.has(build.id);
                   return (
                     <Fragment key={build.id}>
-                      <tr className="border-b border-line">
+                      <tr className="border-b border-border">
                         <td className={cell}>
                           <IconButton
                             icon={isOpen ? ChevronDownIcon : ChevronStartIcon} size="sm" aria-expanded={isOpen}
@@ -107,10 +161,10 @@ export function InventoryBuilds() {
                         </td>
                       </tr>
                       {isOpen ? (
-                        <tr className="border-b border-line bg-paper">
+                        <tr className="border-b border-border bg-surface-2">
                           <td className={cell} />
                           <td className={cell} colSpan={showCosts ? 7 : 6}>
-                            {build.units.length === 0 ? <span className="text-ink-muted">{t("noParts")}</span> : (
+                            {build.units.length === 0 ? <span className="text-text-3">{t("noParts")}</span> : (
                               <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
                                 {build.units.map((part) => (
                                   <li key={part.unitId} className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -120,7 +174,7 @@ export function InventoryBuilds() {
                                     <span dir="auto" className="[unicode-bidi:isolate]">{part.name}</span>
                                     <ConditionBadge condition={part.condition === "New" ? "New" : "Used"} />
                                     {part.serialNumber ? (
-                                      <span className="text-xs text-ink-muted">{t("serial")} <bdi dir="ltr" className="font-mono">{part.serialNumber}</bdi></span>
+                                      <span className="text-xs text-text-3">{t("serial")} <bdi dir="ltr" className="font-mono">{part.serialNumber}</bdi></span>
                                     ) : null}
                                   </li>
                                 ))}
@@ -135,6 +189,7 @@ export function InventoryBuilds() {
               </tbody>
             </table>
           </div>
+          </>
         )
       ) : null}
       <ConfirmDialog

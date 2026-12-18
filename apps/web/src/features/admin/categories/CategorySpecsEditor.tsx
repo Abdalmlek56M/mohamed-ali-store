@@ -21,14 +21,14 @@ import { ArrowDownIcon, ArrowUpIcon, PlusIcon, SaveIcon, TrashIcon } from "@/com
 import { Button, IconButton } from "../kit/Button";
 
 const SPEC_TYPES = ["Choice", "Number", "YesNo", "Text"] as const;
-const inputClass = "h-9 rounded-control border border-input-line bg-surface px-2 text-sm";
+const inputClass = "h-9 rounded-xl border border-input-line bg-surface px-2 text-sm";
 const checkClass = "h-4 w-4 accent-primary";
 
 /** The read-only specs table (inherited ones, or own ones for a viewer without the manage permission). */
 function ReadOnlySpecs({ rows, label, onRetry }: { rows: readonly SpecRow[]; label: string; onRetry: () => void }) {
   const t = useTranslations("admin.categories.specs");
   const columns: Column<SpecRow>[] = [
-    { key: "name", header: t("name"), cell: (row) => <span>{row.name}<span dir="ltr" className="ms-1 font-mono text-[11px] text-ink-muted">{row.key}</span></span> },
+    { key: "name", header: t("name"), cell: (row) => <span>{row.name}<span dir="ltr" className="ms-1 font-mono text-[11px] text-text-3">{row.key}</span></span> },
     { key: "type", header: t("type"), cell: (row) => t(`types.${row.type as "Choice" | "Number" | "YesNo" | "Text"}`) },
     { key: "filter", header: t("filter"), cell: (row) => (row.isFilter ? "✓" : "") },
     { key: "compatibility", header: t("compatibility"), cell: (row) => (row.isCompatibility ? "✓" : "") }
@@ -47,18 +47,18 @@ function SpecCard({ row, first, last, onChange, onMove, onRemove }: {
 }) {
   const t = useTranslations("admin.categories.specs");
   return (
-    <li className="flex flex-col gap-3 rounded-card border border-line bg-surface p-3">
+    <li className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3">
       <div className="flex flex-wrap items-end gap-2">
         <label className="flex min-w-48 flex-1 flex-col gap-1">
-          <span className="text-xs text-ink-muted">{t("name")}</span>
+          <span className="text-xs text-text-3">{t("name")}</span>
           <input value={row.name} onChange={(event) => onChange({ name: event.target.value })} placeholder={t("namePlaceholder")} className={`${inputClass} h-10`} />
         </label>
         <label className="flex min-w-40 flex-1 flex-col gap-1">
-          <span className="text-xs text-ink-muted">{t("nameEn")}</span>
+          <span className="text-xs text-text-3">{t("nameEn")}</span>
           <input dir="ltr" value={row.nameEn} onChange={(event) => onChange({ nameEn: event.target.value })} placeholder={t("nameEnPlaceholder")} className={`${inputClass} h-10`} />
         </label>
         <label className="flex w-36 flex-col gap-1">
-          <span className="text-xs text-ink-muted">{t("type")}</span>
+          <span className="text-xs text-text-3">{t("type")}</span>
           <select value={row.type} onChange={(event) => onChange({ type: event.target.value })} className={`${inputClass} h-10`}>
             {SPEC_TYPES.map((type) => <option key={type} value={type}>{t(`types.${type}`)}</option>)}
           </select>
@@ -71,13 +71,13 @@ function SpecCard({ row, first, last, onChange, onMove, onRemove }: {
       </div>
       {row.type === "Choice" ? (
         <label className="flex flex-col gap-1">
-          <span className="text-xs text-ink-muted">{t("options")}</span>
+          <span className="text-xs text-text-3">{t("options")}</span>
           <input value={row.options} onChange={(event) => onChange({ options: event.target.value })} placeholder={t("optionsHint")} className={`${inputClass} h-10`} />
         </label>
       ) : null}
       {row.type === "Number" ? (
         <label className="flex w-36 flex-col gap-1">
-          <span className="text-xs text-ink-muted">{t("unit")}</span>
+          <span className="text-xs text-text-3">{t("unit")}</span>
           <input value={row.unit} onChange={(event) => onChange({ unit: event.target.value })} placeholder={t("unitHint")} className={`${inputClass} h-10`} />
         </label>
       ) : null}
@@ -91,7 +91,7 @@ function SpecCard({ row, first, last, onChange, onMove, onRemove }: {
           {t("compatibility")}
         </label>
       </div>
-      <details className="text-xs text-ink-muted">
+      <details className="text-xs text-text-3">
         <summary className="cursor-pointer">{t("advanced")}</summary>
         <label className="mt-2 flex w-48 flex-col gap-1">
           <span>{t("key")}</span>
@@ -136,14 +136,14 @@ export function CategorySpecsEditor({ category, effective, canManage, onSaved, o
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
       <div className="flex flex-col gap-0.5">
         <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
-        <p className="m-0 text-xs text-ink-muted">{t("inheritedNote")}</p>
+        <p className="m-0 text-xs text-text-3">{t("inheritedNote")}</p>
       </div>
       {inherited.length > 0 ? (
         <div className="flex flex-col gap-1">
-          <p className="m-0 text-xs text-ink-muted">{inheritedSources ? t("inheritedFrom", { parent: inheritedSources }) : t("inherited")}</p>
+          <p className="m-0 text-xs text-text-3">{inheritedSources ? t("inheritedFrom", { parent: inheritedSources }) : t("inherited")}</p>
           <ReadOnlySpecs rows={specRows(inherited.map((row) => row.spec))} label={t("inherited")} onRetry={onStale} />
         </div>
       ) : null}
@@ -156,7 +156,7 @@ export function CategorySpecsEditor({ category, effective, canManage, onSaved, o
             void save();
           }}
         >
-          {rows.length === 0 ? <p className="m-0 rounded-card border border-dashed border-line p-4 text-sm text-ink-muted">{t("empty")}</p> : null}
+          {rows.length === 0 ? <p className="m-0 rounded-2xl border border-dashed border-border p-4 text-sm text-text-3">{t("empty")}</p> : null}
           <ol className="m-0 flex list-none flex-col gap-2.5 p-0">
             {rows.map((row, index) => (
               <SpecCard
@@ -180,8 +180,8 @@ export function CategorySpecsEditor({ category, effective, canManage, onSaved, o
       ) : (
         <ReadOnlySpecs rows={rows} label={t("title")} onRetry={onStale} />
       )}
-      <p className="m-0 text-xs text-ink-muted">{t("itemNote")}</p>
-      <p className="m-0 text-xs text-ink-muted">{t("note")}</p>
+      <p className="m-0 text-xs text-text-3">{t("itemNote")}</p>
+      <p className="m-0 text-xs text-text-3">{t("note")}</p>
     </section>
   );
 }

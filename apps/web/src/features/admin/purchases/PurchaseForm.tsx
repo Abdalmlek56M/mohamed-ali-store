@@ -213,7 +213,7 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
       ) : null}
 
       {draftOffer ? (
-        <section role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-card border border-primary bg-surface p-4">
+        <section role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary bg-surface p-4">
           <p className="m-0 text-sm font-bold">{tDraft("found", { time: formatDateTime(draftOffer.savedAt, locale) })}</p>
           <div className="flex flex-wrap gap-2">
             <Button variant="primary" icon={UndoIcon} onClick={restoreDraft}>{tDraft("restore")}</Button>
@@ -254,7 +254,7 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
       {purchase ? <SellerPaymentCard purchase={purchase} onUpdated={onUpdated} onStale={onStale} /> : null}
       <FormMessage message={submit.errors.general ?? error("lines") ?? error("sellerId") ?? null} />
       {submitted && missing.length > 0 ? (
-        <p role="alert" className="m-0 rounded-control bg-paper px-3 py-2 text-sm font-bold text-error-text">
+        <p role="alert" className="m-0 rounded-xl bg-surface-2 px-3 py-2 text-sm font-bold text-error-text">
           {t("missing.summary", { items })}
         </p>
       ) : null}

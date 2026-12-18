@@ -30,7 +30,7 @@ export function RecurringExpensesPanel({ templates, types, accounts, canSeeVault
     { key: "category", header: t("category"), cell: (template) => <span className="font-bold">{template.category}</span> },
     { key: "amount", header: t("amount"), align: "end", cell: (template) => <span className="whitespace-nowrap font-bold">{formatEgp(template.amount, locale)}</span> },
     { key: "day", header: t("day"), align: "end", cell: (template) => <span className="text-sm">{template.dayOfMonth}</span> },
-    ...(canSeeVaults ? [{ key: "account", header: t("account"), cell: (template: RecurringExpense) => <span className="text-xs text-ink-muted">{template.moneyAccountId ? accountsById.get(template.moneyAccountId)?.name ?? t("defaultAccount") : t("defaultAccount")}</span> }] : []),
+    ...(canSeeVaults ? [{ key: "account", header: t("account"), cell: (template: RecurringExpense) => <span className="text-xs text-text-3">{template.moneyAccountId ? accountsById.get(template.moneyAccountId)?.name ?? t("defaultAccount") : t("defaultAccount")}</span> }] : []),
     { key: "active", header: t("active"), cell: (template) => <StatusBadge tone={template.isActive ? "success" : "neutral"}>{template.isActive ? activeLabel("yes") : activeLabel("no")}</StatusBadge> },
     ...(canManage ? [{ key: "edit", header: "", cell: (template: RecurringExpense) => <Button size="sm" variant="ghost" icon={PencilIcon} onClick={() => setEditing(template)}>{t("edit")}</Button> }] : [])
   ];
@@ -40,7 +40,7 @@ export function RecurringExpensesPanel({ templates, types, accounts, canSeeVault
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
-          <p className="m-0 text-xs text-ink-muted">{t("hint")}</p>
+          <p className="m-0 text-xs text-text-3">{t("hint")}</p>
         </div>
         {canManage ? <Button icon={PlusIcon} onClick={() => setEditing("new")}>{t("add")}</Button> : null}
       </div>

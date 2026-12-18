@@ -44,7 +44,7 @@ export function LanguageForm({ view, onSaved, onStale }: SectionProps) {
             else setConfirming(true);
           }}
         />
-        <p className="m-0 text-xs text-ink-muted">{t("note")}</p>
+        <p className="m-0 text-xs text-text-3">{t("note")}</p>
       </SectionForm>
       <ConfirmDialog
         open={confirming} title={t("risk.title")} body={t("risk.body")} confirmLabel={t("risk.confirm")}

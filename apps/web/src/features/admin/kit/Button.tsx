@@ -22,7 +22,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-primary text-on-primary shadow-2xs hover:bg-primary-hover disabled:bg-surface-3 disabled:text-text-3 disabled:shadow-none",
   secondary: "border border-border-strong/80 bg-surface text-text shadow-2xs hover:border-text-3 hover:bg-surface-2 disabled:border-border disabled:bg-surface-2 disabled:text-text-3 disabled:shadow-none",
   danger: "bg-danger text-on-status shadow-2xs hover:bg-danger/90 disabled:bg-surface-3 disabled:text-text-3 disabled:shadow-none",
-  dangerGhost: "text-danger hover:bg-danger-soft disabled:text-text-3",
+  dangerGhost: "border border-danger/35 bg-danger-soft/45 text-danger hover:border-danger hover:bg-danger-soft disabled:border-border disabled:bg-surface-2 disabled:text-text-3",
   ghost: "text-text-2 hover:bg-surface-3 hover:text-text disabled:text-text-3"
 };
 

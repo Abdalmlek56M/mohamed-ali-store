@@ -19,7 +19,7 @@ public sealed class BuildPartPurchaseService(PurchaseService purchases, Purchase
         var draft = await purchases.CreateAsync(new PurchaseRequest(source.SellerId, PurchaseKind.Parts, false, null, null, null,
             string.IsNullOrWhiteSpace(source.PaymentMethod) ? SellerPaymentMethod.Cash : source.PaymentMethod.Trim(), source.PaidAmount, 0m, null,
             [line], PayFromCash: source.PayFromCash), actorId, cancellationToken);
-        var received = await receipts.ReceiveAsync(draft.Id, actorId, cancellationToken);
+        var received = await receipts.ReceiveAsync(draft.Id, actorId, includeCosts, includeSerials: false, cancellationToken);
         var unitId = received.Items.Items.Single().Units.Single().Id;
         return await parts.AddPartAsync(assemblyId, new AssemblyAddPartRequest(unitId, rowVersion), includeCosts, cancellationToken);
     }

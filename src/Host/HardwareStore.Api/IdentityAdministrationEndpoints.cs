@@ -18,7 +18,8 @@ public static class IdentityAdministrationEndpoints
             .RequirePermission("System.ManageUsers")
             .RequireStepUp();
         group.MapPatch("/users/{id:guid}", UpdateUserAsync)
-            .RequirePermission("System.ManageUsers");
+            .RequirePermission("System.ManageUsers")
+            .RequireStepUp();
         group.MapGet("/users/{id:guid}/profile", GetProfileAsync)
             .RequirePermission("System.ManageUsers");
         group.MapPut("/users/{id:guid}/note", SetNoteAsync)
@@ -80,7 +81,8 @@ public static class IdentityAdministrationEndpoints
     {
         context.RequireUserId();
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(await composer.GetAsync(id, context.HasPermission("Inventory.ViewSerials"), cancellationToken));
+        var includeSales = context.HasPermission("Sales.ViewOrders") || context.HasPermission("Customers.View");
+        return TypedResults.Ok(await composer.GetAsync(id, context.HasPermission("Inventory.ViewSerials"), includeSales, cancellationToken));
     }
 
     private static async Task<NoContent> SetNoteAsync(

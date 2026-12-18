@@ -23,5 +23,5 @@ public static class PermissionCatalog
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>Permissions that only the Owner role holds; no other role can be given them.</summary>
-    public static readonly IReadOnlySet<string> OwnerOnly = new[] { "System.Purge", "System.BackupDownload", "System.ResetData", "Audit.Restore" }.ToFrozenSet(StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> OwnerOnly = new[] { "System.Purge", "System.BackupDownload", "System.ResetData", "Audit.Restore", "System.ViewAuditLogs" }.ToFrozenSet(StringComparer.Ordinal);
 }

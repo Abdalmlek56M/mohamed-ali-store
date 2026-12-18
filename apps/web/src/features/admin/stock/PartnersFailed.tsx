@@ -8,7 +8,7 @@ import { Button } from "../kit/Button";
 export function PartnersFailed({ onRetry, className = "" }: { onRetry: () => void; className?: string }) {
   const t = useTranslations("admin.inventory.partnerList");
   return (
-    <div role="alert" className={`flex flex-wrap items-center justify-between gap-2 rounded-control border border-error/40 bg-paper px-3 py-2 ${className}`}>
+    <div role="alert" className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border border-danger/40 bg-surface-2 px-3 py-2 ${className}`}>
       <p className="m-0 text-sm font-bold text-error-text">{t("failed")}</p>
       <Button size="sm" icon={RefreshIcon} onClick={onRetry}>{t("retry")}</Button>
     </div>

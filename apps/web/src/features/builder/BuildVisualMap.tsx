@@ -98,6 +98,15 @@ interface NodeCardProps {
   compact?: boolean;
 }
 
+function compactModelLabel(label: string | null): string | null {
+  if (!label) return null;
+  return label
+    .replace(/^NVIDIA\s+GeForce\s+/i, "")
+    .replace(/^AMD\s+Radeon\s+/i, "")
+    .replace(/^Intel\s+Core\s+/i, "Core ")
+    .replace(/^AMD\s+Ryzen\s+/i, "Ryzen ");
+}
+
 function ArchitectureNode({
   node,
   emptyLabel,
@@ -109,6 +118,7 @@ function ArchitectureNode({
 }: NodeCardProps) {
   const picked = node.partsCount > 0;
   const hubHighlighted = node.isHub;
+  const shownLabel = compact ? compactModelLabel(node.modelLabel) : node.modelLabel;
 
   const badge = node.shortBadge ? (
     <span
@@ -178,7 +188,7 @@ function ArchitectureNode({
         <div className="flex w-full min-w-0 flex-col gap-0.5">
           <span className="line-clamp-1 text-caption font-bold leading-snug text-text">{node.name}</span>
           <span dir="auto" className={cx("line-clamp-1 text-[11px] leading-snug", picked ? "font-medium text-text-2" : "text-text-3")}>
-            <bdi>{node.modelLabel ?? emptyLabel}</bdi>
+            <bdi>{shownLabel ?? emptyLabel}</bdi>
           </span>
         </div>
       </button>

@@ -37,7 +37,7 @@ export function RequestOfferForm({ request, canManage, onSaved, onStale }: { req
   }
 
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-border pt-4">
       <h3 className="m-0 text-[15px] font-bold">{t("title")}</h3>
       {request.offerAmount !== null ? (
         <p className="m-0 text-sm">
@@ -65,7 +65,7 @@ export function RequestOfferForm({ request, canManage, onSaved, onStale }: { req
               error={submit.errors.fields.expectedResale}
             />
           </div>
-          <p className="m-0 text-xs text-ink-muted">{t("expectedHint")}</p>
+          <p className="m-0 text-xs text-text-3">{t("expectedHint")}</p>
           <FormMessage message={submit.errors.general} />
           <Button type="submit" variant="primary" icon={SaveIcon} className="self-start" loading={submit.busy} disabled={!valid}>
             {t("save")}
@@ -73,7 +73,7 @@ export function RequestOfferForm({ request, canManage, onSaved, onStale }: { req
           {submit.dialog}
         </form>
       ) : (
-        <p className="m-0 text-sm text-ink-muted">{t("notAllowed")}</p>
+        <p className="m-0 text-sm text-text-3">{t("notAllowed")}</p>
       )}
     </section>
   );

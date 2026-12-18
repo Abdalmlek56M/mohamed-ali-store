@@ -14,14 +14,14 @@ export function RoleCheckboxes({ roles, selected, onChange, disabled = false }: 
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
       {roles.map((role) => (
         <li key={role.id}>
-          <label className="flex min-h-11 items-center gap-3 rounded-control border border-line bg-paper px-3 py-1.5 text-sm">
+          <label className="flex min-h-11 items-center gap-3 rounded-xl border border-border bg-surface-2 px-3 py-1.5 text-sm">
             <input
               type="checkbox" disabled={disabled} checked={selected.includes(role.id)}
               onChange={(event) => onChange(toggle(selected, role.id, event.target.checked))} className="h-5 w-5 accent-primary"
             />
             <span className="flex min-w-0 flex-col">
               <span className="font-bold">{label(role)}</span>
-              {builtInRole(role.code) ? null : <span dir="ltr" className="font-mono text-[11px] text-ink-muted">{role.code}</span>}
+              {builtInRole(role.code) ? null : <span dir="ltr" className="font-mono text-[11px] text-text-3">{role.code}</span>}
             </span>
           </label>
         </li>
