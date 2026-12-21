@@ -168,6 +168,7 @@
     "manualReturn": "Manual return"
   },
   "common": {
+    "noMatchingOptions": "No matching options. Try a different search.",
     "close": "Close",
     "back": "Back",
     "condition": {
@@ -1897,7 +1898,6 @@
         "save": "Make the transfer",
         "confirm": {
           "title": "Confirm the transfer",
-          "body": "{amount} will move from “{from}” to “{to}”. Do you want to continue?",
           "action": "Yes, make the transfer"
         },
         "done": "The transfer was made."

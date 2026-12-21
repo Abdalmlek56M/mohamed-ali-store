@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { ar } from "./support/copy";
 import { newApi } from "./support/api";
-import { availablePart, placePickupOrder } from "./support/catalog";
+import { placePickupOrder } from "./support/catalog";
+import { receivePublishedUnit } from "./support/published-unit";
 import { BASE_URL, SIGNED_OUT } from "./support/env";
 import { uniqueEmail } from "./support/names";
 import { signIn } from "./support/sign-in";
@@ -11,7 +12,8 @@ test("a pickup cash role can record cash without vault balances, handover or tra
   test.skip(process.env.P06_ISOLATED !== "1" || !process.env.E2E_PREVIEW_KEY ||
     !["localhost", "127.0.0.1"].includes(new URL(BASE_URL).hostname), "Isolated preview and owner inbox required");
   test.setTimeout(260000);
-  const { reference } = await placePickupOrder(page.request, await availablePart(page.request));
+  const { item } = await receivePublishedUnit(page);
+  const { reference } = await placePickupOrder(page.request, item);
   const role = "Pickup" + Date.now();
   const email = uniqueEmail("pickup");
   const t = ar.admin.users;

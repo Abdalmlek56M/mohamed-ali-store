@@ -44,9 +44,11 @@ test("review duplicate accounts on desktop, then merge on mobile with explicit c
       continue;
     }
     await next.click();
-    const response = page.waitForResponse(r => r.url().endsWith(endpoint + "/" + target.id + "/merge") && r.request().method() === "POST");
-    await approve(page);
-    const result = await response;
+    // A preceding sensitive operation may still have up to 60 seconds of resend cooldown.
+    const [result] = await Promise.all([
+      page.waitForResponse(r => r.url().endsWith(endpoint + "/" + target.id + "/merge") && r.request().method() === "POST", { timeout: 100_000 }),
+      approve(page)
+    ]);
     expect(result.status()).toBe(200);
     expect(result.request().postDataJSON()).toEqual({ sourceAccountId: source.id });
     await expect(dialog).toHaveCount(0);

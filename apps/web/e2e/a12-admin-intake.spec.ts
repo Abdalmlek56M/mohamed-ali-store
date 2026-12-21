@@ -47,7 +47,10 @@ for (const { prefix, copy, width } of [
     const paste = async (text: string) => dialog.getByLabel(lines.batchEditor.serialInput, { exact: true }).evaluate((input, raw) => {
       const data = new DataTransfer();
       data.setData("text/plain", raw);
-      input.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: data }));
+      // Firefox drops clipboardData from synthetic ClipboardEvent constructors.
+      const event = new ClipboardEvent("paste", { bubbles: true, cancelable: true });
+      Object.defineProperty(event, "clipboardData", { value: data });
+      input.dispatchEvent(event);
     }, text);
     const remove = (serial: string) => dialog.getByRole("button", { name: lines.batchEditor.remove.replace("{serial}", serial) });
     await paste("SN-1\nSN-2\nsn-2\r\nSN-3");

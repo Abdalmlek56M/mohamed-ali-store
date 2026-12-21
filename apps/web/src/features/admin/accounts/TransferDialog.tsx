@@ -51,12 +51,31 @@ export function TransferDialog({ accounts, today, onDone, onClose }: { accounts:
       <ConfirmDialog
         open={confirming}
         title={t("confirm.title")}
-        body={t("confirm.body", { amount: formatEgp(Number(form.amount), locale), from: nameOf(form.from), to: nameOf(form.to) })}
         confirmLabel={t("confirm.action")}
         onConfirm={save}
         onClose={() => setConfirming(false)}
-      />
-      <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); if (transferValid(form)) setConfirming(true); }}>
+      >
+        <dl className="m-0 flex min-w-0 flex-col gap-3">
+          <div className="rounded-xl bg-primary-soft px-4 py-3">
+            <dt className="text-caption font-medium text-text-2">{t("amount")}</dt>
+            <dd className="m-0 wrap-anywhere font-price text-h3 font-bold tabular-nums text-text">
+              <bdi>{formatEgp(Number(form.amount), locale)}</bdi>
+            </dd>
+          </div>
+          {(["from", "to"] as const).map((side) => (
+            <div key={side} className="border-s-2 border-border-strong ps-3 last:border-primary">
+              <dt className="text-caption font-semibold text-text-2">{t(side)}</dt>
+              <dd className="m-0 wrap-anywhere text-body font-semibold text-text"><bdi>{nameOf(form[side])}</bdi></dd>
+            </div>
+          ))}
+        </dl>
+      </ConfirmDialog>
+      <form className="flex flex-col gap-3" onSubmit={(event) => {
+        event.preventDefault();
+        if (!transferValid(form)) return;
+        if (event.nativeEvent instanceof SubmitEvent) event.nativeEvent.submitter?.focus({ preventScroll: true });
+        setConfirming(true);
+      }}>
         <p className="m-0 text-small text-text-2">{t("hint")}</p>
         <SelectField label={t("from")} name="from" value={form.from} onChange={(from) => set({ from })} options={options(form.to)} error={submit.errors.fields.fromAccountId} />
         <SelectField label={t("to")} name="to" value={form.to} onChange={(to) => set({ to })} options={options(form.from)} error={submit.errors.fields.toAccountId} />

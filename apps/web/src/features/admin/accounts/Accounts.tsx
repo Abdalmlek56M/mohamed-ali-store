@@ -66,11 +66,11 @@ export function Accounts() {
       cell: (account) => {
         const KindIcon = KIND_ICON[account.kind] ?? Banknote;
         return (
-          <span className="inline-flex items-center gap-2.5">
+          <span className="inline-flex max-w-full items-start gap-2.5">
             <span aria-hidden="true" className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary-soft/70 text-link">
               <KindIcon className="size-4" strokeWidth={ICON_STROKE} />
             </span>
-            <span className="font-semibold text-text">{account.name}</span>
+            <bdi className="min-w-0 self-center wrap-anywhere font-semibold text-text">{account.name}</bdi>
           </span>
         );
       }
@@ -100,7 +100,10 @@ export function Accounts() {
         title={t("listTitle")}
         actions={canManage ? (
           <>
-            <Button icon={SwapIcon} disabled={usable.length < 2} onClick={() => setTransferring(true)}>{t("transfer.open")}</Button>
+            <Button icon={SwapIcon} disabled={usable.length < 2} onClick={(event) => {
+              event.currentTarget.focus({ preventScroll: true });
+              setTransferring(true);
+            }}>{t("transfer.open")}</Button>
             <Button variant="primary" icon={PlusIcon} onClick={() => setEditing("new")}>{t("add")}</Button>
           </>
         ) : null}

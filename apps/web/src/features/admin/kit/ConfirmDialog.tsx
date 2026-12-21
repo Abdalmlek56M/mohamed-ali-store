@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Trash2 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { Dialog } from "./Dialog";
@@ -10,6 +10,7 @@ interface ConfirmDialogProps {
   open: boolean;
   title: string;
   body?: string;
+  children?: ReactNode;
   /** The action's own verb ("احذف", "ألغي الطلب"); defaults to "confirm". */
   confirmLabel?: string;
   /** Red confirm button (with a bin icon) for deletes and cancellations. */
@@ -20,7 +21,7 @@ interface ConfirmDialogProps {
 }
 
 /** "Are you sure?" before an action that changes or removes data. */
-export function ConfirmDialog({ open, title, body, confirmLabel, danger = false, onConfirm, onClose }: ConfirmDialogProps) {
+export function ConfirmDialog({ open, title, body, children, confirmLabel, danger = false, onConfirm, onClose }: ConfirmDialogProps) {
   const t = useTranslations("admin.kit");
   const [busy, setBusy] = useState(false);
 
@@ -38,7 +39,8 @@ export function ConfirmDialog({ open, title, body, confirmLabel, danger = false,
 
   return (
     <Dialog open={open} onClose={onClose} title={title}>
-      {body ? <p className="text-body text-text-2">{body}</p> : null}
+      {body ? <p className="wrap-anywhere text-body text-text-2">{body}</p> : null}
+      {children}
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="outline" onClick={onClose}>
           {t("cancel")}

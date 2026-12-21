@@ -24,7 +24,10 @@ test("a paired phone can send one manual scan after camera denial and detects re
   try {
     // Simulate only the device permission. The pairing and message queue use the real API.
     await page.addInitScript(() => {
-      navigator.mediaDevices.getUserMedia = async () => { throw new DOMException("Denied", "NotAllowedError"); };
+      // The Windows WebKit runner may expose no MediaDevices object at all.
+      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+        getUserMedia: async () => { throw new DOMException("Denied", "NotAllowedError"); }
+      } });
     });
     await page.goto("/ar/scan/" + encodeURIComponent(token));
     const copy = ar.fullScreenScanner;

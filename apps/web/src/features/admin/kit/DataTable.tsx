@@ -317,7 +317,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
               <div className="flex items-start justify-between gap-3 border-b border-border/70 bg-surface-2/65 px-4 py-3">
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   {selectCol ? <div className="shrink-0 pt-0.5">{selectCol.cell(row)}</div> : null}
-                  <div className="min-w-0 flex-1 break-words text-body font-bold text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
+                  <div className="min-w-0 flex-1 wrap-anywhere text-body font-bold text-text [&>*]:max-w-full">
                     {primaryCol?.cell(row)}
                   </div>
                 </div>
@@ -343,7 +343,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
                       className={`flex min-w-0 flex-col items-start gap-1${isWideMobileColumn(column) ? " col-span-2" : ""}`}
                     >
                       {label ? <dt className="text-caption font-semibold text-text-2">{label}</dt> : null}
-                      <dd className="m-0 w-full min-w-0 break-words text-small font-medium text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
+                      <dd className="m-0 w-full min-w-0 wrap-anywhere text-small font-medium text-text [&>*]:max-w-full">
                         {value}
                       </dd>
                     </div>

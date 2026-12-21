@@ -79,9 +79,11 @@ export function ProductCard({ product, variant = "grid", eager = false, wishlist
         .slice(0, 3)
     : [];
 
+  // The same destination is linked twice per card. Load product routes on navigation, not on scroll.
   const photo = (
     <Link
       href={product.href}
+      prefetch={false}
       tabIndex={-1}
       aria-hidden="true"
       className={cx(
@@ -114,6 +116,7 @@ export function ProductCard({ product, variant = "grid", eager = false, wishlist
   const name = (
     <Link
       href={product.href}
+      prefetch={false}
       title={product.name}
       className={cx(
         "mas-product-title product-title product-link line-clamp-2 font-bold leading-snug text-text transition-colors duration-200 ease-standard group-hover/card:text-link motion-reduce:transition-none [overflow-wrap:anywhere]",

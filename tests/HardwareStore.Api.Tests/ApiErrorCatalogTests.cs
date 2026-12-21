@@ -72,7 +72,7 @@ public sealed partial class ApiErrorCatalogTests
         }
     }
 
-    /// <summary>Every English message the code throws as a business error (a literal in an exception's constructor) has an Arabic text.</summary>
+    /// <summary>Check business exceptions and the commission recovery factory, including its error code argument.</summary>
     [Fact]
     public void Every_error_message_written_in_the_code_has_an_Arabic_text()
     {
@@ -89,7 +89,11 @@ public sealed partial class ApiErrorCatalogTests
             {
                 total++;
                 var message = Sample(match.Groups[1].Value == "$", match.Groups[2].Value);
-                if (ApiErrorCatalog.Find(message) is null) missing.Add(message);
+                // A generic "{1} is required." fallback would echo an English field name for a recovery error.
+                if (match.Groups["recovery"].Success
+                    ? !ApiErrorMessages.Exact.ContainsKey(message)
+                    : ApiErrorCatalog.Find(message) is null)
+                    missing.Add(message);
             }
         }
 
@@ -105,7 +109,7 @@ public sealed partial class ApiErrorCatalogTests
         return text.Replace("\u0001", "{").Replace("\u0002", "}");
     }
 
-    [GeneratedRegex("""new\s+(?:Retail|Purchasing|Identity|Storefront|CatalogValidation|CatalogNotFound|CatalogConflict|Review|PcBuilder|Audit|ApiProblem|WarehouseDirectory|Backup|DataReset|Export|Trash|Unauthenticated|XlsxRead)\w*Exception\(\s*(?:[\w.]+\s*,\s*)?(\$?)"((?:[^"\\]|\\.)*)"(?!\s*\+)""", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("""(?:new\s+(?:Retail|Purchasing|Identity|Storefront|CatalogValidation|CatalogNotFound|CatalogConflict|Review|PcBuilder|Audit|ApiProblem|WarehouseDirectory|Backup|DataReset|Export|Trash|Unauthenticated|XlsxRead)\w*Exception\(\s*(?:[\w.]+\s*,\s*)?|throw\s+(?<recovery>RecoveryError)\(\s*[\w.]+\s*,\s*"\w+"\s*,\s*)(\$?)"((?:[^"\\]|\\.)*)"(?!\s*\+)""", RegexOptions.CultureInvariant)]
     private static partial Regex ThrownMessage();
 
     [GeneratedRegex(@"\{[^{}]+\}")]

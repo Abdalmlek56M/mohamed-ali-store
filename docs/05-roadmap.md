@@ -1,5 +1,7 @@
 # Mohamed Ali Computer Store — Roadmap
 
+2026-12-21 · [A12 local verification](ui/a12-session.md) passed all 1,741 backend tests in one Release run and 1,196 web tests. The deployed build predates the latest local fixes. Physical device checks and owner input on privacy are pending before handover.
+
 2026-12-20 · [Public price comparison](delivery-checkpoint.md#price-engine) deployed as an isolated web patch. Anonymous live HTML tests passed for grid/list and detail in both languages. [Selector guide](price-engine.txt) ready for the external developer. Partner import remains unconfirmed.
 
 2026-12-19 · [Independent review 03](backend-review/phases/phase-05/independent-reverification-03.md) verified Phase 05 backend and contract. The owner approved [Phase 06](neon-phase06.md). [Independent verification](neon-phase06-verify.md) follows its implementation. The [commissions visual pilot](delivery-checkpoint.md#commission-visual-01) is ready for local review.

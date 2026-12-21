@@ -853,6 +853,45 @@ public static class ApiErrorMessages
         ["Pickup orders do not have a delivery address."] = "طلبات الاستلام من المتجر لا تحتوي على عنوان توصيل.",
         ["The updated customer contact or address matches the blacklist and cannot be applied to a confirmed unpaid order."] = "بيانات التواصل أو العنوان المحدّثة تطابق القائمة السوداء ولا يمكن تطبيقها على طلب مؤكد غير مدفوع بالكامل.",
         ["The order's coupon has reached its maximum allowed uses."] = "بلغت القسيمة المستخدمة في الطلب الحد الأقصى المسموح به للاستخدام.",
+
+        // --- Customer accounts, permissions and confirmation
+        ["Access denied."] = "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
+        ["An active restriction prevents closing this account."] = "يوجد قيد سارٍ يمنع إغلاق هذا الحساب.",
+        ["Keep the account associated with the supplier."] = "احتفظ بالحساب المرتبط بالمورد.",
+        ["Please wait before requesting another confirmation code."] = "انتظر قليلًا قبل طلب رمز تأكيد آخر.",
+
+        // --- Storefront layout and reviews
+        ["Invalid or repeated banner in the row layout."] = "يحتوي تخطيط صفوف البانرات على بانر غير صالح أو مكرر.",
+        ["Too many banner rows."] = "عدد صفوف البانرات يتجاوز الحد المسموح به.",
+        ["Reviews are disabled."] = "التقييمات معطّلة.",
+        ["Reviews are not available for this release."] = "التقييمات غير متاحة في هذا الإصدار.",
+
+        // --- Transfers and customer returns
+        ["Invalid transfer amount or operation identifier."] = "مبلغ التحويل أو معرّف العملية غير صالح.",
+        ["This operation identifier is already in use."] = "معرّف العملية مستخدم بالفعل.",
+        ["Only a sold unit can be returned."] = "لا يمكن إرجاع وحدة إلا بعد بيعها.",
+        ["Select a money account for the return refund."] = "اختر حسابًا ماليًا لصرف مبلغ الاسترداد للمرتجع.",
+        ["The refund exceeds the supported amount."] = "مبلغ الاسترداد يتجاوز الحد المسموح به.",
+        ["The selected unit is no longer part of this order."] = "الوحدة المحددة لم تعد ضمن هذا الطلب.",
+        ["The unit is no longer pending return inspection."] = "لم تعد الوحدة بانتظار فحص المرتجع.",
+        ["This code has no matching unit from a delivered or completed order."] = "لا توجد وحدة مطابقة لهذا الرمز في طلب تم تسليمه أو إكماله.",
+        ["This code matches multiple units. Select the unit from the return lookup."] = "هذا الرمز يطابق أكثر من وحدة. اختر الوحدة من نتائج البحث عن المرتجع.",
+        ["This unit has no active sale on a delivered or completed order."] = "لا توجد عملية بيع سارية لهذه الوحدة في طلب تم تسليمه أو إكماله.",
+
+        // --- Commission recovery
+        ["A recovery operation identifier is required."] = "معرّف عملية استرداد العمولة مطلوب.",
+        ["Enter a positive recovery amount with at most two decimals."] = "أدخل مبلغ استرداد أكبر من صفر بمنزلتين عشريتين على الأكثر.",
+        ["The commission reversal was not found."] = "لم يُعثر على قيد عكس العمولة.",
+        ["Only paid reversed commissions can be recovered."] = "لا يمكن استرداد العمولة إلا إذا صُرفت ثم عُكست.",
+        ["Recovery exceeds the remaining paid portion."] = "مبلغ الاسترداد يتجاوز المتبقي من العمولة المصروفة.",
+        ["Select an active recovery account."] = "اختر حسابًا ماليًا نشطًا لتحصيل العمولة المستردة.",
+
+        // --- Data reset dependencies and archive verification
+        ["A customer is linked to a retained supplier. Review Customers and Stock before resetting."] = "يوجد عميل مرتبط بمورد سيُحتفظ به. راجع قسمي العملاء والمخزون قبل التصفير.",
+        ["Linked orders and financial records require selecting both Orders and Finance."] = "اختر قسمي الطلبات والمالية معًا لوجود سجلات مرتبطة بينهما.",
+        ["Linked stock and financial records require selecting both Stock and Finance."] = "اختر قسمي المخزون والمالية معًا لوجود سجلات مرتبطة بينهما.",
+        ["The complete archive does not match its recorded SHA-256."] = "بصمة SHA-256 للأرشيف الكامل لا تطابق البصمة المسجّلة.",
+        ["The number of media files does not match the manifest."] = "عدد ملفات الوسائط لا يطابق العدد المسجّل في ملف البيان.",
         ["This customer has already used the order's coupon."] = "سبق لهذا العميل استخدام القسيمة المطبقة على الطلب.",
     };
 

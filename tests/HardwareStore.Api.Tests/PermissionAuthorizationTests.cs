@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using HardwareStore.Modules.Identity.Authorization;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Xunit;
@@ -111,18 +112,59 @@ public sealed class PermissionAuthorizationTests
     [Fact]
     public async Task Purchasing_endpoints_require_authorization()
     {
+        const string prefix = "/api/v1/admin/purchasing";
+        var expected = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["GET /sellers"] = "Purchasing.View",
+            ["GET /sellers/summary"] = "Purchasing.View",
+            ["GET /sellers/person-link-candidates"] = "Purchasing.ManageSuppliers",
+            ["GET /sellers/{id:guid}"] = "Purchasing.View",
+            ["GET /sellers/{id:guid}/profile"] = "Purchasing.View",
+            ["GET /sellers/{id:guid}/credits"] = "Purchasing.View",
+            ["POST /sellers"] = "Purchasing.ManageSuppliers",
+            ["PUT /sellers/{id:guid}"] = "Purchasing.ManageSuppliers",
+            ["POST /sellers/{id:guid}/link-person"] = "Purchasing.ManageSuppliers",
+            ["POST /sellers/{id:guid}/unlink-person"] = "Purchasing.ManageSuppliers",
+            ["GET /purchases"] = "Purchasing.View",
+            ["GET /purchases/owed-summary"] = "Purchasing.View",
+            ["GET /purchases/{id:guid}"] = "Purchasing.View",
+            ["POST /purchases"] = "Purchasing.CreateOrder",
+            ["PUT /purchases/{id:guid}"] = "Purchasing.CreateOrder",
+            ["POST /purchases/{id:guid}/cancel"] = "Purchasing.CreateOrder",
+            ["POST /purchases/{id:guid}/cancel-remaining"] = "Purchasing.CreateOrder",
+            ["POST /purchases/{id:guid}/receive"] = "Purchasing.ReceiveGoods",
+            ["POST /purchases/{id:guid}/post-bill"] = "Purchasing.PostBill",
+            ["POST /purchases/{id:guid}/apply-credit"] = "Purchasing.PostBill",
+            ["POST /purchases/{id:guid}/payments"] = "Finance.Disburse"
+        };
+
         await using var factory = new Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program>();
         using var client = factory.CreateClient();
-        var endpoints = factory.Services
-            .GetRequiredService<Microsoft.AspNetCore.Routing.EndpointDataSource>()
-            .Endpoints
-            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>()
-            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith("/api/v1/admin/purchasing", StringComparison.Ordinal) == true)
-            .ToArray();
+        var endpoints = factory.Services.GetRequiredService<EndpointDataSource>().Endpoints
+            .OfType<RouteEndpoint>()
+            .Where(endpoint => endpoint.RoutePattern.RawText?.StartsWith(prefix, StringComparison.Ordinal) == true)
+            .ToDictionary(endpoint =>
+            {
+                var method = Assert.Single(endpoint.Metadata.GetRequiredMetadata<IHttpMethodMetadata>().HttpMethods);
+                return $"{method} {endpoint.RoutePattern.RawText![prefix.Length..]}";
+            }, StringComparer.Ordinal);
+        Assert.Equal(expected.Keys.Order(StringComparer.Ordinal), endpoints.Keys.Order(StringComparer.Ordinal));
 
-        Assert.Equal(14, endpoints.Length);
-        Assert.All(endpoints, endpoint =>
-            Assert.NotNull(endpoint.Metadata.GetMetadata<IAuthorizeData>()));
+        var policies = factory.Services.GetRequiredService<IAuthorizationPolicyProvider>();
+        var authorization = CreateService();
+        foreach (var (route, permission) in expected)
+        {
+            var metadata = endpoints[route].Metadata;
+            Assert.Null(metadata.GetMetadata<IAllowAnonymous>());
+            var policy = await AuthorizationPolicy.CombineAsync(policies,
+                metadata.GetOrderedMetadata<IAuthorizeData>(), metadata.GetOrderedMetadata<AuthorizationPolicy>());
+            Assert.NotNull(policy);
+            Assert.Contains(policy.Requirements, requirement => requirement is DenyAnonymousAuthorizationRequirement);
+            Assert.Equal(permission, Assert.Single(policy.Requirements.OfType<PermissionRequirement>()).Permission);
+            Assert.False((await authorization.AuthorizeAsync(User(false), null, policy)).Succeeded, route);
+            Assert.False((await authorization.AuthorizeAsync(User(true, "Sales.ViewOrders"), null, policy)).Succeeded, route);
+            Assert.True((await authorization.AuthorizeAsync(User(true, permission), null, policy)).Succeeded, route);
+        }
     }
 
     [Fact]

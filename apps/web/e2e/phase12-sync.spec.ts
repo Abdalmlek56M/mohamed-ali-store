@@ -1,39 +1,16 @@
-import { createReadStream } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
-import type { Schemas } from "@mas/api-client";
-import { getJson, newApi } from "./support/api";
+import { newApi } from "./support/api";
 import { ar } from "./support/copy";
 import { BASE_URL, OWNER_EMAIL, SIGNED_OUT } from "./support/env";
 import { uniqueEmail, uniqueName, uniquePhone } from "./support/names";
 import { sellAtCounter } from "./support/pos";
-import { receiveNewPart } from "./support/purchase";
+import { receivePublishedUnit } from "./support/published-unit";
 import { signIn } from "./support/sign-in";
 
 // Use --no-deps against a pre-seeded disposable preview. The fixture creates a receipt and a real sale.
 test.use({ storageState: SIGNED_OUT, actionTimeout: 10_000 });
 test.skip(process.env.P12_ISOLATED !== "1" || !process.env.E2E_PREVIEW_KEY ||
   !["localhost", "127.0.0.1"].includes(new URL(BASE_URL).hostname), "Isolated Phase 12 preview only");
-
-async function receivePublishedUnit(owner: Page) {
-  const { model, code } = await receiveNewPart(owner, { serial: uniqueName("P12") });
-  const link = owner.getByRole("status").getByRole("link", { name: new RegExp(model) });
-  const href = await link.getAttribute("href");
-  const id = href?.match(/\/admin\/inventory\/([\da-f-]{36})$/i)?.[1];
-  if (!href || !id) throw new Error("Missing stock link for the isolated preview receipt.");
-
-  const apiPath = `/api/v1/admin/retail/stock-items/${id}`;
-  const { requestToken } = await getJson<{ requestToken: string }>(owner.request, "/api/v1/identity/antiforgery");
-  for (const file of ["gpu-v2.png", "cpu-v2.png", "ram-v2.png"]) {
-    const response = await owner.request.post(`${apiPath}/photos`, {
-      headers: { "X-CSRF-TOKEN": requestToken },
-      multipart: { image: createReadStream(new URL(`../public/images/categories/${file}`, import.meta.url)) }
-    });
-    expect(response.ok(), `Upload fixture image ${file}`).toBe(true);
-  }
-  const item = await getJson<Schemas["StoreItemDetail"]>(owner.request, `/api/v1/store/items/${code}`);
-  expect(item.available).toBe(1);
-  return { item, apiPath, href };
-}
 
 async function reachCheckoutConfirmation(customer: Page, slug: string) {
   await customer.goto(`/ar/p/${slug}`);

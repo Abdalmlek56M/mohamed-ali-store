@@ -43,7 +43,7 @@ export function Dialog({ open, onClose, title, children, wide = false }: DialogP
       {open ? (
         <div className="flex flex-col gap-4 p-4 sm:p-6">
           <div className="flex items-start justify-between gap-3 border-b border-border/60 pb-3">
-            <h2 id={titleId} className="min-w-0 font-display text-h3 font-semibold text-text">
+            <h2 id={titleId} className="min-w-0 wrap-anywhere font-display text-h3 font-semibold text-text">
               {title}
             </h2>
             <button
