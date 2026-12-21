@@ -8,9 +8,10 @@ public sealed record ReceiptLine(string ModelName, string Condition, int Quantit
     Guid? CategoryId = null, Guid? ProductId = null, decimal? WithBoardExtra = null, decimal? AloneExtra = null,
     string? SerialNumber = null, decimal? PartnerPercentOverride = null, string? WarrantyLabel = null, int? WarrantyMonths = null,
     bool HasBox = false, bool IsHidden = false, string? InternalNote = null, IReadOnlyDictionary<string, string>? Specs = null,
-    Guid? PartnerId = null, Guid? BrandId = null);
+    Guid? PartnerId = null, Guid? BrandId = null, Guid? PurchaseLineId = null, IReadOnlyList<string>? SerialNumbers = null);
 public sealed record ReceiptSource(string? SourceName, string? SourceType, string? PurchaseKind, DateOnly? PurchaseDate);
-public sealed record ReceiveRequest(Guid PurchaseId, string? Notes, ReceiptSource Source, IReadOnlyList<ReceiptLine> Lines);
+public sealed record ReceiveRequest(Guid PurchaseId, string? Notes, ReceiptSource Source, IReadOnlyList<ReceiptLine> Lines,
+    Guid? ReceiptId = null, int BatchNumber = 1, string? IdempotencyKey = null);
 public sealed record UnitView(Guid Id, Guid StockItemId, string StockItemCode, Guid? ProductId, string Name, string Condition,
     string? InspectionCondition, string? SerialNumber, string? SourceName, string? SourceType, string? PurchaseKind, DateOnly? PurchaseDate,
     decimal? AcquisitionCost, decimal? PartnerPercentOverride, Guid? PartnerId, string Status, Guid? AssemblyId, DateTimeOffset ReceivedAtUtc, long RowVersion, bool ExcludedFromStockValue = false);

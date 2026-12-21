@@ -21,7 +21,7 @@ import { ProductIconActions } from "@/features/product/ProductIconActions";
 import { ProductItemRail } from "@/features/product/ProductItemRail";
 import { PurchaseBox } from "@/features/product/PurchaseBox";
 import { PurchaseFeatures } from "@/features/product/PurchaseFeatures";
-import { cardPrice } from "@/features/product/price-options";
+import { comparisonAttributes, comparisonData } from "@/features/product/comparison-rules";
 import { loadRelatedItems } from "@/features/product/load-related-items";
 import { productStock } from "@/features/product/product-rules";
 import { SpecTable } from "@/features/product/SpecTable";
@@ -93,6 +93,7 @@ export default async function ProductPage({ params }: Props) {
   const rows = specRows(item.specs, defs, { yes: t("specValue.yes"), no: t("specValue.no") }, locale);
   const keySpecs = cardSpecs(item.specs, defs, 4, locale);
   const stock = productStock(item.available, condition);
+  const comparison = comparisonData(item, trail.at(-1)?.slug, brand?.name);
   const context: CardContext = {
     tree: storefront.categoryTree,
     brandNames: Object.fromEntries(storefront.brands.map((entry) => [entry.id, entry.name])),
@@ -103,7 +104,7 @@ export default async function ProductPage({ params }: Props) {
   const structuredData = [
     productJsonLd({
       name: item.modelName, url, images: item.photos.map((photo) => absoluteUrl(mediaUrl(photo.storageKey))),
-      price: item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < cardPrice(item) ? item.offerPrice : cardPrice(item),
+      price: comparison.standalone?.price ?? null,
       available: !soldOut, condition, sku: item.code, category: trail.at(-1) ? localizedName(trail.at(-1)!, locale) : undefined, brand: brand?.name,
       description: description ? metaDescription(description, 5000) : undefined,
       organizationId: organizationId(), returnPolicyUrl: absoluteUrl(localizedPath(locale, "/policies/returns"))
@@ -143,7 +144,13 @@ export default async function ProductPage({ params }: Props) {
         ]}
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+      <div
+        className="product-page grid items-start gap-6 lg:grid-cols-12 lg:gap-8"
+        data-mas-product-id={item.slug}
+        data-mas-condition={condition.toLowerCase()}
+        data-mas-stock={soldOut ? "out" : "in"}
+        {...comparisonAttributes(comparison)}
+      >
         <div className="min-w-0 lg:col-span-6">
           <ProductGallery photos={item.photos} alt={item.modelName} />
         </div>
@@ -151,20 +158,20 @@ export default async function ProductPage({ params }: Props) {
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-2">
               {brand ? (
-                <Link href={brandHref(brand.slug)} aria-label={t("brandLink", { brand: brand.name })} dir="auto" className="flex items-center gap-2 self-start text-overline uppercase text-text-3 hover:text-link">
+                <Link href={brandHref(brand.slug)} aria-label={t("brandLink", { brand: brand.name })} dir="auto" className="product-brand flex items-center gap-2 self-start text-overline uppercase text-text-3 hover:text-link">
                   <BrandMark logoStorageKey={brand.logoStorageKey} slug={brand.slug} name={brand.name} size="sm" />
                   {brand.name}
                 </Link>
               ) : null}
-              <h1 dir="auto" className="font-display text-h2 text-text md:text-h1">
+              <h1 dir="auto" className="mas-product-title product-title font-display text-h2 text-text md:text-h1">
                 <bdi>{item.modelName}</bdi>
               </h1>
             </div>
             <ProductIconActions code={item.code} name={item.modelName} url={url} />
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <Badge tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
-            <StockLine status={stock.status} count={stock.count} />
+            <Badge className="product-condition" tone={condition === "New" ? "brand" : "neutral"}>{condition === "New" ? td("new") : td("used")}</Badge>
+            <StockLine className="mas-availability product-stock" status={stock.status} count={stock.count} />
           </div>
           <KeySpecs rows={keySpecs} />
           <PurchaseBox
@@ -177,6 +184,7 @@ export default async function ProductPage({ params }: Props) {
               available: item.available,
               prices: item.prices,
               priceOptions: item.priceOptions,
+              priceLabels: item.priceLabels,
               offerPrice: item.offerPrice ?? null,
               offerEndsAtUtc: item.offerEndsAtUtc ?? null
             }}

@@ -20,8 +20,10 @@ public sealed class Coupon
     public decimal? MinOrderTotal { get; set; }
     /// <summary>Total uses over all customers; null = no limit. Cancelled orders give their use back.</summary>
     public int? MaxUses { get; set; }
-    /// <summary>One use per phone number.</summary>
+    /// <summary>One use per phone number (and signed-in customer account when present).</summary>
     public bool OncePerCustomer { get; set; } = true;
+    /// <summary>P05-DEC-03: whether this coupon may combine with official time-bounded offers (default false).</summary>
+    public bool AllowWithOffers { get; set; } = false;
     public DateTimeOffset? StartsAtUtc { get; set; }
     public DateTimeOffset? EndsAtUtc { get; set; }
     public bool IsActive { get; set; } = true;
@@ -46,17 +48,22 @@ public static class CouponProblem
     public const string BelowMinimum = "BelowMinimum";
     public const string UsedUp = "UsedUp";
     public const string AlreadyUsed = "AlreadyUsed";
+    public const string NotCombinableWithOffers = "NotCombinableWithOffers";
+    public const string DiscountNotAllowed = "DiscountNotAllowed";
 }
 
 /// <summary>The edited values of a coupon after <see cref="CouponRules.Normalize"/>.</summary>
 public sealed record CouponValues(string Code, string SourceName, string DiscountKind, decimal DiscountValue, decimal? MaxDiscount,
-    decimal? MinOrderTotal, int? MaxUses, bool OncePerCustomer, DateTimeOffset? StartsAtUtc, DateTimeOffset? EndsAtUtc, bool IsActive);
+    decimal? MinOrderTotal, int? MaxUses, bool OncePerCustomer, DateTimeOffset? StartsAtUtc, DateTimeOffset? EndsAtUtc, bool IsActive,
+    bool AllowWithOffers = false);
 
 public static class CouponRules
 {
     public const int MinCodeLength = 3;
     public const int MaxCodeLength = 30;
     public const decimal MaxPercent = 90m;
+    /// <summary>Upper bound for coupon monetary inputs so percent multiplication and DB numeric(18,2) never overflow (P05-BUG-10).</summary>
+    public const decimal MaxMoney = 999_999_999m;
 
     /// <summary>Codes are case-insensitive: stored upper case, letters A–Z, digits and dashes, 3–30 long.</summary>
     public static string? TryCode(string? value)
@@ -82,13 +89,15 @@ public static class CouponRules
             throw Field("discountValue", kind == CouponDiscountKind.Percent
                 ? $"The percent is more than 0 and at most {MaxPercent:0}."
                 : "The amount is more than 0 with at most 2 decimals.");
+        if (kind == CouponDiscountKind.Amount && value > MaxMoney)
+            throw Field("discountValue", "The amount is too large.");
         var maxDiscount = kind == CouponDiscountKind.Percent ? Positive(input.MaxDiscount, "maxDiscount") : null;
         var minOrder = Positive(input.MinOrderTotal, "minOrderTotal");
         if (input.MaxUses is < 1) throw Field("maxUses", "The number of uses is 1 or more, or empty for no limit.");
         if (input.StartsAtUtc is { } start && input.EndsAtUtc is { } end && end <= start)
             throw Field("endsAtUtc", "The end comes after the start.");
         return new CouponValues(code, source, kind, value, maxDiscount, minOrder, input.MaxUses, input.OncePerCustomer,
-            input.StartsAtUtc?.ToUniversalTime(), input.EndsAtUtc?.ToUniversalTime(), input.IsActive);
+            input.StartsAtUtc?.ToUniversalTime(), input.EndsAtUtc?.ToUniversalTime(), input.IsActive, input.AllowWithOffers);
     }
 
     /// <summary>
@@ -110,9 +119,18 @@ public static class CouponRules
     public static decimal Discount(Coupon coupon, decimal orderTotal)
     {
         if (orderTotal <= 0) return 0m;
-        var discount = coupon.DiscountKind == CouponDiscountKind.Percent
-            ? decimal.Round(orderTotal * coupon.DiscountValue / 100m, 2, MidpointRounding.AwayFromZero)
-            : coupon.DiscountValue;
+        decimal discount;
+        if (coupon.DiscountKind == CouponDiscountKind.Percent)
+        {
+            var raw = orderTotal > MaxMoney
+                ? (orderTotal / 100m) * coupon.DiscountValue
+                : orderTotal * coupon.DiscountValue / 100m;
+            discount = decimal.Round(raw, 2, MidpointRounding.AwayFromZero);
+        }
+        else
+        {
+            discount = coupon.DiscountValue;
+        }
         if (coupon.MaxDiscount is { } cap) discount = Math.Min(discount, cap);
         return Math.Min(discount, orderTotal);
     }
@@ -125,6 +143,7 @@ public static class CouponRules
     {
         if (value is null) return null;
         if (value <= 0 || decimal.Round(value.Value, 2) != value) throw Field(field, "Enter an amount more than 0, or leave it empty.");
+        if (value > MaxMoney) throw Field(field, "The amount is too large.");
         return value;
     }
 

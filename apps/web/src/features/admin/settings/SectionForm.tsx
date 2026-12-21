@@ -63,10 +63,10 @@ export function useSectionSave(rowVersion: number, onSaved: (view: SettingsView)
   const toast = useToast();
   const t = useTranslations("admin.settings");
 
-  async function save(action: (rowVersion: number) => Promise<SettingsView>) {
-    await submit.run(async () => {
+  async function save(action: (rowVersion: number, headers: Record<string, string>) => Promise<SettingsView>) {
+    await submit.run(async (headers) => {
       try {
-        onSaved(await action(rowVersion));
+        onSaved(await action(rowVersion, headers));
       } catch (error) {
         if (isConflict(error)) {
           toast(error instanceof Error ? error.message : t("conflict"), "error");

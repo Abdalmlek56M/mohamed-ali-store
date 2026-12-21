@@ -3,10 +3,10 @@ import type { CustomizerSection, HeaderNavLink, StorefrontLayout } from "../../.
 
 export type PreviewViewport = "mobile" | "tablet" | "desktop";
 
-export const VIEWPORT_WIDTHS: Record<PreviewViewport, string> = {
-  mobile: "375px",
-  tablet: "768px",
-  desktop: "100%"
+export const VIEWPORT_WIDTHS: Record<PreviewViewport, number> = {
+  mobile: 375,
+  tablet: 768,
+  desktop: 1440
 };
 
 export const MAX_CUSTOM_SECTIONS = 12;

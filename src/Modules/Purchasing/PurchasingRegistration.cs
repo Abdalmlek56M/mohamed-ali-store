@@ -16,6 +16,7 @@ public static class PurchasingRegistration
         services.AddAuditedDbContextFactory<PurchasingDbContext>(connectionString);
         services.AddScoped<SellerService>();
         services.AddScoped<PurchaseService>();
+        services.AddScoped<SupplierCreditService>();
         services.AddScoped<IDataResetSource, PurchasingDataReset>();
         return services;
     }

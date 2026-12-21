@@ -1,3 +1,5 @@
+using HardwareStore.Common.Domain;
+
 namespace HardwareStore.Modules.Retail;
 
 /// <summary>
@@ -30,6 +32,8 @@ public sealed class StockItem
     public bool? OffersAlone { get; set; }
     public bool? OffersWithBoard { get; set; }
     public bool? OffersInBuild { get; set; }
+    /// <summary>P05-DEC-05: optional product-level Arabic/English price tier labels overriding category/store labels; null inherits.</summary>
+    public PriceTierLabels? PriceLabels { get; set; }
     public string? WarrantyLabel { get; set; }
     public int? WarrantyMonths { get; set; }
     public bool HasBox { get; set; }

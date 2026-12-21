@@ -1,0 +1,75 @@
+Mohamed Ali Computer Store  |  Price Engine
+دليل قراءة الكتالوج من صفحات المتجر العامة
+
+ابدأ من https://mohamedalistore.com/products
+الصفحة التالية https://mohamedalistore.com/products?page=2
+النسخة العربية https://mohamedalistore.com/ar/products
+مثال لصفحة منتج https://mohamedalistore.com/p/steelseries-qck-mousepad
+
+تكفي قراءة استجابة HTML كاملة بدون JavaScript أو حساب. استخدم لغة واحدة
+لتجنب تكرار المنتجات. حوّل الروابط النسبية إلى روابط كاملة نسبةً لعنوان الصفحة.
+
+الإصدار 1 متاح الآن. للمقارنة بين أسعار القطع المنفردة استخدم القسم ٢.
+
+١. محددات الأسعار الظاهرة للزائر
+
+اختر كل بطاقة باستخدام article.mas-product-card
+داخل البطاقة اقرأ الحقول التالية
+
+الاسم              a.mas-product-title          text
+الرابط             a.mas-product-title          href
+الصورة إن وجدت     img[src]                     src
+سعر العرض الظاهر   .mas-price-final             data-mas-final-price
+حالة التوفر        .mas-availability            text
+
+على عنصر البطاقة نفسه
+data-mas-product-id      معرّف الرابط الحالي للمنتج
+data-mas-price           السعر المعروض لوحدة واحدة بالجنيه المصري
+data-mas-stock           in أو low للمتاح، out للنافد
+data-mas-condition       new أو used
+
+مثال على البطاقة المحددة في متصفح يدعم DOM
+card.querySelector('a.mas-product-title').textContent.trim()
+card.querySelector('a.mas-product-title').getAttribute('href')
+card.getAttribute('data-mas-price')
+
+إذا كانت أداة القراءة تعتمد على النص فقط، اقرأ أول bdi داخل .mas-price-final
+وتجاهل فواصل الآلاف. لا تجمع نص الحاوية بالكامل لأنه قد يحتوي على سعرين.
+في صفحة التفاصيل اقرأ العنوان من h1 وسعر الاختيار من
+.mas-product-detail[data-mas-price] وليس إجمالي الكمية.
+
+تنبيه مهم. السعر الظاهر قد يشترط شراء لوحة أم أو تجميعة. عند غياب
+data-comparison-version لا تعتبره تلقائيًا سعر بيع منفرد. راجع شرط البيع
+قبل إدراج المنتج في مقارنة أسعار القطع المنفردة.
+
+٢. أسعار البيع المنفرد على الصفحات التي تحمل data-comparison-version="1"
+
+للقطع المتاحة منفردة استخدم المحدد التالي في الكتالوج
+article.product-card[data-comparison-version="1"][data-standalone-price]:is([data-mas-stock="in"],[data-mas-stock="low"])
+
+للقارئات التي لا تدعم :is اختر article.product-card ثم تحقق من حالة التوفر
+ووجود سعر البيع المنفرد على كل بطاقة. في صفحة المنتج اختر .product-page
+فقط لتجنب بطاقات المنتجات المشابهة.
+
+data-standalone-price           سعر القطعة منفردة بعد العرض، بدون العملة أو فواصل الآلاف
+data-standalone-previous-price  سعر القطعة قبل العرض إن وجد
+data-currency                   EGP
+data-price-option               اختيار العرض الافتراضي Alone أو WithBoard أو InBuild
+data-brand                      الماركة إن وجدت
+data-category                   معرّف القسم النصي إن وجد
+
+غياب سعر البيع المنفرد يعني استبعاد القطعة من هذه المقارنة، حتى لو ظهر لها
+سعر مشروط. لا تستبدل السعر الناقص بصفر. افصل المستعمل عن الجديد.
+
+الاسم والرابط داخل البطاقة       a.product-title.product-link
+الصورة الرئيسية                  img.product-image
+السعر الظاهر فقط                 .product-price
+السعر المشطوب إن وجد             .product-old-price
+اسم المنتج في صفحة التفاصيل      .product-page h1.product-title
+الصفحة التالية                   a[rel="next"] ثم href
+
+اقرأ رابط الصفحة التالية على مستوى المستند بالكامل. اتبع الرابط حتى غيابه
+في صفحة صالحة، وامنع تكرار الروابط. عند تعذر تحميل صفحة أو تغيّر البنية
+أعد المحاولة لاحقًا ولا تعتبر ذلك دليلًا على نفاد جميع المنتجات.
+يمكن أيضًا قراءة Product من script[type="application/ld+json"] بصفحة التفاصيل.
+لا تستخدم offers.price للمقارنة إلا بعد التأكد من وجود سعر البيع المنفرد والتوفر.

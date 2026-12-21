@@ -13,7 +13,7 @@ const unit = (patch: Partial<StockUnit>): StockUnit => ({
 });
 
 const item = (units: StockUnit[], patch: Partial<StockItem> = {}): StockItem => ({
-  id: "i", code: "MA-1", condition: "Used", categoryId: "c2", brandId: "b1", productId: "p1", modelName: "RX 6600", price: 2000, withBoardExtra: null, aloneExtra: 150,
+  id: "i", priceOptionsInherited: true, priceLabelsSource: "Default", code: "MA-1", condition: "Used", categoryId: "c2", brandId: "b1", productId: "p1", modelName: "RX 6600", price: 2000, withBoardExtra: null, aloneExtra: 150,
   prices: { inBuild: 2000, withBoard: 2000, alone: 2150 }, warrantyLabel: null, warrantyMonths: null, hasBox: false, isHidden: false, isPublished: true,
   internalNote: null, description: null, descriptionEn: null, specs: { vram: "8" }, photos: [], availableCount: units.filter((entry) => entry.status === "Available").length, daysInStock: 3,
   createdAtUtc: "2026-11-01T00:00:00Z", rowVersion: 7, excludedFromStockValue: false, units, ...patch
@@ -53,6 +53,7 @@ describe("inventory figures", () => {
 
   it("maps unit statuses", () => {
     assert.equal(unitStatusKey("InAssembly"), "InAssembly");
+    assert.equal(unitStatusKey("AwaitingStockReview"), "AwaitingStockReview");
     assert.equal(unitStatusKey("Whatever"), "other");
   });
 });
@@ -235,4 +236,14 @@ describe("storefront display cap (maxDisplayedCount)", () => {
     assert.equal(displayedStockCount(10, 7), 7);
     assert.equal(displayedStockCount(3, 7), 3);
   });
+});
+
+it("preserves only the item's custom text on edits and restores inheritance independently of modes", () => {
+  const target = item([], { priceLabels: { aloneEn: " Single ", isEmpty: false }, inheritedPriceLabels: { withBoardAr: "مع لوحة" },
+    priceOptions: { alone: true, withBoard: false, inBuild: false } });
+  const form = toItemForm(target);
+  assert.deepEqual(toUpdateRequest(form, target).priceLabels, { aloneEn: "Single" });
+  assert.equal(toUpdateRequest({ ...form, labels: { withBoardAr: "   " } }, target).priceLabels, null);
+  assert.deepEqual(toUpdateRequest({ ...form, labels: {} }, target).priceOptions, target.priceOptions);
+  assert.deepEqual(toUpdateRequest({ ...form, ownModes: false }, target).priceLabels, { aloneEn: "Single" });
 });

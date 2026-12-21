@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  activeRefundAccounts,
   canExtend,
   canInspect,
+  canInspectReturn,
+  canRejectReturn,
   canVoid,
   endingSoon,
   extendMonths,
+  inspectionConditionKey,
   nonNegativeAmount,
   refundAmount,
   returnCategoryKey,
@@ -15,6 +19,14 @@ import {
   warrantyStatusKey,
   warrantyTone
 } from "./aftersales-rules.ts";
+
+it("uses translated inspection labels without inventing a condition for old data", () => {
+  assert.equal(inspectionConditionKey("New"), "New");
+  assert.equal(inspectionConditionKey("Used"), "Used");
+  assert.equal(inspectionConditionKey("Open Box"), "OpenBox");
+  assert.equal(inspectionConditionKey("Scrap"), "Scrap");
+  assert.equal(inspectionConditionKey("unknown"), null);
+});
 
 describe("warranty rules", () => {
   it("reads an unknown status as expired", () => {
@@ -54,6 +66,26 @@ describe("warranty rules", () => {
 });
 
 describe("return rules", () => {
+  it("requires both finance permissions to inspect a positive refund", () => {
+    const waiting = { status: "PendingInspection", refundAmount: 100 };
+    const sales = "Sales.ProcessReturn";
+    const disburse = "Finance.Disburse";
+    const seeVaults = "Finance.ViewVaults";
+    const withPermissions = (...permissions: string[]) => (permission: string) => permissions.includes(permission);
+    assert.equal(canInspectReturn(waiting, withPermissions(sales, disburse)), false);
+    assert.equal(canInspectReturn(waiting, withPermissions(sales, seeVaults)), false);
+    assert.equal(canInspectReturn(waiting, withPermissions(disburse, seeVaults)), false);
+    assert.equal(canInspectReturn(waiting, withPermissions(sales, disburse, seeVaults)), true);
+    assert.equal(canInspectReturn({ ...waiting, refundAmount: 0 }, withPermissions(sales)), true);
+    assert.equal(canInspectReturn({ ...waiting, status: "Inspected" }, withPermissions(sales, disburse, seeVaults)), false);
+  });
+
+  it("offers only active refund accounts", () => {
+    const cash = { id: "cash", isActive: true };
+    const bank = { id: "bank", isActive: false };
+    assert.deepEqual(activeRefundAccounts([cash, bank]), [cash]);
+    assert.deepEqual(activeRefundAccounts([bank]), []);
+  });
   it("accepts a refund from 0 up to what was paid, with two decimals at most", () => {
     assert.equal(refundAmount("300", 300), 300);
     assert.equal(refundAmount("0", 300), 0);
@@ -67,7 +99,18 @@ describe("return rules", () => {
   it("only a return waiting for inspection can be inspected", () => {
     assert.equal(canInspect({ status: "PendingInspection" }), true);
     assert.equal(canInspect({ status: "Inspected" }), false);
+    assert.equal(canInspect({ status: "Unknown" }), false);
     assert.equal(returnStatusKey("x"), "PendingInspection");
+  });
+
+  it("keeps inspection available but requires explicit server approval to show rejection", () => {
+    const waiting = { status: "PendingInspection" };
+    assert.equal(canInspect(waiting), true);
+    assert.equal(canRejectReturn(waiting), false);
+    assert.equal(canRejectReturn({ ...waiting, canReject: false }), false);
+    assert.equal(canRejectReturn({ ...waiting, canReject: true }), true);
+    assert.equal(canRejectReturn({ status: "Inspected", canReject: true }), false);
+    assert.equal(canRejectReturn({ status: "Unknown", canReject: true }), false);
   });
 
   it("maps return categories, tones, and settlements safely", () => {
@@ -82,7 +125,8 @@ describe("return rules", () => {
     assert.equal(returnCategoryTone(null), "neutral");
     assert.equal(supplierSettlementKey("DeductFromOwed"), "DeductFromOwed");
     assert.equal(supplierSettlementKey("CreditNote"), "CreditNote");
-    assert.equal(supplierSettlementKey("Unknown"), "RefundToAccount");
+    assert.equal(supplierSettlementKey("RefundToAccount"), "RefundToAccount");
+    assert.equal(supplierSettlementKey("Unknown"), null);
   });
 
   it("parses non-negative manual refund amounts", () => {

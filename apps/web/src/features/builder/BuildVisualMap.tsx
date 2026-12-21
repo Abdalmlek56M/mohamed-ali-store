@@ -1,10 +1,10 @@
 "use client";
 
-import { Check, ChevronDown, Cpu, TriangleAlert, Zap } from "lucide-react";
+import { Check, ChevronDown, Cpu, Plus, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Badge, type BadgeTone } from "@/components/ds/Badge";
-import { Progress } from "@/components/ds/Progress";
+import { PowerMeter } from "./PowerMeter";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
 import {
   buildVisualMapModel,
@@ -13,13 +13,14 @@ import {
   type VisualMapNode,
   type VisualNodeStatus
 } from "./build-visual-map-rules";
-import type { Evaluation, PowerState } from "./builder-summary";
-import { powerTone, type CompatibilityStatus } from "./builder-view-rules";
+import type { Evaluation } from "./builder-summary";
+import { type CompatibilityStatus } from "./builder-view-rules";
 import { PartPhoto } from "./PartPhoto";
 import { SlotIcon } from "./SlotIcon";
 import type { SlotInfo } from "./SlotList";
 
 interface BuildVisualMapProps {
+  nextSlot: string | null;
   slots: readonly SlotInfo[];
   evaluation: Evaluation;
   openSlot: string | null;
@@ -35,7 +36,7 @@ const STATUS_TONE: Record<CompatibilityStatus, BadgeTone> = {
 
 const NODE_FRAME: Record<VisualNodeStatus, string> = {
   empty: "border-dashed border-border-strong bg-surface-2 hover:border-primary/70 hover:bg-surface",
-  picked: "border-solid border-primary/65 bg-surface shadow-sm ring-2 ring-primary/15 hover:border-primary hover:shadow-md",
+  picked: "border-solid border-primary/35 bg-surface shadow-xs ring-1 ring-primary/10 hover:border-primary hover:shadow-md",
   warning: "border-solid border-warning bg-surface shadow-sm ring-2 ring-warning/25 hover:bg-warning-soft",
   conflict: "border-solid border-danger bg-surface shadow-sm ring-2 ring-danger/25 hover:bg-danger-soft"
 };
@@ -52,14 +53,6 @@ const PACKET_FILL: Record<VisualEdgeState, string> = {
   active: "fill-primary",
   warning: "fill-warning",
   conflict: "fill-danger"
-};
-
-const POWER_TEXT: Record<PowerState, string> = {
-  ok: "text-success",
-  near: "text-warning",
-  over: "text-danger",
-  noSupply: "text-warning",
-  unknown: "text-text-3"
 };
 
 function statusDotClass(status: VisualNodeStatus): string {
@@ -96,6 +89,7 @@ interface NodeCardProps {
   highlighted?: boolean;
   dimmed?: boolean;
   compact?: boolean;
+  next?: boolean;
 }
 
 function compactModelLabel(label: string | null): string | null {
@@ -114,17 +108,20 @@ function ArchitectureNode({
   onHover,
   highlighted = false,
   dimmed = false,
+  next = false,
   compact = false
 }: NodeCardProps) {
   const picked = node.partsCount > 0;
-  const hubHighlighted = node.isHub;
+  const hubHighlighted = node.isHub && picked;
+  const suggested = next && !picked;
   const shownLabel = compactModelLabel(node.modelLabel);
+  const title = node.unitCount > 1 ? <>{node.name} <bdi className="font-price text-caption text-link">×{node.unitCount}</bdi></> : node.name;
 
   const badge = node.shortBadge ? (
     <span
       dir="ltr"
       className={cx(
-        "shrink-0 rounded-full px-2 py-0.5 font-price text-[11px] font-bold leading-none tabular-nums [unicode-bidi:isolate]",
+        "min-w-0 truncate rounded-full px-2 py-0.5 font-price text-[11px] font-bold leading-none tabular-nums [unicode-bidi:isolate]",
         node.status === "conflict"
           ? "bg-danger-soft text-danger"
           : node.status === "warning"
@@ -141,15 +138,15 @@ function ArchitectureNode({
       {picked && node.thumbnailStorageKey ? (
         <PartPhoto
           storageKey={node.thumbnailStorageKey}
-          sizes="48px"
-          className={cx("rounded-lg border border-border/60", compact ? "size-9" : "size-12")}
+          sizes="(min-width: 1024px) 64px, 44px"
+          className={cx("rounded-lg border border-border/60", compact ? "size-11" : "size-11 xl:size-16")}
         />
       ) : (
         <span
           className={cx(
             "inline-flex items-center justify-center rounded-lg transition-colors duration-200 ease-standard",
             compact ? "size-9" : "size-12",
-            picked || hubHighlighted
+            picked || suggested
               ? "bg-primary-soft text-link"
               : "bg-surface text-text-3 group-hover/node:bg-primary-soft/70 group-hover/node:text-link"
           )}
@@ -157,14 +154,13 @@ function ArchitectureNode({
           <SlotIcon slot={node.slot} className={cx("transition-transform duration-200 group-hover/node:scale-110", compact ? "size-4.5" : "size-5.5")} />
         </span>
       )}
-      <span
+      {picked && <span
         aria-hidden="true"
         className={cx(
           "absolute -end-1 -top-1 size-2.5 rounded-full ring-2 ring-surface transition-colors duration-200",
-          statusDotClass(node.status),
-          picked && node.status === "picked" && "animate-signal-pulse"
+          statusDotClass(node.status)
         )}
-      />
+      />}
     </div>
   );
 
@@ -177,17 +173,17 @@ function ArchitectureNode({
         className={cx(
           "group/node relative z-10 flex min-h-[86px] w-full min-w-0 flex-col justify-between gap-2 rounded-xl border p-2.5 text-start transition-[border-color,box-shadow,background-color,transform] duration-200 ease-standard active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
           hubHighlighted && "border-primary/45 shadow-sm",
-          NODE_FRAME[node.status],
+          suggested ? "border-primary bg-primary-soft/50 ring-2 ring-primary/10" : NODE_FRAME[node.status],
           node.active && "border-primary ring-4 ring-primary/20"
         )}
       >
         <div className="flex w-full items-center justify-between gap-1.5">
           {iconBox}
-          {badge}
+          {picked ? badge : <Plus className={suggested ? "size-6 rounded-full bg-primary p-1 text-on-primary" : "size-5 text-link"} strokeWidth={ICON_STROKE} aria-hidden="true" />}
         </div>
         <div className="flex w-full min-w-0 flex-col gap-0.5">
-          <span className="line-clamp-1 text-caption font-bold leading-snug text-text">{node.name}</span>
-          <span dir="auto" className={cx("line-clamp-1 text-[11px] leading-snug", picked ? "font-medium text-text-2" : "text-text-3")}>
+          <span className="line-clamp-2 text-small font-bold leading-snug text-text">{title}</span>
+          <span dir="auto" className={picked ? "line-clamp-2 text-caption font-medium leading-snug text-text-2 [overflow-wrap:anywhere]" : "sr-only"}>
             <bdi>{shownLabel ?? emptyLabel}</bdi>
           </span>
         </div>
@@ -207,7 +203,7 @@ function ArchitectureNode({
       className={cx(
         "group/node relative z-10 flex min-h-[86px] w-full min-w-0 items-center gap-2.5 rounded-xl border p-3 text-start transition-[border-color,box-shadow,background-color,transform,opacity] duration-200 ease-standard active:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
         hubHighlighted && "shadow-sm",
-        NODE_FRAME[node.status],
+        suggested ? "border-primary bg-primary-soft/50 ring-2 ring-primary/10" : NODE_FRAME[node.status],
         highlighted && "border-primary shadow-md ring-2 ring-primary/30",
         dimmed && "opacity-75",
         node.active && "border-primary ring-4 ring-primary/20"
@@ -216,8 +212,8 @@ function ArchitectureNode({
       {iconBox}
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <div className="flex items-center justify-between gap-1.5">
-          <span className="truncate text-small font-bold leading-tight text-text">{node.name}</span>
+        <div className="flex flex-wrap items-center justify-between gap-1.5">
+          <span className="min-w-0 text-small font-bold leading-tight text-text">{title}</span>
           {badge}
         </div>
         <span dir="auto" title={node.modelLabel ?? undefined} className={cx("line-clamp-2 text-caption [overflow-wrap:anywhere]", picked ? "font-medium text-text-2" : "text-text-3")}>
@@ -234,20 +230,13 @@ function ArchitectureNode({
  * - Hover/focus bus highlighting illuminates connected hardware lanes in real time.
  * - Live status rings, real thumbnails, short spec badges, wattage rail, and 1-tap slot jump.
  */
-export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: BuildVisualMapProps) {
+export function BuildVisualMap({ nextSlot, slots, evaluation, openSlot, onSelectSlot }: BuildVisualMapProps) {
   const t = useTranslations("builder.map");
   const ts = useTranslations("builder.summary");
-  const tp = useTranslations("builder.power");
   const [expanded, setExpanded] = useState(true);
   const [hoveredSlot, setHoveredSlot] = useState<string | null>(null);
 
   const model = buildVisualMapModel({ slots, evaluation, openSlot });
-  const advice = model.powerAdvice;
-  const loadPercent =
-    advice.estimate !== null && advice.capacity !== null && advice.capacity > 0
-      ? Math.round((advice.estimate / advice.capacity) * 100)
-      : null;
-
   const focusSlot = hoveredSlot ?? openSlot;
   const connectedToFocus = new Set<string>();
   if (focusSlot) {
@@ -271,7 +260,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
       className="overflow-hidden rounded-2xl border border-border bg-surface shadow-xs transition-shadow duration-300 ease-standard"
     >
       {/* Header bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border/70 bg-surface-2/65 px-4 py-3 sm:px-5">
+      <div className="flex items-center justify-between gap-2 border-b border-border/70 bg-surface-2/50 px-3 py-2 sm:px-5">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className="relative inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-link max-sm:hidden">
             <Cpu className="size-4.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -280,26 +269,18 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
             ) : null}
           </span>
           <div className="flex min-w-0 flex-col">
-            <h2 className="truncate font-display text-h4 font-bold text-text">{t("title")}</h2>
-            <p className="truncate text-caption text-text-3">{t("subtitle")}</p>
+            <h2 className="font-display text-small font-bold text-text sm:text-h4">{t("title")}</h2>
+            <p className="hidden truncate text-caption text-text-3 sm:block">{t("subtitle")}</p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span
-            dir="ltr"
-            hidden={model.filledCount > 0}
-            style={{ direction: "ltr", unicodeBidi: "bidi-override" }}
-            className="items-center rounded-full bg-surface px-2.5 py-1 font-price text-caption font-bold text-text-2 tabular-nums ring-1 ring-border/70 lg:hidden"
-          >
-            {model.filledCount}/{model.totalCount}
-          </span>
-          <Badge
+          <span className="inline-flex lg:hidden"><Badge
             tone={STATUS_TONE[model.status]}
             icon={model.status === "ok" ? Check : model.status === "none" ? undefined : TriangleAlert}
           >
-            {ts(`status.${model.status}`)}
-          </Badge>
+            {model.status === "none" ? t("selectedCount", { count: model.filledCount, total: slots.length }) : ts(`status.${model.status}`)}
+          </Badge></span>
           <button
             type="button"
             aria-expanded={expanded}
@@ -327,9 +308,9 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
       >
         <div className="overflow-hidden">
           <div
-            className="flex flex-col gap-4 p-3.5 sm:p-5"
+            className="flex flex-col gap-3 p-2.5 sm:gap-4 sm:p-5"
             style={{
-              backgroundImage: "radial-gradient(color-mix(in srgb, var(--color-border-strong) 45%, transparent) 1px, transparent 1px)",
+              backgroundImage: "radial-gradient(color-mix(in srgb, var(--color-border-strong) 28%, transparent) 1px, transparent 1px)",
               backgroundSize: "18px 18px"
             }}
           >
@@ -406,6 +387,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
                     className="min-w-0"
                   >
                     <ArchitectureNode
+                      next={node.slot === nextSlot}
                       node={node}
                       emptyLabel={t("tapToPick")}
                       onSelect={onSelectSlot}
@@ -422,7 +404,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
             <div className="flex flex-col sm:hidden">
               {model.hub ? (
                 <div className="relative">
-                  <ArchitectureNode node={model.hub} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} compact />
+                  <ArchitectureNode next={model.hub.slot === nextSlot} node={model.hub} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} compact />
                   {/* Bus connector trunk leaving the Motherboard hub into the central spine */}
                   <div className="flex justify-center" aria-hidden="true">
                     <svg viewBox="0 0 24 22" className="h-5.5 w-6 overflow-visible">
@@ -471,7 +453,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
                   return (
                     <div key={firstNode.slot} className="grid grid-cols-[minmax(0,1fr)_28px_minmax(0,1fr)] items-stretch pb-2.5 last:pb-0">
                       <div className="min-w-0">
-                        <ArchitectureNode node={firstNode} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} compact />
+                        <ArchitectureNode next={firstNode.slot === nextSlot} node={firstNode} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} compact />
                       </div>
 
                       {/* Central animated PCB spine + left/right bus branches */}
@@ -559,7 +541,7 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
 
                       <div className="min-w-0">
                         {secondNode ? (
-                          <ArchitectureNode node={secondNode} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} compact />
+                          <ArchitectureNode next={secondNode.slot === nextSlot} node={secondNode} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} compact />
                         ) : null}
                       </div>
                     </div>
@@ -572,46 +554,13 @@ export function BuildVisualMap({ slots, evaluation, openSlot, onSelectSlot }: Bu
             {model.extraNodes.length > 0 ? (
               <div className="hidden gap-3 sm:grid sm:grid-cols-3">
                 {model.extraNodes.map((node) => (
-                  <ArchitectureNode key={node.slot} node={node} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} />
+                  <ArchitectureNode next={node.slot === nextSlot} key={node.slot} node={node} emptyLabel={t("tapToPick")} onSelect={onSelectSlot} />
                 ))}
               </div>
             ) : null}
 
-            {/* Live Wattage & Power Rail Strip */}
-            <div className="flex flex-col gap-2 rounded-xl border border-border/70 bg-surface/95 px-3.5 py-2.5 shadow-2xs lg:hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="flex items-center gap-1.5 text-caption font-semibold text-text">
-                  <Zap className={cx("size-4 shrink-0", POWER_TEXT[advice.state])} strokeWidth={ICON_STROKE} aria-hidden="true" />
-                  <span>{tp("label")}</span>
-                </span>
-                <span className={cx("flex items-center gap-2 text-caption font-bold", POWER_TEXT[advice.state])}>
-                  {advice.estimate === null ? (
-                    "—"
-                  ) : (
-                    <>
-                      <span>
-                        <bdi className="font-price tabular-nums">{advice.estimate}</bdi>
-                        {advice.capacity !== null ? (
-                          <>
-                            {" / "}
-                            <bdi className="font-price tabular-nums">{advice.capacity}</bdi>
-                          </>
-                        ) : null}{" "}
-                        {tp("unit")}
-                      </span>
-                      {loadPercent !== null ? (
-                        <span dir="ltr" className="rounded-xs bg-surface px-1.5 py-0.5 font-price text-[11px] tabular-nums ring-1 ring-border/60">
-                          {loadPercent}%
-                        </span>
-                      ) : null}
-                    </>
-                  )}
-                </span>
-              </div>
-              <Progress value={model.powerFillPercent} label={tp("meter")} tone={powerTone(advice.state)} />
-              <p className={cx("text-caption", POWER_TEXT[advice.state])}>
-                {tp(advice.state, { watts: advice.recommended ?? 0 })}
-              </p>
+            <div className="lg:hidden">
+              <PowerMeter evaluation={evaluation} onSelectPsu={slots.some((s) => s.slot === "PSU") ? () => onSelectSlot("PSU") : undefined} />
             </div>
           </div>
         </div>

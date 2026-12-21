@@ -87,6 +87,10 @@ builder.Services.AddIdentityAccounts(builder.Environment, builder.Configuration)
 builder.Services.AddCatalogModule(builder.Configuration, builder.Environment.ContentRootPath);
 builder.Services.AddPurchasingModule(builder.Configuration);
 builder.Services.AddInventoryModule(builder.Configuration);
+builder.Services.AddSingleton(new LegacyWarehousesOptions
+{
+    Enabled = builder.Configuration.GetValue("Features:LegacyWarehousesEnabled", false)
+});
 builder.Services.AddStorefrontModule(builder.Configuration);
 builder.Services.AddPcBuilderModule(builder.Configuration);
 builder.Services.AddRetailModule(builder.Configuration);
@@ -106,6 +110,8 @@ builder.Services.AddScoped<MediaWatermarkSource>();
 builder.Services.AddScoped<WatermarkReapplyService>();
 builder.Services.AddScoped<StockPhotoCopyService>();
 builder.Services.AddScoped<HardwareStore.Modules.Catalog.IMediaReferenceGuard, RetailMediaReferenceGuard>();
+builder.Services.AddScoped<HardwareStore.Modules.Catalog.IMediaReferenceGuard, StorefrontMediaReferenceGuard>();
+builder.Services.AddScoped<HardwareStore.Modules.Catalog.IMediaReferenceGuard, IdentityMediaReferenceGuard>();
 builder.Services.AddSecurityAuditPersistence(builder.Configuration);
 var previewEnabled = builder.Environment.IsDevelopment() &&
                      builder.Configuration.GetValue("Preview:Enabled", false);
@@ -149,9 +155,12 @@ var connectionString = builder.Configuration.GetConnectionString("Default")
 builder.Services.AddDbContext<HardwareStoreDbContext>(options => options.UseNpgsql(connectionString));
 builder.Services.AddScoped<PurchaseReceiptService>();
 builder.Services.AddScoped<PurchasePaymentService>();
+builder.Services.AddScoped<PurchaseCommissionCoordinator>();
 builder.Services.AddScoped<SupplierReturnCoordinator>();
 builder.Services.AddScoped<BuildPartPurchaseService>();
+builder.Services.AddScoped<SellerPersonLinkService>();
 builder.Services.AddScoped<IPriceOptionSource, CatalogPriceOptionSource>();
+builder.Services.AddScoped<IPriceLabelSource, StorePriceLabelSource>();
 builder.Services.AddScoped<DashboardComposer>();
 builder.Services.AddScoped<RequestPurchaseConversion>();
 builder.Services.AddScoped<IStockModelDirectory, RetailStockModelDirectory>();
@@ -168,6 +177,7 @@ builder.Services.AddScoped<RestoreDrill>();
 builder.Services.AddScoped<BackupAuditor>();
 builder.Services.AddScoped<BackupService>();
 builder.Services.AddScoped<DataResetService>();
+builder.Services.AddScoped<DataResetDependencies>();
 builder.Services.AddScoped<CustomerProfileComposer>();
 builder.Services.AddScoped<StaffProfileComposer>();
 builder.Services.AddScoped<CustomerMergeOrchestrator>();

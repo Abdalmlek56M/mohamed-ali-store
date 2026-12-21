@@ -16,10 +16,10 @@ import { MobileBuildBar } from "./MobileBuildBar";
 import { OptionPicker } from "./OptionPicker";
 import { SlotList, type SlotInfo } from "./SlotList";
 import { partsParam, type BuilderParams } from "./builder-state";
-import { nextEmptySlot } from "./builder-view-rules";
+import { nextBuildStep } from "./suggestion-rules";
 import { slotIsFull, takesSeveralParts } from "./slot-limits";
 import { useBuilder } from "./use-builder";
-import { useWideScreen } from "./use-wide-screen";
+import { BuildToolbar } from "./BuildToolbar";
 
 interface BuilderAppProps {
   start: BuilderParams;
@@ -34,20 +34,18 @@ interface BuilderAppProps {
   buildSharingEnabled: boolean;
 }
 
-/**
- * The free builder: the slots on the start side (the open slot's options under it, or in a drawer on a phone) and the sticky summary on the end side
- * (a bottom bar and a drawer on a phone). The chosen parts live in the URL.
- */
+/** The map and list edit the same URL-backed selection through a single responsive drawer. */
 export function BuilderApp({ start, slots, specNames, whatsApp, domain, warrantyVisible, buildSharingEnabled }: BuilderAppProps) {
   const t = useTranslations("builder");
   const b = useBuilder(start);
-  const wide = useWideScreen();
-  // `undefined`: the visitor has not touched the slots yet (a desktop opens the first empty one, a phone opens none).
-  const [chosen, setChosen] = useState<string | null | undefined>(undefined);
+  const [list, setList] = useState(false);
+  const [openSlot, setChosen] = useState<string | null>(null);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const slotNames = Object.fromEntries(slots.map((entry) => [entry.slot, entry.name]));
   const filled = b.evaluation.parts.map((part) => part.slot);
-  const openSlot = chosen === undefined ? (wide ? nextEmptySlot(slots, filled) : null) : chosen;
+  const [budget, setBudget] = useState("");
+  const { slot: next, repair } = nextBuildStep(slots, b.evaluation);
+  const current = b.evaluation.parts.filter((part) => part.slot === openSlot);
 
   if (!b.ready) {
     return (
@@ -81,24 +79,14 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
     );
   }
 
-  function pick(slot: string, code: string) {
-    b.pick(slot, code);
-    // Storage stays open so a second drive is one more tap; a desktop moves on to the next empty slot; a phone closes the drawer.
-    setChosen(takesSeveralParts(slot) ? slot : wide ? nextEmptySlot(slots, [...filled, slot]) : null);
+  function pick(slot: string, code: string, available?: number) {
+    b.pick(slot, code, available);
+    if (!takesSeveralParts(slot)) setChosen(null);
   }
 
   function jumpToSlot(slot: string) {
     setSummaryOpen(false);
     setChosen(slot);
-    if (wide && typeof window !== "undefined") {
-      const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      window.requestAnimationFrame(() => {
-        document.getElementById(`builder-slot-${slot}`)?.scrollIntoView({
-          block: "start",
-          behavior: reduced ? "auto" : "smooth"
-        });
-      });
-    }
   }
 
   const picker =
@@ -109,11 +97,14 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
         partsKey={partsParam(b.parts)}
         selectedCodes={new Set(b.parts.map((part) => part.code))}
         filledSlots={filled}
+        budget={budget}
+        evaluation={b.checking || b.checkFailed ? null : b.evaluation}
+        currentPrice={!takesSeveralParts(openSlot) && !b.checking && !b.checkFailed ? current[0]?.unitPrice : undefined}
         slotFull={slotIsFull(openSlot, b.evaluation.parts.filter((part) => part.slot === openSlot))}
         slotNames={slotNames}
         specNames={specNames}
         warrantyVisible={warrantyVisible}
-        onPick={(code) => pick(openSlot, code)}
+        onPick={(code, available) => pick(openSlot, code, available)}
       />
     );
   const summary = {
@@ -165,23 +156,25 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
         />
       ) : null}
       <div className="flex flex-col items-start gap-6 lg:flex-row">
-        <div className="flex w-full min-w-0 flex-1 flex-col gap-5">
-          <BuildVisualMap slots={slots} evaluation={b.evaluation} openSlot={openSlot} onSelectSlot={jumpToSlot} />
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-3">
+          <BuildToolbar budget={budget} setBudget={setBudget} repair={repair} list={list} onList={setList} total={b.checking || b.checkFailed ? null : b.evaluation.total}
+            next={next ? slotNames[next] ?? null : null} onNext={() => next && jumpToSlot(next)} />
+          {!list ? <BuildVisualMap nextSlot={!b.checking && !b.checkFailed ? next : null} slots={slots} evaluation={b.evaluation} openSlot={openSlot} onSelectSlot={jumpToSlot} /> : (
           <SlotList
             slots={slots}
             evaluation={b.evaluation}
             openSlot={openSlot}
-            followOpen={chosen !== undefined}
+            followOpen={false}
             warrantyVisible={warrantyVisible}
             onToggle={(slot) => setChosen(openSlot === slot ? null : slot)}
             onClear={b.clear}
             onRemove={b.remove}
             onQuantity={b.changeQuantity}
-            picker={wide ? picker : null}
-          />
+            picker={null}
+          />)}
           <p className="text-small text-text-2">
             {t("help")}{" "}
-            <Link href="/#recommend" className="text-link hover:underline">
+            <Link href="/#recommend" className="font-medium text-link hover:text-primary-hover">
               {t("helpLink")}
             </Link>
           </p>
@@ -201,11 +194,18 @@ export function BuilderApp({ start, slots, specNames, whatsApp, domain, warranty
         onRetry={b.retryCheck}
         onOpenSummary={() => setSummaryOpen(true)}
       />
-      <Drawer open={!wide && openSlot !== null} onClose={() => setChosen(null)} title={t("options.title", { slot: slotNames[openSlot ?? ""] ?? "" })}>
-        {wide ? null : picker}
+      <Drawer wide open={openSlot !== null} onClose={() => setChosen(null)} title={t("options.title", { slot: slotNames[openSlot ?? ""] ?? "" })}>
+        {current.length > 0 ? (
+          <div className="mb-4">
+            <SlotList slots={slots.filter((entry) => entry.slot === openSlot)} evaluation={b.evaluation}
+              openSlot={openSlot} followOpen={false} warrantyVisible={warrantyVisible} insideDrawer
+              onToggle={() => setChosen(null)} onClear={b.clear} onRemove={b.remove} onQuantity={b.changeQuantity} picker={null} />
+          </div>
+        ) : null}
+        {picker}
       </Drawer>
-      <Drawer open={!wide && summaryOpen} onClose={() => setSummaryOpen(false)} title={t("summary.title")}>
-        <BuildSummary {...summary} heading={false} />
+      <Drawer open={summaryOpen} onClose={() => setSummaryOpen(false)} title={t("summary.title")}>
+        <BuildSummary {...summary} heading={false} onAdded={() => setSummaryOpen(false)} />
       </Drawer>
     </div>
   );

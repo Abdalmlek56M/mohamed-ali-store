@@ -1,7 +1,7 @@
 "use client";
 
 import { Search, Undo2, X } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
@@ -9,7 +9,8 @@ import { Select } from "@/components/ds/Select";
 import { TextField } from "@/components/ds/TextField";
 import { latinNumber } from "@/lib/digits";
 import { formatEgp, joinValues } from "@/lib/format";
-import { useLoad } from "@/lib/hooks/use-load";
+import { useAdminQuery } from "../kit/use-admin-query";
+import { useDebouncedValue } from "@/lib/hooks/use-debounced-value";
 import { fetchAccounts } from "../accounts/accounts-api";
 import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
@@ -34,10 +35,17 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
   const locale = useLocale();
   const submit = useSubmit();
   const { has } = usePermissions();
+  const seeCosts = has("Inventory.ViewCosts");
+  const seeSerials = has("Inventory.ViewSerials");
   const canSeeAccounts = has("Finance.ViewVaults");
 
-  const { state: sellersState } = useLoad(useCallback(() => (defaultSellerId ? Promise.resolve([]) : findSellers({})), [defaultSellerId]));
-  const { state: accountsState } = useLoad(useCallback(() => (canSeeAccounts ? fetchAccounts() : Promise.resolve([])), [canSeeAccounts]));
+  const [sellerSearch, setSellerSearch] = useState("");
+  const term = sellerSearch.trim().replace(/[٠-٩۰-۹]/g, digit => latinNumber(digit));
+  const query = useDebouncedValue(term, 250);
+  const loadSellers = useCallback((signal: AbortSignal) => findSellers({ q: query || undefined }, signal), [query]);
+  const { state: sellersState, retry } = useAdminQuery(defaultSellerId || query !== term ? null : loadSellers);
+  const unitRevision = useRef(0);
+  const [unitError, setUnitError] = useState(false);
 
   const [sellerId, setSellerId] = useState(defaultSellerId ?? "");
   const [purchaseId, setPurchaseId] = useState(defaultPurchaseId ?? "");
@@ -50,40 +58,68 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
   const [itemName, setItemName] = useState("");
   const [serialNumber, setSerialNumber] = useState("");
   const [category, setCategory] = useState<string>("Damaged");
-  const [settlement, setSettlement] = useState<string>("RefundToAccount");
-  const [amount, setAmount] = useState("0");
+  const methods = SUPPLIER_RETURN_SETTLEMENTS.filter(key => has(key === "RefundToAccount" ? "Finance.VerifyPayment" : "Purchasing.PostBill"));
+  const [settlement, setSettlement] = useState<string>(methods[0] ?? "");
+  const { state: accountsState } = useAdminQuery(canSeeAccounts && settlement === "RefundToAccount" ? fetchAccounts : null);
+  const units = useTranslations("admin.inventory.units");
+  const [amount, setAmount] = useState("");
   const [refundAccountId, setRefundAccountId] = useState("");
   const [reason, setReason] = useState("");
   const [notes, setNotes] = useState("");
 
   const parsedAmount = nonNegativeAmount(amount);
-  const needsPositive = settlement === "RefundToAccount" || settlement === "DeductFromOwed";
-  const amountOk = parsedAmount !== null && (!needsPositive || parsedAmount > 0);
-  const valid = Boolean(sellerId) && Boolean(selectedUnit || itemName.trim()) && amountOk && reason.trim() !== "";
+  const amountOk = parsedAmount !== null && parsedAmount > 0;
+  const valid = methods.some(key => key === settlement) && !searchingUnits && Boolean(sellerId) && Boolean(selectedUnit || itemName.trim()) && amountOk && reason.trim() !== "";
 
   async function searchUnits(override?: string) {
+    const revision = ++unitRevision.current;
+    setUnitError(false);
+    setUnitMatches(null);
     setSearchingUnits(true);
     try {
       const q = (override ?? unitQuery).trim() || undefined;
-      const list = await fetchSupplierReturnUnits(purchaseId || undefined, q);
+      const list = await fetchSupplierReturnUnits(sellerId, defaultPurchaseId || undefined, q);
+      if (revision !== unitRevision.current) return;
       setUnitMatches(list);
       if (list.length === 1 && list[0]) {
         pickUnit(list[0]);
       }
     } catch {
-      setUnitMatches([]);
+      if (revision === unitRevision.current) setUnitError(true);
     } finally {
-      setSearchingUnits(false);
+      if (revision === unitRevision.current) setSearchingUnits(false);
     }
+  }
+
+  function resetUnit() {
+    unitRevision.current++;
+    setUnitError(false);
+    setSearchingUnits(false);
+    setUnitMatches(null);
+    setPurchaseId(defaultPurchaseId ?? "");
+    if (selectedUnit) {
+      setSelectedUnit(null);
+      setItemCode("");
+      setItemName("");
+      setSerialNumber("");
+      setAmount("");
+    }
+  }
+
+  function changeSeller(id: string) {
+    resetUnit();
+    setUnitQuery("");
+    setRefundAccountId("");
+    setSellerId(id);
   }
 
   function pickUnit(unit: SupplierReturnUnit) {
     setSelectedUnit(unit);
     setItemCode(unit.stockItemCode);
     setItemName(unit.name);
-    setSerialNumber(unit.serialNumber ?? "");
-    setAmount(String(unit.acquisitionCost));
-    if (unit.purchaseId && !purchaseId) setPurchaseId(unit.purchaseId);
+    setSerialNumber(seeSerials ? unit.serialNumber ?? "" : "");
+    setAmount(seeCosts && unit.acquisitionCost != null ? String(unit.acquisitionCost) : "");
+    setPurchaseId(defaultPurchaseId ?? unit.purchaseId ?? "");
     setUnitMatches(null);
   }
 
@@ -117,14 +153,29 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
         }}
       >
         {!defaultSellerId ? (
-          <Select label={t("supplier")} value={sellerId} onChange={(event) => setSellerId(event.target.value)}>
-            <option value="">{t("chooseSupplier")}</option>
-            {sellersState.status === "ready"
-              ? sellersState.data.map((seller) => (
-                  <option key={seller.id} value={seller.id}>{seller.name}</option>
-                ))
-              : null}
-          </Select>
+          <div className="flex flex-col gap-2">
+            <TextField label={t("sellerSearch")} name="sellerSearch" type="search" value={sellerSearch}
+              disabled={submit.busy} onChange={event => {
+                if (sellerId || selectedUnit || searchingUnits || unitMatches) changeSeller("");
+                setSellerSearch(event.target.value);
+              }} onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
+            {sellersState.status === "loading" ? <span role="status" className="text-small">{t("loading")}</span>
+              : sellersState.status === "error" ? (
+                <div role="alert" className="flex flex-wrap items-center gap-2 text-small">
+                  {t("sellerError")}<Button variant="outline" type="button" onClick={retry}>{t("retry")}</Button>
+                </div>
+              ) : sellersState.data.length ? (
+                <>
+                  <Select label={t("supplier")} value={sellerId} disabled={submit.busy} onChange={event => changeSeller(event.target.value)}>
+                    <option value="">{t("chooseSupplier")}</option>
+                    {sellersState.data.map(seller => (
+                      <option key={seller.id} value={seller.id}>{seller.name} · {seller.phone}</option>
+                    ))}
+                  </Select>
+                  {sellersState.data.length >= 50 && <p className="m-0 text-caption text-text-2">{t("refine")}</p>}
+                </>
+              ) : <span className="text-small" role="status">{t("noSellers")}</span>}
+          </div>
         ) : null}
 
         {/* Unit search */}
@@ -134,7 +185,7 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
               <TextField
                 label={t("unitSearch")}
                 value={unitQuery}
-                onChange={(event) => setUnitQuery(event.target.value)}
+                onChange={(event) => { resetUnit(); setUnitQuery(event.target.value); }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
@@ -145,6 +196,7 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
             </div>
             <BarcodeScanButton
               onScan={(code) => {
+                resetUnit();
                 setUnitQuery(code);
                 void searchUnits(code);
               }}
@@ -154,6 +206,7 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
               {t("searchAction")}
             </Button>
           </div>
+          {unitError && <p role="alert" className="text-small text-danger">{t("unitError")}</p>}
           {unitMatches !== null ? (
             unitMatches.length === 0 ? (
               <p className="text-caption text-text-3">{t("unitsEmpty")}</p>
@@ -170,11 +223,11 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
                         <span className="text-small font-semibold text-text">{unit.name}</span>
                         <span className="flex flex-wrap gap-2 text-caption text-text-3">
                           <span dir="ltr" className="font-price">{unit.stockItemCode}</span>
-                          {unit.serialNumber ? <span dir="ltr" className="font-price">SN: {unit.serialNumber}</span> : null}
-                          <span>{unit.status}</span>
+                          {seeSerials && unit.serialNumber ? <span className="font-price">{units("columns.serial")} <bdi>{unit.serialNumber}</bdi></span> : null}
+                          {(unit.status === "Available" || unit.status === "Scrapped") && <span>{units(`status.${unit.status}`)}</span>}
                         </span>
                       </span>
-                      <span className="font-price text-small font-bold text-text">{formatEgp(unit.acquisitionCost, locale)}</span>
+                      {seeCosts && unit.acquisitionCost != null && <span className="font-price text-small font-bold text-text">{formatEgp(unit.acquisitionCost, locale)}</span>}
                     </button>
                   </li>
                 ))}
@@ -184,7 +237,7 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
           {selectedUnit ? (
             <div className="flex items-center justify-between gap-2 rounded-sm border border-primary/40 bg-surface px-2.5 py-1.5 text-caption">
               <span className="text-text">{selectedUnit.name} ({selectedUnit.stockItemCode})</span>
-              <Button type="button" size="sm" variant="ghost" iconStart={X} onClick={() => setSelectedUnit(null)}>
+              <Button type="button" size="sm" variant="ghost" iconStart={X} onClick={() => { resetUnit(); setUnitQuery(""); }}>
                 {t("clearUnit")}
               </Button>
             </div>
@@ -202,8 +255,8 @@ export function SupplierReturnDialog({ defaultSellerId, defaultPurchaseId, onClo
               <option key={cat} value={cat}>{tCat(cat)}</option>
             ))}
           </Select>
-          <Select label={t("settlement")} value={settlement} onChange={(event) => setSettlement(event.target.value)}>
-            {SUPPLIER_RETURN_SETTLEMENTS.map((mode) => (
+          <Select label={t("settlement")} value={settlement} onChange={(event) => { setSettlement(event.target.value); setRefundAccountId(""); }}>
+            {methods.map((mode) => (
               <option key={mode} value={mode}>{tSettle(mode)}</option>
             ))}
           </Select>

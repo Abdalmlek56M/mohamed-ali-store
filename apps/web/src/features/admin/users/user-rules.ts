@@ -51,7 +51,7 @@ export function isSameAccount(email: string, other: string | null | undefined): 
 }
 
 /** The built-in roles the server creates; their stored names are English, so the screen shows its own label. */
-export const BUILT_IN_ROLES = ["Owner", "Customer", "Tester"] as const;
+export const BUILT_IN_ROLES = ["Owner", "Customer", "Cashier", "Tester"] as const;
 export type BuiltInRole = (typeof BUILT_IN_ROLES)[number];
 
 export function builtInRole(code: string): BuiltInRole | null {
@@ -72,7 +72,8 @@ export function roleNames(
 ): string[] {
   return user.roleIds.map((id, index) => {
     const role = roles.find((entry) => entry.id === id);
-    return role ? roleLabel(role, builtIn) : user.roleCodes[index] ?? id;
+    const code = user.roleCodes[index] ?? id;
+    return roleLabel(role ?? { code, name: code }, builtIn);
   });
 }
 
@@ -176,7 +177,43 @@ export function restrictionRequest(form: RestrictionForm): RestrictionInput {
   };
 }
 
-/** A role code: letters, digits, `.`, `_` or `-` only (the API refuses anything else). */
+export const ROLE_CODE_MAX = 64;
+export const ROLE_NAME_MAX = 128;
+
 export function roleCodeValid(code: string): boolean {
-  return /^[\p{L}\p{N}._-]+$/u.test(code.trim());
+  const value = code.trim();
+  return value.length <= ROLE_CODE_MAX && /^[A-Za-z0-9._-]+$/.test(value);
+}
+
+/** Mirror the create form's server constraints before requesting a confirmation code. */
+export function roleCodeIssue(code: string, roles: readonly Pick<StaffRole, "code">[]) {
+  if (!roleCodeValid(code)) return "codeFormat";
+  const value = code.trim().toLowerCase();
+  if (BUILT_IN_ROLES.some((reserved) => reserved.toLowerCase() === value)) return "codeReserved";
+  return roles.some((role) => role.code.toLowerCase() === value) ? "codeTaken" : null;
+}
+
+type GrantRole = Pick<StaffRole, "id" | "code" | "permissionCodes">;
+
+/** Preview only. The identity service re-evaluates delegation and current roles on save. */
+export function roleAssignment(roles: readonly GrantRole[], before: readonly string[], after: readonly string[],
+  actor: { roles: readonly string[]; permissions: readonly string[] } | null) {
+  const held = new Set(actor?.permissions);
+  const blocked = new Set(roles.filter(role =>
+    !actor || (role.code === "Owner" && !actor.roles.includes("Owner")) ||
+    role.permissionCodes.some(code => !held.has(code))
+  ).map(role => role.id));
+  const union = (ids: readonly string[]) => new Set(roles.filter(role => ids.includes(role.id)).flatMap(role => role.permissionCodes));
+  const previous = union(before);
+  const proposed = union(after);
+  const known = new Set(roles.map(role => role.id));
+  const incomplete = [...before, ...after].some(id => !known.has(id));
+  return {
+    blocked,
+    incomplete,
+    allowed: !!actor && !incomplete && ![...before, ...after].some(id => blocked.has(id)),
+    permissions: [...proposed].sort(),
+    granted: [...proposed].filter(code => !previous.has(code)).sort(),
+    removed: [...previous].filter(code => !proposed.has(code)).sort()
+  };
 }

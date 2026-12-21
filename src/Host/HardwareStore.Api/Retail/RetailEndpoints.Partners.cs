@@ -60,6 +60,13 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await ledger.ListPayoutsAsync(id, ct));
     }
 
+    private static async Task<Ok<IReadOnlyList<PartnerReturnSettlementView>>> ListPartnerReturnSettlementsAsync(Guid id, HttpContext context,
+        PartnerLedgerService ledger, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await ledger.ListReturnSettlementsAsync(id, ct));
+    }
+
     private static async Task<Ok<PartnerSettlementView>> PayoutPartnerAsync(Guid id, PartnerPayoutRequest request, HttpContext context, PartnerLedgerService ledger,
         CancellationToken ct) =>
         TypedResults.Ok(await ledger.PayoutAsync(id, request, context.RequireUserId(), ct));

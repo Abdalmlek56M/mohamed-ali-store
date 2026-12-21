@@ -18,6 +18,13 @@ public static class IdentityAccountsRegistration
         services.AddSingleton<IdentityEmailOutboxWriter>();
         services.AddScoped<IIdentityEmailDispatcher, IdentityEmailOutboxDispatcher>();
         services.AddHostedService<IdentityEmailOutboxProcessor>();
+        services.AddSingleton<IdentityRetention>();
+        if (configuration.GetValue<bool>("Identity:Retention:Enabled"))
+        {
+            services.AddSingleton(new IdentityRetentionOptions(
+                configuration.GetValue("Identity:Retention:PreviewOnly", true)));
+            services.AddHostedService<IdentityRetentionJob>();
+        }
         services.AddSingleton(IdentityLinks.FromConfiguration(configuration));
         services.AddScoped<IdentitySessionService>();
         services.AddScoped<EmailCodeService>();
@@ -31,6 +38,7 @@ public static class IdentityAccountsRegistration
         services.AddScoped<CustomerAdminService>();
         services.AddScoped<CustomerMergeService>();
         services.AddScoped<StaffCustomerLinkService>();
+        services.AddScoped<PersonSupplierLinkService>();
         services.AddScoped<IDataResetSource, CustomerDataReset>();
 
         services.TryAddSingleton<IEmailBrandingProvider, DefaultEmailBrandingProvider>();

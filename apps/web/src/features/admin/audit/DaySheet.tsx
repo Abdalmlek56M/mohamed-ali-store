@@ -17,7 +17,7 @@ import { pageNumber } from "../kit/url-filters";
 import { AuditEntryDetail } from "./AuditEntryDetail";
 import { AuditEntryRow } from "./AuditEntryRow";
 import { fetchEntries } from "./audit-api";
-import { entryTitle, groupByKind, type AuditGroup, type AuditSet, type AuditValues } from "./audit-rules";
+import { auditSubject, groupByKind, type AuditGroup, type AuditSet, type AuditValues } from "./audit-rules";
 import { useAuditLabels } from "./use-audit-labels";
 
 const GROUP_ICON: Readonly<Record<AuditGroup, typeof ShoppingBag>> = {
@@ -42,9 +42,11 @@ export function DaySheet({ values, set }: { values: AuditValues; set: AuditSet }
   const title = values.entry ? t("changes.title") : noon ? `${formatWeekday(noon, locale)} · ${formatDate(noon, locale)}` : t("day.label");
 
   return (
-    <Dialog open={values.day !== ""} onClose={close} title={title} wide>
+    <Dialog open={!!(values.day || values.entry)} onClose={close} title={title} wide>
       <div className="max-h-[78dvh] overflow-y-auto pe-1">
-        <DayContent values={values} set={set} />
+        {values.entry && !values.day
+          ? <AuditEntryDetail id={values.entry} onClose={close} onRestored={close} />
+          : <DayContent values={values} set={set} />}
       </div>
     </Dialog>
   );
@@ -85,10 +87,12 @@ function DayContent({ values, set }: { values: AuditValues; set: AuditSet }) {
       if (actorFilter && actor !== actorFilter) return false;
       if (!needle) return true;
       const entityLabel = labels.entity(item.entity).toLowerCase();
-      const title = (entryTitle(item.changes) ?? "").toLowerCase();
+      const title = (auditSubject(item).title ?? "").toLowerCase();
       return actor.toLowerCase().includes(needle)
         || entityLabel.includes(needle)
         || title.includes(needle)
+        || labels.action(item.action).toLowerCase().includes(needle)
+        || item.changes.some(change => labels.field(change.field).toLowerCase().includes(needle))
         || item.action.toLowerCase().includes(needle);
     });
   }, [rawItems, actorFilter, query, labels]);
@@ -115,22 +119,14 @@ function DayContent({ values, set }: { values: AuditValues; set: AuditSet }) {
     <div className="flex flex-col gap-4">
       {entries.state.status === "ready" && rawItems && rawItems.length > 0 ? (
         <div className="flex flex-col gap-2.5 rounded-md border border-border bg-surface-2 p-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Badge tone="neutral">
-              {t("changes.count", { count: filteredItems?.length ?? entries.state.data.total })}
-            </Badge>
-            {groups.length > 1 ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                iconStart={allCollapsed ? ChevronsUpDown : ChevronsDownUp}
-                onClick={toggleAll}
-              >
+          {groups.length > 1 ? (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <Badge tone="neutral">{t("changes.count", { count: filteredItems?.length ?? entries.state.data.total })}</Badge>
+              <Button type="button" variant="ghost" size="sm" iconStart={allCollapsed ? ChevronsUpDown : ChevronsDownUp} onClick={toggleAll}>
                 {allCollapsed ? t("day.expandAll") : t("day.collapseAll")}
               </Button>
-            ) : null}
-          </div>
+            </div>
+          ) : null}
           <div className="grid gap-2.5 sm:grid-cols-2">
             <TextField
               label={t("day.searchLabel")}
@@ -173,7 +169,7 @@ function DayContent({ values, set }: { values: AuditValues; set: AuditSet }) {
                   aria-hidden="true"
                 />
                 <Icon className="size-4 shrink-0 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                <span className="text-small font-bold text-text">{t(`groups.${group}`)}</span>
+                <span className="text-body font-bold text-text">{t(`groups.${group}`)}</span>
               </span>
               <Badge tone="neutral">{rows.length}</Badge>
             </button>

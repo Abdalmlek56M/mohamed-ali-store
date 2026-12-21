@@ -8,7 +8,7 @@ import { FormMessage } from "../kit/PageHeader";
 import { useToast } from "../kit/Toast";
 import { useSubmit } from "../kit/use-submit";
 import { formMessage } from "../form-message.ts";
-import { RoleCheckboxes } from "./RoleCheckboxes";
+import { RoleCheckboxes, useRolePreview } from "./RoleCheckboxes";
 import { usernameFromEmail } from "./user-rules.ts";
 import { createUser, type StaffRole } from "./users-api";
 import { SendIcon } from "@/components/ds/icons";
@@ -28,7 +28,8 @@ export function InviteUserDialog({ roles, onClose, onCreated }: { roles: readonl
   const [username, setUsername] = useState("");
   const [usernameEdited, setUsernameEdited] = useState(false);
   const [roleIds, setRoleIds] = useState<string[]>([]);
-  const valid = fullName.trim() !== "" && email.trim() !== "" && username.trim() !== "";
+  const preview = useRolePreview(roles, [], roleIds);
+  const valid = preview.allowed && fullName.trim() !== "" && email.trim() !== "" && username.trim() !== "";
 
   function changeEmail(next: string) {
     setEmail(next);
@@ -37,10 +38,10 @@ export function InviteUserDialog({ roles, onClose, onCreated }: { roles: readonl
 
   async function save() {
     if (!valid) return;
-    await submit.run(async () => {
+    await submit.run(async (headers) => {
       const result = await createUser({
         fullName: fullName.trim(), email: email.trim(), username: username.trim(), phoneNumber: phone.trim() || null, roleIds
-      });
+      }, headers);
       if (result.emailDispatchQueued) toast(t("queued"));
       onCreated(result.user.id);
       onClose();
@@ -59,7 +60,7 @@ export function InviteUserDialog({ roles, onClose, onCreated }: { roles: readonl
         />
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-1.5 p-0 text-[13px] font-bold">{t("roles")}</legend>
-          <RoleCheckboxes roles={roles} selected={roleIds} onChange={setRoleIds} />
+          <RoleCheckboxes roles={roles} preview={preview} disabled={submit.busy} selected={roleIds} onChange={setRoleIds} />
           {submit.errors.fields.roleIds ? <p role="alert" className="m-0 text-xs font-bold text-danger">{submit.errors.fields.roleIds}</p> : null}
         </fieldset>
         <p className="m-0 text-xs text-text-3">{t("hint")}</p>

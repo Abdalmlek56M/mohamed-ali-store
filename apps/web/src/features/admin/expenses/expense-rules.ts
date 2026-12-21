@@ -1,6 +1,7 @@
 /** Expenses: the period switch, the form ⇄ API mapping and the linked kind. Pure, so it is tested. */
 import { periodRange, type DateRange } from "../dashboard/dashboard-rules.ts";
 import type { Expense, ExpenseCreateRequest } from "./expenses-api";
+import { moneyInputPiastres } from "../kit/money-input-rules.ts";
 
 export const EXPENSE_PERIODS = ["month", "lastMonth", "year", "custom"] as const;
 export type ExpensePeriod = (typeof EXPENSE_PERIODS)[number];
@@ -28,8 +29,13 @@ export function emptyExpenseForm(today: string): ExpenseForm {
 }
 
 export function expenseValid(form: ExpenseForm): boolean {
-  const amount = Number(form.amount);
-  return form.date !== "" && /^\d{4}-\d{2}-\d{2}$/.test(form.date) && Number.isFinite(amount) && amount > 0 && form.category !== "";
+  return /^\d{4}-\d{2}-\d{2}$/.test(form.date) && (moneyInputPiastres(form.amount) ?? 0) > 0 && form.category !== "";
+}
+
+export function recurringExpenseValid(category: string, amount: string, day: string): boolean {
+  const dayOfMonth = Number(day);
+  return category !== "" && (moneyInputPiastres(amount) ?? 0) > 0
+    && /^\d+$/.test(day.trim()) && dayOfMonth >= 1 && dayOfMonth <= 28;
 }
 
 /** The two mutually exclusive payer fields; an empty choice leaves both null so the server uses the default cash account. */

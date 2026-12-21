@@ -5,7 +5,7 @@ import { Badge, type BadgeTone } from "@/components/ds/Badge";
 import { Divider } from "@/components/ds/Divider";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { conditionCounts, type Evaluation } from "./builder-summary";
-import { compatibilityStatus, pieceCount, type CompatibilityStatus } from "./builder-view-rules";
+import { buildStatus, pieceCount, type CompatibilityStatus } from "./builder-view-rules";
 import { IssueList } from "./IssueList";
 import { withoutPowerIssues } from "./issue-text";
 import { PowerMeter } from "./PowerMeter";
@@ -26,7 +26,7 @@ interface BuildFactsProps {
 export function BuildFacts({ evaluation, slotNames, specNames, onSelectSlot }: BuildFactsProps) {
   const t = useTranslations("builder.summary");
   const td = useTranslations("ds");
-  const status = compatibilityStatus(evaluation);
+  const status = buildStatus(evaluation);
   const counts = conditionCounts(evaluation.parts);
 
   return (

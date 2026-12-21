@@ -1,13 +1,16 @@
 "use client";
 
 import { useEffect, useEffectEvent } from "react";
-import { changedAreas, reconnectDelayMs, STORE_AREAS, type StoreArea } from "./store-change-rules";
+import { changedAreas, validStoreRevision, reconnectDelayMs, STORE_AREAS, type StoreArea } from "./store-change-rules";
 
 type Listener = (areas: ReadonlySet<StoreArea>) => void;
 const listeners = new Set<Listener>();
 const pending = new Set<StoreArea>();
 let stream: EventSource | null = null;
 let previous: string | null = null;
+let missedBaseline = false;
+// StoreChanges.Listen emits a heartbeat every 20s. Allow two missed heartbeats plus scheduling slack.
+const SILENCE_MS = 45_000;
 let flushTimer: number | undefined;
 let fallback: number | undefined;
 let reconnectTimer: number | undefined;
@@ -15,7 +18,7 @@ let reconnectFailures = 0;
 
 function flushNow() {
   flushTimer = undefined;
-  if (document.hidden || !pending.size) return;
+  if (document.hidden || !navigator.onLine || !pending.size) return;
   const batch = new Set(pending);
   pending.clear();
   listeners.forEach((notify) => notify(batch));
@@ -34,16 +37,30 @@ function clearReconnect() {
 }
 
 function stop() {
+  if (!previous) missedBaseline = true;
   stream?.close();
   stream = null;
-  window.clearInterval(fallback);
+  window.clearTimeout(fallback);
   window.clearTimeout(flushTimer);
   clearReconnect();
   fallback = flushTimer = undefined;
 }
 
-function enableFallback() {
-  if (fallback === undefined) fallback = window.setInterval(() => enqueue(STORE_AREAS), 45_000);
+function watchSilence() {
+  if (fallback !== undefined) return;
+  fallback = window.setTimeout(() => {
+    fallback = undefined;
+    if (document.hidden || !navigator.onLine || !listeners.size) return;
+    enqueue(STORE_AREAS);
+    if (stream) {
+      // A proxy can leave a stream open but stop delivering frames. Replace only this tab's connection.
+      stream.close();
+      stream = null;
+      if (!previous) missedBaseline = true;
+      scheduleReconnect();
+    }
+    watchSilence();
+  }, SILENCE_MS);
 }
 
 function scheduleReconnect() {
@@ -56,7 +73,7 @@ function scheduleReconnect() {
 }
 
 function connect() {
-  if (document.hidden) { stop(); return; }
+  if (document.hidden || !navigator.onLine) { stop(); return; }
   if (pending.size && flushTimer === undefined) {
     flushTimer = window.setTimeout(flushNow, 180 + Math.random() * 180);
   }
@@ -66,20 +83,27 @@ function connect() {
     stream = null;
   }
   clearReconnect();
-  if (typeof EventSource === "undefined") { enableFallback(); return; }
+  watchSilence();
+  if (typeof EventSource === "undefined") {
+    if (missedBaseline) enqueue(STORE_AREAS);
+    missedBaseline = false;
+    return;
+  }
   const connection = new EventSource("/api/v1/store/changes");
   stream = connection;
   connection.onmessage = (event) => {
-    if (connection !== stream) return;
+    if (connection !== stream || !validStoreRevision(event.data)) return;
     reconnectFailures = 0;
-    window.clearInterval(fallback);
+    window.clearTimeout(fallback);
     fallback = undefined;
-    enqueue(changedAreas(previous, event.data));
+    watchSilence();
+    enqueue(changedAreas(previous, event.data, missedBaseline));
+    missedBaseline = false;
     previous = event.data;
   };
   connection.onerror = () => {
     if (connection !== stream) return;
-    enableFallback();
+    if (!previous) missedBaseline = true;
     if (connection.readyState === EventSource.CLOSED) {
       connection.close();
       stream = null;
@@ -89,7 +113,12 @@ function connect() {
 }
 
 function onOnline() {
-  if (document.hidden || !listeners.size) return;
+  if (!listeners.size) return;
+  // Keep a single catch-up batch for a tab that came back online while hidden.
+  if (document.hidden) {
+    enqueue(STORE_AREAS);
+    return;
+  }
   reconnectFailures = 0;
   clearReconnect();
   if (stream && stream.readyState === EventSource.CLOSED) {
@@ -110,6 +139,7 @@ export function useStoreChanges(callback: Listener, enabled = true) {
       document.addEventListener("visibilitychange", connect);
       window.addEventListener("pageshow", connect);
       window.addEventListener("pagehide", stop);
+      window.addEventListener("offline", stop);
       window.addEventListener("online", onOnline);
       connect();
     }
@@ -119,9 +149,11 @@ export function useStoreChanges(callback: Listener, enabled = true) {
       document.removeEventListener("visibilitychange", connect);
       window.removeEventListener("pageshow", connect);
       window.removeEventListener("pagehide", stop);
+      window.removeEventListener("offline", stop);
       window.removeEventListener("online", onOnline);
       stop();
       previous = null;
+      missedBaseline = false;
       reconnectFailures = 0;
       pending.clear();
     };

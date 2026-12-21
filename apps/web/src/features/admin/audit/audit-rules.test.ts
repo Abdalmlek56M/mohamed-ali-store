@@ -5,6 +5,7 @@ import {
   actorsLine,
   auditOutcomeKey,
   auditRangeUtc,
+  auditStory,
   auditGroup,
   auditValue,
   auditView,
@@ -211,5 +212,31 @@ describe("pro audit content diffs", () => {
       { kind: "added", text: "3" },
       { kind: "same", text: "year warranty" }
     ]);
+  });
+});
+
+describe("audit sentences", () => {
+  const item = { action: "Updated", entity: "stock_items", entityId: "abc", linkedNames: { abc: "GPU", other: "CPU" } };
+  it("selects the price even when a technical stamp and status come first", () => {
+    const story = auditStory({ ...item, changes: [{ field: "UpdatedAtUtc", after: 1 }, { field: "Status", after: "Active" }, { field: "Price", before: 5000, after: 0 }] });
+    assert.equal(story.key, "edit");
+    assert.equal(story.primary?.field, "Price");
+    assert.equal(story.rows.length, 2);
+    assert.equal(story.title, "GPU");
+    assert.equal(story.current, true);
+  });
+  it("keeps historical names and separates restoring values from deleting a record", () => {
+    for (const action of ["Restored", "ValuesRestored", "SoftDeleted", "Deleted", "Created"]) {
+      const story = auditStory({ ...item, action, changes: [{ field: "ModelName", before: "Old" }] });
+      assert.equal(story.title, "Old");
+      assert.equal(story.current, false);
+      assert.equal(story.key, action);
+    }
+  });
+  it("keeps masked, structured and unrecognized changes out of sentence values", () => {
+    for (const before of ["***", { nested: "private" }, '["internal"]', "x".repeat(140)]) {
+      assert.equal(auditStory({ ...item, changes: [{ field: "Price", before, after: 12 }] }).primary, undefined);
+    }
+    assert.equal(auditStory({ ...item, linkedNames: {}, changes: [] }).title, null);
   });
 });

@@ -196,12 +196,38 @@ public sealed record CustomizerSectionConfig(
     int ColumnsMobile = 2,
     string LayoutStyle = CustomizerSectionLayout.Rail);
 
+/// <summary>Only layout references are versioned. Live availability always comes from the banner service.</summary>
+public sealed record BannerRowConfig(string Layout, IReadOnlyList<Guid> BannerIds, bool ReverseMobile = false)
+{
+    public static IReadOnlyList<BannerRowConfig> Validate(IReadOnlyList<BannerRowConfig>? rows)
+    {
+        if (rows is null) return [];
+        if (rows.Count > 24) throw new StorefrontException(400, "Too many banner rows.");
+        var assigned = new HashSet<Guid>();
+        foreach (var row in rows)
+        {
+            var slots = row?.Layout switch
+            {
+                "full" => 1,
+                "equal" or "wideFirst" or "wideLast" => 2,
+                "thirds" => 3,
+                _ => 0
+            };
+            if (slots == 0 || row?.BannerIds is not { Count: > 0 } ids || ids.Count > slots ||
+                ids.Any(id => id == Guid.Empty || !assigned.Add(id)))
+                throw new StorefrontException(400, "Invalid or repeated banner in the row layout.");
+        }
+        return rows;
+    }
+}
+
 public sealed record HomepageLayoutConfig(
     string HeroLayout = "split",
     string MobileHeroLayout = MobileHeroLayouts.Inherit,
     int StripColumnsDesktop = 2,
     int StripColumnsMobile = 1,
-    IReadOnlyList<CustomizerSectionConfig>? Sections = null)
+    IReadOnlyList<CustomizerSectionConfig>? Sections = null,
+    IReadOnlyList<BannerRowConfig>? BannerRows = null)
 {
     private static readonly Regex SafeSectionId = new("^[a-zA-Z0-9_-]{2,64}$", RegexOptions.Compiled);
 
@@ -321,7 +347,8 @@ public sealed record HomepageLayoutConfig(
             MobileHeroLayout: mobileHero,
             StripColumnsDesktop: stripDesktop,
             StripColumnsMobile: stripMobile,
-            Sections: result);
+            Sections: result,
+            BannerRows: BannerRowConfig.Validate(BannerRows));
     }
 }
 

@@ -3,8 +3,9 @@ import type { CategoryNode } from "../../lib/categories.ts";
 import { localizedName } from "../../lib/localized-name.ts";
 
 /** The issue codes the builder rules produce (`BuilderRules.cs`); the wording lives in the `builder.issues` messages. */
-const MESSAGE_KEYS: Record<string, "specMismatch" | "overLimit"> = {
+const MESSAGE_KEYS: Record<string, "specMismatch" | "overLimit" | "requiresBuild"> = {
   SpecMismatch: "specMismatch",
+  RequiresBuild: "requiresBuild",
   OverLimit: "overLimit"
 };
 

@@ -9,8 +9,9 @@ import { ICON_STROKE } from "@/components/ds/variants";
 import { listSeparator } from "@/lib/format";
 import { TextField } from "@/features/admin/kit/TextField";
 import { SearchBox } from "../kit/FilterBar";
+import { PosSupplierPicker } from "./PosSupplierPicker";
 import { FormSection, usePosError, type SetForm } from "./pos-parts";
-import { searchCustomers, type PosCustomer as FoundCustomer } from "./pos-api";
+import { searchCustomers, type PosCustomer as FoundCustomer, type PosSupplier } from "./pos-api";
 import { customerSearchReady, posPhone, posPhoneValid, type PosField, type PosForm } from "./pos-rules";
 
 interface PosCustomerProps {
@@ -19,6 +20,8 @@ interface PosCustomerProps {
   errors: readonly PosField[];
   /** Takes the picked customer's phone and fills the fields the cashier left empty. */
   onPick: (customer: FoundCustomer) => void;
+  canPickSupplier: boolean;
+  onSupplierPick: (supplier?: PosSupplier) => void;
 }
 
 type Search = { status: "idle" | "busy" | "failed" } | { status: "done"; customers: FoundCustomer[] };
@@ -42,7 +45,7 @@ function Notice({ tone, icon, children, action }: { tone: "known" | "new" | "off
  * The customer step: search past buyers by phone or name and pick one (their details fill what is still empty), or type a new
  * customer, who is registered with the sale. A typed phone that belongs to a past buyer offers their details.
  */
-export function PosCustomer({ form, set, errors, onPick }: PosCustomerProps) {
+export function PosCustomer({ form, set, errors, onPick, canPickSupplier, onSupplierPick }: PosCustomerProps) {
   const t = useTranslations("admin.pos.customer");
   const locale = useLocale();
   const error = usePosError(errors);
@@ -87,16 +90,26 @@ export function PosCustomer({ form, set, errors, onPick }: PosCustomerProps) {
   const known = check?.phone === phone && check.status === "done" ? check.customer : undefined;
 
   return (
-    <FormSection title={t("title")} hint={t("hint")}>
+    <FormSection icon={User} title={t("title")} hint={t("hint")}>
+      {canPickSupplier || form.supplier ? (
+        <PosSupplierPicker supplier={form.supplier} onPick={(supplier) => {
+          latest.current = "";
+          setSearch({ status: "idle" });
+          setCheck(null);
+          setUsed(null);
+          onSupplierPick(supplier);
+        }} />
+      ) : null}
+      {form.supplier ? null : <>
       <div className="flex flex-col gap-2">
-        <SearchBox key={searchKey} label={t("search")} value="" onChange={find} focusKey="pos-customer" />
+        <SearchBox fill key={searchKey} label={t("search")} value="" onChange={find} focusKey="pos-customer" />
         {search.status === "busy" ? <p role="status" className="m-0 text-body text-text-2">{t("finding")}</p> : null}
         {search.status === "failed" ? <p role="alert" className="m-0 text-body text-danger">{t("failed")}</p> : null}
         {search.status === "done" && search.customers.length === 0 ? <p role="status" className="m-0 text-body text-text-2">{t("noMatch")}</p> : null}
         {search.status === "done" && search.customers.length > 0 ? (
           <ul aria-label={t("results")} className="m-0 flex list-none flex-col gap-1.5 p-0">
             {search.customers.map((customer) => (
-              <li key={customer.phone} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-sm border border-border px-3 py-2">
+              <li key={customer.phone} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-border px-3 py-2">
                 <span className="flex min-w-0 items-center gap-2.5">
                   <span className="text-text-2"><User className="size-[18px]" strokeWidth={ICON_STROKE} aria-hidden="true" /></span>
                   <span className="flex min-w-0 flex-col">
@@ -139,6 +152,7 @@ export function PosCustomer({ form, set, errors, onPick }: PosCustomerProps) {
         </div>
         <TextField label={t("email")} name="email" type="email" ltr value={form.email} onChange={(value) => set("email", value)} autoComplete="off" error={error("email")} />
       </div>
+      </>}
       <label className="flex min-h-10 items-center gap-2.5 self-start text-body text-text-2">
         <input type="checkbox" checked={form.phoneHasWhatsApp} onChange={(event) => set("phoneHasWhatsApp", event.target.checked)} className="h-[18px] w-[18px] accent-primary" />
         {t("whatsapp")}

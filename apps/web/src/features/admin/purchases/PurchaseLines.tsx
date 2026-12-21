@@ -2,14 +2,14 @@
 
 import { Boxes } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button as DsButton } from "@/components/ds/Button";
 import type { Brand } from "../brands/brands-api";
 import type { Category } from "../categories/categories-api";
 import type { PartnerSource } from "../stock/use-partners";
 import { BulkSerialBatchDialog } from "./BulkSerialBatchDialog";
 import { PurchaseLineCard } from "./PurchaseLineCard";
-import { dropPhotoCopy, emptyLine, repeatedSerialLines, type LineForm, type MissingField } from "./purchase-rules";
+import { dropPhotoCopy, emptyLine, MAX_PURCHASE_LINES, repeatedSerialLines, serialKey, type LineForm, type MissingField } from "./purchase-rules";
 import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
@@ -35,13 +35,12 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
   onBrandCreated?: (brand: Brand) => void;
 }) {
   const t = useTranslations("admin.purchases.lines");
-  const locale = useLocale();
-  const isAr = locale === "ar";
-  const [scanKey, setScanKey] = useState<string | null>(null);
+  const atLimit = lines.length >= MAX_PURCHASE_LINES;
   const [batchOpen, setBatchOpen] = useState(false);
   const repeated = repeatedSerialLines(lines);
+  const replaceEmptyLine = lines.length === 1 && JSON.stringify(lines[0]) === JSON.stringify(emptyLine(lines[0]!.key));
   const existingSerials = useMemo(
-    () => new Set(lines.map((line) => line.serialNumber.trim().toLowerCase()).filter(Boolean)),
+    () => new Set(lines.map((line) => serialKey(line.serialNumber)).filter(Boolean)),
     [lines]
   );
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(
@@ -55,21 +54,15 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
     setOpenKeys((current) => (next.length > 3 ? new Set([line.key]) : new Set([...current, line.key])));
   }
 
-  /** Repeats a line right after itself (same model and prices, no serial) and returns the copy's key. */
-  function duplicate(index: number): string | null {
+  /** Repeats a line right after itself (same model and prices, no serial) only on explicit request. */
+  function duplicate(index: number) {
     const source = lines[index];
-    if (!source) return null;
-    const copy = dropPhotoCopy({ ...source, key: newLineKey(), serialNumber: "" });
+    if (!source || atLimit) return;
+    const copy = dropPhotoCopy({ ...source, id: undefined, key: newLineKey(), serialNumber: "" });
     const next = [...lines];
     next.splice(index + 1, 0, copy);
     onChange(next);
     setOpenKeys((current) => new Set([...current, copy.key]));
-    return copy.key;
-  }
-
-  /** A scanner ends each serial with Enter: a scanned serial repeats the line below it and moves to its serial field for the next one. */
-  function scanNext(index: number) {
-    if (lines[index]?.serialNumber.trim()) setScanKey(duplicate(index));
   }
 
   function remove(key: string) {
@@ -84,18 +77,17 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
   function appendBatch(batchLines: LineForm[]) {
     if (batchLines.length === 0) return;
     // If the purchase currently only has one blank untouched line, replace it cleanly with the scanned batch.
-    const onlyEmpty = lines.length === 1 && !lines[0]?.modelName.trim() && !lines[0]?.serialNumber.trim();
-    const next = onlyEmpty ? batchLines : [...lines, ...batchLines];
+    const next = replaceEmptyLine ? batchLines : [...lines, ...batchLines];
     onChange(next);
     setOpenKeys(new Set([batchLines[0]!.key]));
   }
 
   return (
-    <section data-field="lines" tabIndex={-1} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-5 focus:outline-2 focus:outline-offset-2 focus:outline-focus">
+    <section data-field="lines" tabIndex={-1} className="flex flex-col gap-3 rounded-2xl border border-border bg-surface p-3 sm:p-5 focus:outline-2 focus:outline-offset-2 focus:outline-focus">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="m-0 text-[17px] font-bold">{t("title")}</h2>
-        <DsButton type="button" variant="outline" size="sm" iconStart={Boxes} onClick={() => setBatchOpen(true)}>
-          {isAr ? "تسجيل كمية بالسيريالات" : "Bulk Serial Batch"}
+        <DsButton type="button" variant="outline" size="sm" iconStart={Boxes} disabled={atLimit} onClick={() => setBatchOpen(true)}>
+          {t("openBatch")}
         </DsButton>
       </div>
       <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -103,7 +95,7 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
           <PurchaseLineCard
             key={line.key} line={line} index={index} tree={tree} brands={brands} partners={partners} warrantyLabels={warrantyLabels} errors={errors}
             missingFields={missing.filter((entry) => entry.line === index).map((entry) => entry.field)}
-            submitted={submitted} open={openKeys.has(line.key)} serialRepeated={repeated.has(line.key)} focusSerial={line.key === scanKey}
+            submitted={submitted} open={openKeys.has(line.key)} serialRepeated={repeated.has(line.key)}
             onToggle={() => setOpenKeys((current) => {
               const next = new Set(current);
               if (next.has(line.key)) next.delete(line.key);
@@ -112,18 +104,15 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
             })}
             onChange={(next) => onChange(lines.map((entry) => (entry.key === line.key ? next : entry)))}
             onRemove={lines.length > 1 ? () => remove(line.key) : null}
-            onDuplicate={() => void duplicate(index)}
-            onScanNext={() => scanNext(index)}
+            onDuplicate={atLimit ? null : () => duplicate(index)}
             onBrandCreated={onBrandCreated}
           />
         ))}
       </ul>
       {lines.length < minLines ? <p role="status" className="m-0 text-sm font-bold text-danger">{t("needMore", { count: minLines })}</p> : null}
       <div className="flex flex-wrap items-center gap-2">
-        <Button icon={PlusIcon} className="self-start" onClick={add}>{t("add")}</Button>
-        <DsButton type="button" variant="outline" size="sm" iconStart={Boxes} onClick={() => setBatchOpen(true)}>
-          {isAr ? "إضافة كمية بالسيريالات (مسح متتالي)" : "Add Bulk Serial Batch"}
-        </DsButton>
+        <Button disabled={atLimit} icon={PlusIcon} className="self-start" onClick={add}>{t("add")}</Button>
+        {atLimit ? <span role="status" className="text-small text-text-2">{t("lineLimit")}</span> : null}
       </div>
       <p className="m-0 text-xs text-text-3">{t("modelHint")}</p>
       {batchOpen ? (
@@ -133,6 +122,7 @@ export function PurchaseLines({ lines, minLines, tree, brands, partners, warrant
           partners={partners}
           warrantyLabels={warrantyLabels}
           existingSerials={existingSerials}
+          maxUnits={Math.max(0, MAX_PURCHASE_LINES - lines.length + Number(replaceEmptyLine))}
           newKey={newLineKey}
           onBrandCreated={onBrandCreated}
           onCommit={appendBatch}

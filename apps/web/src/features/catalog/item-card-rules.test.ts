@@ -29,6 +29,8 @@ describe("toItemCard", () => {
     assert.equal(model.card.brand, "MSI");
     assert.equal(model.card.condition, "new");
     assert.equal(model.card.price, 20000);
+    assert.equal(model.card.comparison?.category, "graphics-cards");
+    assert.equal(model.card.comparison?.standalone?.price, 20000);
     assert.equal(model.card.href, "/p/msi-rtx-4060");
     assert.equal(model.card.imageSrc, "/api/v1/catalog/media/p/a-thumb.webp");
     assert.equal(model.card.spec, "8 GB · 128-bit");
@@ -45,6 +47,8 @@ describe("toItemCard", () => {
   it("starts the cart line with the first offered option, and carries the warranty only while it is on", () => {
     const off = toItemCard(item({ priceOptions: ["InBuild", "Alone"] }), context);
     assert.ok(off && off.action.kind === "cart");
+    assert.equal(off.card.comparison?.standalone?.price, 20000);
+    assert.equal(off.card.comparison?.option, "InBuild");
     assert.deepEqual([off.action.line.priceOption, off.action.line.unitPrice, off.action.line.warrantyLabel], ["InBuild", 18000, null]);
     const on = toItemCard(item(), { ...context, warrantyEnabled: true });
     assert.ok(on && on.action.kind === "cart");

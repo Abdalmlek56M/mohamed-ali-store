@@ -24,4 +24,11 @@ public static class PermissionAuthorizationExtensions
             policy.RequireAuthenticatedUser();
             policy.AddRequirements(new PermissionRequirement(permission));
         });
+
+    public static RouteHandlerBuilder RequireOwner(this RouteHandlerBuilder endpoint) =>
+        endpoint.RequireAuthorization(policy =>
+        {
+            policy.RequireAuthenticatedUser();
+            policy.RequireRole("Owner");
+        });
 }

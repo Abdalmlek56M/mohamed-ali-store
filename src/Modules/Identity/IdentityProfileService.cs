@@ -24,16 +24,29 @@ public sealed class IdentityProfileService(
             .Select(item => item.Person.FullName).SingleOrDefaultAsync(cancellationToken);
     }
 
-    /// <summary>The name and avatar of the active accounts among <paramref name="accountIds"/>, by account id (unknown or inactive accounts are left out).</summary>
+    /// <summary>The safe public display name and avatar of the active accounts among <paramref name="accountIds"/>, by account id (unknown or inactive accounts are left out).</summary>
     public async Task<IReadOnlyDictionary<Guid, AccountAuthor>> GetAuthorsAsync(IEnumerable<Guid> accountIds, CancellationToken cancellationToken = default)
     {
         var ids = accountIds.Distinct().ToArray();
         if (ids.Length == 0) return new Dictionary<Guid, AccountAuthor>();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.UserAccounts.AsNoTracking()
+        var rows = await db.UserAccounts.AsNoTracking()
             .Where(account => ids.Contains(account.Id) && account.IsActive)
-            .Select(account => new AccountAuthor(account.Id, account.Username, account.AvatarStorageKey))
-            .ToDictionaryAsync(author => author.Id, cancellationToken);
+            .Select(account => new { account.Id, account.Person.FullName, account.AvatarStorageKey })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(
+            row => row.Id,
+            row => new AccountAuthor(row.Id, FormatPublicAuthorName(row.FullName), row.AvatarStorageKey));
+    }
+
+    public static string FormatPublicAuthorName(string? fullName)
+    {
+        var first = fullName?
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .FirstOrDefault();
+        if (string.IsNullOrWhiteSpace(first) || first.Contains('@'))
+            return "Mohamed Ali customer";
+        return first;
     }
 
     /// <summary>Sets (or, with null, removes) the active account's avatar and returns the key it had before; 401 when the account is not active.</summary>

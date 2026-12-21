@@ -44,9 +44,12 @@ public static class CommunityBuildEndpoints
         CancellationToken ct) =>
         TypedResults.Ok(await reactions.RemoveAsync(token, context.RequireUserId(), kind, ct));
 
-    private static async Task<Ok<PagedResult<CustomerBuildModerationView>>> ModerationAsync(CommunityBuildService community, CancellationToken ct,
-        BuildModerationStatus status = BuildModerationStatus.Pending, int page = 1, int pageSize = 25) =>
-        TypedResults.Ok(await community.ModerationAsync(status, page, pageSize, ct));
+    private static async Task<Ok<PagedResult<CustomerBuildModerationView>>> ModerationAsync(HttpContext context, CommunityBuildService community, CancellationToken ct,
+        BuildModerationStatus status = BuildModerationStatus.Pending, int page = 1, int pageSize = 25)
+    {
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await community.ModerationAsync(status, page, pageSize, ct));
+    }
 
     private static async Task<Ok<CustomerBuildModerationView>> DecideAsync(string token, BuildDecisionRequest request, HttpContext context, CommunityBuildService community,
         CancellationToken ct) =>

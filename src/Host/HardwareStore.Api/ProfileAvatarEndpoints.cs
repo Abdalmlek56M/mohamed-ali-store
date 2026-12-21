@@ -25,7 +25,17 @@ public static class ProfileAvatarEndpoints
         var accountId = context.RequireUserId();
         var upload = await CatalogEndpoints.ReadSingleImageAsync(context, options, cancellationToken);
         var storageKey = await media.SaveAssetImageAsync("avatars", accountId, Guid.CreateVersion7(), upload, cancellationToken);
-        await DeleteOldFileAsync(media, await profiles.ReplaceAvatarAsync(accountId, storageKey, cancellationToken));
+        string? previousKey;
+        try
+        {
+            previousKey = await profiles.ReplaceAvatarAsync(accountId, storageKey, cancellationToken);
+        }
+        catch
+        {
+            await DeleteOldFileAsync(media, storageKey);
+            throw;
+        }
+        await DeleteOldFileAsync(media, previousKey);
         context.Response.Headers.CacheControl = "no-store";
         return TypedResults.Ok(new AvatarUploadResponse(storageKey));
     }

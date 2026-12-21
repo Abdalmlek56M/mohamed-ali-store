@@ -19,6 +19,7 @@ import {
 } from "./expenses-api";
 import { SaveIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
+import { recurringExpenseValid } from "./expense-rules";
 
 function Check({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
   return (
@@ -50,7 +51,7 @@ export function RecurringExpenseDialog({ template, types, accounts, canSeeVaults
   const [accountId, setAccountId] = useState(template?.moneyAccountId ?? "");
   const [note, setNote] = useState(template?.note ?? "");
   const [isActive, setIsActive] = useState(template?.isActive ?? true);
-  const valid = category !== "" && Number(amount) > 0 && Number(day) >= 1 && Number(day) <= 28;
+  const valid = recurringExpenseValid(category, amount, day);
 
   async function save() {
     if (!valid) return;
@@ -91,11 +92,13 @@ export function RecurringExpenseDialog({ template, types, accounts, canSeeVaults
           error={submit.errors.fields.category} />
         <div className="grid grid-cols-2 gap-3">
           <TextField label={t("amount")} name="amount" type="number" ltr value={amount} onChange={setAmount} error={submit.errors.fields.amount} />
-          <TextField label={t("day")} name="dayOfMonth" type="number" ltr value={day} onChange={setDay} error={submit.errors.fields.dayOfMonth} />
+          <TextField label={t("day")} name="dayOfMonth" type="number" step="1" ltr value={day} onChange={setDay} error={submit.errors.fields.dayOfMonth} />
         </div>
         {canSeeVaults ? (
           <SelectField label={t("account")} name="moneyAccountId" value={accountId} onChange={setAccountId}
-            options={[{ value: "", label: t("defaultAccount") }, ...accounts.map((account) => ({ value: account.id, label: joinValues([account.name, formatEgp(account.balance, locale)], locale) }))]} />
+            options={[{ value: "", label: t("defaultAccount") }, ...accounts.filter((account) => account.isActive || account.id === accountId).map((account) => ({
+              value: account.id, label: joinValues([account.name, formatEgp(account.balance, locale)], locale), disabled: !account.isActive
+            }))]} />
         ) : null}
         <TextAreaField label={t("note")} name="note" value={note} onChange={setNote} rows={2} maxLength={1000} hint={t("noteHint")} />
         <Check label={t("active")} checked={isActive} onChange={setIsActive} />

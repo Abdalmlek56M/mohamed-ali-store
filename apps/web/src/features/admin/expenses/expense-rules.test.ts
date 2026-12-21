@@ -7,6 +7,7 @@ import {
   expenseValid,
   parseExpensePeriod,
   paidFrom,
+  recurringExpenseValid,
   toExpenseCreate
 } from "./expense-rules.ts";
 
@@ -33,7 +34,16 @@ describe("expense form", () => {
     assert.equal(expenseValid(form), false);
     assert.equal(expenseValid({ ...form, amount: "0", category: "إيجار" }), false);
     assert.equal(expenseValid({ ...form, amount: "500", category: "إيجار" }), true);
+    assert.equal(expenseValid({ ...form, amount: "19.90", category: "إيجار" }), true);
+    assert.equal(expenseValid({ ...form, amount: "1.003", category: "إيجار" }), false);
     assert.equal(expenseValid({ ...form, amount: "500", category: "إيجار", date: "18/11/2026" }), false);
+  });
+
+  it("requires a piastre amount and a whole recurring day from 1 to 28", () => {
+    assert.equal(recurringExpenseValid("إيجار", "19.90", "28"), true);
+    assert.equal(recurringExpenseValid("إيجار", "0.005", "28"), false);
+    assert.equal(recurringExpenseValid("إيجار", "19.90", "2.5"), false);
+    assert.equal(recurringExpenseValid("إيجار", "19.90", "29"), false);
   });
 
   it("maps the payer choice to exactly one field and always a general overhead", () => {

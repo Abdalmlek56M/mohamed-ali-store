@@ -1,5 +1,6 @@
 "use client";
 
+import { DisbursementAccount } from "./DisbursementAccount";
 import { useLocale, useTranslations } from "next-intl";
 import { SelectField } from "@/features/admin/kit/SelectField";
 import { TextAreaField } from "@/features/admin/kit/TextAreaField";
@@ -51,7 +52,7 @@ export function PurchasePayment({ form, errors, missing, submitted, onChange }: 
       {hasMoney(form.paymentMethod) ? (
         <label className="flex items-start gap-2 rounded-xl border border-border bg-surface-2 p-3 text-sm">
           <input
-            type="checkbox" checked={form.payFromCash} onChange={(event) => set({ payFromCash: event.target.checked })}
+            type="checkbox" checked={form.payFromCash} onChange={(event) => set({ payFromCash: event.target.checked, moneyAccountId: "" })}
             className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
           />
           <span className="flex flex-col gap-0.5">
@@ -60,6 +61,9 @@ export function PurchasePayment({ form, errors, missing, submitted, onChange }: 
           </span>
         </label>
       ) : null}
+      {hasMoney(form.paymentMethod) && form.payFromCash && paid > 0 && (
+        <DisbursementAccount method={form.paymentMethod} value={form.moneyAccountId ?? ""} onChange={moneyAccountId => set({ moneyAccountId })} />
+      )}
       {hasTradeIn(form.paymentMethod) ? (
         <TextAreaField label={t("tradeInNote")} name="tradeInNote" value={form.tradeInNote} onChange={(tradeInNote) => set({ tradeInNote })} rows={2} maxLength={500} hint={t("tradeInHint")} error={errorFor("tradeInNote")} />
       ) : null}

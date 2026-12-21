@@ -4,6 +4,7 @@ using HardwareStore.Common.Infrastructure.Audit;
 using HardwareStore.Modules.Auditing;
 using HardwareStore.Modules.Catalog;
 using HardwareStore.Modules.Identity;
+using HardwareStore.Modules.Retail;
 
 /// <summary>One entry of the business audit log as the admin screen shows it.</summary>
 public sealed record AuditEntryResponse(Guid Id, DateTimeOffset OccurredAtUtc, string ActorKind, Guid? ActorUserId, string? ActorName,
@@ -21,7 +22,7 @@ public sealed record AuditDayResponse(DateOnly Date, int Count, IReadOnlyList<st
 /// The business audit log across modules: the Auditing module owns the rows, Identity names the actors and each module
 /// registers the kinds whose earlier values can be put back (<see cref="IAuditRestoreTarget"/>); Host composes them.
 /// </summary>
-public sealed class AuditLogService(AuditEntryStore store, UserDisplayNames names, CatalogNames catalogNames, IEnumerable<IAuditRestoreTarget> targets,
+public sealed class AuditLogService(AuditEntryStore store, UserDisplayNames names, CatalogNames catalogNames, StockModelLookupService stockModels, IEnumerable<IAuditRestoreTarget> targets,
     TimeProvider timeProvider, TimeZoneInfo businessZone)
 {
     /// <summary>A log older than this many months is read through the entries list and its date range.</summary>
@@ -69,7 +70,10 @@ public sealed class AuditLogService(AuditEntryStore store, UserDisplayNames name
     public async Task<AuditEntryResponse> GetAsync(Guid id, CancellationToken cancellationToken)
     {
         var entry = await store.FindAsync(id, cancellationToken) ?? throw new AuditException(404, "Audit entry not found.");
-        return (await ToResponsesAsync([entry], cancellationToken)).Single() with { LinkedNames = await LinkedNamesAsync(entry.Changes, cancellationToken) };
+        var response = (await ToResponsesAsync([entry], cancellationToken)).Single();
+        var linked = new Dictionary<Guid, string>(await LinkedNamesAsync(entry.Changes, cancellationToken));
+        foreach (var (key, name) in response.LinkedNames) linked[key] = name;
+        return response with { LinkedNames = linked };
     }
 
     public Task<AuditFilterLists> FiltersAsync(CancellationToken cancellationToken) => store.FiltersAsync(cancellationToken);
@@ -81,17 +85,15 @@ public sealed class AuditLogService(AuditEntryStore store, UserDisplayNames name
         var target = TargetOf(entry) ?? throw new AuditException(409, "This kind of record cannot be restored.");
         var restorable = AuditRules.RestorableChanges(entry.Action, target.RestorableFields, entry.Changes);
         if (restorable.Count == 0) throw new AuditException(409, "This entry has no field that can be restored.");
-        var current = await target.ReadCurrentAsync(entry.EntityId, cancellationToken) ?? throw new AuditException(404, "The record no longer exists.");
-        AuditRules.EnsureUnchangedSince(restorable, current);
         using (AuditRestoreScope.Begin(entry.Id))
-            await target.ApplyAsync(entry.EntityId, restorable.ToDictionary(change => change.Field, change => change.Before), cancellationToken);
+            await target.RestoreAsync(entry.EntityId, restorable, cancellationToken);
     }
 
     /// <summary>The range as an export table, newest first (Cairo time), at most <see cref="ExportRules.ReadLimit"/> rows.</summary>
     public async Task<ExportTable> ExportAsync(DateOnly from, DateOnly to, CancellationToken cancellationToken)
     {
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
-        var rows = await ToResponsesAsync(await store.ListAsync(fromUtc, toUtc, ExportRules.ReadLimit, cancellationToken), cancellationToken);
+        var rows = await ToResponsesAsync(await store.ListAsync(fromUtc, toUtc, ExportRules.ReadLimit, cancellationToken), cancellationToken, includeNames: false);
         return new ExportTable(
             ["time", "actor", "actor kind", "ip", "device", "module", "entity", "entity id", "action", "changes"],
             [.. rows.Select(row => (IReadOnlyList<ExportCell>)
@@ -114,12 +116,29 @@ public sealed class AuditLogService(AuditEntryStore store, UserDisplayNames name
     private IAuditRestoreTarget? TargetOf(AuditEntryView entry) =>
         targets.SingleOrDefault(target => target.Module == entry.Module && target.Entity == entry.Entity);
 
-    private async Task<IReadOnlyList<AuditEntryResponse>> ToResponsesAsync(IReadOnlyList<AuditEntryView> entries, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<AuditEntryResponse>> ToResponsesAsync(IReadOnlyList<AuditEntryView> entries, CancellationToken cancellationToken, bool includeNames = true)
     {
         var actorNames = await names.NamesAsync([.. entries.Select(entry => entry.ActorUserId).OfType<Guid>().Distinct()], cancellationToken);
+        Guid[] Ids(string module, string entity) => includeNames
+            ? [.. entries.Where(e => e.Module == module && e.Entity == entity).Select(e => e.EntityId)
+                .Select(id => Guid.TryParse(id, out var key) ? key : Guid.Empty).Where(id => id != Guid.Empty).Distinct()]
+            : [];
+        var stock = await stockModels.NamesAsync(Ids("Retail", "stock_items"), cancellationToken);
+        var products = await catalogNames.NamesAsync(Ids("Catalog", "products"), cancellationToken);
+        IReadOnlyDictionary<Guid, string> Subject(AuditEntryView entry)
+        {
+            var lookup = (entry.Module, entry.Entity) switch
+            {
+                ("Retail", "stock_items") => stock,
+                ("Catalog", "products") => products,
+                _ => EmptyNames
+            };
+            return Guid.TryParse(entry.EntityId, out var id) && lookup.TryGetValue(id, out var name)
+                ? new Dictionary<Guid, string> { [id] = name } : EmptyNames;
+        }
         return [.. entries.Select(entry => new AuditEntryResponse(entry.Id, entry.OccurredAtUtc, entry.ActorKind, entry.ActorUserId,
             entry.ActorUserId is { } actor ? actorNames.GetValueOrDefault(actor) : null, entry.ActorIp, entry.ActorUserAgent, entry.CorrelationId,
             entry.Module, entry.Entity, entry.EntityId, entry.Action, entry.Changes, entry.RestoredFromEntryId,
-            AuditRules.RestorableChanges(entry.Action, TargetOf(entry)?.RestorableFields, entry.Changes).Count > 0, EmptyNames))];
+            AuditRules.RestorableChanges(entry.Action, TargetOf(entry)?.RestorableFields, entry.Changes).Count > 0, Subject(entry)))];
     }
 }

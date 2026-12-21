@@ -122,7 +122,12 @@ public sealed class IdentitySessionService
             .Where(session => session.UserAccountId == accountId &&
                               session.RevokedAtUtc == null &&
                               session.IdleExpiresAtUtc > now &&
-                              session.AbsoluteExpiresAtUtc > now)
+                              session.AbsoluteExpiresAtUtc > now &&
+                              db.UserAccounts.Any(user => user.Id == session.UserAccountId &&
+                                                          user.IsActive &&
+                                                          user.AuthorizationVersion == session.AuthorizationVersion) &&
+                              db.AuthorizationStates.Any(state => state.Id == 1 &&
+                                                                  state.RbacRevision == session.RbacRevision))
             .Select(session => new
             {
                 session.PublicId,
@@ -180,11 +185,18 @@ public sealed class IdentitySessionService
 
         await using var db = await _contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        _ = await LockAccountAsync(db, accountId, cancellationToken) ?? throw InvalidSession();
+        var now = UtcNow();
+        var account = await LockAccountAsync(db, accountId, cancellationToken) ?? throw InvalidSession();
+        if (!account.IsActive)
+            throw InvalidSession();
         var currentExists = await db.AuthSessions.AsNoTracking().AnyAsync(
             session => session.UserAccountId == accountId &&
                        session.SessionKeyHash == currentHash &&
-                       session.RevokedAtUtc == null,
+                       session.RevokedAtUtc == null &&
+                       session.IdleExpiresAtUtc > now &&
+                       session.AbsoluteExpiresAtUtc > now &&
+                       session.AuthorizationVersion == account.AuthorizationVersion &&
+                       db.AuthorizationStates.Any(state => state.Id == 1 && state.RbacRevision == session.RbacRevision),
             cancellationToken);
         if (!currentExists)
             throw InvalidSession();

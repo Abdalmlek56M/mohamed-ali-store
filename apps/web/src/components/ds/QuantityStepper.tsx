@@ -11,12 +11,14 @@ interface QuantityStepperProps {
   min?: number;
   max?: number;
   size?: Size;
+  /** Give compact editable rows 44px tap targets on phones. */
+  mobileTouch?: boolean;
   disabled?: boolean;
   className?: string;
 }
 
 /** Minus, value, plus. Both buttons stop at the bounds. */
-export function QuantityStepper({ value, onChange, min = 1, max, size = "md", disabled = false, className }: QuantityStepperProps) {
+export function QuantityStepper({ value, onChange, min = 1, max, size = "md", mobileTouch = false, disabled = false, className }: QuantityStepperProps) {
   const t = useTranslations("ds");
   const atMin = value <= min;
   const atMax = max !== undefined && value >= max;
@@ -30,6 +32,7 @@ export function QuantityStepper({ value, onChange, min = 1, max, size = "md", di
         "inline-flex items-stretch overflow-hidden rounded-sm border bg-surface",
         disabled ? "border-border bg-surface-3" : "border-border-strong",
         HEIGHT[size],
+        mobileTouch && "max-sm:min-h-[46px] max-sm:[&_button]:min-w-11",
         className
       )}
     >

@@ -147,15 +147,16 @@ export default async function ProductsPage({ params, searchParams }: Props) {
                 className="rounded-md border border-border bg-surface"
               />
             ) : (
-              <ul className={cx("grid gap-4 md:gap-5", list ? "grid-cols-1" : gridClass)}>
-                {models.map((model) => (
-                  <li key={model.code}>
-                    <StoreProductCard model={model} variant={list ? "list" : "grid"} sizes={list ? undefined : CARD_SIZES} displayOptions={cardOptions} />
+              <ul data-page={state.page} data-total={total} className={cx("product-list grid gap-4 md:gap-5", list ? "grid-cols-1" : gridClass)}>
+                {models.map((model, index) => (
+                  <li key={model.code} className="min-w-0">
+                    <StoreProductCard model={model} variant={list ? "list" : "grid"} sizes={list ? undefined : CARD_SIZES}
+                      eager={index < (list ? 1 : 2)} displayOptions={cardOptions} />
                   </li>
                 ))}
               </ul>
             )}
-            {total > PAGE_SIZE ? <Pagination page={state.page} pageSize={PAGE_SIZE} total={total} hrefFor={(page) => catalogHref(state, { page })} /> : null}
+            {total > PAGE_SIZE ? <Pagination className="product-pagination" page={state.page} pageSize={PAGE_SIZE} total={total} hrefFor={(page) => catalogHref(state, { page })} /> : null}
           </CatalogResults>
           <RequestPartNotice href={requestPartHref} />
         </div>

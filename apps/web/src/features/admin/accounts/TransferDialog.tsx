@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { SelectField } from "@/features/admin/kit/SelectField";
 import { TextAreaField } from "@/features/admin/kit/TextAreaField";
@@ -29,13 +29,18 @@ export function TransferDialog({ accounts, today, onDone, onClose }: { accounts:
     ...accounts.filter((account) => account.id !== skip).map((account) => ({ value: account.id, label: joinValues([account.name, formatEgp(account.balance, locale)], locale) }))
   ];
 
+  const attempt = useRef<{ payload: string; id: string } | null>(null);
   const [confirming, setConfirming] = useState(false);
   const nameOf = (id: string) => accounts.find((account) => account.id === id)?.name ?? "";
 
   async function save() {
     if (!transferValid(form)) return;
-    await submit.run(async () => {
-      await transferMoney(transferRequest(form));
+    const request = transferRequest(form);
+    const payload = JSON.stringify(request);
+    if (attempt.current?.payload !== payload) attempt.current = { payload, id: crypto.randomUUID() };
+    const body = { ...request, operationId: attempt.current.id };
+    await submit.run(async (headers) => {
+      await transferMoney(body, headers);
       onDone();
       onClose();
     }, t("done"));

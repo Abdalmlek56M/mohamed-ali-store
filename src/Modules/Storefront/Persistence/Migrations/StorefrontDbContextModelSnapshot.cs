@@ -732,6 +732,34 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("BelowCostApprovalReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("below_cost_approval_reason");
+
+                    b.Property<bool>("BelowCostApproved")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("below_cost_approved");
+
+                    b.Property<DateTimeOffset?>("BelowCostApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("below_cost_approved_at_utc");
+
+                    b.Property<Guid?>("BelowCostApprovedByUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("below_cost_approved_by_user_account_id");
+
+                    b.Property<DateTimeOffset?>("BelowCostScopeEndsAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("below_cost_scope_ends_at_utc");
+
+                    b.Property<string>("BelowCostScopeHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("below_cost_scope_hash");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -796,6 +824,8 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
 
                     b.ToTable("offers", null, t =>
                         {
+                            t.HasCheckConstraint("ck_offers_below_cost_approval", "(NOT below_cost_approved AND below_cost_approved_by_user_account_id IS NULL AND below_cost_approved_at_utc IS NULL AND below_cost_approval_reason IS NULL AND below_cost_scope_ends_at_utc IS NULL AND below_cost_scope_hash IS NULL) OR (below_cost_approved AND below_cost_approved_by_user_account_id IS NOT NULL AND below_cost_approved_at_utc IS NOT NULL AND below_cost_approval_reason IS NOT NULL AND below_cost_scope_ends_at_utc IS NOT NULL AND below_cost_scope_hash IS NOT NULL)");
+
                             t.HasCheckConstraint("ck_offers_status", "status IN ('Draft','Published','Cancelled')");
 
                             t.HasCheckConstraint("ck_offers_window", "ends_at_utc IS NULL OR ends_at_utc > starts_at_utc");
@@ -857,6 +887,35 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<bool>("AllowBelowCost")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("allow_below_cost");
+
+                    b.Property<int?>("ApprovedAvailableUnitsSnapshot")
+                        .HasColumnType("integer")
+                        .HasColumnName("approved_available_units_snapshot");
+
+                    b.Property<decimal?>("ApprovedLossPerUnitSnapshot")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("approved_loss_per_unit_snapshot");
+
+                    b.Property<decimal?>("ApprovedMinOfferPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("approved_min_offer_price");
+
+                    b.Property<decimal?>("ApprovedUnitCostSnapshot")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("approved_unit_cost_snapshot");
+
+                    b.Property<string>("ApprovedUnitIdsJson")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("approved_unit_ids");
+
                     b.Property<string>("DiscountType")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -907,6 +966,8 @@ namespace HardwareStore.Modules.Storefront.Persistence.Migrations
 
                     b.ToTable("offer_items", null, t =>
                         {
+                            t.HasCheckConstraint("ck_offer_items_below_cost_scope", "(NOT allow_below_cost AND approved_min_offer_price IS NULL AND approved_unit_ids IS NULL) OR (allow_below_cost AND approved_min_offer_price IS NOT NULL AND approved_min_offer_price > 0)");
+
                             t.HasCheckConstraint("ck_offer_items_discount_type", "discount_type IN ('FixedPrice','FixedAmount','Percent')");
 
                             t.HasCheckConstraint("ck_offer_items_kind", "item_kind IN ('Product','StockItem','Assembly')");

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { Crosshair, Megaphone, Truck } from "lucide-react";
 import { SelectField } from "@/features/admin/kit/SelectField";
 import { TextAreaField } from "@/features/admin/kit/TextAreaField";
 import { TextField } from "@/features/admin/kit/TextField";
@@ -32,7 +33,7 @@ export function PosDelivery({ form, set, errors, governorates, leadSources }: Po
 
   return (
     <>
-      <FormSection title={t("title")}>
+      <FormSection icon={Truck} title={t("title")}>
         <div role="radiogroup" aria-label={t("title")} className="flex flex-wrap gap-2">
           {METHODS.map((method) => (
             <ChipRadio key={method} name="pos-fulfillment" label={kinds(method)} selected={form.fulfillment === method} onSelect={() => set("fulfillment", method)} />
@@ -58,24 +59,29 @@ export function PosDelivery({ form, set, errors, governorates, leadSources }: Po
           </>
         ) : null}
       </FormSection>
-      {leadSources.length > 0 ? (
-        <FormSection title={extras("leadSource")}>
-          <div role="radiogroup" aria-label={extras("leadSource")} className="flex flex-wrap gap-2">
-            {leadSources.map((source) => (
-              <ChipRadio key={source} name="pos-leadSource" label={source} selected={form.leadSource === source} onSelect={() => set("leadSource", source)} onClear={() => set("leadSource", null)} />
-            ))}
-          </div>
-        </FormSection>
-      ) : null}
-      <FormSection title={extras("usage")}>
-        <div role="radiogroup" aria-label={extras("usage")} className="flex flex-wrap gap-2">
-          {POS_USAGES.map((usage) => (
-            <ChipRadio key={usage} name="pos-usage" label={extras(`usages.${usage}`)} selected={form.usage === usage} onSelect={() => set("usage", usage)} onClear={() => set("usage", null)} />
-          ))}
+      <details open={errors.includes("usageNote") || undefined} className="rounded-2xl bg-surface shadow-xs ring-1 ring-border/60">
+        <summary className="cursor-pointer px-4 py-3 text-body font-semibold text-text">{t("extras")}</summary>
+        <div className="flex flex-col gap-3 p-2">
+          {leadSources.length > 0 ? (
+            <FormSection icon={Megaphone} title={extras("leadSource")}>
+              <div role="radiogroup" aria-label={extras("leadSource")} className="flex flex-wrap gap-2">
+                {leadSources.map((source) => (
+                  <ChipRadio key={source} name="pos-leadSource" label={source} selected={form.leadSource === source} onSelect={() => set("leadSource", source)} onClear={() => set("leadSource", null)} />
+                ))}
+              </div>
+            </FormSection>
+          ) : null}
+          <FormSection icon={Crosshair} title={extras("usage")}>
+            <div role="radiogroup" aria-label={extras("usage")} className="flex flex-wrap gap-2">
+              {POS_USAGES.map((usage) => (
+                <ChipRadio key={usage} name="pos-usage" label={extras(`usages.${usage}`)} selected={form.usage === usage} onSelect={() => set("usage", usage)} onClear={() => set("usage", null)} />
+              ))}
+            </div>
+            {form.usage === "Other" ? <TextField label={extras("usageNote")} name="usageNote" value={form.usageNote} onChange={(value) => set("usageNote", value)} required error={error("usageNote")} /> : null}
+            <TextAreaField label={extras("notes")} name="notes" value={form.notes} onChange={(value) => set("notes", value)} />
+          </FormSection>
         </div>
-        {form.usage === "Other" ? <TextField label={extras("usageNote")} name="usageNote" value={form.usageNote} onChange={(value) => set("usageNote", value)} required error={error("usageNote")} /> : null}
-        <TextAreaField label={extras("notes")} name="notes" value={form.notes} onChange={(value) => set("notes", value)} />
-      </FormSection>
+      </details>
     </>
   );
 }

@@ -30,7 +30,17 @@ internal sealed class MoneyMovementConfiguration : IEntityTypeConfiguration<Mone
 {
     public void Configure(EntityTypeBuilder<MoneyMovement> e)
     {
-        e.ToTable("money_movements", t => t.HasCheckConstraint("ck_money_movements_amount", "amount <> 0"));
+        e.ToTable("money_movements", t =>
+        {
+            t.HasCheckConstraint("ck_money_movements_amount", "amount <> 0");
+            t.HasCheckConstraint("ck_money_commission_recovery",
+                "(source = 'CommissionRecovery' AND commission_reversal_id IS NOT NULL AND amount > 0) OR " +
+                "(source <> 'CommissionRecovery' AND commission_reversal_id IS NULL)");
+        });
+        e.Property(x => x.CommissionReversalId).HasColumnName("commission_reversal_id");
+        e.HasOne<CommissionLedgerEntry>().WithMany().HasForeignKey(x => x.CommissionReversalId).OnDelete(DeleteBehavior.Restrict);
+        e.HasIndex(x => x.CommissionReversalId).HasFilter("commission_reversal_id IS NOT NULL")
+            .HasDatabaseName("ix_money_commission_reversal");
         e.HasKey(x => x.Id);
         e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
         e.Property(x => x.AccountId).HasColumnName("account_id");

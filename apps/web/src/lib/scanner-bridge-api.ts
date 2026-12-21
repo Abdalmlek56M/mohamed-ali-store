@@ -94,13 +94,17 @@ export async function checkPhoneScannerStatus(token: string): Promise<ScannerSta
     credentials: "same-origin",
     cache: "no-store"
   });
-  if (!res.ok) return null;
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error("Scanner status unavailable");
   return (await res.json()) as ScannerStatusResponse;
 }
 
 /** Mobile phone: pushes one scanned serial code directly into the paired PC session. */
-export async function pushCodeToPc(token: string, code: string): Promise<ScannerPushResponse | null> {
+export async function pushCodeToPc(token: string, code: string): Promise<ScannerPushResponse | "invalid" | "full" | "expired"> {
   const res = await unsafeFetch(`/api/v1/scanner-sessions/${encodeURIComponent(token)}/push`, "POST", { code });
-  if (!res.ok) return null;
+  if (res.status === 400) return "invalid";
+  if (res.status === 409) return "full";
+  if (res.status === 404) return "expired";
+  if (!res.ok) throw new Error("Scanner push unavailable");
   return (await res.json()) as ScannerPushResponse;
 }

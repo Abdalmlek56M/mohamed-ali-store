@@ -21,17 +21,27 @@ public sealed class StockPhotoCopyService(StockItemAdminService items, ICatalogM
 
     private async Task CopyOneAsync(StockItemPhoto photo, Guid targetId, ImageWatermark? watermark, CancellationToken cancellationToken)
     {
-        var originalKey = CatalogMediaKeys.OriginalKeyFor(photo.StorageKey);
-        var fromOriginal = storage.Exists(originalKey);
-        var sourceKey = fromOriginal ? originalKey : photo.StorageKey;
-        if (!storage.Exists(sourceKey)) return;
         CatalogStoredMedia? stored = null;
         try
         {
+            var originalKey = CatalogMediaKeys.OriginalKeyFor(photo.StorageKey);
+            var fromOriginal = storage.Exists(originalKey);
+            var sourceKey = fromOriginal ? originalKey : photo.StorageKey;
+            if (!storage.Exists(sourceKey)) return;
+
             await using var content = storage.OpenRead(sourceKey);
             stored = await storage.SaveImageAsync(targetId, Guid.CreateVersion7(), new CatalogImageUpload(content, content.Length, null, null),
                 fromOriginal ? watermark : null, cancellationToken);
-            await items.AddPhotoAsync(targetId, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey), cancellationToken);
+            // Condition is never copied across physical items (business §3), so IsRealConditionPhoto stays false on the copy.
+            var copied = new StockItemPhoto(
+                stored.StorageKey,
+                stored.ThumbnailStorageKey,
+                photo.AltText,
+                stored.ContentHash ?? photo.ContentHash,
+                stored.Width,
+                stored.Height,
+                IsRealConditionPhoto: false);
+            await items.AddPhotoAsync(targetId, copied, cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

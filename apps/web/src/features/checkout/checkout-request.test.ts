@@ -79,6 +79,12 @@ describe("validateCheckout", () => {
     assert.deepEqual(validateCheckout(valid({ usage: "Other", usageNote: " " })), ["usageNote"]);
   });
 
+  it("rejects a malformed optional email even if both fields match", () => {
+    for (const email of ["bad@@example.com", "user@nodot"]) {
+      assert.deepEqual(validateCheckout(valid({ email, emailConfirm: email })), ["email"]);
+    }
+  });
+
   it("asks for the email confirmation only when an email was typed, and wants it to match", () => {
     assert.deepEqual(validateCheckout(valid({ email: "", emailConfirm: "" })), []);
     assert.deepEqual(validateCheckout(valid({ email: "omar@example.com", emailConfirm: "omar@example.com" })), []);
@@ -89,7 +95,7 @@ describe("validateCheckout", () => {
 
 describe("missing field names", () => {
   const names: Record<FieldKey, string> = {
-    name: "الاسم", phone: "رقم الهاتف", whatsAppNumber: "رقم واتساب للتواصل", emailConfirm: "تأكيد البريد الإلكتروني", governorate: "المحافظة", area: "المنطقة",
+    name: "الاسم", phone: "رقم الهاتف", whatsAppNumber: "رقم واتساب للتواصل", email: "البريد الإلكتروني", emailConfirm: "تأكيد البريد الإلكتروني", governorate: "المحافظة", area: "المنطقة",
     street: "اسم الشارع", usageNote: "تفاصيل الاستخدام", paymentMethod: "طريقة الدفع", terms: "الموافقة على الشروط"
   };
 

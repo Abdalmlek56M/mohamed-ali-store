@@ -72,6 +72,32 @@ public sealed class ContentV2PostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
     }
 
     [Fact]
+    public async Task Published_and_scheduled_articles_cannot_lose_the_body_in_one_language()
+    {
+        var clock = new MutableTimeProvider(Start);
+        var services = ContentServices.Create(await fixture.CreateDatabaseAsync(), clock);
+        var actor = Guid.NewGuid();
+        var input = ContentArticles.Input("keep-both-bodies");
+        var draft = await services.Articles.CreateAsync(input, actor);
+        var scheduled = await services.Articles.PublishAsync(
+            draft.Id, new ArticlePublishRequest(draft.RowVersion, Start.AddDays(1)), actor);
+        var incomplete = input with { BlocksEn = [], RowVersion = scheduled.RowVersion };
+
+        Assert.Equal(400, (await Assert.ThrowsAsync<StorefrontException>(() =>
+            services.Articles.UpdateAsync(draft.Id, incomplete, actor))).StatusCode);
+        clock.Advance(TimeSpan.FromDays(2));
+        Assert.Equal(400, (await Assert.ThrowsAsync<StorefrontException>(() =>
+            services.Articles.UpdateAsync(draft.Id, incomplete, actor))).StatusCode);
+        Assert.Single((await services.Articles.GetPublicAsync(draft.Slug)).BlocksEn);
+        Assert.Equal(2, (await services.Articles.ListRevisionsAsync(draft.Id)).Count);
+
+        var unpublished = await services.Articles.UnpublishAsync(draft.Id, scheduled.RowVersion, actor);
+        var updated = await services.Articles.UpdateAsync(
+            draft.Id, incomplete with { RowVersion = unpublished.RowVersion }, actor);
+        Assert.Empty(updated.BlocksEn);
+    }
+
+    [Fact]
     public async Task The_view_counter_counts_only_live_articles()
     {
         var services = ContentServices.Create(await fixture.CreateDatabaseAsync(), TimeProvider.System);

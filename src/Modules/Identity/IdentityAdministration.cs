@@ -59,6 +59,12 @@ public sealed class IdentityAdministrationService
         CancellationToken cancellationToken = default) =>
         _users.GetUserAsync(id, cancellationToken);
 
+    public Task<IReadOnlyList<AdminIdentityUser>> GetPayrollStaffAsync(CancellationToken cancellationToken = default) =>
+        _users.GetPayrollStaffAsync(cancellationToken);
+
+    public Task<bool> IsActiveStaffAsync(Guid userId, CancellationToken cancellationToken = default) =>
+        _users.IsActiveStaffAsync(userId, cancellationToken);
+
     public Task<AdminIdentityUserInvitationResult> CreateUserAsync(
         CreateAdminIdentityUserRequest request,
         Guid actorUserId,

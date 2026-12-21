@@ -26,13 +26,13 @@ interface Printed {
  * Export: one dataset, a format and a Cairo date range (empty = the server's last 30 days); sensitive datasets require an email confirmation code.
  * PDF reads the CSV and opens the print dialog on an Arabic table (save as PDF there); the other formats download the server's file.
  */
-export function ExportSection({ datasets }: { datasets: readonly ExportDataset[] }) {
+export function ExportSection({ datasets, initialRange }: { datasets: readonly ExportDataset[]; initialRange?: { from: string; to: string } }) {
   const t = useTranslations("admin.system.export");
   const submit = useSubmit();
   const [dataset, setDataset] = useState<ExportDataset>(datasets[0] ?? "orders");
   const [format, setFormat] = useState<ExportChoice>("xlsx");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [from, setFrom] = useState(initialRange?.from ?? "");
+  const [to, setTo] = useState(initialRange?.to ?? "");
   const [printed, setPrinted] = useState<Printed | null>(null);
   const badRange = from !== "" && to !== "" && from > to;
   const donePrinting = useCallback(() => setPrinted(null), []);
@@ -50,7 +50,7 @@ export function ExportSection({ datasets }: { datasets: readonly ExportDataset[]
   }
 
   return (
-    <SectionCard title={t("title")} hint={t("hint")}>
+    <SectionCard title={datasets.length === 1 && datasets[0] === "business-report" ? t("datasets.business-report") : t("title")} hint={t("hint")}>
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SelectField label={t("dataset")} name="dataset" value={dataset} onChange={setDataset} options={datasets.map((name) => ({ value: name, label: t(`datasets.${name}`) }))} />

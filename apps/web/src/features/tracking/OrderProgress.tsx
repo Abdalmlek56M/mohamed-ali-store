@@ -1,6 +1,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
-import { Stepper } from "@/components/ds/Stepper";
+import { Check } from "lucide-react";
+import { cx } from "@/components/ds/variants";
 import { formatDateTime } from "@/lib/format";
 import { trackingSteps } from "./tracking-steps";
 
@@ -10,9 +11,10 @@ interface OrderProgressProps {
   timeline: readonly { status: string; at: string }[];
 }
 
-/** Where the order is: a stepper (five steps for delivery, four for pickup) with the date of each step reached; a cancelled order says so. */
+/** Where the order is: a timeline (five steps for delivery, four for pickup) with the date of each step reached; a cancelled order says so. */
 export function OrderProgress({ status, fulfillmentMethod, timeline }: OrderProgressProps) {
   const t = useTranslations("orderStatus");
+  const ds = useTranslations("ds");
   const locale = useLocale();
   const steps = trackingSteps(status, fulfillmentMethod, timeline);
   const first = steps[0];
@@ -25,23 +27,42 @@ export function OrderProgress({ status, fulfillmentMethod, timeline }: OrderProg
     );
   }
 
-  const current = steps.findIndex((step) => step.state === "current");
-  const reached = steps.filter((step) => step.at);
-
   return (
-    <div className="flex flex-col gap-4">
-      <Stepper
-        current={current < 0 ? steps.length : current}
-        steps={steps.map((step) => ({ label: t(step.status), description: step.at ? formatDateTime(step.at, locale) : undefined }))}
-      />
-      {/* The stepper names only the current step on a phone, so the dates of the others are listed. */}
-      <ol className="flex flex-col gap-1 text-small text-text-2 sm:hidden">
-        {reached.map((step) => (
-          <li key={step.status} className="flex justify-between gap-3">
-            <span>{t(step.status)}</span>
-            {step.at ? <bdi className="font-price tabular-nums text-text-3">{formatDateTime(step.at, locale)}</bdi> : null}
-          </li>
-        ))}
+    <div className="@container/timeline">
+      <ol className="flex flex-col @min-[38rem]/timeline:flex-row">
+        {steps.map((step, index) => {
+          const done = step.state === "done";
+          const current = step.state === "current";
+          return (
+            <li
+              key={step.status}
+              aria-current={current ? "step" : undefined}
+              className="relative flex min-w-0 flex-1 items-center gap-3 py-1.5 @min-[38rem]/timeline:flex-col @min-[38rem]/timeline:gap-1.5 @min-[38rem]/timeline:text-center"
+            >
+              {index < steps.length - 1 ? (
+                <span aria-hidden="true" className={cx(
+                  "absolute start-4 top-1/2 h-full w-px @min-[38rem]/timeline:start-1/2 @min-[38rem]/timeline:top-[1.375rem] @min-[38rem]/timeline:h-px @min-[38rem]/timeline:w-full",
+                  done ? "bg-primary" : "bg-border-strong"
+                )} />
+              ) : null}
+              <span aria-hidden="true" className={cx(
+                "relative grid size-8 shrink-0 place-items-center rounded-full border text-small font-bold tabular-nums ring-[3px] ring-surface",
+                done && "border-primary bg-primary text-on-primary",
+                current && "border-primary bg-primary-soft text-link",
+                !done && !current && "border-border bg-surface-2 text-text-2"
+              )}>
+                {done ? <Check className="size-4" strokeWidth={2.5} /> : index + 1}
+              </span>
+              <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-2 gap-y-0.5 @min-[38rem]/timeline:flex-col @min-[38rem]/timeline:justify-start">
+                <span className={cx("text-small", current ? "font-bold text-link" : done ? "font-semibold text-text" : "text-text-2")}>
+                  {t(step.status)}
+                  {done ? <span className="sr-only"> ({ds("stepCompleted")})</span> : null}
+                </span>
+                {step.at ? <time dateTime={step.at} className="font-price text-caption text-text-2 tabular-nums"><bdi>{formatDateTime(step.at, locale)}</bdi></time> : null}
+              </div>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );

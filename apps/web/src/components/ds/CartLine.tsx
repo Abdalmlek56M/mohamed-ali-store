@@ -43,7 +43,7 @@ export function CartLine(props: CartLineProps) {
   );
 
   return (
-    <div className={cx("flex items-start gap-3.5 py-4 sm:gap-4", className)}>
+    <div className={cx("items-start gap-x-3.5 gap-y-2 py-4 sm:gap-4", props.readOnly ? "flex" : "grid grid-cols-[5rem_minmax(0,1fr)] sm:flex", className)}>
       {line.href ? (
         <Link href={line.href} aria-hidden="true" tabIndex={-1} className={TILE}>
           {photo}
@@ -51,8 +51,8 @@ export function CartLine(props: CartLineProps) {
       ) : (
         <span className={TILE}>{photo}</span>
       )}
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <div className="flex items-start justify-between gap-2">
+      <div className={cx("min-w-0 flex-1 flex-col gap-2", props.readOnly ? "flex" : "contents sm:flex")}>
+        <div className="flex min-w-0 items-start justify-between gap-2 [overflow-wrap:anywhere]">
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
             {line.href ? (
               <Link href={line.href} dir="auto" className="line-clamp-2 text-start text-small font-bold leading-snug text-text transition-colors duration-200 hover:text-link sm:text-body">
@@ -75,12 +75,12 @@ export function CartLine(props: CartLineProps) {
               size="sm"
               label={t("removeItem")}
               onClick={() => props.onRemove(line.id)}
-              className="-me-1 -mt-1 shrink-0 rounded-xl text-text-3 hover:bg-danger-soft hover:text-danger"
+              className="-mt-1 shrink-0 rounded-xl max-sm:min-h-11 max-sm:min-w-11 text-text-3 hover:bg-danger-soft hover:text-danger"
             />
           ) : null}
         </div>
 
-        <div className="flex items-center justify-between gap-2 pt-1">
+        <div className="col-span-2 flex flex-wrap items-center justify-between gap-2 pt-1">
           <Price amount={line.unitPrice * line.quantity} size="sm" className="shrink-0 sm:[&_.text-price-sm]:text-price" />
           {props.readOnly ? (
             <span
@@ -100,7 +100,7 @@ export function CartLine(props: CartLineProps) {
             </span>
           ) : (
             <div className="shrink-0">
-              <QuantityStepper size="sm" value={line.quantity} min={1} max={line.maxQuantity} onChange={(next) => props.onQuantityChange(line.id, next)} />
+              <QuantityStepper mobileTouch size="sm" value={line.quantity} min={1} max={line.maxQuantity} onChange={(next) => props.onQuantityChange(line.id, next)} />
             </div>
           )}
         </div>

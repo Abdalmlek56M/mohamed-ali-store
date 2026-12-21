@@ -62,4 +62,19 @@ public sealed class CategoryPriceRulesTests
         Assert.Equal(new CategoryPriceOptions(), effective[orphan]);
         Assert.Equal(new CategoryPriceOptions(), effective[plain]);
     }
+
+    [Fact]
+    public void A_cycle_in_parent_ids_does_not_stack_overflow()
+    {
+        var a = Guid.NewGuid();
+        var b = Guid.NewGuid();
+        var effective = CategoryPriceRules.Effective([
+            Category(a, b, new CategoryPriceOptions(Alone: false)),
+            Category(b, a, new CategoryPriceOptions(WithBoard: false))
+        ]);
+
+        Assert.Equal(2, effective.Count);
+        Assert.True(effective[a].Any);
+        Assert.True(effective[b].Any);
+    }
 }

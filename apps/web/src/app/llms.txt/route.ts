@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/seo/brand";
 import { absoluteUrl } from "@/lib/seo/urls";
 import { loadStorefront } from "@/lib/storefront";
 
@@ -21,7 +22,7 @@ export async function GET() {
   const { servicesEnabled, warrantyEnabled, buildSharingEnabled } = await loadStorefront(true);
   const links = LINKS.filter(([, path]) => (path !== "/services" || servicesEnabled) && (path !== "/warranty" || warrantyEnabled) && (path !== "/customer-builds" || buildSharingEnabled));
   const body = [
-    "# Mohamed Ali Computer Store",
+    "# " + BRAND_NAME,
     "",
     "> متجر قطع كمبيوتر جديد ومستعمل وتجميعات جاهزة، بيع أونلاين والشحن لكل المحافظات في مصر. الأسعار بالجنيه المصري.",
     "> New and used PC hardware and ready-made builds, sold online with shipping to every governorate in Egypt. Prices in EGP.",

@@ -5,7 +5,12 @@ namespace HardwareStore.Modules.Catalog;
 
 public sealed class CatalogMediaOptions
 {
+    public const string LocalProvider = "Local";
+
     public required string RootPath { get; init; }
+    public string Provider { get; init; } = LocalProvider;
+    /// <summary>Orphan disk cleanup stays suspended until Phase 02 Independent QA approves enabling it (DEC-11).</summary>
+    public bool OrphanCleanupEnabled { get; init; }
     public int MaxUploadBytes { get; init; } = 12 * 1024 * 1024;
     public int MaxStoredBytes { get; init; } = 8 * 1024 * 1024;
     public int MaxSourceDimension { get; init; } = 8192;
@@ -188,7 +193,7 @@ public sealed class SkiaCatalogImageProcessor(CatalogMediaOptions options) : ICa
     {
         using var buffer = new MemoryStream(Math.Min(options.MaxUploadBytes, (int)Math.Max(1, upload.Length)));
         var rented = new byte[64 * 1024];
-        var remaining = options.MaxUploadBytes + 1L;
+        long remaining = options.MaxUploadBytes;
         try
         {
             int read;
@@ -237,18 +242,18 @@ public sealed class SkiaCatalogImageProcessor(CatalogMediaOptions options) : ICa
             },
             SKEncodedOrigin.RightTop => new SKMatrix
             {
-                ScaleX = 0, SkewX = -1, TransX = height,
+                ScaleX = 0, SkewX = -1, TransX = width,
                 SkewY = 1, ScaleY = 0, Persp2 = 1
             },
             SKEncodedOrigin.RightBottom => new SKMatrix
             {
-                ScaleX = 0, SkewX = -1, TransX = height,
-                SkewY = -1, ScaleY = 0, TransY = width, Persp2 = 1
+                ScaleX = 0, SkewX = -1, TransX = width,
+                SkewY = -1, ScaleY = 0, TransY = height, Persp2 = 1
             },
             SKEncodedOrigin.LeftBottom => new SKMatrix
             {
                 ScaleX = 0, SkewX = 1,
-                SkewY = -1, ScaleY = 0, TransY = width, Persp2 = 1
+                SkewY = -1, ScaleY = 0, TransY = height, Persp2 = 1
             },
             _ => SKMatrix.CreateIdentity()
         };
@@ -406,28 +411,26 @@ public sealed class LocalCatalogMediaStorage(
             throw new CatalogValidationException("image", "Processed image exceeds the storage size limit.");
 
         var directory = $"content/{assetId:N}";
-        var storageKey = $"{directory}/{assetId:N}.webp";
-        var thumbnailKey = $"{directory}/{assetId:N}-thumb.webp";
-        var originalKey = $"{directory}/{assetId:N}.original";
+        var fileId = replace ? Guid.CreateVersion7() : assetId;
+        var storageKey = $"{directory}/{fileId:N}.webp";
+        var thumbnailKey = $"{directory}/{fileId:N}-thumb.webp";
+        var originalKey = $"{directory}/{fileId:N}.original";
         var fullPath = ResolvePath(storageKey);
         var thumbnailPath = ResolvePath(thumbnailKey);
         var originalPath = ResolvePath(originalKey);
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
 
-        await WriteAtomicallyAsync(originalPath, processed.Original, cancellationToken, replace);
+        await WriteAtomicallyAsync(originalPath, processed.Original, cancellationToken, overwrite: false);
         try
         {
-            await WriteAtomicallyAsync(fullPath, processed.Image, cancellationToken, replace);
-            await WriteAtomicallyAsync(thumbnailPath, processed.Thumbnail, cancellationToken, replace);
+            await WriteAtomicallyAsync(fullPath, processed.Image, cancellationToken, overwrite: false);
+            await WriteAtomicallyAsync(thumbnailPath, processed.Thumbnail, cancellationToken, overwrite: false);
         }
         catch
         {
-            if (!replace)
-            {
-                await DeletePathAsync(fullPath);
-                await DeletePathAsync(thumbnailPath);
-                await DeletePathAsync(originalPath);
-            }
+            await DeletePathAsync(fullPath);
+            await DeletePathAsync(thumbnailPath);
+            await DeletePathAsync(originalPath);
             throw;
         }
 
@@ -504,13 +507,15 @@ public sealed class LocalCatalogMediaStorage(
             throw new CatalogValidationException("storageKey", "The media storage key is invalid.");
         }
 
+        var normalizedRoot = Path.GetFullPath(options.RootPath);
         var candidate = Path.GetFullPath(Path.Combine(
-            options.RootPath,
+            normalizedRoot,
             storageKey.Replace('/', Path.DirectorySeparatorChar)));
-        var rootPrefix = options.RootPath.EndsWith(Path.DirectorySeparatorChar)
-            ? options.RootPath
-            : options.RootPath + Path.DirectorySeparatorChar;
-        if (!candidate.StartsWith(rootPrefix, StringComparison.OrdinalIgnoreCase))
+        var rootPrefix = normalizedRoot.EndsWith(Path.DirectorySeparatorChar)
+            ? normalizedRoot
+            : normalizedRoot + Path.DirectorySeparatorChar;
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!candidate.StartsWith(rootPrefix, comparison))
             throw new CatalogValidationException("storageKey", "The media storage key is invalid.");
         return candidate;
     }

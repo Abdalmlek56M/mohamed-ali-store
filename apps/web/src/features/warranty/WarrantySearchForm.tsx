@@ -8,7 +8,7 @@ import { Button } from "@/components/ds/Button";
 import { TextField } from "@/components/ds/TextField";
 import { useRouter } from "@/i18n/navigation";
 import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
-import { lookupHref } from "./warranty-query";
+import { displayLookupQuery, lookupHref, MAX_QUERY_LENGTH } from "./warranty-query";
 
 /** The single search box in a compact card; submitting puts the text in `?q=` so results are a shareable page. */
 export function WarrantySearchForm({ initial, resultFor }: { initial: string; resultFor?: string }) {
@@ -31,7 +31,7 @@ export function WarrantySearchForm({ initial, resultFor }: { initial: string; re
             helper={t("hint")}
             type="search"
             dir="ltr"
-            maxLength={64}
+            maxLength={MAX_QUERY_LENGTH}
             required
             autoComplete="off"
             placeholder={t("placeholder")}
@@ -42,7 +42,7 @@ export function WarrantySearchForm({ initial, resultFor }: { initial: string; re
           <div className="flex items-center gap-2 sm:mb-5">
             <BarcodeScanButton
               onScan={(code) => {
-                setText(code);
+                setText(displayLookupQuery(code));
                 router.push(lookupHref(code));
               }}
               className="min-h-[42px]"

@@ -2,7 +2,7 @@
 
 import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { FullScreenScannerView } from "@/components/ds/FullScreenScannerView";
 import { ICON_STROKE } from "@/components/ds/variants";
@@ -13,52 +13,49 @@ import { checkPhoneScannerStatus, pushCodeToPc } from "@/lib/scanner-bridge-api"
  * Can ONLY push scanned serial strings to the paired PC session — zero access to admin data or settings.
  */
 export function RemoteScannerPage({ token }: { token: string }) {
-  const locale = useLocale();
-  const isAr = locale === "ar";
-  const [state, setState] = useState<"checking" | "ready" | "expired">("checking");
+  const t = useTranslations("remoteScanner");
+  const [state, setState] = useState<"checking" | "ready" | "expired" | "invalid" | "full" | "offline">("checking");
   const [lastSent, setLastSent] = useState<string | null>(null);
   const [sentCount, setSentCount] = useState(0);
-
   const verify = useCallback(async () => {
-    setState("checking");
-    const status = await checkPhoneScannerStatus(token).catch(() => null);
-    setState(status?.active ? "ready" : "expired");
+    try {
+      const status = await checkPhoneScannerStatus(token);
+      return status?.active ? "ready" as const : "expired" as const;
+    } catch {
+      return "offline" as const;
+    }
   }, [token]);
 
   useEffect(() => {
     let active = true;
-    void checkPhoneScannerStatus(token)
-      .catch(() => null)
-      .then((status) => {
-        if (!active) return;
-        setState(status?.active ? "ready" : "expired");
-      });
-    return () => {
-      active = false;
-    };
-  }, [token]);
+    void verify().then(status => { if (active) setState(status); });
+    return () => { active = false; };
+  }, [verify]);
 
   async function handleScannedCode(code: string) {
-    const res = await pushCodeToPc(token, code).catch(() => null);
-    if (!res) {
-      setState("expired");
-      return;
+    try {
+      const res = await pushCodeToPc(token, code);
+      if (typeof res === "string") {
+        setState(res);
+        return;
+      }
+      setSentCount(count => count + 1);
+      setLastSent(t("sent", { code: res.code }));
+    } catch {
+      // A dropped response can hide a successful scan. Never replay the code automatically.
+      setState("offline");
     }
-    setSentCount((c) => c + 1);
-    setLastSent(
-      isAr ? `تم الإرسال للكمبيوتر فوراً: ${res.code}` : `Sent to PC instantly: ${res.code}`
-    );
   }
 
   if (state === "checking") {
     return (
-      <div className="flex min-h-dvh items-center justify-center bg-black p-6 text-center text-white">
-        <p className="m-0 text-body font-semibold">{isAr ? "جاري الاتصال بالكمبيوتر..." : "Connecting to PC..."}</p>
+      <div className="flex min-h-dvh items-center justify-center bg-bg p-6 text-center text-text">
+        <p className="m-0 text-body font-semibold">{t("checking")}</p>
       </div>
     );
   }
 
-  if (state === "expired") {
+  if (state !== "ready") {
     return (
       <div className="flex min-h-dvh items-center justify-center bg-bg p-6">
         <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center shadow-md">
@@ -66,16 +63,18 @@ export function RemoteScannerPage({ token }: { token: string }) {
             <AlertTriangle className="size-6" strokeWidth={ICON_STROKE} aria-hidden="true" />
           </span>
           <h1 className="m-0 text-h3 font-bold text-text">
-            {isAr ? "انتهت جلسة المسح" : "Scanner Session Expired"}
+            {t(`${state}Title`)}
           </h1>
           <p className="m-0 text-small text-text-2">
-            {isAr
-              ? "انتهت صلاحية رابط الربط أو تم إغلاقه من الكمبيوتر. اضغط «بالموبايل (QR)» على الكمبيوتر لإنشاء رمز جديد."
-              : "This pairing link expired or was closed on the PC. Tap 'Phone QR' on the PC to create a new code."}
+            {t(state)}
           </p>
-          <Button type="button" variant="outline" iconStart={RefreshCw} onClick={() => void verify()}>
-            {isAr ? "إعادة الفحص" : "Retry"}
-          </Button>
+          {state !== "full" && <Button type="button" variant="outline" iconStart={RefreshCw} onClick={() => {
+            setLastSent(null);
+            setState("checking");
+            void verify().then(setState);
+          }}>
+            {t("retry")}
+          </Button>}
         </div>
       </div>
     );
@@ -85,11 +84,7 @@ export function RemoteScannerPage({ token }: { token: string }) {
     <FullScreenScannerView
       onScan={(code) => void handleScannedCode(code)}
       continuous
-      subtitle={
-        sentCount > 0
-          ? isAr ? `متصل بالكمبيوتر · تم إرسال ${sentCount}` : `Paired with PC · ${sentCount} sent`
-          : isAr ? "متصل بالكمبيوتر — امسح أي باركود للإرسال فوراً" : "Paired with PC — scan any barcode to beam instantly"
-      }
+      subtitle={sentCount > 0 ? t("count", { count: sentCount }) : t("connected")}
       lastSentBanner={lastSent}
     />
   );

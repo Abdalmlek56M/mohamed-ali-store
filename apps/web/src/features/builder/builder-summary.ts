@@ -49,10 +49,10 @@ export const POWER_WARNING_SHARE = 0.8;
 const PSU_STEP_WATTS = 50;
 
 /**
- * "ok": the supply has headroom; "near": over the warning share; "over": the estimate is more than the supply gives; "noSupply": no supply
- * chosen (or one without a power figure) yet; "unknown": nothing to estimate from.
+ * "missingCapacity" means a selected PSU lacks output data. "unverified" means the
+ * measured load fits but the GPU reference is missing. Neither blocks checkout.
  */
-export type PowerState = "ok" | "near" | "over" | "noSupply" | "unknown";
+export type PowerState = "ok" | "near" | "over" | "noSupply" | "unknown" | "missingCapacity" | "unverified";
 
 export interface PowerAdvice {
   state: PowerState;
@@ -65,16 +65,49 @@ export interface PowerAdvice {
   recommended: number | null;
 }
 
+/** Vendor reference values, not hard order constraints. See docs/neon-review.md for reference system and sources. */
+export function referenceSupply(parts: Evaluation["parts"]): number | null {
+  const gpu = parts.find((part) => part.slot === "GPU");
+  if (!gpu) return null;
+  return gpuSupplyReference(gpu.item);
+}
+
+export function gpuSupplyReference(item: { modelName: string; specs?: Record<string, string> | null }): number | null {
+  const configured = item.specs?.recommended_psu_w?.trim();
+  if (configured) {
+    // A model-family fallback cannot resolve an ambiguous board-specific requirement.
+    const watts = configured.match(/^(\d{2,5})\s*w?$/i);
+    return watts && Number(watts[1]) > 0 ? Number(watts[1]) : null;
+  }
+  const name = item.modelName;
+  if (/laptop|mobile|notebook/i.test(name)) return null;
+  // AMD's reference desktop system. A board-specific catalogue value takes precedence.
+  if (/\bRX\s*7800\s*XT\b/i.test(name)) return 700;
+  if (/\bRTX\s*4060(?:\s*Ti)?\b/i.test(name)) return 550;
+  if (/\bRTX\s*4070\s*Ti(?:\s*Super)?\b/i.test(name)) return 700;
+  if (/\bRTX\s*4070(?:\s*Super)?\b/i.test(name)) return 650;
+  return null;
+}
+
 /** What the power bar says: the state, the numbers and, when the supply is missing or too small, the output to look for. */
-export function powerAdvice(evaluation: Pick<Evaluation, "powerEstimateWatts" | "psuCapacityWatts">): PowerAdvice {
+export function powerAdvice(evaluation: Pick<Evaluation, "powerEstimateWatts" | "psuCapacityWatts"> & Partial<Pick<Evaluation, "parts">>): PowerAdvice {
   const share = powerShare(evaluation);
   const estimate = evaluation.powerEstimateWatts == null ? null : Math.round(evaluation.powerEstimateWatts);
   const capacity = evaluation.psuCapacityWatts == null ? null : Math.round(evaluation.psuCapacityWatts);
-  const recommended = evaluation.powerEstimateWatts == null ? null : Math.ceil(evaluation.powerEstimateWatts / POWER_WARNING_SHARE / PSU_STEP_WATTS) * PSU_STEP_WATTS;
+  const reference = referenceSupply(evaluation.parts ?? []);
+  const recommended = evaluation.powerEstimateWatts == null ? reference : Math.max(reference ?? 0, Math.ceil(evaluation.powerEstimateWatts / POWER_WARNING_SHARE / PSU_STEP_WATTS) * PSU_STEP_WATTS);
+  if (!capacity && evaluation.parts?.some(p => p.slot === "PSU"))
+    return { state: "missingCapacity", estimate, capacity: null, share: null, recommended };
+  const missingReference = !reference && evaluation.parts?.some(p => p.slot === "GPU");
+  if (estimate === null && missingReference && capacity) return { state: "unverified", estimate, capacity, share, recommended: null };
+  if (estimate === null && reference && capacity && capacity < reference) return { state: "near", estimate, capacity, share, recommended };
+  if (estimate === null && reference && !capacity) return { state: "noSupply", estimate, capacity, share, recommended };
   if (estimate === null) return { state: "unknown", estimate, capacity, share, recommended: null };
   if (share === null) return { state: "noSupply", estimate, capacity, share, recommended };
   if (share > 1) return { state: "over", estimate, capacity, share, recommended };
-  if (share > POWER_WARNING_SHARE) return { state: "near", estimate, capacity, share, recommended };
+  if (share > POWER_WARNING_SHARE || (reference !== null && capacity !== null && capacity < reference)) return { state: "near", estimate, capacity, share, recommended };
+  if (missingReference)
+    return { state: "unverified", estimate, capacity, share, recommended: null };
   return { state: "ok", estimate, capacity, share, recommended: null };
 }
 

@@ -11,12 +11,16 @@ public static class OfferPriceFloor
 
     /// <summary>
     /// Returns the effective offer price at display/checkout, never below <paramref name="minimumCost"/>
-    /// and only if it remains strictly below <paramref name="shownPrice"/>.
+    /// (unless explicitly covered by an owner-approved below-cost offer scope)
+    /// and only if it remains strictly below <paramref name="shownPrice"/> (P05-DEC-03: never raises a cheaper price).
     /// </summary>
-    public static decimal? EffectiveOfferPrice(decimal offerPrice, decimal? minimumCost, decimal shownPrice)
+    public static decimal? EffectiveOfferPrice(decimal offerPrice, decimal? minimumCost, decimal shownPrice) =>
+        EffectiveOfferPrice(offerPrice, minimumCost, shownPrice, allowBelowCost: false);
+
+    public static decimal? EffectiveOfferPrice(decimal offerPrice, decimal? minimumCost, decimal shownPrice, bool allowBelowCost)
     {
         if (offerPrice <= 0m) return null;
-        var floored = minimumCost is decimal cost ? Math.Max(offerPrice, cost) : offerPrice;
+        var floored = !allowBelowCost && minimumCost is decimal cost ? Math.Max(offerPrice, cost) : offerPrice;
         return floored > 0m && floored < shownPrice ? decimal.Round(floored, 2) : null;
     }
 }

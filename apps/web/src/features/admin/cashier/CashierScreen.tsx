@@ -1,7 +1,7 @@
 "use client";
 
 import { CheckCircle2, Eye, FileText, LayoutDashboard, PackageCheck, RefreshCw, ScanBarcode, Search, Store, Undo2 } from "lucide-react";
-import { Activity, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Activity, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { useStoreChanges } from "@/lib/use-store-changes";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -11,6 +11,7 @@ import { BrandLogo } from "@/components/ds/BrandLogo";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { IconButton } from "@/components/ds/IconButton";
 import { Kbd } from "@/components/ds/Kbd";
 import { Price } from "@/components/ds/Price";
 import { Skeleton } from "@/components/ds/Skeleton";
@@ -27,7 +28,7 @@ import { ADMIN_HOME, isCashierOnly, isStaff } from "../admin-nav";
 import { AdminUserMenu, type UserMenuLink } from "../AdminUserMenu";
 import { cairoToday } from "../dashboard/dashboard-rules";
 import { ToastProvider, useToast } from "../kit/Toast";
-import { fetchOrders, setOrderStatus, type Order } from "../orders/orders-api";
+import { fetchOrders, setOrderStatus, type Order, type SerialExceptions } from "../orders/orders-api";
 import { OrderInvoiceLinks } from "../orders/OrderInvoiceLinks";
 import { hasInvoice, orderStatusKey, paymentStatusKey } from "../orders/order-rules";
 import { ManualReturnDialog } from "../aftersales/ManualReturnDialog";
@@ -37,6 +38,39 @@ import { isPickupWaiting, LOOKUP_FILTERS, matchesLookupFilter, matchesOrderQuery
 
 type CashierTab = "pos" | "pickup" | "lookup";
 const AUTO_REFRESH_MS = 90_000;
+
+/** Move focus without loading orders until the operator presses Enter or Space. */
+function moveTabFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const index = tabs.indexOf(event.target as HTMLButtonElement);
+  if (index < 0) return;
+  const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
+  let next: number;
+  if (event.key === "Home") next = 0;
+  else if (event.key === "End") next = tabs.length - 1;
+  else if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+    const forward = event.key === (rtl ? "ArrowLeft" : "ArrowRight");
+    next = (index + (forward ? 1 : -1) + tabs.length) % tabs.length;
+  } else return;
+  event.preventDefault();
+  tabs[next]?.focus();
+}
+
+function OrdersHeading({ pickup, loading, refresh }: { pickup?: boolean; loading: boolean; refresh: () => void }) {
+  const t = useTranslations("cashier");
+  const Icon = pickup ? PackageCheck : Search;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      <h1 className="flex min-w-0 items-center gap-2.5 font-display text-h3 font-bold text-text sm:text-h2">
+        <Icon className="size-10 shrink-0 rounded-xl bg-primary-soft p-2 text-link" strokeWidth={ICON_STROKE} aria-hidden />
+        {pickup ? t("pickup.title") : t("lookup.label")}
+      </h1>
+      <IconButton icon={RefreshCw} label={t("refresh")} variant="outline" tooltipAlign="end"
+        className="size-11 shrink-0" disabled={loading} aria-busy={loading} onClick={refresh} />
+    </div>
+  );
+}
 
 interface CashierScreenProps {
   leadSources: string[];
@@ -71,7 +105,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const session = useSession();
   const toast = useToast();
 
-  const [tab, setTab] = useState<CashierTab>("pos");
+  const [selectedTab, setTab] = useState<CashierTab>("pos");
   const [lookupFilter, setLookupFilter] = useState<LookupFilter>("active");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loadingOrders, setLoadingOrders] = useState(false);
@@ -88,6 +122,8 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
   const roles = user?.roles ?? [];
   const canPos = permissions.includes("Sales.CreatePOS");
   const canViewOrders = permissions.includes("Sales.ViewOrders");
+  const canHandOver = permissions.includes("Sales.ApproveOrder") || permissions.includes("Sales.FulfillStorePickup");
+  const tab = canViewOrders ? selectedTab : "pos";
   const showAdminLink = user !== null && !isCashierOnly(roles, permissions) && isStaff(permissions);
 
   useEffect(() => {
@@ -167,27 +203,32 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
     [queryMatches, lookupFilter]
   );
 
-  async function confirmHandOver(target: Order) {
+  async function confirmHandOver(target: Order, exceptions: SerialExceptions, handleConflict: (error: unknown) => boolean): Promise<"done" | "refresh" | "review"> {
     try {
       let version = target.rowVersion;
-      let status = target.status;
+      const status = target.status;
       if (status === "New") {
         const confirmed = await setOrderStatus(target.id, "Confirmed", null, version);
-        version = confirmed.rowVersion;
-        status = confirmed.status;
+        // Confirmation can allocate the units. Review the resulting list before final handover.
+        setOrders(previous => previous.map(row => row.id === confirmed.id ? confirmed : row));
+        setPreviewOrder(confirmed);
+        return "refresh";
       }
       if (status === "Confirmed") {
         const preparing = await setOrderStatus(target.id, "Preparing", null, version);
         version = preparing.rowVersion;
+        setOrders(previous => previous.map(row => row.id === preparing.id ? preparing : row));
+        setPreviewOrder(preparing);
       }
-      await setOrderStatus(target.id, "Delivered", null, version);
+      await setOrderStatus(target.id, "Delivered", null, version, exceptions);
       toast(t("pickup.handedOver", { reference: target.reference }));
       await loadOrders(true);
-      return true;
-    } catch {
+      return "done";
+    } catch (error) {
+      if (handleConflict(error)) return "review";
       toast(t("pickup.failed"), "error");
       await loadOrders(true);
-      return false;
+      return "refresh";
     }
   }
 
@@ -240,8 +281,16 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
       />
 
       <CashierOrderPreview
+        key={previewOrder?.id ?? "closed"}
         order={previewOrder ? orders.find((order) => order.id === previewOrder.id) ?? previewOrder : null}
         onClose={() => setPreviewOrder(null)}
+        onPaid={paid => {
+          orderRequest.current.sequence++;
+          setLoadingOrders(false);
+          setOrders(previous => previous.map(row => row.id === paid.id && row.rowVersion <= paid.rowVersion ? paid : row));
+          setPreviewOrder(paid);
+        }}
+        onStale={() => { setPreviewOrder(null); void loadOrders(); }}
         onHandOver={confirmHandOver}
       />
 
@@ -252,9 +301,10 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         />
       ) : null}
 
-      <header className="lg:sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-bar px-4 py-3 text-on-bar shadow-sm">
-        <div className="flex items-center gap-3">
-          <BrandLogo size="sm" />
+      <header className="lg:sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-border/40 bg-bar px-3 py-2 sm:px-4 sm:py-3 text-on-bar shadow-sm">
+        <div className="flex items-center gap-1.5 sm:gap-3">
+          <BrandLogo size="sm" className="max-sm:hidden" />
+          <BrandLogo size="sm" showName={false} className="sm:hidden" />
           <Badge tone="brand" appearance="solid">
             {t("badge")}
           </Badge>
@@ -285,8 +335,8 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="secondary" size="sm" iconStart={Undo2} onClick={() => setOpeningManualReturn(true)}>
-            <span>{t("manualReturn")}</span>
+          <Button variant="secondary" size="sm" aria-label={t("manualReturn")} iconStart={Undo2} onClick={() => setOpeningManualReturn(true)}>
+            <span className="max-[370px]:hidden">{t("manualReturn")}</span>
             <span className="hidden lg:inline-flex" dir="ltr"><Kbd>Alt+4</Kbd></span>
           </Button>
           <AdminUserMenu
@@ -299,17 +349,14 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         </div>
       </header>
 
-      <nav aria-label={t("tabsLabel")} className="border-b border-border/70 bg-surface px-4 py-2.5">
-        <div role="tablist" className="flex w-full gap-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5 rounded-2xl bg-surface-2/80 p-1">
+      {canViewOrders && <nav aria-label={t("tabsLabel")} className="border-b border-border/70 bg-surface px-3 py-2 md:px-6">
+        <div role="tablist" aria-label={t("tabsLabel")} className="flex w-full gap-1 rounded-2xl bg-surface-2/80 p-1 sm:inline-flex sm:w-auto sm:flex-wrap sm:gap-1.5"
+          onKeyDown={moveTabFocus}>
           {(
             [
               { id: "pos", label: t("tabs.pos"), Icon: ScanBarcode, count: null },
-              ...(canViewOrders
-                ? [
-                    { id: "pickup" as const, label: t("tabs.pickup"), Icon: PackageCheck, count: pickupWaiting.length },
-                    { id: "lookup" as const, label: t("tabs.lookup"), Icon: Search, count: null }
-                  ]
-                : [])
+              { id: "pickup", label: t("tabs.pickup"), Icon: PackageCheck, count: pickupWaiting.length },
+              { id: "lookup", label: t("tabs.lookup"), Icon: Search, count: null }
             ] as const
           ).map(({ id, label, Icon, count }) => {
             const active = tab === id;
@@ -319,24 +366,27 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                 key={id}
                 type="button"
                 role="tab"
+                aria-label={count ? `${label} (${count})` : label}
+                tabIndex={active ? 0 : -1}
                 aria-selected={active}
                 onClick={() => {
                   setTab(id);
                   if (id !== "pos" && canViewOrders) void loadOrders();
                 }}
-                className={`inline-flex min-h-[44px] flex-1 items-center justify-center gap-1 rounded-xl px-1 text-caption sm:flex-auto sm:gap-2 sm:px-4 sm:text-body font-semibold transition-all duration-200 ease-standard ${
-                  active ? "bg-surface text-link shadow-xs ring-1 ring-border/60" : "text-text-2 hover:text-text"
+                className={`inline-flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-small sm:flex-auto sm:gap-2 sm:px-4 sm:text-body font-semibold transition-colors duration-150 ease-standard motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-focus ${
+                  active ? "bg-primary-soft text-link shadow-xs ring-1 ring-primary/30" : "text-text-2 hover:text-text"
                 }`}
               >
-                <Icon className="hidden size-5 shrink-0 sm:block" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                <span>{label}</span>
+                <Icon className="size-4 shrink-0 sm:size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                <span className="sm:hidden">{t(`shortTabs.${id}`)}</span>
+                <span className="hidden sm:inline">{label}</span>
                 {count !== null && count > 0 ? <Badge tone="warning">{count}</Badge> : null}
                 <span className="hidden lg:inline-flex" dir="ltr"><Kbd>Alt+{hotkey}</Kbd></span>
               </button>
             );
           })}
         </div>
-      </nav>
+      </nav>}
 
       <main className="mx-auto w-full max-w-[1600px] flex-1 p-4 md:p-6">
         <Activity mode={tab === "pos" ? "visible" : "hidden"}>
@@ -355,12 +405,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
         </Activity>
         {tab === "pos" ? null : tab === "pickup" ? (
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="font-display text-h2 text-text">{t("pickup.title")}</h1>
-              <Button variant="outline" size="sm" iconStart={RefreshCw} onClick={() => void loadOrders()} loading={loadingOrders}>
-                {t("refresh")}
-              </Button>
-            </div>
+            <OrdersHeading pickup loading={loadingOrders} refresh={() => void loadOrders()} />
             {ordersError ? (
               <Alert tone="danger">{t("ordersFailed")}</Alert>
             ) : loadingOrders && orders.length === 0 ? (
@@ -376,9 +421,9 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
             ) : (
               <ul className="grid gap-4 md:grid-cols-2">
                 {pickupWaiting.map((order) => (
-                  <li key={order.id} className="flex flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60 transition-all duration-200 ease-standard hover:shadow-md hover:ring-primary/40">
+                  <li key={order.id} className="flex min-w-0 flex-col gap-3.5 rounded-2xl bg-surface p-4 shadow-xs ring-1 ring-border/60 transition-shadow duration-200 ease-standard hover:shadow-md hover:ring-primary/40 motion-reduce:transition-none sm:p-5">
                     <div className="flex items-start justify-between gap-3">
-                      <div className="flex flex-col gap-0.5">
+                      <div className="flex min-w-0 flex-col gap-0.5 [overflow-wrap:anywhere]">
                         <span dir="ltr" className="font-price text-h4 font-bold text-text">
                           {order.reference}
                         </span>
@@ -407,7 +452,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                     <div className="flex items-center justify-between border-t border-border pt-3">
                       <Price amount={order.total} size="md" />
                       <Button variant="primary" size="md" iconStart={CheckCircle2} onClick={() => setPreviewOrder(order)}>
-                        {t("pickup.previewAndHandOver")}
+                        {t(canHandOver ? "pickup.previewAndHandOver" : "lookup.preview")}
                       </Button>
                     </div>
                   </li>
@@ -417,10 +462,12 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
           </div>
         ) : (
           <div className="mx-auto flex max-w-5xl flex-col gap-4">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="flex w-full max-w-lg items-end gap-2">
+            <OrdersHeading loading={loadingOrders} refresh={() => void loadOrders()} />
+            <div className="flex flex-col gap-3 rounded-2xl bg-surface p-3 shadow-xs ring-1 ring-border/60 sm:p-4">
+              <div className="flex w-full items-end gap-2">
                 <TextField
                   label={t("lookup.label")}
+                  hideLabel
                   placeholder={t("lookup.placeholder")}
                   startIcon={Search}
                   type="search"
@@ -438,39 +485,37 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                   className="min-h-[44px] shrink-0"
                 />
               </div>
-              <Button variant="outline" size="md" iconStart={RefreshCw} onClick={() => void loadOrders()} loading={loadingOrders}>
-                {t("refresh")}
-              </Button>
-            </div>
-            <div role="tablist" aria-label={t("lookup.label")} className="flex flex-wrap gap-1.5">
-              {LOOKUP_FILTERS.map((filterKey) => {
-                const active = lookupFilter === filterKey;
-                const count = filterCounts[filterKey];
-                return (
-                  <button
-                    key={filterKey}
-                    type="button"
-                    role="tab"
-                    aria-selected={active}
-                    onClick={() => setLookupFilter(filterKey)}
-                    className={`inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-small font-semibold transition-colors ${
-                      active
-                        ? "border-primary bg-primary text-on-primary"
-                        : "border-border bg-surface text-text-2 hover:border-border-strong hover:text-text"
-                    }`}
-                  >
-                    <span>{t(`lookup.filters.${filterKey}`)}</span>
-                    <span
-                      dir="ltr"
-                      className={`rounded-xs px-1.5 py-0.5 font-price text-caption ${
-                        active ? "bg-white/20 text-on-primary" : "bg-surface-2 text-text-3"
+              <div role="tablist" aria-label={t("lookup.label")} onKeyDown={moveTabFocus} className="flex flex-wrap gap-2">
+                {LOOKUP_FILTERS.map((filterKey) => {
+                  const active = lookupFilter === filterKey;
+                  const count = filterCounts[filterKey];
+                  return (
+                    <button
+                      key={filterKey}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      tabIndex={active ? 0 : -1}
+                      onClick={() => setLookupFilter(filterKey)}
+                      className={`inline-flex min-h-11 items-center gap-1.5 rounded-xl border px-2.5 py-1.5 text-small font-semibold transition-colors motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-focus sm:gap-2 sm:px-3 ${
+                        active
+                          ? "border-primary bg-primary text-on-primary"
+                          : "border-border bg-surface text-text-2 hover:border-border-strong hover:text-text"
                       }`}
                     >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
+                      <span>{t(`lookup.filters.${filterKey}`)}</span>
+                      <span
+                        dir="ltr"
+                        className={`rounded-full px-1.5 py-0.5 font-price text-caption ${
+                          active ? "bg-white/20 text-on-primary" : "bg-surface-2 text-text-3"
+                        }`}
+                      >
+                        {count}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
             {ordersError ? (
               <Alert tone="danger">{t("ordersFailed")}</Alert>
@@ -518,7 +563,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                         ) : null}
                         {isPickupWaiting(order) ? (
                           <Button variant="primary" size="sm" onClick={() => setPreviewOrder(order)}>
-                            {t("pickup.handOver")}
+                            {t(canHandOver ? "pickup.handOver" : "lookup.preview")}
                           </Button>
                         ) : showAdminLink ? (
                           <Button href={`/admin/orders?id=${order.id}`} variant="outline" size="sm">
@@ -585,7 +630,7 @@ function CashierContent({ leadSources, governorates }: CashierScreenProps) {
                               ) : null}
                               {isPickupWaiting(order) ? (
                                 <Button variant="primary" size="sm" onClick={() => setPreviewOrder(order)}>
-                                  {t("pickup.handOver")}
+                                  {t(canHandOver ? "pickup.handOver" : "lookup.preview")}
                                 </Button>
                               ) : showAdminLink ? (
                                 <Button href={`/admin/orders?id=${order.id}`} variant="outline" size="sm">

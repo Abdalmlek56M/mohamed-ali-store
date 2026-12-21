@@ -69,6 +69,19 @@ describe("partsSummaryText", () => {
 });
 
 describe("powerAdvice", () => {
+  it("distinguishes measured load from a GPU system recommendation", () => {
+    const parts = [part("GPU", "NVIDIA RTX 4070 SUPER 12GB", "New")];
+    const evaluate = (capacity: number | null) => powerAdvice({ parts, powerEstimateWatts: 340, psuCapacityWatts: capacity });
+    assert.equal(evaluate(null).recommended, 650);
+    assert.equal(evaluate(500).state, "near");
+    assert.equal(evaluate(650).state, "ok");
+    assert.equal(evaluate(300).state, "over");
+    parts[0]!.item.modelName = "GeForce RTX 4060 8GB";
+    assert.equal(evaluate(null).recommended, 550);
+    parts[0]!.item.specs = { recommended_psu_w: "600 W" };
+    assert.equal(evaluate(null).recommended, 600);
+    assert.equal(evaluate(700).estimate, 340);
+  });
   const advice = (estimate: number | null, capacity: number | null) => powerAdvice({ powerEstimateWatts: estimate, psuCapacityWatts: capacity });
 
   it("says nothing without an estimate", () => {

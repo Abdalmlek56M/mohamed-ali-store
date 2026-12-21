@@ -26,7 +26,8 @@ public sealed class PartnerLedgerService(IDbContextFactory<RetailDbContext> cont
                 orderby item.CreatedAtUtc descending
                 select new { item, partner.Name }).Take(500).ToListAsync(cancellationToken);
         return rows.Select(row => new PartnerAdjustmentView(row.item.Id, row.item.PartnerId, row.Name, row.item.Amount, row.item.AppliedAmount,
-            decimal.Round(row.item.Amount - row.item.AppliedAmount, 2), row.item.Status, row.item.Reason, row.item.OrderReturnId,
+            row.item.Status == AdjustmentStatus.Reversed ? 0m : decimal.Round(row.item.Amount - row.item.AppliedAmount, 2),
+            row.item.Status, row.item.Reason, row.item.OrderReturnId,
             row.item.CreatedAtUtc)).ToList();
     }
 
@@ -38,6 +39,19 @@ public sealed class PartnerLedgerService(IDbContextFactory<RetailDbContext> cont
         return (await db.PartnerSettlements.AsNoTracking().Where(item => item.PartnerId == partnerId)
                 .OrderByDescending(item => item.CreatedAtUtc).Take(500).ToListAsync(cancellationToken))
             .Select(item => Map(item, partner.Name)).ToList();
+    }
+
+    public async Task<IReadOnlyList<PartnerReturnSettlementView>> ListReturnSettlementsAsync(Guid partnerId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var partner = await db.Partners.AsNoTracking().SingleOrDefaultAsync(item => item.Id == partnerId, cancellationToken)
+            ?? throw new RetailException(404, "The partner was not found.");
+        return (await db.PartnerReturnSettlements.AsNoTracking().Where(item => item.PartnerId == partnerId)
+                .OrderByDescending(item => item.CreatedAtUtc).Take(500).ToListAsync(cancellationToken))
+            .Select(item => new PartnerReturnSettlementView(item.Id, item.SupplierReturnId, item.PartnerId, partner.Name,
+                item.UnitId, item.AcquisitionCost, item.RecoveredAmount, item.VarianceAmount, item.SettlementType,
+                item.CashCollected, item.LossSharingEnabled, item.PartnerDebtCreated, item.PriorSaleEarningReversed,
+                item.OutcomeStatus, item.RequiresOwnerDecision, item.Note, item.ActorUserAccountId, item.CreatedAtUtc)).ToList();
     }
 
     public async Task<PartnerSettlementView> PayoutAsync(Guid partnerId, PartnerPayoutRequest request, Guid actorId,

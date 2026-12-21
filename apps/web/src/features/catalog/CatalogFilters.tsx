@@ -66,7 +66,9 @@ function CategoryList({
         return (
           <li key={node.id}>
             <div className="flex items-center gap-1">
+              {/* A category tree can expose dozens of filter URLs. Load only the selected result. */}
               <Link
+                prefetch={false}
                 href={catalogHref(state, { category: selected ? null : node.slug })}
                 aria-current={selected ? "true" : undefined}
                 className={cx(
@@ -251,7 +253,7 @@ export function CatalogFilters({ state, tree, brands, categoryId, showSoldOut, c
           content: (
             <div className="flex flex-col gap-0.5">
               {state.category ? (
-                <Link href={catalogHref(state, { category: null })} className={cx(ROW, "font-semibold text-link")}>
+                <Link prefetch={false} href={catalogHref(state, { category: null })} className={cx(ROW, "font-semibold text-link")}>
                   <span aria-hidden="true" className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary-soft text-link">
                     <LayoutGrid className="size-4" strokeWidth={ICON_STROKE} />
                   </span>

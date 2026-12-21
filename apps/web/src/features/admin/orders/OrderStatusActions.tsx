@@ -1,28 +1,36 @@
 "use client";
 
 import { useState } from "react";
+import { ApiError } from "@mas/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { TextField } from "@/features/admin/kit/TextField";
 import { formatEgp } from "@/lib/format";
 import { usePermissions } from "../use-permissions";
 import { FormMessage } from "../kit/PageHeader";
 import { OrderInvoiceLinks } from "./OrderInvoiceLinks";
+import { useSerialReview } from "./SerialReview";
 import { ReasonDialog } from "./ReasonDialog";
 import { completeOrder, setOrderStatus } from "./orders-api";
 import { forwardKey } from "./order-labels";
-import { canCancel, completeBlock, hasInvoice, nextStatus, nextStatusBlock } from "./order-rules";
+import { canCancel, completeBlock, confirmationConflict, hasInvoice, nextStatus, nextStatusBlock } from "./order-rules";
 import { useOrderAction, type OrderActionProps } from "./use-order-action";
 import { ArrowEndIcon, BanIcon, CheckIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
 /** The forward step, complete, optional inline cancel and the invoice. */
-export function OrderStatusActions(props: OrderActionProps & { isPrimary?: boolean; showCancel?: boolean }) {
+export function OrderStatusActions(props: OrderActionProps & {
+  isPrimary?: boolean; showCancel?: boolean;
+  note: string;
+  onNoteChange: (text: string) => void;
+  onConfirmationConflict: (itemIds: string[]) => void;
+}) {
   const { order, isPrimary = true, showCancel = true } = props;
   const t = useTranslations("admin.orders.actions");
+  const refund = useTranslations("admin.orders.refund");
   const locale = useLocale();
   const { has } = usePermissions();
   const { submit, run, apply } = useOrderAction(props);
-  const [note, setNote] = useState("");
+  const { note, onNoteChange } = props;
   const [cancelling, setCancelling] = useState(false);
   const next = nextStatus(order);
   const forward = forwardKey(next);
@@ -30,30 +38,42 @@ export function OrderStatusActions(props: OrderActionProps & { isPrimary?: boole
   const complete = order.status === "Delivered" && has("Sales.CompleteOrder");
   const completeReason = complete ? completeBlock(order) : null;
   const approve = has("Sales.ApproveOrder");
+  const serials = useSerialReview(order, approve && next === "Delivered", submit.busy);
   const inlineCancel = showCancel && approve && canCancel(order);
 
   return (
     <section className="flex flex-col gap-3">
+      {serials.panel}
       {approve && next && forward ? (
         <form
           className="flex flex-col gap-2"
           onSubmit={(event) => {
             event.preventDefault();
+            if (!serials.ready) return;
             void run(async () => {
-              const updated = await setOrderStatus(order.id, next, note.trim() || null, order.rowVersion);
-              setNote("");
+              const updated = await setOrderStatus(order.id, next, note.trim() || null, order.rowVersion, serials.exceptions);
+              onNoteChange("");
               return updated;
-            }, t("statusDone"));
+            }, t("statusDone"), error => {
+              if (next === "Confirmed" && error instanceof ApiError && error.status === 409) {
+                const ids = confirmationConflict(order, error.problem);
+                if (ids) {
+                  props.onConfirmationConflict(ids);
+                  return true;
+                }
+              }
+              return serials.handleConflict(error);
+            });
           }}
         >
-          <TextField label={t("noteLabel")} name="notes" value={note} onChange={setNote} error={submit.errors.fields.notes} />
+          <TextField label={t("noteLabel")} name="notes" value={note} onChange={onNoteChange} error={submit.errors.fields.notes} />
           <Button
             type="submit"
             variant={isPrimary && block === null ? "primary" : "secondary"}
             icon={ArrowEndIcon}
             className="w-full"
             loading={submit.busy}
-            disabled={block !== null}
+            disabled={block !== null || !serials.ready}
           >
             {t(`next.${forward}`)}
           </Button>
@@ -85,8 +105,8 @@ export function OrderStatusActions(props: OrderActionProps & { isPrimary?: boole
                 {t("cancel.button")}
               </Button>
               <ReasonDialog
-                open={cancelling} title={t("cancel.title")} body={t("cancel.body")} label={t("cancel.notes")} field="notes" maxLength={500}
-                confirmLabel={t("cancel.confirm")} danger success={t("cancel.done")} onClose={() => setCancelling(false)}
+                open={cancelling} title={t("cancel.title")} body={order.status === "Shipped" ? refund("shipped") : t("cancel.body")} label={t("cancel.notes")} field="notes" maxLength={500}
+                confirmLabel={t("cancel.confirm")} danger success={order.status === "Shipped" ? refund("inspection") : t("cancel.done")} onClose={() => setCancelling(false)}
                 onConfirm={(text) => apply(() => setOrderStatus(order.id, "Cancelled", text || null, order.rowVersion))}
               />
             </>

@@ -21,9 +21,9 @@ export function StaffDetailsForm({ user, onSaved }: { user: StaffUser; onSaved: 
   const unchanged = fullName.trim() === user.fullName && (phone.trim() || null) === (user.phoneNumber ?? null);
 
   async function save() {
-    await submit.run(async () => {
+    await submit.run(async (headers) => {
       try {
-        await updateUser(user.id, { fullName: fullName.trim(), phoneNumber: phone.trim() || null, isActive: user.isActive });
+        await updateUser(user.id, { fullName: fullName.trim(), phoneNumber: phone.trim() || null, isActive: user.isActive }, headers);
       } catch (error) {
         if (isConflict(error)) onSaved();
         throw error;

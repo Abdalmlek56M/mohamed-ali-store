@@ -15,14 +15,36 @@ internal static class CodeSequence
 /// <summary>Query and transaction helpers shared by the Retail features.</summary>
 internal static class RetailQueries
 {
+    /// <summary>Pending unit returns reserve part of the linked order's collected payments.</summary>
+    public static IQueryable<OrderReturn> PendingLinkedReturns(this RetailDbContext db) =>
+        db.OrderReturns.AsNoTracking().Where(entry => entry.OrderId != null && entry.OrderItemId != null
+            && entry.UnitId != null && entry.Status == ReturnStatus.PendingInspection && entry.RefundAmount > 0m);
+
+    /// <summary>Stock identity captured when an order's downgraded return was opened, before any re-listing.</summary>
+    public static async Task<Dictionary<(Guid OrderItemId, Guid UnitId), ReturnedSaleStock>> ReturnedSaleStockAsync(
+        this RetailDbContext db, Guid orderId, CancellationToken cancellationToken)
+    {
+        var rows = await (
+            from entry in db.OrderReturns.AsNoTracking()
+            join unit in db.Units.AsNoTracking() on entry.UnitId equals unit.Id
+            join original in db.StockItems.AsNoTracking() on entry.ItemCode equals original.Code
+            where entry.OrderId == orderId && entry.OrderItemId != null && entry.Status == ReturnStatus.Inspected
+                && (entry.InspectionCondition == "Used" || entry.InspectionCondition == "Open Box")
+                && unit.StockItemId != original.Id && original.Condition == StockCondition.New
+            select new { OrderItemId = entry.OrderItemId!.Value, unit.Id, original.Code, entry.ItemName, original.Condition, original.CategoryId })
+            .ToListAsync(cancellationToken);
+        return rows.ToDictionary(row => (row.OrderItemId, row.Id),
+            row => new ReturnedSaleStock(row.Code, row.ItemName, row.Condition, row.CategoryId));
+    }
+
     /// <summary>Loads assemblies with their component links, units and the stock items those units belong to.</summary>
     public static IQueryable<Assembly> WithUnits(this IQueryable<Assembly> query) =>
         query.Include(a => a.Units).ThenInclude(link => link.Unit).ThenInclude(unit => unit.StockItem);
 
-    /// <summary>Loads orders with items, their stock components, payments and the event history.</summary>
+    /// <summary>Loads orders with items, their stock components, payments, pre-delivery refunds and the event history.</summary>
     public static IQueryable<StoreOrder> WithDetails(this IQueryable<StoreOrder> query) =>
         query.Include(order => order.Items).ThenInclude(item => item.Components).Include(order => order.Events)
-            .Include(order => order.Payments).AsSplitQuery();
+            .Include(order => order.Payments).Include(order => order.PreDeliveryRefunds).AsSplitQuery();
 
     /// <summary>Row-locks an order for the rest of the current transaction.</summary>
     public static Task LockOrderAsync(this RetailDbContext db, Guid id, CancellationToken cancellationToken) =>
@@ -49,3 +71,5 @@ internal static class RetailQueries
         try { await transaction.RollbackAsync(CancellationToken.None); } catch { /* preserve original */ }
     }
 }
+
+internal sealed record ReturnedSaleStock(string Code, string? Name, string Condition, Guid? CategoryId);

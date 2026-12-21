@@ -13,6 +13,9 @@ public static partial class BackupRules
     public static string FileName(DateTimeOffset startedAtUtc) =>
         $"mas-backup-{startedAtUtc.UtcDateTime.ToString(TimestampFormat, CultureInfo.InvariantCulture)}Z.zip";
 
+    public static string DistinctFileName(DateTimeOffset startedAtUtc) =>
+        $"{Path.GetFileNameWithoutExtension(FileName(startedAtUtc))}-{Guid.NewGuid():N}.zip";
+
     /// <summary>True only for names this app writes, so retention never touches other files in a destination.</summary>
     public static bool IsBackupFile(string fileName) => NamePattern().IsMatch(fileName);
 
@@ -35,10 +38,11 @@ public static partial class BackupRules
     {
         var match = NamePattern().Match(fileName);
         if (!match.Success) return false;
-        var created = DateTime.ParseExact(match.Groups["stamp"].Value, TimestampFormat, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal);
+        if (!DateTime.TryParseExact(match.Groups["stamp"].Value, TimestampFormat, CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var created)) return false;
         return new DateTimeOffset(created, TimeSpan.Zero) < cutoffUtc;
     }
 
-    [GeneratedRegex(@"^mas-backup-(?<stamp>\d{8}-\d{6})Z\.zip$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"\Amas-backup-(?<stamp>\d{8}-\d{6})Z(?:-[0-9a-f]{32})?\.zip\z", RegexOptions.CultureInvariant)]
     private static partial Regex NamePattern();
 }

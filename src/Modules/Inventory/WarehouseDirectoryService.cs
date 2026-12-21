@@ -1,4 +1,5 @@
 using System.Text.Json;
+using HardwareStore.Common.Domain;
 using HardwareStore.Common.Domain.Paging;
 using HardwareStore.Modules.Auditing;
 using Microsoft.EntityFrameworkCore;
@@ -33,10 +34,11 @@ public sealed class WarehouseDirectoryService(
             var term = search.Trim();
             if (term.Length > 100)
                 term = term[..100];
+            var pattern = LikePattern.Contains(term);
             query = query.Where(item =>
-                EF.Functions.ILike(item.Code, $"%{term}%") ||
-                EF.Functions.ILike(item.Name, $"%{term}%") ||
-                (item.Address != null && EF.Functions.ILike(item.Address, $"%{term}%")));
+                EF.Functions.ILike(item.Code, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(item.Name, pattern, LikePattern.Escape) ||
+                (item.Address != null && EF.Functions.ILike(item.Address, pattern, LikePattern.Escape)));
         }
         if (isActive.HasValue)
             query = query.Where(item => item.IsActive == isActive.Value);

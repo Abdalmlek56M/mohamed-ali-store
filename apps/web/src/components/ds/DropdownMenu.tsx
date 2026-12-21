@@ -67,7 +67,7 @@ export function DropdownMenu({ trigger, items, align = "start" }: DropdownMenuPr
           role="menu"
           onKeyDown={onKeyDown}
           className={cx(
-            "absolute top-full z-50 mt-1 min-w-56 rounded-md border border-border-strong bg-surface p-1 shadow-lg",
+            "absolute top-full z-50 mt-2 min-w-56 rounded-2xl border border-border bg-surface p-1.5 shadow-lg motion-safe:animate-fade-in",
             align === "start" ? "start-0" : "end-0"
           )}
         >
@@ -88,7 +88,7 @@ export function DropdownMenu({ trigger, items, align = "start" }: DropdownMenuPr
                   setOpen(false);
                 }}
                 className={cx(
-                  "flex h-9 w-full items-center gap-2 rounded-sm px-2 text-start text-body transition-colors duration-120 ease-standard",
+                  "flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 py-2 text-start text-body transition-colors duration-150 ease-standard motion-reduce:transition-none [overflow-wrap:anywhere]",
                   disabled
                     ? "cursor-not-allowed text-text-3"
                     : tone === "danger"

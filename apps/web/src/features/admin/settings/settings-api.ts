@@ -13,7 +13,6 @@ export type Shipping = Schemas["ShippingSettings"];
 export type Payment = Schemas["PaymentSettings"];
 export type Controls = Schemas["StoreControlSettings"];
 export type WhatsAppTemplates = Schemas["WhatsAppTemplateSettings"];
-export type Reviews = Schemas["ReviewSettings"];
 export type Language = Schemas["LanguageSettings"];
 export type Invoice = Schemas["InvoiceSettings"];
 export type LeadSources = Schemas["LeadSourceSettings"];
@@ -38,17 +37,14 @@ export const saveContactLinks = (value: ContactLinks, rowVersion: number) =>
 export const saveShipping = (value: Shipping, rowVersion: number) =>
   required(unwrap(api().PUT("/api/v1/admin/storefront/settings/shipping", { body: { value, rowVersion } })));
 
-export const savePayment = (value: Payment, rowVersion: number) =>
-  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/payment", { body: { value, rowVersion } })));
+export const savePayment = (value: Payment, rowVersion: number, headers: Record<string, string>) =>
+  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/payment", { headers, body: { value, rowVersion } })));
 
-export const saveControls = (value: Controls, rowVersion: number) =>
-  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/controls", { body: { value, rowVersion } })));
+export const saveControls = (value: Controls, rowVersion: number, headers: Record<string, string>) =>
+  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/controls", { headers, body: { value, rowVersion } })));
 
 export const saveWhatsApp = (value: WhatsAppTemplates, rowVersion: number) =>
   required(unwrap(api().PUT("/api/v1/admin/storefront/settings/whatsapp-templates", { body: { value, rowVersion } })));
-
-export const saveReviews = (value: Reviews, rowVersion: number) =>
-  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/reviews", { body: { value, rowVersion } })));
 
 export const saveLanguage = (value: Language, rowVersion: number) =>
   required(unwrap(api().PUT("/api/v1/admin/storefront/settings/language", { body: { value, rowVersion } })));
@@ -62,14 +58,14 @@ export const saveLeadSources = (value: LeadSources, rowVersion: number) =>
 export const saveWarrantyOptions = (value: WarrantyOptions, rowVersion: number) =>
   required(unwrap(api().PUT("/api/v1/admin/storefront/settings/warranty-options", { body: { value, rowVersion } })));
 
-export const saveSales = (value: Sales, rowVersion: number) =>
-  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/sales", { body: { value, rowVersion } })));
+export const saveSales = (value: Sales, rowVersion: number, headers: Record<string, string>) =>
+  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/sales", { headers, body: { value, rowVersion } })));
 
 export const saveWatermark = (value: Watermark, rowVersion: number) =>
   required(unwrap(api().PUT("/api/v1/admin/storefront/settings/watermark", { body: { value, rowVersion } })));
 
-export const saveBackup = (value: Backup, rowVersion: number) =>
-  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/backup", { body: { value, rowVersion } })));
+export const saveBackup = (value: Backup, rowVersion: number, headers: Record<string, string>) =>
+  required(unwrap(api().PUT("/api/v1/admin/storefront/settings/backup", { headers, body: { value, rowVersion } })));
 
 export const uploadLogo = (kind: StoreLogoKind, file: File) => {
   const form = new FormData();

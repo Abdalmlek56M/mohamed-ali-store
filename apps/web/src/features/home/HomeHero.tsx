@@ -52,9 +52,7 @@ export async function HomeHero({
     ...(b.text ? { text: b.text } : {}),
     ctaLabel: b.ctaLabel ?? t(b.href === "/builder" ? "builder.cta" : "details"),
     href: b.href ?? null,
-    ...bannerVisual(b.href, b.imageSrc ?? b.mobileImageSrc),
-    ...(b.imageSrc ? { imageSrc: b.imageSrc } : {}),
-    ...(b.mobileImageSrc ? { mobileImageSrc: b.mobileImageSrc } : {}),
+    ...bannerVisual(b.href, b.imageSrc, b.mobileImageSrc),
     ...(b.focalX !== undefined ? { focalX: b.focalX } : {}),
     ...(b.focalY !== undefined ? { focalY: b.focalY } : {}),
     ...(b.mobileFocalX !== undefined ? { mobileFocalX: b.mobileFocalX } : {}),
@@ -159,7 +157,7 @@ export async function HomeHero({
     return (
       <section aria-label={t("label")} className="grid gap-4 lg:grid-cols-3">
         <div className={hasSideCards ? "lg:col-span-2" : "lg:col-span-3"}>
-          {hasOffers ? <BannerSlider slides={sliderSlides} label={t("sliderLabel")} className="h-full" /> : fallbackBuilderBanner}
+          {hasOffers ? <BannerSlider split={hasSideCards} slides={sliderSlides} label={t("sliderLabel")} className="h-full" /> : fallbackBuilderBanner}
         </div>
         {sideSlides.length > 0 ? (
           <div className={sideSlides.length === 2 ? "grid auto-rows-fr gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-1" : "grid"}>

@@ -84,10 +84,10 @@ export function RolesView({ values, set }: { values: UserValues; set: UserSet })
       </FilterBar>
       <DataTable label={t("views.roles")} columns={columns} state={tableState} onRetry={reload} rowKey={(role) => role.id} empty={t("emptyRoles")} />
       <div ref={detailRef} className="scroll-mt-20 empty:hidden">
-        {values.role === NEW_ROLE ? (
-          <RoleEditor key={NEW_ROLE} role={null} onClose={() => set({ role: "" })} onSaved={(id) => { reload(); set({ role: id ?? "" }); }} />
+        {state.status === "ready" && values.role === NEW_ROLE ? (
+          <RoleEditor roles={state.data[0]} key={NEW_ROLE} role={null} onClose={() => set({ role: "" })} onSaved={(id) => { reload(); set({ role: id ?? "" }); }} />
         ) : picked ? (
-          <RoleEditor key={picked.id} role={picked} onClose={() => set({ role: "" })} onSaved={() => reload()} />
+          <RoleEditor roles={tableState.status === "ready" ? tableState.data : []} key={picked.id} role={picked} onClose={() => set({ role: "" })} onSaved={() => reload()} />
         ) : null}
       </div>
     </>

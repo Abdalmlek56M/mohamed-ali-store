@@ -146,7 +146,7 @@ public sealed class DashboardPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
         Assert.Equal(OctoberEnd, view.Days[^1].Date);
         var day = view.Days.Single(item => item.GrossSales > 0);
         Assert.Equal((new DateOnly(2026, 10, 15), 1300m, 900m), (day.Date, day.GrossSales, day.NetItemProfit));
-        var profit = Assert.Single(view.PartnerProfitsThisMonth);
+        var profit = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<DashboardPartnerProfit>>(view.PartnerProfitsThisMonth));
         Assert.Equal((partnerId, "Partner", 20m), (profit.PartnerId, profit.Name, profit.Earned));
     }
 }

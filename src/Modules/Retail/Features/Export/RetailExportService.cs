@@ -65,7 +65,9 @@ public sealed class RetailExportService(IDbContextFactory<RetailDbContext> conte
         {
             var counted = available.Where(unit => StockValueRules.Counts(unit, item)).ToList();
             var cost = counted.Sum(unit => unit.AcquisitionCost);
-            cells.AddRange([ExportCell.Number(cost), ExportCell.Number(item.Price * counted.Count - cost)]);
+            var heldCost = item.Units.Where(unit => unit.Status == UnitStatus.AwaitingStockReview && StockValueRules.Counts(unit, item))
+                .Sum(unit => unit.AcquisitionCost);
+            cells.AddRange([ExportCell.Number(cost + heldCost), ExportCell.Number(item.Price * counted.Count - cost)]);
         }
         return cells;
     }
@@ -103,22 +105,34 @@ public sealed class RetailExportService(IDbContextFactory<RetailDbContext> conte
             ])]);
     }
 
-    /// <summary>Supplier purchase returns recorded in the range.</summary>
-    public async Task<ExportTable> SupplierReturnsAsync(DateOnly from, DateOnly to, bool includeSerials = false, CancellationToken cancellationToken = default)
+    /// <summary>Supplier purchase returns recorded in the range. Serial and refund columns are included only when authorized.</summary>
+    public async Task<ExportTable> SupplierReturnsAsync(DateOnly from, DateOnly to, bool includeCosts = true, bool includeSerials = false,
+        CancellationToken cancellationToken = default)
     {
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.SupplierReturns.AsNoTracking()
             .Where(item => item.CreatedAtUtc >= fromUtc && item.CreatedAtUtc < toUtc)
             .OrderByDescending(item => item.CreatedAtUtc).Take(ExportRules.ReadLimit).ToListAsync(cancellationToken);
+        List<string> columns = ["created", "supplier", "purchase", "item code", "item name"];
+        if (includeSerials) columns.Add("serial");
+        columns.AddRange(["category", "settlement"]);
+        if (includeCosts) columns.Add("refund");
+        columns.AddRange(["reason", "notes"]);
         return new ExportTable(
-            ["created", "supplier", "purchase", "item code", "item name", "serial", "category", "settlement", "refund", "reason", "notes"],
-            [.. rows.Select(item => (IReadOnlyList<ExportCell>)
-            [
-                ExportCell.Instant(item.CreatedAtUtc, businessZone), ExportCell.Text(item.SellerName), ExportCell.Text(item.PurchaseCode),
-                ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName), ExportCell.Text(includeSerials ? item.SerialNumber : null),
-                ExportCell.Text(item.Category), ExportCell.Text(item.Settlement), ExportCell.Number(item.RefundAmount),
-                ExportCell.Text(item.Reason), ExportCell.Text(item.Notes)
-            ])]);
+            columns,
+            [.. rows.Select(item =>
+            {
+                List<ExportCell> cells =
+                [
+                    ExportCell.Instant(item.CreatedAtUtc, businessZone), ExportCell.Text(item.SellerName), ExportCell.Text(item.PurchaseCode),
+                    ExportCell.Text(item.ItemCode), ExportCell.Text(item.ItemName)
+                ];
+                if (includeSerials) cells.Add(ExportCell.Text(item.SerialNumber));
+                cells.AddRange([ExportCell.Text(item.Category), ExportCell.Text(item.Settlement)]);
+                if (includeCosts) cells.Add(ExportCell.Number(item.RefundAmount));
+                cells.AddRange([ExportCell.Text(item.Reason), ExportCell.Text(item.Notes)]);
+                return (IReadOnlyList<ExportCell>)cells;
+            })]);
     }
 }

@@ -35,12 +35,14 @@ public static partial class RetailEndpoints
     private static async Task<Ok<StocktakeSummaryView>> CancelStocktakeAsync(Guid id, PurchaseVersionRequest request, StocktakeService stocktakes, CancellationToken ct) =>
         TypedResults.Ok(await stocktakes.CancelAsync(id, request.RowVersion, ct));
 
-    private static async Task<FileContentHttpResult> ExportStocktakeAsync(Guid id, HttpContext context, StocktakeService stocktakes, TimeProvider timeProvider, CancellationToken ct, string? format = "xlsx")
+    private static async Task<FileContentHttpResult> ExportStocktakeAsync(Guid id, HttpContext context, StocktakeService stocktakes,
+        ExportRunner runner, TimeProvider timeProvider, CancellationToken ct, string? format = "xlsx")
     {
         context.Response.Headers.CacheControl = "no-store";
         var parsedFormat = ExportFiles.ParseFormat(format);
         var (code, table) = await stocktakes.ExportAsync(id, context.HasPermission("Inventory.ViewCosts"), context.HasPermission("Inventory.ViewSerials"), ct);
         var file = ExportFiles.Write(table, parsedFormat, $"stocktake-{code}", timeProvider.GetUtcNow());
+        await runner.AuditStocktakeAsync(context.RequireUserId(), id, file.Extension, table.Rows.Count, ct);
         return TypedResults.File(file.Content, file.ContentType, $"mas-stocktake-{code}.{file.Extension}");
     }
 }

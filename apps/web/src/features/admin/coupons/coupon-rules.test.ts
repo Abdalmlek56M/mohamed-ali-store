@@ -7,7 +7,7 @@ import type { Coupon } from "./coupons-api.ts";
 
 const coupon = (overrides: Partial<Coupon> = {}): Coupon => ({
   id: "1", code: "AHMED10", sourceName: "Ahmed", discountKind: "Percent", discountValue: 10, maxDiscount: 200, minOrderTotal: null, maxUses: null,
-  oncePerCustomer: true, startsAtUtc: null, endsAtUtc: null, isActive: true, isRunning: true, uses: 0, completedUses: 0, revenue: 0,
+  oncePerCustomer: true, allowWithOffers: false, startsAtUtc: null, endsAtUtc: null, isActive: true, isRunning: true, uses: 0, completedUses: 0, revenue: 0,
   discountGiven: 0, lastUsedAtUtc: null, createdAtUtc: "2026-01-01T00:00:00Z", updatedAtUtc: "2026-01-01T00:00:00Z", rowVersion: 3, ...overrides
 });
 const filled = { ...EMPTY_COUPON_FORM, code: "AHMED10", sourceName: "Ahmed", value: "10" };
@@ -97,4 +97,11 @@ describe("report", () => {
     assert.equal(canDelete(coupon()), true);
     assert.equal(canDelete(coupon({ uses: 2 })), false);
   });
+});
+
+it("does not combine discounts by default and preserves a deliberate opt-in on edit", () => {
+  assert.equal(toCouponInput(filled, 0).allowWithOffers, false);
+  const edit = couponForm(coupon({ allowWithOffers: true }));
+  assert.equal(toCouponInput(edit, 3).allowWithOffers, true);
+  assert.equal(toCouponInput({ ...edit, allowWithOffers: false }, 3).allowWithOffers, false);
 });

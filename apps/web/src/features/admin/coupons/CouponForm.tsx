@@ -90,6 +90,7 @@ export function CouponForm({ coupon, takenCodes, onSaved, onStale, onCancel, onD
       </div>
       <p className="m-0 text-xs text-text-3">{t("hint")}</p>
       <div className="flex flex-wrap gap-x-6 gap-y-2">
+        <CheckRow label={t("fields.allowWithOffers")} checked={form.allowWithOffers} onChange={(allowWithOffers) => set({ allowWithOffers })} />
         <CheckRow label={t("fields.oncePerCustomer")} checked={form.oncePerCustomer} onChange={(oncePerCustomer) => set({ oncePerCustomer })} />
         <CheckRow label={t("fields.isActive")} checked={form.isActive} onChange={(isActive) => set({ isActive })} />
       </div>

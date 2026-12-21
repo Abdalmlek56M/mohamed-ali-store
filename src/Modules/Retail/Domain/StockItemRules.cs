@@ -29,7 +29,7 @@ public static class StockItemRules
     public const int MaxInternalNoteLength = 1000;
     public const int MaxDescriptionLength = 4000;
     public const int MaxQuantity = 1000;
-    public const int MaxSerialLength = 128;
+    public const int MaxSerialLength = 64;
 
     /// <summary>Shown on the storefront only when not hidden and it has at least three photos.</summary>
     public static bool IsPublished(bool isHidden, int photoCount) => !isHidden && photoCount >= MinPhotosToPublish;
@@ -96,6 +96,31 @@ public static class StockItemRules
     }
 
     private const string NoPriceOption = "Choose at least one way to sell the item.";
+
+    /// <summary>P05-DEC-05: validates optional product-level Arabic/English price tier labels; returns null when all fields are empty (revert to inherited).</summary>
+    public static PriceTierLabels? CleanPriceLabels(PriceTierLabels? labels)
+    {
+        if (labels is null) return null;
+        var cleaned = new PriceTierLabels(
+            CleanPriceLabel(labels.AloneAr, "priceLabels.aloneAr"),
+            CleanPriceLabel(labels.AloneEn, "priceLabels.aloneEn"),
+            CleanPriceLabel(labels.WithBoardAr, "priceLabels.withBoardAr"),
+            CleanPriceLabel(labels.WithBoardEn, "priceLabels.withBoardEn"),
+            CleanPriceLabel(labels.InBuildAr, "priceLabels.inBuildAr"),
+            CleanPriceLabel(labels.InBuildEn, "priceLabels.inBuildEn"));
+        return cleaned.IsEmpty ? null : cleaned;
+    }
+
+    private static string? CleanPriceLabel(string? value, string field)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var text = value.Trim().Normalize(System.Text.NormalizationForm.FormC);
+        if (text.Length > PriceTierLabels.MaxLength)
+            throw new RetailException(400, "Price label must be at most 60 characters.", new Dictionary<string, string[]> { [field] = ["Price label must be at most 60 characters."] });
+        if (text.Contains('<') || text.Contains('>') || text.Any(char.IsControl))
+            throw new RetailException(400, "Price label must be plain text.", new Dictionary<string, string[]> { [field] = ["Price label must be plain text."] });
+        return text;
+    }
 
     public static void ValidateWarranty(string? label, int? months)
     {

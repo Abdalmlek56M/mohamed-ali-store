@@ -1,7 +1,7 @@
 /** Offers: status labels, Cairo date+time ⇄ UTC, Ready Builds & Stock Items targeting, %/EGP/FixedPrice discount math. Pure, so it is tested. */
 import { addDays } from "../dashboard/dashboard-rules.ts";
 import { cairoDateTimeLocalToIso, isoToCairoDateTimeLocal } from "../banners/banner-rules.ts";
-import type { Offer, OfferAssembly, OfferInput, OfferItemView, OfferStockItem, ProductSummary } from "./offers-api";
+import type { CostImpact, Offer, OfferAssembly, OfferInput, OfferItemView, OfferStockItem, ProductSummary } from "./offers-api";
 
 export const OFFER_STATUSES = ["Draft", "Published", "Cancelled"] as const;
 export type OfferStatusKey = (typeof OFFER_STATUSES)[number] | "Other";
@@ -172,7 +172,7 @@ export function offerForm(offer: Offer): OfferForm {
   };
 }
 
-export function toOfferInput(form: OfferForm): OfferInput {
+export function toOfferInput(form: OfferForm, belowCost = false): OfferInput {
   const priority = Number.parseInt(form.priority, 10);
   const startTime = form.startTime?.trim() || "";
   const endTime = form.endTime?.trim() || "";
@@ -194,6 +194,7 @@ export function toOfferInput(form: OfferForm): OfferInput {
     descriptionEn: form.descriptionEn.trim() === "" ? null : form.descriptionEn.trim(),
     startsAtUtc,
     endsAtUtc,
+    allowBelowCostDraft: belowCost && endsAtUtc != null,
     priority: Number.isFinite(priority) ? priority : 0,
     items: form.items.map((item) => {
       const dType = item.discountType ?? "FixedPrice";
@@ -330,4 +331,14 @@ export function addOfferAssembly(items: readonly OfferItemForm[], build: OfferAs
 
 export function removeOfferItem(items: readonly OfferItemForm[], productId: string): OfferItemForm[] {
   return items.filter((item) => item.productId !== productId);
+}
+
+/** Approval is tied to this saved draft and the inventory snapshot returned by its preview. */
+export function approvalRequest(offer: Pick<Offer, "id" | "rowVersion" | "status">, impact: CostImpact, raw: string, now: number) {
+  const reason = raw.trim();
+  if (offer.status !== "Draft" || impact.status !== "Draft" || impact.offerId !== offer.id ||
+      impact.rowVersion !== offer.rowVersion || !impact.scopeHash?.trim() || !impact.hasBoundedWindow ||
+      !impact.endsAtUtc || !(Date.parse(impact.endsAtUtc) > now) || !impact.items.length ||
+      reason.length < 5 || reason.length > 500) return null;
+  return { reason, scopeHash: impact.scopeHash, rowVersion: impact.rowVersion };
 }

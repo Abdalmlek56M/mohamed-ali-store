@@ -13,6 +13,12 @@ internal static class PartnerEarningsPosting
     public static async Task PostForOrderAsync(RetailDbContext db, StoreOrder order, TimeProvider timeProvider, CancellationToken cancellationToken)
     {
         var now = timeProvider.GetUtcNow().ToUniversalTime();
+        var inspectedReturns = (await db.OrderReturns.AsNoTracking()
+            .Where(entry => entry.OrderId == order.Id && entry.Status == ReturnStatus.Inspected)
+            .Select(entry => new { entry.OrderItemId, entry.UnitId })
+            .ToListAsync(cancellationToken))
+            .Select(entry => (entry.OrderItemId, entry.UnitId))
+            .ToHashSet();
         var allUnitIds = order.Items.SelectMany(item => item.Components).Select(component => component.UnitId).Distinct().ToList();
         var units = await db.Units.AsNoTracking().Where(unit => allUnitIds.Contains(unit.Id) && unit.PartnerId != null)
             .ToDictionaryAsync(unit => unit.Id, cancellationToken);
@@ -44,21 +50,41 @@ internal static class PartnerEarningsPosting
         var added = new List<PartnerEarning>();
         foreach (var item in order.Items)
         {
-            foreach (var component in item.Components)
+            var components = item.Components.ToList();
+            IReadOnlyList<decimal>? assemblyOfferRevenues = null;
+            var hasOfficialOffer = item.OfferId is not null && item.OfferUnitPrice is not null && item.OfferDiscountAmount is > 0m;
+            if (hasOfficialOffer && item.AssemblyId is not null && item.UnitId is null && components.Count > 0)
             {
+                var lineOfferTotal = decimal.Round(item.OfferUnitPrice!.Value * item.Quantity, 2);
+                assemblyOfferRevenues = AllocationMath.AllocateAmount(lineOfferTotal, components.Select(c => c.AllocationPercent).ToList());
+            }
+
+            for (var index = 0; index < components.Count; index++)
+            {
+                var component = components[index];
+                if (inspectedReturns.Contains((item.Id, component.UnitId))) continue;
                 if (!units.TryGetValue(component.UnitId, out var unit)) continue;
                 var partner = partners[unit.PartnerId!.Value];
                 var percent = PartnerRules.EffectivePercent(unit.PartnerPercentOverride, partner.DefaultPercent);
                 if (percent <= 0 || !existing.Add((component.Id, partner.Id))) continue;
                 var directExpense = decimal.Round(component.DirectExpenseAmount + extraDirectByComponent.GetValueOrDefault(component.Id, 0m), 2);
                 var profit = PartnerRules.FinancedUnitNetProfit(component.RevenueAmount, component.DiscountAmount, directExpense, component.CostAmount);
+                var promotionalLoss = 0m;
+                if (hasOfficialOffer)
+                {
+                    var effectiveOfferRevenue = assemblyOfferRevenues is not null
+                        ? assemblyOfferRevenues[index]
+                        : item.OfferUnitPrice!.Value;
+                    if (component.CostAmount > effectiveOfferRevenue)
+                        promotionalLoss = decimal.Round(component.CostAmount - effectiveOfferRevenue, 2);
+                }
                 added.Add(new PartnerEarning
                 {
                     Id = Guid.CreateVersion7(), PartnerId = partner.Id, OrderItemId = item.Id, OrderItemComponentId = component.Id,
                     UnitId = component.UnitId, OrderId = order.Id, Percent = percent, LossSharingEnabled = partner.LossSharingEnabled,
                     RevenueAmount = component.RevenueAmount, DiscountAmount = component.DiscountAmount,
                     DirectExpenseAmount = directExpense, CostAmount = component.CostAmount,
-                    GrossProfit = profit, Amount = PartnerRules.Share(profit, percent, partner.LossSharingEnabled),
+                    GrossProfit = profit, Amount = PartnerRules.ShareForSale(profit, percent, partner.LossSharingEnabled, promotionalLoss),
                     Status = EarningStatus.Outstanding, CreatedAtUtc = now
                 });
             }
@@ -93,14 +119,15 @@ internal static class PartnerEarningsPosting
     }
 
     /// <summary>
-    /// Reverses the earnings of a returned unit. Amounts already paid or offset become a recoverable
-    /// (negative) adjustment, which is then offset against the partner's outstanding earnings.
+    /// Reverses the earnings of a returned unit. Settled profits become recoverable, and previously offset losses
+    /// become payable again. Open loss balances for this sale are closed with their applied amounts intact.
     /// </summary>
     public static async Task ReverseForReturnAsync(RetailDbContext db, OrderReturn orderReturn, OrderItem item, Guid unitId,
         string condition, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var partnerIds = await db.PartnerEarnings.AsNoTracking()
-            .Where(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId && entry.Status != EarningStatus.Reversed)
+        var unitEarnings = db.PartnerEarnings.Where(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId
+            && (entry.Status != EarningStatus.Reversed || entry.Amount < 0));
+        var partnerIds = await unitEarnings.AsNoTracking()
             .Select(entry => entry.PartnerId)
             .Distinct()
             .OrderBy(id => id)
@@ -109,11 +136,9 @@ internal static class PartnerEarningsPosting
         foreach (var partnerId in partnerIds)
             await db.LockPartnerAsync(partnerId, cancellationToken);
 
-        var earnings = await db.PartnerEarnings
-            .Where(entry => entry.OrderItemId == item.Id && entry.UnitId == unitId)
-            .ToListAsync(cancellationToken);
+        var earnings = await unitEarnings.ToListAsync(cancellationToken);
         var touchedPartners = new HashSet<Guid>();
-        foreach (var earning in earnings.Where(entry => entry.Status != EarningStatus.Reversed))
+        foreach (var earning in earnings.Where(entry => entry.Amount >= 0 && entry.Status != EarningStatus.Reversed))
         {
             var settled = decimal.Round(earning.PaidAmount + earning.OffsetAmount, 2);
             if (settled > 0)
@@ -130,6 +155,33 @@ internal static class PartnerEarningsPosting
             earning.ReversedAtUtc = now;
             earning.ReversalReason = $"Order return {orderReturn.Id} ({condition})";
             touchedPartners.Add(earning.PartnerId);
+        }
+        var lossEarnings = earnings.Where(entry => entry.Amount < 0).ToDictionary(entry => entry.Id);
+        var lossIds = lossEarnings.Keys.ToList();
+        if (lossIds.Count > 0)
+        {
+            var recordedLosses = await db.PartnerAdjustments
+                .Where(entry => entry.PartnerEarningId != null && lossIds.Contains(entry.PartnerEarningId.Value)
+                    && entry.OrderReturnId == null && entry.Amount < 0
+                    && (entry.Status == AdjustmentStatus.Open || entry.Status == AdjustmentStatus.Applied))
+                .ToListAsync(cancellationToken);
+            foreach (var loss in recordedLosses)
+            {
+                var earning = lossEarnings[loss.PartnerEarningId!.Value];
+                if (loss.PartnerId != earning.PartnerId) continue;
+                loss.Status = AdjustmentStatus.Reversed;
+                loss.OrderReturnId = orderReturn.Id;
+                var previouslyOffset = -loss.AppliedAmount;
+                if (previouslyOffset > 0)
+                {
+                    db.PartnerEarnings.Add(new PartnerEarning
+                    {
+                        Id = Guid.CreateVersion7(), PartnerId = loss.PartnerId, OrderId = orderReturn.OrderId, UnitId = unitId,
+                        Amount = previouslyOffset, Status = EarningStatus.Outstanding, CreatedAtUtc = now
+                    });
+                }
+                touchedPartners.Add(loss.PartnerId);
+            }
         }
         await db.SaveChangesAsync(cancellationToken);
         foreach (var partnerId in touchedPartners.OrderBy(id => id))

@@ -1,3 +1,5 @@
+using System.Data.Common;
+using HardwareStore.Common.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.PcBuilder;
@@ -33,6 +35,7 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
     /// <summary>The build behind a link; a private build is "not found" to everyone but its owner.</summary>
     public async Task<SavedBuild> GetByTokenAsync(string token, Guid? viewerId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw NotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var build = await db.SavedBuilds.AsNoTracking().Include(entry => entry.Moderation)
             .SingleOrDefaultAsync(entry => entry.Token == token, cancellationToken);
@@ -43,10 +46,12 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
     public async Task<SavedBuild> UpdateAsync(string token, Guid userId, string? name, string? usage, IReadOnlyList<SavedBuildPart> parts,
         BuildVisibility? visibility, long rowVersion, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw NotFound();
+        if (visibility is { } requestedVisibility) BuildVisibilityRules.EnsureDefined(requestedVisibility);
         SavedBuildRules.EnsureParts(parts);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var build = await OwnedAsync(db, token, userId, cancellationToken);
-        if (build.RowVersion != rowVersion) throw new PcBuilderException(409, "The build was changed elsewhere. Reload and try again.");
+        if (build.RowVersion != rowVersion) throw Conflict();
         var cleanName = SavedBuildRules.CleanName(name);
         var chosen = visibility ?? build.Visibility;
         var contentChanged = cleanName != build.Name || usage != build.Usage || !parts.SequenceEqual(build.Parts);
@@ -59,13 +64,16 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
         build.UpdatedAtUtc = now;
         build.RowVersion++;
         Moderate(build, status, now);
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException) { throw Conflict(); }
         return build;
     }
 
     /// <summary>Changes only who may open the build (the owner's "private / by link / public" choice); a build made public goes to the moderation queue.</summary>
     public async Task<SavedBuild> SetVisibilityAsync(string token, Guid userId, BuildVisibility visibility, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw NotFound();
+        BuildVisibilityRules.EnsureDefined(visibility);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var build = await OwnedAsync(db, token, userId, cancellationToken);
         var now = timeProvider.GetUtcNow().ToUniversalTime();
@@ -73,7 +81,8 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
         build.Visibility = visibility;
         build.UpdatedAtUtc = now;
         build.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException) { throw Conflict(); }
         return build;
     }
 
@@ -83,6 +92,7 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
     /// </summary>
     public async Task<SavedBuild> CopyToAccountAsync(string token, Guid userId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw NotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var source = await db.SavedBuilds.AsNoTracking().Include(entry => entry.Moderation).SingleOrDefaultAsync(entry => entry.Token == token, cancellationToken);
         if (source is null || !BuildVisibilityRules.CanView(source.Visibility, source.UserAccountId, userId)) throw NotFound();
@@ -103,9 +113,11 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
 
     public async Task DeleteAsync(string token, Guid userId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw NotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         db.SavedBuilds.Remove(await OwnedAsync(db, token, userId, cancellationToken));
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException) { throw Conflict(); }
     }
 
     public async Task<IReadOnlyList<SavedBuild>> ListMineAsync(Guid userId, CancellationToken cancellationToken = default)
@@ -116,9 +128,9 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
     }
 
     /// <summary>Moves a merged account's saved builds to the account that was kept; safe to run again.</summary>
-    public async Task<int> MoveOwnerAsync(Guid sourceId, Guid targetId, CancellationToken cancellationToken = default)
+    public async Task<int> MoveOwnerAsync(Guid sourceId, Guid targetId, DbTransaction shared, CancellationToken cancellationToken = default)
     {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await contextFactory.CreateEnlistedAsync(shared, cancellationToken);
         return await db.SavedBuilds.Where(build => build.UserAccountId == sourceId)
             .ExecuteUpdateAsync(setters => setters.SetProperty(build => build.UserAccountId, targetId), cancellationToken);
     }
@@ -145,4 +157,5 @@ public sealed class SavedBuildStore(IDbContextFactory<PcBuilderDbContext> contex
         ?? throw NotFound();
 
     internal static PcBuilderException NotFound() => new(404, "The saved build was not found.");
+    internal static PcBuilderException Conflict() => new(409, "The build was changed elsewhere. Reload and try again.");
 }

@@ -11,7 +11,7 @@ import { formMessage } from "../form-message";
 import { FormMessage } from "../kit/PageHeader";
 import { WarrantyField } from "../stock/WarrantyField";
 import { editBuild } from "./builds-api";
-import { cardValid, SELL_MODES, STOCK_MODES, toCardForm, toEditRequest, type CardForm, type StockMode } from "./build-rules";
+import { cardValid, stockModeBlock, SELL_MODES, STOCK_MODES, toCardForm, toEditRequest, type CardForm, type StockMode } from "./build-rules";
 import { useBuildAction, type BuildActionProps } from "./use-build-action";
 import { SaveIcon } from "@/components/ds/icons";
 import { cardClass } from "@/components/ds/Card";
@@ -64,10 +64,11 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
           <div className="grid gap-2 sm:grid-cols-2">
             {STOCK_MODES.map((mode) => {
               const active = form.stockMode === mode;
+              const blocked = stockModeBlock(build, mode);
               return (
                 <label
                   key={mode}
-                  className={`flex cursor-pointer flex-col gap-1 rounded-sm border p-3 transition-colors ${
+                  className={`flex ${blocked ? "cursor-not-allowed" : "cursor-pointer"} flex-col gap-1 rounded-sm border p-3 transition-colors ${
                     active ? "border-primary bg-primary-soft/40" : "border-border bg-surface hover:border-border-strong"
                   }`}
                 >
@@ -77,12 +78,13 @@ export function BuildCardForm({ warrantyLabels, canEdit, ...action }: BuildActio
                       name="stockMode"
                       value={mode}
                       checked={active}
+                      disabled={!!blocked}
                       onChange={() => set({ stockMode: mode as StockMode, ...(mode === "DisplayOnly" ? { sellMode: "Full" } : {}) })}
                       className="size-4 accent-primary"
                     />
                     {t(`stockMode.${mode}.label`)}
                   </span>
-                  <span className="text-xs text-text-3">{t(`stockMode.${mode}.hint`)}</span>
+                  <span className="text-xs text-text-3">{blocked ? t(`stockMode.${blocked}`) : t(`stockMode.${mode}.hint`)}</span>
                 </label>
               );
             })}

@@ -132,6 +132,11 @@ namespace HardwareStore.Modules.Auditing.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<string>("ArchiveSha256")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("archive_sha256");
+
                     b.Property<int>("DestinationsWritten")
                         .HasColumnType("integer")
                         .HasColumnName("destinations_written");

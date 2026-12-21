@@ -32,7 +32,9 @@ export function RecurringExpensesPanel({ templates, types, accounts, canSeeVault
     { key: "day", header: t("day"), align: "end", cell: (template) => <span className="text-sm">{template.dayOfMonth}</span> },
     ...(canSeeVaults ? [{ key: "account", header: t("account"), cell: (template: RecurringExpense) => <span className="text-xs text-text-3">{template.moneyAccountId ? accountsById.get(template.moneyAccountId)?.name ?? t("defaultAccount") : t("defaultAccount")}</span> }] : []),
     { key: "active", header: t("active"), cell: (template) => <StatusBadge tone={template.isActive ? "success" : "neutral"}>{template.isActive ? activeLabel("yes") : activeLabel("no")}</StatusBadge> },
-    ...(canManage ? [{ key: "edit", header: "", cell: (template: RecurringExpense) => <Button size="sm" variant="ghost" icon={PencilIcon} onClick={() => setEditing(template)}>{t("edit")}</Button> }] : [])
+    ...(canManage ? [{ key: "edit", header: "", cell: (template: RecurringExpense) => template.payrollManaged
+      ? <span className="text-xs font-semibold text-text-2">{t("payrollManaged")}</span>
+      : <Button size="sm" variant="ghost" icon={PencilIcon} onClick={() => setEditing(template)}>{t("edit")}</Button> }] : [])
   ];
 
   return (

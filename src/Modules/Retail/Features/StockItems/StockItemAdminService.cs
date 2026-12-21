@@ -5,8 +5,12 @@ using Microsoft.EntityFrameworkCore;
 namespace HardwareStore.Modules.Retail;
 
 /// <summary>Back-office stock items: search and paging, editing, hiding, photos and model-name suggestions.</summary>
-public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
+public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider,
+    IPriceOptionSource? priceOptions = null, IPriceLabelSource? priceLabels = null)
 {
+    private async Task<(PriceOptionRule Options, PriceLabelRule Labels)> LoadPricingRulesAsync(CancellationToken cancellationToken) =>
+        (priceOptions is null ? PriceOptionRule.Open : await priceOptions.LoadFreshAsync(cancellationToken),
+         priceLabels is null ? PriceLabelRule.Empty : await priceLabels.LoadFreshAsync(cancellationToken));
     private const int MaxVisibilityIds = 200;
     private const int MinSuggestionKeyLength = 2;
     private const int MaxSuggestions = 10;
@@ -31,7 +35,8 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
             .Skip((page - 1) * pageSize).Take(pageSize).AsSplitQuery().ToListAsync(cancellationToken);
         var now = timeProvider.GetUtcNow();
         var builds = await StockItemMapping.BuildsOfAsync(db, rows, cancellationToken);
-        return new PagedResult<StockItemAdminView>(rows.Select(item => StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, builds)).ToList(),
+        var (optionRule, labelRule) = await LoadPricingRulesAsync(cancellationToken);
+        return new PagedResult<StockItemAdminView>(rows.Select(item => StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, builds, optionRule, labelRule)).ToList(),
             page, pageSize, total);
     }
 
@@ -40,7 +45,8 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var item = await db.StockItems.AsNoTracking().Include(row => row.Units)
             .SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw ItemNotFound();
-        return StockItemMapping.ToAdminView(item, timeProvider.GetUtcNow(), includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
+        var (optionRule, labelRule) = await LoadPricingRulesAsync(cancellationToken);
+        return StockItemMapping.ToAdminView(item, timeProvider.GetUtcNow(), includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken), optionRule, labelRule);
     }
 
     /// <summary>Adds more new pieces to an item already in stock (same code, same page) with optional per-unit serials. A used item is one piece, so it cannot be restocked.</summary>
@@ -54,67 +60,118 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         var source = StockItemRules.CleanNote(request.Source);
         var serials = CleanBatchSerials(request.SerialNumbers, request.Quantity);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var item = await db.StockItems.Include(row => row.Units)
-            .SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw ItemNotFound();
-        if (item.Condition == StockCondition.Used)
-            throw new RetailException(409, "A used item is a single piece. Receive another used piece as a new item.");
-        var nonEmptySerials = serials.Where(s => s is not null).Select(s => s!.ToLowerInvariant()).ToList();
-        if (nonEmptySerials.Count > 0)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            var conflict = await db.Units.AsNoTracking()
-                .Where(u => u.SerialNumber != null && nonEmptySerials.Contains(u.SerialNumber.ToLower()))
-                .Select(u => u.SerialNumber)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (conflict is not null)
-                throw new RetailException(409, $"Serial number '{conflict}' is already registered on another unit.");
-        }
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
-        for (var index = 0; index < request.Quantity; index++)
-            item.Units.Add(new InventoryUnit
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM stock_items WHERE id = {id} FOR UPDATE", cancellationToken);
+            var item = await db.StockItems.Include(row => row.Units)
+                .SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw ItemNotFound();
+            if (item.Condition == StockCondition.Used)
+                throw new RetailException(409, "A used item is a single piece. Receive another used piece as a new item.");
+            var nonEmptySerials = serials.Where(s => s is not null).Select(s => s!.ToLowerInvariant()).ToList();
+            if (nonEmptySerials.Count > 0)
             {
-                Id = Guid.CreateVersion7(),
-                StockItemId = item.Id,
-                ProductId = item.ProductId,
-                Name = item.ModelName,
-                Condition = item.Condition,
-                SerialNumber = index < serials.Count ? serials[index] : null,
-                SourceName = source,
-                AcquisitionCost = request.UnitCost,
-                Status = UnitStatus.Available,
-                ReceivedAtUtc = now,
-                CreatedAtUtc = now
-            });
-        if (request.MaxDisplayedCount is { } cap) item.MaxDisplayedCount = cap;
-        Touch(item);
-        await SaveAsync(db, cancellationToken);
-        return StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
+                await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(74829107)", cancellationToken);
+                var conflict = await db.Units.AsNoTracking()
+                    .Where(u => u.SerialNumber != null && nonEmptySerials.Contains(u.SerialNumber.ToLower()))
+                    .Select(u => u.SerialNumber)
+                    .FirstOrDefaultAsync(cancellationToken);
+                if (conflict is not null)
+                    throw new RetailException(409, $"Serial number '{conflict}' is already registered on another unit.");
+            }
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            for (var index = 0; index < request.Quantity; index++)
+                item.Units.Add(new InventoryUnit
+                {
+                    Id = Guid.CreateVersion7(),
+                    StockItemId = item.Id,
+                    ProductId = item.ProductId,
+                    Name = item.ModelName,
+                    Condition = item.Condition,
+                    SerialNumber = index < serials.Count ? serials[index] : null,
+                    SourceName = source,
+                    AcquisitionCost = request.UnitCost,
+                    Status = UnitStatus.Available,
+                    ReceivedAtUtc = now,
+                    CreatedAtUtc = now
+                });
+            if (request.MaxDisplayedCount is { } cap) item.MaxDisplayedCount = cap;
+            Touch(item);
+            await SaveAsync(db, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            var (optionRule, labelRule) = await LoadPricingRulesAsync(cancellationToken);
+            return StockItemMapping.ToAdminView(item, now, includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken), optionRule, labelRule);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    /// <summary>Assigns, updates, or clears the serial number of one inventory unit.</summary>
+    /// <summary>
+    /// Assigns, updates, or clears the serial number of one inventory unit.
+    /// Permitted for available/assembled/pending-inspection units and for units reserved on pre-delivery orders (Confirmed/Preparing/Shipped with no invoice yet);
+    /// rejected once the unit's order is delivered/invoiced or the unit is returned/scrapped.
+    /// </summary>
     public async Task<UnitView> SetUnitSerialAsync(Guid unitId, UnitSerialRequest request, bool includeCosts, bool includeSerials,
         CancellationToken cancellationToken = default)
     {
         var serial = string.IsNullOrWhiteSpace(request.SerialNumber) ? null : request.SerialNumber.Trim();
-        if (serial is not null && serial.Length > 64)
-            throw new RetailException(400, "Serial number must be at most 64 characters.");
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var unit = await db.Units.Include(u => u.StockItem)
-            .SingleOrDefaultAsync(u => u.Id == unitId, cancellationToken) ?? throw new RetailException(404, "The unit was not found.");
-        if (unit.Status is UnitStatus.Sold or UnitStatus.Returned or UnitStatus.Scrapped)
-            throw new RetailException(409, "Serial number cannot be changed once a unit is sold, returned, or scrapped.");
         if (serial is not null)
         {
-            var lower = serial.ToLowerInvariant();
-            var exists = await db.Units.AsNoTracking()
-                .AnyAsync(u => u.Id != unitId && u.SerialNumber != null && u.SerialNumber.ToLower() == lower, cancellationToken);
-            if (exists)
-                throw new RetailException(409, $"Serial number '{serial}' is already registered on another unit.");
+            if (serial.Length > StockItemRules.MaxSerialLength)
+                throw new RetailException(400, "Serial number must be at most 64 characters.");
+            if (serial.Any(char.IsControl))
+                throw new RetailException(400, "Serial number contains invalid control characters.");
         }
-        unit.SerialNumber = serial;
-        unit.RowVersion++;
-        Touch(unit.StockItem);
-        await SaveAsync(db, cancellationToken);
-        return InventoryUnitService.MapUnit(unit, includeCosts, includeSerials);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            if (serial is not null)
+                await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(74829107)", cancellationToken);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM inventory_units WHERE id = {unitId} FOR UPDATE", cancellationToken);
+            var unit = await db.Units.Include(u => u.StockItem)
+                .SingleOrDefaultAsync(u => u.Id == unitId, cancellationToken) ?? throw new RetailException(404, "The unit was not found.");
+            if (unit.Status is UnitStatus.Returned or UnitStatus.Scrapped)
+                throw new RetailException(409, "Serial number cannot be changed once a unit is sold, returned, or scrapped.");
+            if (unit.Status == UnitStatus.Sold)
+            {
+                var latestOrder = await db.OrderItemComponents.AsNoTracking()
+                    .Where(c => c.UnitId == unitId
+                        && c.OrderItem.Order.Status != OrderStatus.Cancelled
+                        && !db.OrderReturns.Any(r => r.OrderItemId == c.OrderItemId && r.UnitId == c.UnitId && r.Status == ReturnStatus.Inspected))
+                    .OrderByDescending(c => c.SerialSnapshotCapturedAtUtc == null)
+                    .ThenByDescending(c => c.Id)
+                    .Select(c => new
+                    {
+                        c.OrderItem.OrderId,
+                        OrderStatus = c.OrderItem.Order.Status,
+                        c.SerialSnapshotCapturedAtUtc
+                    })
+                    .FirstOrDefaultAsync(cancellationToken);
+                var hasInvoice = latestOrder is not null
+                    && await db.Invoices.AsNoTracking().AnyAsync(inv => inv.OrderId == latestOrder.OrderId, cancellationToken);
+                var editablePreDelivery = latestOrder is not null
+                    && !hasInvoice
+                    && latestOrder.SerialSnapshotCapturedAtUtc is null
+                    && latestOrder.OrderStatus is OrderStatus.Confirmed or OrderStatus.Preparing or OrderStatus.Shipped;
+                if (!editablePreDelivery)
+                    throw new RetailException(409, "Serial number cannot be changed once a unit is sold, returned, or scrapped.");
+            }
+            if (serial is not null)
+            {
+                var lower = serial.ToLowerInvariant();
+                var exists = await db.Units.AsNoTracking()
+                    .AnyAsync(u => u.Id != unitId && u.SerialNumber != null && u.SerialNumber.ToLower() == lower, cancellationToken);
+                if (exists)
+                    throw new RetailException(409, $"Serial number '{serial}' is already registered on another unit.");
+            }
+            unit.SerialNumber = serial;
+            unit.RowVersion++;
+            Touch(unit.StockItem);
+            await SaveAsync(db, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return InventoryUnitService.MapUnit(unit, includeCosts, includeSerials);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     private static List<string?> CleanBatchSerials(IReadOnlyList<string>? raw, int quantity)
@@ -129,7 +186,8 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
             var value = string.IsNullOrWhiteSpace(entry) ? null : entry.Trim();
             if (value is not null)
             {
-                if (value.Length > 64) throw new RetailException(400, "Each serial number must be at most 64 characters.");
+                if (value.Length > StockItemRules.MaxSerialLength) throw new RetailException(400, "Each serial number must be at most 64 characters.");
+                if (value.Any(char.IsControl)) throw new RetailException(400, "Serial number contains invalid control characters.");
                 if (!seen.Add(value)) throw new RetailException(400, $"Duplicate serial number '{value}' in batch.");
             }
             cleaned.Add(value);
@@ -145,6 +203,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         StockItemRules.ValidateWarranty(request.WarrantyLabel, request.WarrantyMonths);
         StockItemRules.ValidatePriceOptions(request.PriceOptions);
         StockItemRules.ValidateMaxDisplayedCount(request.MaxDisplayedCount);
+        var cleanedPriceLabels = StockItemRules.CleanPriceLabels(request.PriceLabels);
         var specs = StockItemRules.CleanSpecs(request.Specs);
         var note = StockItemRules.CleanNote(request.InternalNote);
         var description = StockItemRules.CleanDescription(request.Description, "description");
@@ -165,6 +224,7 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         item.OffersAlone = request.PriceOptions?.Alone;
         item.OffersWithBoard = request.PriceOptions?.WithBoard;
         item.OffersInBuild = request.PriceOptions?.InBuild;
+        item.PriceLabels = cleanedPriceLabels;
         item.WarrantyLabel = string.IsNullOrWhiteSpace(request.WarrantyLabel) ? null : request.WarrantyLabel.Trim();
         item.WarrantyMonths = item.WarrantyLabel is null ? null : request.WarrantyMonths;
         item.HasBox = request.HasBox;
@@ -181,14 +241,25 @@ public sealed class StockItemAdminService(IDbContextFactory<RetailDbContext> con
         item.Specs = specs;
         item.Description = description;
         item.DescriptionEn = descriptionEn;
-        foreach (var unit in item.Units.Where(unit => unit.ProductId != request.ProductId))
+        foreach (var unit in item.Units)
         {
-            unit.ProductId = request.ProductId;
-            unit.RowVersion++;
+            var changed = false;
+            if (unit.ProductId != request.ProductId)
+            {
+                unit.ProductId = request.ProductId;
+                changed = true;
+            }
+            if (unit.Status is UnitStatus.Available or UnitStatus.InAssembly && unit.Name != modelName)
+            {
+                unit.Name = modelName;
+                changed = true;
+            }
+            if (changed) unit.RowVersion++;
         }
         Touch(item);
         await SaveAsync(db, cancellationToken);
-        return StockItemMapping.ToAdminView(item, timeProvider.GetUtcNow(), includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken));
+        var (optionRule, labelRule) = await LoadPricingRulesAsync(cancellationToken);
+        return StockItemMapping.ToAdminView(item, timeProvider.GetUtcNow(), includeCosts, includeSerials, await StockItemMapping.BuildsOfAsync(db, [item], cancellationToken), optionRule, labelRule);
     }
 
     public async Task<int> SetVisibilityAsync(StockVisibilityRequest request, CancellationToken cancellationToken = default)

@@ -3,6 +3,8 @@ using System.Text.Json;
 using HardwareStore.Modules.Auditing;
 using HardwareStore.Modules.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace HardwareStore.Modules.Identity.Authentication;
 
@@ -27,7 +29,7 @@ public sealed class GoogleSignInService(
     IdentityAccountProvisioner provisioner,
     IdentityLoginService loginService,
     IdentityAdministrationSupport adminSupport,
-    ISecurityAuditWriter auditWriter,
+    ISecurityAuditTransactionWriter auditWriter,
     TimeProvider timeProvider)
 {
     public const string Provider = "Google";
@@ -46,7 +48,7 @@ public sealed class GoogleSignInService(
         {
             if (!google.EmailVerified)
                 return new GoogleSignInResult(false, null, null, false, "GoogleEmailNotVerified");
-            var normalizedEmail = google.Email.Trim().ToLowerInvariant();
+            var normalizedEmail = IdentityLoginService.NormalizeIdentifier(google.Email);
             var existingAccount = await db.UserAccounts.AsNoTracking()
                 .Where(item => item.NormalizedEmail == normalizedEmail)
                 .Select(item => new { item.Id, item.IsActive })
@@ -67,7 +69,20 @@ public sealed class GoogleSignInService(
             if (await db.ExternalLogins.AnyAsync(
                     link => link.UserAccountId == account.AccountId && link.Provider == Provider, cancellationToken))
                 return new GoogleSignInResult(false, account.AccountId, null, false, "OtherGoogleAccountLinked");
-            await AddLinkAsync(db, account.AccountId, google, cancellationToken);
+            try
+            {
+                await AddLinkAsync(db, account.AccountId, google, cancellationToken);
+            }
+            catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+            {
+                db.ChangeTracker.Clear();
+                var concurrentOwner = await db.ExternalLogins.AsNoTracking()
+                    .Where(link => link.Provider == Provider && link.Subject == google.Subject)
+                    .Select(link => (Guid?)link.UserAccountId)
+                    .SingleOrDefaultAsync(cancellationToken);
+                if (concurrentOwner != account.AccountId)
+                    return new GoogleSignInResult(false, account.AccountId, null, false, "OtherGoogleAccountLinked");
+            }
             linkedAccountId = account.AccountId;
         }
 
@@ -82,19 +97,42 @@ public sealed class GoogleSignInService(
     {
         var google = await validator.ValidateAsync(idToken, cancellationToken);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var existing = await db.ExternalLogins.AsNoTracking()
-            .Where(link => (link.Provider == Provider && link.Subject == google.Subject) ||
-                           (link.Provider == Provider && link.UserAccountId == accountId))
-            .ToListAsync(cancellationToken);
-        if (existing.Any(link => link.Subject == google.Subject && link.UserAccountId == accountId))
-            return;
-        if (existing.Any(link => link.Subject == google.Subject))
-            throw new IdentityException(409, "This Google account is already linked to another Mohamed Ali account.");
-        if (existing.Count > 0)
-            throw new IdentityException(409, "Unlink the current Google account first.");
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var committed = false;
+        try
+        {
+            var existing = await db.ExternalLogins.AsNoTracking()
+                .Where(link => (link.Provider == Provider && link.Subject == google.Subject) ||
+                               (link.Provider == Provider && link.UserAccountId == accountId))
+                .ToListAsync(cancellationToken);
+            if (existing.Any(link => link.Subject == google.Subject && link.UserAccountId == accountId))
+            {
+                await transaction.CommitAsync(cancellationToken);
+                committed = true;
+                return;
+            }
+            if (existing.Any(link => link.Subject == google.Subject))
+                throw new IdentityException(409, "This Google account is already linked to another Mohamed Ali account.");
+            if (existing.Count > 0)
+                throw new IdentityException(409, "Unlink the current Google account first.");
 
-        await AddLinkAsync(db, accountId, google, cancellationToken);
-        await AuditAsync("Identity.Google.Linked", accountId, accountId, cancellationToken);
+            await AddLinkAsync(db, accountId, google, cancellationToken);
+            await AuditAsync(db, transaction, "Identity.Google.Linked", accountId, accountId, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            committed = true;
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            if (!committed)
+                await SafeRollbackAsync(transaction);
+            throw new IdentityException(409, "This Google account is already linked to another Mohamed Ali account.");
+        }
+        catch
+        {
+            if (!committed)
+                await SafeRollbackAsync(transaction);
+            throw;
+        }
     }
 
     /// <summary>Removes the Google link; the account can still sign in with an email code.</summary>
@@ -102,6 +140,7 @@ public sealed class GoogleSignInService(
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var committed = false;
         try
         {
             if (actorId != accountId)
@@ -119,10 +158,16 @@ public sealed class GoogleSignInService(
                 throw new IdentityException(404, "No Google account is linked.");
             db.ExternalLogins.RemoveRange(links);
             await db.SaveChangesAsync(cancellationToken);
+            await AuditAsync(db, transaction, "Identity.Google.Unlinked", actorId, accountId, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            await AuditAsync("Identity.Google.Unlinked", actorId, accountId, cancellationToken);
+            committed = true;
         }
-        catch { await transaction.RollbackAsync(CancellationToken.None); throw; }
+        catch
+        {
+            if (!committed)
+                await SafeRollbackAsync(transaction);
+            throw;
+        }
     }
 
     public async Task<LoginMethodsView> GetLoginMethodsAsync(Guid accountId, CancellationToken cancellationToken = default)
@@ -153,9 +198,28 @@ public sealed class GoogleSignInService(
         await db.SaveChangesAsync(cancellationToken);
     }
 
-    private Task AuditAsync(string eventType, Guid actorId, Guid subjectId, CancellationToken cancellationToken) =>
-        auditWriter.WriteAsync(new SecurityAuditEntry(eventType, "Succeeded", "User",
-            ActorUserAccountId: actorId,
-            SubjectUserAccountId: subjectId,
-            SafeMetadata: JsonSerializer.Serialize(new { provider = Provider })), cancellationToken);
+    private Task AuditAsync(
+        IdentityDbContext db,
+        IDbContextTransaction transaction,
+        string eventType,
+        Guid actorId,
+        Guid subjectId,
+        CancellationToken cancellationToken) =>
+        auditWriter.WriteAsync(
+            new SecurityAuditEntry(eventType, "Succeeded", "User",
+                ActorUserAccountId: actorId,
+                SubjectUserAccountId: subjectId,
+                SafeMetadata: JsonSerializer.Serialize(new { provider = Provider })),
+            db.Database.GetDbConnection(),
+            transaction.GetDbTransaction(),
+            cancellationToken);
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static async Task SafeRollbackAsync(IDbContextTransaction transaction)
+    {
+        try { await transaction.RollbackAsync(CancellationToken.None); }
+        catch { /* preserve original failure */ }
+    }
 }

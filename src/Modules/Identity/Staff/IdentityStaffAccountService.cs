@@ -25,8 +25,12 @@ public sealed class IdentityStaffAccountService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         return await db.UserAccounts.AsNoTracking().Where(account => account.Id == id)
             .Select(account => new StaffAccountView(account.Id, account.Person.PersonCode, account.CreatedAtUtc, account.Person.CustomerNote,
-                db.AuthSessions.Count(session => session.UserAccountId == account.Id && session.RevokedAtUtc == null &&
-                    session.IdleExpiresAtUtc > now && session.AbsoluteExpiresAtUtc > now),
+                account.IsActive
+                    ? db.AuthSessions.Count(session => session.UserAccountId == account.Id && session.RevokedAtUtc == null &&
+                        session.IdleExpiresAtUtc > now && session.AbsoluteExpiresAtUtc > now &&
+                        session.AuthorizationVersion == account.AuthorizationVersion &&
+                        db.AuthorizationStates.Any(state => state.Id == 1 && state.RbacRevision == session.RbacRevision))
+                    : 0,
                 db.AuthSessions.Where(session => session.UserAccountId == account.Id)
                     .Max(session => (DateTimeOffset?)session.LastActivityAtUtc)))
             .SingleOrDefaultAsync(cancellationToken);

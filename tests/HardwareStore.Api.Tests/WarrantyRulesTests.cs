@@ -71,6 +71,24 @@ public sealed class WarrantyRulesTests
         Assert.Equal((kind, value), WarrantyRules.ParseLookup(query));
 
     [Theory]
+    [InlineData("SN:01289186840", "01289186840")]
+    [InlineData("sn: MA-0142 ", "MA-0142")]
+    [InlineData("SN:INV-2026-0001", "INV-2026-0001")]
+    [InlineData("SN:SN:1234", "SN:1234")]
+    [InlineData("SN:1", "1")]
+    public void Explicit_serial_bypasses_other_query_kinds(string query, string serial) =>
+        Assert.Equal((WarrantyLookupKind.Serial, serial), WarrantyRules.ParseLookup(query));
+
+    [Fact]
+    public void Explicit_serial_keeps_the_full_inventory_limit_and_rejects_empty_or_overlong_values()
+    {
+        var longest = new string('A', StockItemRules.MaxSerialLength);
+        Assert.Equal((WarrantyLookupKind.Serial, longest), WarrantyRules.ParseLookup("SN:" + longest));
+        Assert.Equal(400, Assert.Throws<RetailException>(() => WarrantyRules.ParseLookup("SN:" + longest + "A")).StatusCode);
+        Assert.Equal(400, Assert.Throws<RetailException>(() => WarrantyRules.ParseLookup("SN: ")).StatusCode);
+    }
+
+    [Theory]
     [InlineData("MA-0142", true)]
     [InlineData("SN-abc123", true)]
     [InlineData("MAS-20261113-0007", false)]

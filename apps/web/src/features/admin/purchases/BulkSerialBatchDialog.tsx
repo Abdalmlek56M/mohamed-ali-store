@@ -8,9 +8,9 @@ import { Button } from "@/components/ds/Button";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
 import { SelectField } from "@/features/admin/kit/SelectField";
 import { TextField } from "@/features/admin/kit/TextField";
+import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 import { generateStoreSerialCode } from "@/lib/barcode-code128";
 import { formatEgp } from "@/lib/format";
-import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 import type { Brand } from "../brands/brands-api";
 import type { Category } from "../categories/categories-api";
 import { offeredPrices } from "../categories/category-rules";
@@ -18,11 +18,12 @@ import { Dialog } from "../kit/Dialog";
 import { BrandSelect } from "../stock/BrandSelect";
 import { CategorySelect } from "../stock/CategorySelect";
 import { PartnerFields } from "../stock/PartnerFields";
+import { amountOk } from "../stock/stock-fields";
 import { SpecFields } from "../stock/SpecFields";
 import { WarrantyField } from "../stock/WarrantyField";
 import type { PartnerSource } from "../stock/use-partners";
 import { ModelInput } from "./ModelInput";
-import { dropPhotoCopy, emptyLine, pickModel, typeModel, type LineForm } from "./purchase-rules";
+import { dropPhotoCopy, emptyLine, lineTotal, MAX_PURCHASE_LINES, MAX_PURCHASE_SERIAL_LENGTH, pickModel, prepareSerialBatch, serialKey, typeModel, type LineForm } from "./purchase-rules";
 
 export interface BulkBatchUnit {
   id: string;
@@ -37,14 +38,14 @@ interface BulkSerialBatchDialogProps {
   partners: PartnerSource | null;
   warrantyLabels: readonly string[] | null;
   existingSerials: ReadonlySet<string>;
+  maxUnits: number;
   newKey: () => string;
   onBrandCreated?: (brand: Brand) => void;
   onCommit: (lines: LineForm[]) => void;
   onClose: () => void;
 }
 
-let unitSeq = 0;
-const nextUnitId = () => `batch-u-${++unitSeq}`;
+type BatchFeedback = { kind: "duplicates"; count: number } | { kind: "length" | "capacity" | "format" };
 
 /**
  * Rapid-fire bulk serial intake modal:
@@ -57,14 +58,15 @@ export function BulkSerialBatchDialog({
   partners,
   warrantyLabels,
   existingSerials,
+  maxUnits,
   newKey,
   onBrandCreated,
   onCommit,
   onClose
 }: BulkSerialBatchDialogProps) {
   const t = useTranslations("admin.purchases.lines");
+  const batch = useTranslations("admin.purchases.lines.batchEditor");
   const locale = useLocale();
-  const isAr = locale === "ar";
 
   const [base, setBase] = useState<LineForm>(() => ({
     ...emptyLine("batch-base"),
@@ -73,41 +75,39 @@ export function BulkSerialBatchDialog({
     hasBox: true
   }));
   const [scanDraft, setScanDraft] = useState("");
-  const [units, setUnits] = useState<BulkBatchUnit[]>([]);
-  const [warning, setWarning] = useState<string | null>(null);
+  const [{ units, feedback }, setBatch] = useState<{ units: BulkBatchUnit[]; feedback: BatchFeedback | null }>({ units: [], feedback: null });
+  const setUnits = (update: (current: BulkBatchUnit[]) => BulkBatchUnit[]) =>
+    setBatch((current) => ({ ...current, units: update(current.units) }));
 
   const setBaseField = (patch: Partial<LineForm>) => setBase((current) => ({ ...current, ...patch }));
   const prices = offeredPrices(tree, base.categoryId || null);
 
-  function addSerial(raw: string) {
-    const clean = normalizeScannedSerial(raw);
-    if (!clean) return;
-    const lower = clean.toLowerCase();
-    if (existingSerials.has(lower) || units.some((u) => u.serial.toLowerCase() === lower)) {
-      setWarning(isAr ? `السيريال ${clean} مسجّل بالفعل في الفاتورة.` : `Serial ${clean} is already in this purchase.`);
-      setScanDraft("");
+  function addSerials(rows: readonly string[], pasted = false) {
+    if (pasted && rows.some((row) => row.includes("\t"))) {
+      setBatch((current) => ({ ...current, feedback: { kind: "format" } }));
       return;
     }
-    setUnits((current) => [
-      ...current,
-      {
-        id: nextUnitId(),
-        serial: clean,
-        hasBox: base.hasBox,
-        warrantyLabel: base.warrantyLabel
-      }
-    ]);
-    setScanDraft("");
-    setWarning(null);
+    setBatch((current) => {
+      const known = new Set([...existingSerials, ...current.units.map((unit) => serialKey(unit.serial))]);
+      const result = prepareSerialBatch(rows, known, maxUnits - current.units.length);
+      if ("error" in result) return { ...current, feedback: { kind: result.error } };
+      const added = result.serials.map((serial) => ({ id: serialKey(serial), serial, hasBox: base.hasBox, warrantyLabel: base.warrantyLabel }));
+      return {
+        units: [...current.units, ...added],
+        feedback: result.duplicates ? { kind: "duplicates", count: result.duplicates } : null
+      };
+    });
+    if (!pasted && rows.every(row => normalizeScannedSerial(row).length <= MAX_PURCHASE_SERIAL_LENGTH)) setScanDraft("");
   }
+
+  const addSerial = (raw: string) => addSerials([raw]);
 
   function updateUnit(id: string, patch: Partial<BulkBatchUnit>) {
     setUnits((current) => current.map((u) => (u.id === id ? { ...u, ...patch } : u)));
   }
 
   function removeUnit(id: string) {
-    setUnits((current) => current.filter((u) => u.id !== id));
-    setWarning(null);
+    setBatch((current) => ({ units: current.units.filter((u) => u.id !== id), feedback: null }));
   }
 
   function applyBoxToAll(hasBox: boolean) {
@@ -120,9 +120,8 @@ export function BulkSerialBatchDialog({
     setUnits((current) => current.map((u) => ({ ...u, warrantyLabel })));
   }
 
-  const parsedCost = Number(base.unitCost);
-  const totalCost = Number.isFinite(parsedCost) && parsedCost > 0 ? parsedCost * units.length : 0;
-  const canCommit = base.modelName.trim().length > 0 && units.length > 0;
+  const totalCost = amountOk(base.unitCost) ? lineTotal(base) * units.length : null;
+  const canCommit = base.modelName.trim().length > 0 && units.length > 0 && units.length <= maxUnits;
 
   function handleCommit() {
     if (!canCommit) return;
@@ -146,13 +145,12 @@ export function BulkSerialBatchDialog({
     <Dialog
       open
       onClose={onClose}
-      title={isAr ? "تسجيل كمية متشابهة بالسيريالات" : "Bulk Serial Intake Batch"}
+      wide
+      title={batch("title")}
     >
       <div className="flex flex-col gap-4">
-        <p className="m-0 text-small text-text-2">
-          {isAr
-            ? "اكتب بيانات القطعة مرة واحدة ثم امسح سيريالات الكمية كلها بالتتابع — وتقدر تعدّل (بعلبة / بدون) أو الضمان لكل قطعة بضغطة واحدة."
-            : "Enter the shared part details once, then rapid-scan all unit serials — with 1-click Box and Warranty overrides per piece."}
+        <p className="m-0 border-s-2 border-primary ps-3 text-small leading-relaxed text-text-2">
+          {batch("description")}
         </p>
 
         {/* Shared product metadata */}
@@ -230,11 +228,11 @@ export function BulkSerialBatchDialog({
           />
           <div className="flex flex-col gap-1.5">
             <span className="text-caption font-semibold text-text-2">
-              {isAr ? "حالة العلبة (تُطبّق على الكل)" : "Default Box State (applies to all)"}
+              {batch("boxDefaults")}
             </span>
             <div
               role="radiogroup"
-              aria-label={isAr ? "حالة العلبة الافتراضية" : "Default box state"}
+              aria-label={batch("defaultBoxLabel")}
               className="inline-flex h-10 w-full items-center gap-1 rounded-xl bg-surface-2 p-1 ring-1 ring-border/70"
             >
               <button
@@ -248,7 +246,7 @@ export function BulkSerialBatchDialog({
                 )}
               >
                 <Package className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                <span>{isAr ? "بعلبة" : "With Box"}</span>
+                <span>{batch("withBox")}</span>
               </button>
               <button
                 type="button"
@@ -261,7 +259,7 @@ export function BulkSerialBatchDialog({
                 )}
               >
                 <PackageX className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                <span>{isAr ? "بدون علبة" : "No Box"}</span>
+                <span>{batch("withoutBox")}</span>
               </button>
             </div>
           </div>
@@ -288,14 +286,14 @@ export function BulkSerialBatchDialog({
             <div className="flex items-center gap-2">
               <Boxes className="size-4 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
               <span className="text-small font-bold text-text">
-                {isAr ? `السيريالات الممسوحة (${units.length} قطعة)` : `Scanned Serials (${units.length} units)`}
+                {batch("count", { count: units.length })}
               </span>
             </div>
             <div className="flex items-center gap-1.5">
               <BarcodeScanButton
                 continuous
                 onScan={(code) => addSerial(code)}
-                label={isAr ? "مسح متتالي بالكاميرا" : "Continuous camera scan"}
+                label={batch("camera")}
               />
               <Button
                 type="button"
@@ -304,7 +302,7 @@ export function BulkSerialBatchDialog({
                 iconStart={Wand2}
                 onClick={() => addSerial(generateStoreSerialCode(null, units.length + 1))}
               >
-                {isAr ? "سيريال تلقائي" : "Auto code"}
+                {batch("autoCode")}
               </Button>
             </div>
           </div>
@@ -312,8 +310,15 @@ export function BulkSerialBatchDialog({
           <div className="flex gap-2">
             <input
               type="text"
-              dir="ltr"
+              dir="auto"
               value={scanDraft}
+              aria-label={batch("serialInput")}
+              onPaste={(event) => {
+                const raw = event.clipboardData.getData("text");
+                if (!/[\r\n\t]/.test(raw)) return;
+                event.preventDefault();
+                addSerials(raw.split(/\r\n|[\r\n]/), true);
+              }}
               onChange={(e) => setScanDraft(e.target.value)}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
@@ -321,27 +326,37 @@ export function BulkSerialBatchDialog({
                   addSerial(scanDraft);
                 }
               }}
-              placeholder={isAr ? "امسح بالسكانر USB واضغط Enter لإضافة كل قطعة فوراً..." : "Scan with USB gun + Enter to add each piece..."}
-              className="h-10 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 font-mono text-small text-text focus:border-primary focus:outline-none"
+              placeholder={batch("placeholder")}
+              className="h-11 min-w-0 flex-1 rounded-xl border border-border bg-surface px-3 font-mono text-small text-text focus:border-primary focus:outline-none"
             />
             <Button type="button" variant="primary" size="sm" iconStart={Plus} onClick={() => addSerial(scanDraft)} disabled={!scanDraft.trim()}>
-              {isAr ? "إضافة" : "Add"}
+              {batch("add")}
             </Button>
           </div>
 
-          {warning ? <p className="m-0 text-caption font-semibold text-danger">{warning}</p> : null}
+          {feedback ? (
+            <p role="status" className={cx("m-0 text-caption font-semibold", feedback.kind === "duplicates" ? "text-text-2" : "text-danger")}>
+              {feedback.kind === "duplicates" ? batch("duplicates", { count: feedback.count }) :
+                feedback.kind === "length" ? batch("length", { max: MAX_PURCHASE_SERIAL_LENGTH }) :
+                feedback.kind === "capacity" ? batch("capacity", { max: MAX_PURCHASE_LINES }) : batch("format")}
+            </p>
+          ) : null}
 
           {units.length > 0 ? (
-            <ul className="m-0 flex max-h-56 list-none flex-col gap-1.5 overflow-y-auto p-0 pt-1">
+            <ul className="m-0 flex max-h-72 list-none flex-col gap-1.5 overflow-y-auto p-0 pt-1">
               {units.map((unit, idx) => (
                 <li key={unit.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border bg-surface px-2.5 py-2">
-                  <span className="w-6 text-center font-price text-caption font-bold text-text-3">#{idx + 1}</span>
-                  <span dir="ltr" className="min-w-28 flex-1 truncate font-mono text-small font-semibold text-text">
-                    {unit.serial}
-                  </span>
+                  <div className="flex w-full min-w-0 items-center gap-2">
+                    <span className="font-price text-caption font-bold text-text-3">#{idx + 1}</span>
+                    <span dir="ltr" className="min-w-0 flex-1 font-mono text-small font-semibold text-text [overflow-wrap:anywhere]">{unit.serial}</span>
+                    <button type="button" onClick={() => removeUnit(unit.id)} aria-label={batch("remove", { serial: unit.serial })}
+                      className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-text-2 hover:bg-danger-soft hover:text-danger">
+                      <Trash2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    </button>
+                  </div>
                   <div
                     role="radiogroup"
-                    aria-label={isAr ? `حالة العلبة للقطعة ${unit.serial}` : `Box state for ${unit.serial}`}
+                    aria-label={batch("unitBox", { serial: unit.serial })}
                     className="inline-flex shrink-0 items-center gap-0.5 rounded-xl bg-surface-2 p-0.5 ring-1 ring-border/70"
                   >
                     <button
@@ -350,14 +365,14 @@ export function BulkSerialBatchDialog({
                       aria-checked={unit.hasBox}
                       onClick={() => updateUnit(unit.id, { hasBox: true })}
                       className={cx(
-                        "inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition-all duration-150",
+                        "inline-flex h-11 items-center gap-1 rounded-lg px-2 text-caption font-bold transition-colors duration-150 motion-reduce:transition-none",
                         unit.hasBox
                           ? "bg-success text-on-status shadow-2xs"
                           : "text-text-3 hover:text-text"
                       )}
                     >
                       <Package className="size-3 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                      <span>{isAr ? "بعلبة" : "Box"}</span>
+                      <span>{batch("box")}</span>
                     </button>
                     <button
                       type="button"
@@ -365,63 +380,51 @@ export function BulkSerialBatchDialog({
                       aria-checked={!unit.hasBox}
                       onClick={() => updateUnit(unit.id, { hasBox: false })}
                       className={cx(
-                        "inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-bold transition-all duration-150",
+                        "inline-flex h-11 items-center gap-1 rounded-lg px-2 text-caption font-bold transition-colors duration-150 motion-reduce:transition-none",
                         !unit.hasBox
                           ? "bg-surface text-text shadow-2xs ring-1 ring-border-strong"
                           : "text-text-3 hover:text-text"
                       )}
                     >
                       <PackageX className="size-3 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                      <span>{isAr ? "بدون" : "None"}</span>
+                      <span>{batch("none")}</span>
                     </button>
                   </div>
                   {warrantyLabels && warrantyLabels.length > 0 ? (
                     <select
                       value={unit.warrantyLabel}
                       onChange={(e) => updateUnit(unit.id, { warrantyLabel: e.target.value })}
-                      aria-label={isAr ? "ضمان القطعة" : "Unit warranty"}
-                      className="h-8 max-w-36 rounded-lg border border-border bg-bg px-2 text-caption text-text focus:border-primary focus:outline-none"
+                      aria-label={batch("unitWarranty")}
+                      className="h-11 min-w-20 max-w-full flex-1 rounded-lg border border-border bg-bg px-2 text-caption text-text focus:border-primary focus:outline-none"
                     >
-                      <option value="">{isAr ? "بدون ضمان" : "No warranty"}</option>
+                      <option value="">{batch("noWarranty")}</option>
                       {warrantyLabels.map((label) => (
                         <option key={label} value={label}>{label}</option>
                       ))}
                     </select>
                   ) : null}
-                  <button
-                    type="button"
-                    onClick={() => removeUnit(unit.id)}
-                    aria-label={isAr ? `حذف ${unit.serial}` : `Remove ${unit.serial}`}
-                    className="inline-flex size-8 items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-danger-soft hover:text-danger"
-                  >
-                    <Trash2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                  </button>
                 </li>
               ))}
             </ul>
           ) : (
             <p className="m-0 py-2 text-center text-caption text-text-3">
-              {isAr ? "امسح أول سيريال للبدء..." : "Scan the first serial to start..."}
+              {batch("empty")}
             </p>
           )}
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3">
           <span className="text-small font-semibold text-text-2">
-            {units.length > 0 && totalCost > 0
-              ? isAr
-                ? `${units.length} قطعة · الإجمالي ${formatEgp(totalCost, locale)}`
-                : `${units.length} units · Total ${formatEgp(totalCost, locale)}`
-              : isAr
-                ? `${units.length} قطعة جاهزة للإضافة`
-                : `${units.length} units ready`}
+            {units.length > 0 && totalCost !== null
+              ? batch("total", { count: units.length, total: formatEgp(totalCost, locale) })
+              : batch("ready", { count: units.length })}
           </span>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
-              {isAr ? "إلغاء" : "Cancel"}
+              {batch("cancel")}
             </Button>
             <Button type="button" variant="primary" iconStart={PackageCheck} disabled={!canCommit} onClick={handleCommit}>
-              {isAr ? `إضافة (${units.length}) قطعة للفاتورة` : `Add ${units.length} Units to Purchase`}
+              {batch("commit", { count: units.length })}
             </Button>
           </div>
         </div>

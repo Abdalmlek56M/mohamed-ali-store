@@ -100,17 +100,19 @@ export const slotHasRoom = (parts: readonly PartInput[], slotOf: SlotOf, slot: s
   !takesSeveralParts(slot) || unitsIn(parts, slotOf, slot) < slotLimit(slot).units;
 
 /**
- * Choosing `code` in `slot`. A slot with one model swaps it (memory and fans keep their quantity); storage adds a drive until it is full,
+ * Choosing `code` in `slot`. A slot with one model swaps it (memory and fans keep their quantity, clamped to available stock
+ * when known so switching to a lower-stock item stays orderable); storage adds a drive until it is full,
  * and choosing a drive that is already there takes it out again.
  */
-export function pickInSlot(parts: readonly PartInput[], slotOf: SlotOf, slot: string, code: string): PartInput[] {
+export function pickInSlot(parts: readonly PartInput[], slotOf: SlotOf, slot: string, code: string, available?: number): PartInput[] {
   const held = inSlot(parts, slotOf, slot);
   if (takesSeveralParts(slot)) {
     if (held.some((part) => part.code === code)) return removeCode(parts, code);
     return slotHasRoom(parts, slotOf, slot) ? [...parts, { code, quantity: 1 }] : [...parts];
   }
   if (held.some((part) => part.code === code)) return [...parts];
-  const quantity = takesQuantity(slot) ? (held[0]?.quantity ?? 1) : 1;
+  const keptQuantity = takesQuantity(slot) ? (held[0]?.quantity ?? 1) : 1;
+  const quantity = available !== undefined && available > 0 ? Math.min(keptQuantity, available) : keptQuantity;
   return [...parts.filter((part) => slotOf.get(part.code) !== slot && part.code !== code), { code, quantity }];
 }
 
@@ -133,4 +135,31 @@ export function setQuantity(parts: readonly PartInput[], slotOf: SlotOf, slot: s
 
 export function removeCode(parts: readonly PartInput[], code: string): PartInput[] {
   return parts.filter((part) => part.code !== code);
+}
+
+export interface EvaluatedBuild<TEvaluation> {
+  key: string;
+  attempt: number;
+  evaluation: TEvaluation;
+}
+
+/**
+ * Resolves the live evaluation and loading flags while keeping the last known evaluation visible
+ * during background catalog refreshes (SSE) so the map and open picker drawer never flash empty.
+ */
+export function resolveBuilderEvaluation<TEvaluation>(
+  key: string,
+  attempt: number,
+  evaluated: EvaluatedBuild<TEvaluation> | null,
+  failedKey: string | null,
+  empty: TEvaluation
+): { evaluation: TEvaluation; checking: boolean; checkFailed: boolean } {
+  if (key === "") return { evaluation: empty, checking: false, checkFailed: false };
+  const checkFailed = failedKey === key;
+  const upToDate = evaluated !== null && evaluated.key === key && evaluated.attempt === attempt;
+  return {
+    evaluation: evaluated?.evaluation ?? empty,
+    checking: !upToDate && !checkFailed,
+    checkFailed
+  };
 }

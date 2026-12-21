@@ -54,13 +54,34 @@ public static partial class CatalogValidation
         return normalized;
     }
 
-    public static string Slug(string? value)
+    public static string Slug(string? value, int maxLength = 200)
     {
-        var normalized = Required(value, "slug", 200)
+        var normalized = Required(value, "slug", maxLength)
             .ToLowerInvariant()
             .Normalize(System.Text.NormalizationForm.FormKC);
+        if (normalized.Length > maxLength)
+            throw Field("slug", $"slug must not exceed {maxLength} characters.");
         if (!SlugPattern().IsMatch(normalized))
             throw Field("slug", "Slug must use lowercase letters, numbers, and single hyphens.");
+        return normalized;
+    }
+
+    public static string? OptionalPublicAssetKey(string? value, string field, string requiredPrefix)
+    {
+        var normalized = Optional(value, field, 512);
+        if (normalized is null)
+            return null;
+        if (CatalogMediaKeys.IsPrivate(normalized) ||
+            normalized.StartsWith(CatalogMediaKeys.SettingsPrefix, StringComparison.OrdinalIgnoreCase) ||
+            normalized.StartsWith('/') ||
+            normalized.StartsWith('\\') ||
+            normalized.Contains('\\') ||
+            normalized.Split('/').Any(segment => segment is "" or "." or "..") ||
+            !normalized.StartsWith(requiredPrefix, StringComparison.OrdinalIgnoreCase) ||
+            !normalized.EndsWith(".webp", StringComparison.OrdinalIgnoreCase))
+        {
+            throw Field(field, "The media storage key is invalid.");
+        }
         return normalized;
     }
 

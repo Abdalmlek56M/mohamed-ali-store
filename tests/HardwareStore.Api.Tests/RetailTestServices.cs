@@ -34,7 +34,8 @@ public sealed record RetailTestServices(
     ExpenseTypeService ExpenseTypes,
     RecurringExpenseService Recurring,
     DashboardService Dashboard,
-    CouponService Coupons)
+    CouponService Coupons,
+    CommissionService Commissions)
 {
     public static RetailTestServices Create(IDbContextFactory<RetailDbContext> factory, TimeProvider time, bool warrantyEnabled = true)
     {
@@ -46,7 +47,8 @@ public sealed record RetailTestServices(
             new(factory, time, zone), new(factory, time, zone), new(factory, time, zone), new(factory, time, zone), new(factory, time, zone),
             new(factory, reports, time), new(factory), new(factory), new(factory, reports, time, zone), reports, new(factory, time), new(factory),
             new(factory, time), new(factory, time), new(factory, time), new(factory, time, zone), new(factory, time, warranty),
-            new(factory, time, zone), new(factory, time), recurring, new(factory, reports, recurring, time), new(factory, time));
+            new(factory, time, zone), new(factory, time), recurring, new(factory, reports, recurring, time), new(factory, time),
+            new(factory, time, zone));
     }
 }
 

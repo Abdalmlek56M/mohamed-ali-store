@@ -1,13 +1,22 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { areaFor, firstAreaHref, isCashierOnly, isStaff, visibleNav } from "./admin-nav.ts";
+import { ADMIN_NAV, areaFor, firstAreaHref, isCashierOnly, isStaff, visibleNav } from "./admin-nav.ts";
 import { PARTNERS_ENABLED } from "./partner-feature.ts";
 
 describe("visibleNav", () => {
   it("shows only the areas the permissions open and drops empty groups", () => {
     const nav = visibleNav(["Sales.ViewOrders", "Requests.View"]);
-    assert.deepEqual(nav.map((group) => group.key), ["sales"]);
-    assert.deepEqual(nav.flatMap((group) => group.areas.map((area) => area.key)), ["orders", "requests", "returns", "warranties"]);
+    assert.deepEqual(nav.map((group) => group.key), ["sales", "customers"]);
+    assert.deepEqual(nav.flatMap((group) => group.areas.map((area) => area.key)), ["orders", "returns", "requests", "warranties"]);
+  });
+  it("keeps every destination unique and its route stable after grouping", () => {
+    const areas = ADMIN_NAV.flatMap((group) => group.areas);
+    assert.equal(new Set(areas.map((area) => area.key)).size, areas.length);
+    assert.equal(new Set(areas.map((area) => area.href)).size, areas.length);
+    for (const area of areas) assert.equal(areaFor(area.href)?.key, area.key);
+    assert.equal(firstAreaHref(["Customers.View", "Sales.CreatePOS"]), "/admin/pos");
+    assert.equal(firstAreaHref(["Purchasing.View", "Catalog.View"]), "/admin/purchases");
+    assert.deepEqual(visibleNav(["Purchasing.View"]).map((group) => group.key), ["purchasing", "money"]);
   });
   it("hides partners from the sidebar while PARTNERS_ENABLED is false", () => {
     const keys = visibleNav(["Finance.ViewReports"]).flatMap((group) => group.areas.map((area) => area.key));
@@ -45,7 +54,7 @@ describe("areaFor", () => {
     assert.equal(areaFor("/admin/suppliers")?.key, "suppliers");
     assert.equal(areaFor("/admin/suppliers/123")?.key, "suppliers");
     assert.deepEqual(visibleNav(["Purchasing.ReceiveGoods"]).flatMap((group) => group.areas.map((area) => area.key)), ["stockImport"]);
-    assert.deepEqual(visibleNav(["Purchasing.View"]).flatMap((group) => group.areas.map((area) => area.key)), ["purchases", "suppliers"]);
+    assert.deepEqual(visibleNav(["Purchasing.View"]).flatMap((group) => group.areas.map((area) => area.key)), ["purchases", "suppliers", "commissions"]);
   });
   it("finds the customizer, policies and banners pages in the content group, opened by the store-settings permission", () => {
     assert.equal(areaFor("/admin/customizer")?.key, "customizer");

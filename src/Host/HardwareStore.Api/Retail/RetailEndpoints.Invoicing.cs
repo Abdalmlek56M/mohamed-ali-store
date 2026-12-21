@@ -41,11 +41,19 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await invoices.ListAdminAsync(q, page, exposeToken, ct));
     }
 
-    /// <summary>Shareable price quote: no invoice number and no customer data.</summary>
+    /// <summary>Shareable price quote: no invoice number and no customer data. Uses live price options and active offers like online checkout.</summary>
     private static async Task<Ok<QuoteDocument>> QuoteAsync(QuoteRequest request, HttpContext context, QuoteService quotes, StoreSettingsService settings,
-        BuilderCatalogLoader builderCatalogs, CancellationToken ct)
+        BuilderCatalogLoader builderCatalogs, IPriceOptionSource priceOptions, OfferService offers, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
-        return TypedResults.Ok(new QuoteDocument(await quotes.QuoteAsync(request, await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), ct), InvoiceDocuments.Branding(await settings.GetAdminAsync(ct))));
+        var activeOffers = await offers.GetActiveOfferMapAsync(ct);
+        static AppliedOfferSnapshot? ToSnapshot(ActiveOfferMatch? match) =>
+            match is null ? null : new AppliedOfferSnapshot(match.OfferId, match.TitleAr, match.TitleEn, match.OfferPrice, match.EndsAtUtc, match.AllowBelowCost, match.ApprovedUnitIds, match.ApprovedUnitMaxCosts);
+        var liveOptions = priceOptions is CatalogPriceOptionSource live ? await live.LoadFreshAsync(ct) : await priceOptions.LoadAsync(ct);
+        var quote = await quotes.QuoteAsync(request, await builderCatalogs.BuildPriceRuleForAsync(request.Items, ct), ct,
+            liveOptions,
+            offerForStockItem: (stockItemId, productId) => ToSnapshot(activeOffers.FindStockItem(stockItemId, productId)),
+            offerForAssembly: assemblyId => ToSnapshot(activeOffers.FindAssembly(assemblyId)));
+        return TypedResults.Ok(new QuoteDocument(quote, InvoiceDocuments.Branding(await settings.GetAdminAsync(ct))));
     }
 }

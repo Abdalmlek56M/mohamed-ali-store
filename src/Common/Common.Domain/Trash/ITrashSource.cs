@@ -17,10 +17,11 @@ public interface ITrashSource
     Task RestoreAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Deletes a trashed record for good (404 when it is not in the trash).</summary>
-    Task PurgeAsync(Guid id, CancellationToken cancellationToken = default);
+    Task PurgeAsync(Guid id, CancellationToken cancellationToken = default, Func<Guid, Task>? onCommitted = null);
 
     /// <summary>Purges everything deleted before <paramref name="before"/> and returns the purged ids.</summary>
-    Task<IReadOnlyList<Guid>> PurgeExpiredAsync(DateTimeOffset before, CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<Guid>> PurgeExpiredAsync(DateTimeOffset before, CancellationToken cancellationToken = default,
+        Func<Guid, Task>? onCommitted = null);
 }
 
 public sealed class TrashException(int statusCode, string message) : AppException(statusCode, message);

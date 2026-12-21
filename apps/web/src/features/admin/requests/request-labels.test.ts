@@ -31,6 +31,13 @@ describe("request labels", () => {
     assert.equal(requestTitle({ type: "Support", modelName: null, itemCode: null, subject: null, message: "first line\nsecond", code: "REQ-1" }), "first line");
     assert.equal(requestTitle({ type: "Support", modelName: null, itemCode: null, subject: null, message: null, code: "REQ-1" }), "REQ-1");
   });
+
+  it("keeps the related reference separate from the title of a feedback request", () => {
+    const feedback = { modelName: null, itemCode: "ORD-42", code: "REQ-101", message: "First line\nMore details" };
+    assert.equal(requestTitle({ ...feedback, type: "Support" }), "First line");
+    assert.equal(requestTitle({ ...feedback, type: "Complaint", subject: "Delivery issue" }), "Delivery issue");
+    assert.equal(requestTitle({ ...feedback, type: "Suggestion", message: null }), "REQ-101");
+  });
 });
 
 describe("request actions", () => {

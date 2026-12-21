@@ -90,12 +90,20 @@ public sealed class PriceOptionPostgreSqlTests(OwnerBootstrapPostgreSqlFixture f
         Assert.Equal(["WithBoard", "InBuild"], (await store.GetAsync(card.Slug)).PriceOptions);
         Assert.Equal(["Alone", "WithBoard", "InBuild"], Assert.Single((await retail.Store.ListAsync(new StoreItemQuery())).Items).PriceOptions);
 
-        var policy = Policy() with { PriceOptions = rule };
-        var defaulted = await retail.CheckoutAsync(Checkout([StockLine(item.Id)]), policy);
-        Assert.Equal(1100m, Assert.Single(defaulted.Items).UnitPrice);
+        var boardCategory = Guid.NewGuid();
+        var board = await retail.ReceiveItemAsync(new ReceiptLine("B550 Board", "New", 3, 500m, 2000m, boardCategory));
+        await retail.PublishAsync(board);
+        var buildRule = new BuildPriceRule(new HashSet<Guid>(), new HashSet<Guid> { boardCategory });
+        var policy = Policy() with { PriceOptions = rule, BuildPrice = buildRule };
 
-        var chosen = await retail.CheckoutAsync(Checkout([StockLine(item.Id, priceOption: "WithBoard")]), policy);
-        Assert.Equal(1100m, Assert.Single(chosen.Items).UnitPrice);
+        // P05-DEC-05: WithBoard requires a qualifying motherboard 1:1 in the same order.
+        Assert.Equal(400, await StatusCodeAsync(() => retail.CheckoutAsync(Checkout([StockLine(item.Id)]), policy)));
+
+        var defaulted = await retail.CheckoutAsync(Checkout([StockLine(board.Id, priceOption: "Alone"), StockLine(item.Id)]), policy);
+        Assert.Equal(1100m, defaulted.Items.Single(i => i.StockItemId == item.Id).UnitPrice);
+
+        var chosen = await retail.CheckoutAsync(Checkout([StockLine(board.Id, priceOption: "Alone"), StockLine(item.Id, priceOption: "WithBoard")]), policy);
+        Assert.Equal(1100m, chosen.Items.Single(i => i.StockItemId == item.Id).UnitPrice);
         Assert.Equal(400, await StatusCodeAsync(() => retail.CheckoutAsync(Checkout([StockLine(item.Id, priceOption: "Alone")]), policy)));
 
         var pos = await retail.PosAsync(Sale([StockLine(item.Id, priceOption: "Alone")]));

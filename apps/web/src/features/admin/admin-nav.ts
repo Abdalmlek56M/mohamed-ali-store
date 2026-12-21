@@ -3,13 +3,14 @@ import { PARTNERS_ENABLED } from "./partner-feature.ts";
 /** The admin areas, their sidebar groups and the permission each needs. Labels live in the `admin.nav` messages. Pure, so it is tested. */
 export type AdminAreaKey =
   | "dashboard" | "pos" | "orders" | "warranties" | "returns" | "customers" | "offers" | "coupons"
-  | "inventory" | "stocktake" | "builds" | "purchases" | "suppliers" | "stockImport" | "categories" | "brands"
-  | "partners" | "expenses" | "payroll" | "accounts"
+  | "inventory" | "stockReview" | "stocktake" | "builds" | "purchases" | "suppliers" | "stockImport" | "categories" | "brands"
+  | "partners" | "commissions" | "expenses" | "payroll" | "accounts"
   | "requests"
   | "customizer" | "banners" | "articles" | "faq" | "policies" | "customerBuilds"
   | "users" | "audit" | "system" | "settings";
 
-export type AdminGroupKey = "home" | "sales" | "stock" | "money" | "content" | "system";
+const GROUP_ORDER = ["home", "sales", "customers", "stock", "purchasing", "marketing", "money", "team", "content", "system"] as const;
+export type AdminGroupKey = (typeof GROUP_ORDER)[number];
 
 export interface AdminArea {
   key: AdminAreaKey;
@@ -38,65 +39,47 @@ export function isCashierOnly(roles: readonly string[], permissions: readonly st
   return hasCashier && !hasManager;
 }
 
-export const ADMIN_NAV: readonly AdminGroup[] = [
-  { key: "home", areas: [{ key: "dashboard", href: ADMIN_HOME, anyOf: ["Finance.ViewReports"] }] },
-  {
-    key: "sales",
-    areas: [
-      { key: "pos", href: "/admin/pos", anyOf: ["Sales.CreatePOS"] },
-      { key: "orders", href: "/admin/orders", anyOf: ["Sales.ViewOrders"] },
-      { key: "requests", href: "/admin/requests", anyOf: ["Requests.View"] },
-      { key: "customers", href: "/admin/customers", anyOf: ["Customers.View"] },
-      { key: "returns", href: "/admin/returns", anyOf: ["Sales.ViewOrders"] },
-      { key: "warranties", href: "/admin/warranties", anyOf: ["Sales.ViewOrders"] },
-      { key: "offers", href: "/admin/offers", anyOf: ["System.StoreSettings"] },
-      { key: "coupons", href: "/admin/coupons", anyOf: ["System.StoreSettings"] }
-    ]
-  },
-  {
-    key: "stock",
-    areas: [
-      { key: "inventory", href: "/admin/inventory", anyOf: ["Inventory.View"] },
-      { key: "stocktake", href: "/admin/stocktake", anyOf: ["Inventory.View"] },
-      { key: "builds", href: "/admin/builds", anyOf: ["Catalog.ManageProducts"] },
-      { key: "purchases", href: "/admin/purchases", anyOf: ["Purchasing.View"] },
-      { key: "suppliers", href: "/admin/suppliers", anyOf: ["Purchasing.View"] },
-      { key: "stockImport", href: "/admin/stock/import", anyOf: ["Purchasing.ReceiveGoods"] },
-      { key: "categories", href: "/admin/categories", anyOf: ["Catalog.View"] },
-      { key: "brands", href: "/admin/brands", anyOf: ["Catalog.View"] }
-    ]
-  },
-  {
-    key: "money",
-    areas: [
-      { key: "partners", href: "/admin/partners", anyOf: ["Finance.ViewReports"] },
-      { key: "expenses", href: "/admin/expenses", anyOf: ["Finance.ViewReports"] },
-      { key: "payroll", href: "/admin/payroll", anyOf: ["Finance.ViewReports"] },
-      { key: "accounts", href: "/admin/accounts", anyOf: ["Finance.ViewVaults"] }
-    ]
-  },
-  {
-    key: "content",
-    areas: [
-      { key: "customizer", href: "/admin/customizer", anyOf: ["System.StoreSettings"] },
-      { key: "banners", href: "/admin/banners", anyOf: ["System.StoreSettings"] },
-      { key: "articles", href: "/admin/articles", anyOf: ["System.StoreSettings"] },
-      { key: "faq", href: "/admin/faq", anyOf: ["System.StoreSettings"] },
-      { key: "policies", href: "/admin/policies", anyOf: ["System.StoreSettings"] },
-      // Customers' public builds wait here for approval; moderating them takes the same permission as managing products and reviews.
-      { key: "customerBuilds", href: "/admin/customer-builds", anyOf: ["Catalog.ManageProducts"] }
-    ]
-  },
-  {
-    key: "system",
-    areas: [
-      { key: "users", href: "/admin/users", anyOf: ["System.ManageUsers"] },
-      { key: "audit", href: "/admin/audit", anyOf: ["System.ViewAuditLogs"] },
-      { key: "system", href: "/admin/system", anyOf: ["System.Trash", "System.ManageBackups"] },
-      { key: "settings", href: "/admin/settings", anyOf: ["System.StoreSettings"] }
-    ]
-  }
+/** Keep the original landing order independent from the sidebar's task groups. */
+const AREAS: readonly (AdminArea & { group: AdminGroupKey })[] = [
+  { group: "home", key: "dashboard", href: ADMIN_HOME, anyOf: ["Finance.ViewReports"] },
+  { group: "sales", key: "pos", href: "/admin/pos", anyOf: ["Sales.CreatePOS"] },
+  { group: "sales", key: "orders", href: "/admin/orders", anyOf: ["Sales.ViewOrders"] },
+  { group: "customers", key: "requests", href: "/admin/requests", anyOf: ["Requests.View"] },
+  { group: "customers", key: "customers", href: "/admin/customers", anyOf: ["Customers.View"] },
+  { group: "sales", key: "returns", href: "/admin/returns", anyOf: ["Sales.ViewOrders"] },
+  { group: "customers", key: "warranties", href: "/admin/warranties", anyOf: ["Sales.ViewOrders"] },
+  { group: "marketing", key: "offers", href: "/admin/offers", anyOf: ["System.StoreSettings"] },
+  { group: "marketing", key: "coupons", href: "/admin/coupons", anyOf: ["System.StoreSettings"] },
+  { group: "stock", key: "inventory", href: "/admin/inventory", anyOf: ["Inventory.View"] },
+  { group: "stock", key: "stockReview", href: "/admin/stock-review", anyOf: ["Inventory.StockAdjust"] },
+  { group: "stock", key: "stocktake", href: "/admin/stocktake", anyOf: ["Inventory.View"] },
+  { group: "stock", key: "builds", href: "/admin/builds", anyOf: ["Catalog.ManageProducts"] },
+  { group: "purchasing", key: "purchases", href: "/admin/purchases", anyOf: ["Purchasing.View"] },
+  { group: "purchasing", key: "suppliers", href: "/admin/suppliers", anyOf: ["Purchasing.View"] },
+  { group: "purchasing", key: "stockImport", href: "/admin/stock/import", anyOf: ["Purchasing.ReceiveGoods"] },
+  { group: "stock", key: "categories", href: "/admin/categories", anyOf: ["Catalog.View"] },
+  { group: "stock", key: "brands", href: "/admin/brands", anyOf: ["Catalog.View"] },
+  { group: "money", key: "partners", href: "/admin/partners", anyOf: ["Finance.ViewReports"] },
+  { group: "money", key: "commissions", href: "/admin/commissions", anyOf: ["Purchasing.View", "Finance.ViewReports"] },
+  { group: "money", key: "expenses", href: "/admin/expenses", anyOf: ["Finance.ViewReports"] },
+  { group: "team", key: "payroll", href: "/admin/payroll", anyOf: ["Finance.ViewReports"] },
+  { group: "money", key: "accounts", href: "/admin/accounts", anyOf: ["Finance.ViewVaults"] },
+  { group: "content", key: "customizer", href: "/admin/customizer", anyOf: ["System.StoreSettings"] },
+  { group: "content", key: "banners", href: "/admin/banners", anyOf: ["System.StoreSettings"] },
+  { group: "content", key: "articles", href: "/admin/articles", anyOf: ["System.StoreSettings"] },
+  { group: "content", key: "faq", href: "/admin/faq", anyOf: ["System.StoreSettings"] },
+  { group: "content", key: "policies", href: "/admin/policies", anyOf: ["System.StoreSettings"] },
+  { group: "content", key: "customerBuilds", href: "/admin/customer-builds", anyOf: ["Catalog.ManageProducts"] },
+  { group: "team", key: "users", href: "/admin/users", anyOf: ["System.ManageUsers"] },
+  { group: "system", key: "audit", href: "/admin/audit", anyOf: ["System.ViewAuditLogs"] },
+  { group: "system", key: "system", href: "/admin/system", anyOf: ["System.Trash", "System.ManageBackups"] },
+  { group: "system", key: "settings", href: "/admin/settings", anyOf: ["System.StoreSettings"] }
 ];
+
+export const ADMIN_NAV: readonly AdminGroup[] = GROUP_ORDER.map((key) => ({
+  key,
+  areas: AREAS.filter((area) => area.group === key)
+}));
 
 export function canOpen(area: AdminArea, permissions: readonly string[]): boolean {
   if (area.key === "partners" && !PARTNERS_ENABLED) return false;
@@ -127,5 +110,5 @@ export function areaFor(pathname: string): AdminArea | null {
 
 /** Where a staff member lands on `/admin` when they cannot see the dashboard: their first area. */
 export function firstAreaHref(permissions: readonly string[]): string | null {
-  return visibleNav(permissions)[0]?.areas[0]?.href ?? null;
+  return AREAS.find((area) => canOpen(area, permissions))?.href ?? null;
 }

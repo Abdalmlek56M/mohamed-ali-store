@@ -9,11 +9,22 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
     public async Task<IReadOnlyList<MoneyAccountView>> ListAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var accounts = await db.MoneyAccounts.AsNoTracking().OrderBy(item => item.SortOrder).ThenBy(item => item.Name).ToListAsync(cancellationToken);
-        var moved = await db.MoneyMovements.AsNoTracking().GroupBy(item => item.AccountId)
-            .Select(group => new { group.Key, Total = group.Sum(item => item.Amount) })
-            .ToDictionaryAsync(item => item.Key, item => item.Total, cancellationToken);
-        return accounts.Select(item => View(item, item.OpeningBalance + moved.GetValueOrDefault(item.Id))).ToList();
+        // Read opening balances and movements in one PostgreSQL statement snapshot.
+        var accounts = await db.MoneyAccounts.AsNoTracking().OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
+            .Select(item => new { Account = item, Delta = db.MoneyMovements.Where(m => m.AccountId == item.Id).Sum(m => m.Amount) })
+            .ToListAsync(cancellationToken);
+        return accounts.Select(row => View(row.Account, row.Account.OpeningBalance + row.Delta)).ToList();
+    }
+
+    /// <summary>Lists active Cash vaults only (id, name, sort order — zero balances) for pickup cash collection (P06-DEC-04).</summary>
+    public async Task<IReadOnlyList<CashAccountOptionView>> ListActiveCashOptionsAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await db.MoneyAccounts.AsNoTracking()
+            .Where(item => item.IsActive && item.Kind == MoneyAccountKind.Cash)
+            .OrderBy(item => item.SortOrder).ThenBy(item => item.Name)
+            .Select(item => new CashAccountOptionView(item.Id, item.Name, item.SortOrder))
+            .ToListAsync(cancellationToken);
     }
 
     public async Task<MoneyAccountView> CreateAsync(MoneyAccountRequest request, CancellationToken cancellationToken = default)
@@ -36,7 +47,8 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM money_accounts WHERE id = {id} FOR UPDATE", cancellationToken);
+            if (!request.IsActive) await LockKindAsync(db, id, cancellationToken);
+            else await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM money_accounts WHERE id = {id} FOR NO KEY UPDATE", cancellationToken);
             var account = await db.MoneyAccounts.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
                 ?? throw new RetailException(404, "The money account was not found.");
             if (request.RowVersion != account.RowVersion) throw new RetailException(409, "The account was changed by another user.");
@@ -68,16 +80,21 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockKindAsync(db, id, cancellationToken);
         var account = await db.MoneyAccounts.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new RetailException(404, "The money account was not found.");
         if (await db.MoneyMovements.AnyAsync(item => item.AccountId == id, cancellationToken))
             throw new RetailException(409, "This account has movements, so it cannot be deleted. Deactivate it instead.");
         if (account.IsActive && !await db.MoneyAccounts.AnyAsync(item => item.Id != id && item.Kind == account.Kind && item.IsActive, cancellationToken))
             throw new RetailException(409, "This is the only active account of its kind, so it cannot be deleted.");
+        if (await db.StaffSalaries.AnyAsync(s => s.DefaultMoneyAccountId == id, cancellationToken))
+            throw new RetailException(409, "This account is in use, so it cannot be deleted. Deactivate it instead.");
         db.MoneyAccounts.Remove(account);
         try
         {
             await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
         catch (DbUpdateException)
         {
@@ -107,11 +124,30 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
         if (request.FromAccountId == request.ToAccountId) throw new RetailException(400, "Choose two different accounts.");
         var note = OrderRules.Optional(request.Note, 500, "Note");
         var now = timeProvider.GetUtcNow().ToUniversalTime();
-        var entry = new MoneyEntry(MoneySource.TransferOut, Guid.CreateVersion7(), amount, null, note, request.Date ?? Today(), actorId, now);
+        if (request.OperationId == Guid.Empty || amount != request.Amount || amount >= 10_000_000_000_000_000m)
+            throw new RetailException(400, "Invalid transfer amount or operation identifier.");
+        var entry = new MoneyEntry(MoneySource.TransferOut, request.OperationId ?? Guid.CreateVersion7(), amount, null, note, request.Date ?? Today(), actorId, now);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            if (request.OperationId is Guid operation)
+            {
+                await db.Database.ExecuteSqlInterpolatedAsync($"SELECT pg_advisory_xact_lock(hashtextextended({operation}::text, 902))", cancellationToken);
+                var previous = await db.MoneyMovements.AsNoTracking().Where(m => m.SourceId == operation &&
+                    (m.Source == MoneySource.TransferOut || m.Source == MoneySource.TransferIn)).ToListAsync(cancellationToken);
+                if (previous.Count > 0)
+                {
+                    if (previous.Count == 2 && previous.All(m => m.ActorUserAccountId == actorId && m.Note == note &&
+                        (request.Date == null || m.OccurredOn == request.Date) && (m.Source == MoneySource.TransferOut
+                            ? m.AccountId == request.FromAccountId && m.Amount == -amount
+                            : m.AccountId == request.ToAccountId && m.Amount == amount)))
+                        return;
+                    throw new RetailException(409, "This operation identifier is already in use.");
+                }
+            }
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM money_accounts WHERE id IN ({request.FromAccountId}, {request.ToAccountId}) ORDER BY id FOR NO KEY UPDATE", cancellationToken);
             await MoneyLedger.PostOutAsync(db, request.FromAccountId, MoneyAccountKind.Cash, entry, cancellationToken);
             await MoneyLedger.PostInAsync(db, request.ToAccountId, MoneyAccountKind.Cash, entry with { Source = MoneySource.TransferIn }, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
@@ -120,50 +156,62 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    /// <summary>Refuses (409) when the default account of the method kind cannot cover the amount; used before receiving a purchase.</summary>
-    public async Task EnsureCanPayAsync(string? method, decimal amount, CancellationToken cancellationToken = default)
+    /// <summary>Refuses (409) when the chosen or default account of the method kind cannot cover the amount; used before receiving a purchase.</summary>
+    public async Task EnsureCanPayAsync(string? method, decimal amount, CancellationToken cancellationToken = default, Guid? moneyAccountId = null)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var account = await MoneyLedger.ResolveAsync(db, null, MoneyRules.KindForMethod(method), cancellationToken);
+        var account = await MoneyLedger.ResolveAsync(db, moneyAccountId, MoneyRules.KindForMethod(method), cancellationToken, requireKindMatch: true);
         MoneyRules.EnsureCanPay(await MoneyLedger.BalanceAsync(db, account, cancellationToken), decimal.Round(amount, 2));
     }
 
-    /// <summary>Pays the seller of a received purchase from the default account of the method kind; a repeated call does nothing.</summary>
-    public async Task PayPurchaseAsync(Guid purchaseId, string code, string? method, decimal amount, DateOnly date, Guid actorId,
-        CancellationToken cancellationToken = default)
-    {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        if (await db.MoneyMovements.AnyAsync(item => item.Source == MoneySource.Purchase && item.SourceId == purchaseId, cancellationToken)) return;
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
-        try
-        {
-            var entry = new MoneyEntry(MoneySource.Purchase, purchaseId, MoneyRules.Amount(amount), code, null, date, actorId,
-                timeProvider.GetUtcNow().ToUniversalTime());
-            await MoneyLedger.PostOutAsync(db, null, MoneyRules.KindForMethod(method), entry, cancellationToken);
-            await db.SaveChangesAsync(cancellationToken);
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch { await transaction.RollbackQuietlyAsync(); throw; }
-    }
+    /// <summary>Pays the seller of a received purchase from the chosen or default account of the method kind; a repeated call returns the original account without double-posting.</summary>
+    public async Task<Guid> PayPurchaseAsync(Guid purchaseId, string code, string? method, decimal amount, DateOnly date, Guid actorId,
+        CancellationToken cancellationToken = default, Guid? moneyAccountId = null, string? note = null) =>
+        (await PaySellerTrackedAsync(purchaseId, code, method, amount, date, actorId, cancellationToken, moneyAccountId, note)).AccountId;
 
     /// <summary>Pays the seller a further amount of a received purchase (each payment is its own movement).</summary>
-    public async Task PaySellerAsync(string code, string? method, decimal amount, DateOnly date, Guid actorId, CancellationToken cancellationToken = default) =>
-        await PaySellerAsync(Guid.CreateVersion7(), code, method, amount, date, actorId, cancellationToken);
+    public Task<Guid> PaySellerAsync(string code, string? method, decimal amount, DateOnly date, Guid actorId, CancellationToken cancellationToken = default,
+        Guid? moneyAccountId = null, string? note = null) =>
+        PaySellerAsync(Guid.CreateVersion7(), code, method, amount, date, actorId, cancellationToken, moneyAccountId, note);
 
-    /// <summary>Pays the seller using an explicit idempotency key (<paramref name="paymentId"/>).</summary>
-    public async Task PaySellerAsync(Guid paymentId, string code, string? method, decimal amount, DateOnly date, Guid actorId,
-        CancellationToken cancellationToken = default)
+    /// <summary>Pays the seller using an explicit idempotency key (<paramref name="paymentId"/>) and returns the account used.</summary>
+    public async Task<Guid> PaySellerAsync(Guid paymentId, string code, string? method, decimal amount, DateOnly date, Guid actorId,
+        CancellationToken cancellationToken = default, Guid? moneyAccountId = null, string? note = null) =>
+        (await PaySellerTrackedAsync(paymentId, code, method, amount, date, actorId, cancellationToken, moneyAccountId, note)).AccountId;
+
+    /// <summary>
+    /// Pays the seller using an explicit source id (<paramref name="paymentId"/>) and reports whether THIS call posted a new outflow
+    /// (<c>PostedNow == true</c>) or matched an already-posted movement (<c>PostedNow == false</c>), including under concurrent races.
+    /// </summary>
+    public async Task<(Guid AccountId, bool PostedNow)> PaySellerTrackedAsync(Guid paymentId, string code, string? method, decimal amount,
+        DateOnly date, Guid actorId, CancellationToken cancellationToken = default, Guid? moneyAccountId = null, string? note = null)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        if (await db.MoneyMovements.AnyAsync(item => item.Source == MoneySource.Purchase && item.SourceId == paymentId, cancellationToken)) return;
+        var existing = await db.MoneyMovements.AsNoTracking()
+            .Where(item => item.Source == MoneySource.Purchase && item.SourceId == paymentId)
+            .Select(item => (Guid?)item.AccountId)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (existing is Guid existingAccountId) return (existingAccountId, false);
+
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            var entry = new MoneyEntry(MoneySource.Purchase, paymentId, MoneyRules.Amount(amount), code, null, date, actorId,
-                timeProvider.GetUtcNow().ToUniversalTime());
-            await MoneyLedger.PostOutAsync(db, null, MoneyRules.KindForMethod(method), entry, cancellationToken);
+            var entry = new MoneyEntry(MoneySource.Purchase, paymentId, MoneyRules.Amount(amount), code, OrderRules.Optional(note, 500, "Note"),
+                date, actorId, timeProvider.GetUtcNow().ToUniversalTime());
+            var accountId = await MoneyLedger.PostOutAsync(db, moneyAccountId, MoneyRules.KindForMethod(method), entry, cancellationToken, requireKindMatch: true);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            return (accountId, true);
+        }
+        catch (DbUpdateException ex) when (ex.IsUniqueViolation())
+        {
+            await transaction.RollbackQuietlyAsync();
+            var racedAccountId = await db.MoneyMovements.AsNoTracking()
+                .Where(item => item.Source == MoneySource.Purchase && item.SourceId == paymentId)
+                .Select(item => (Guid?)item.AccountId)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (racedAccountId is Guid existingId) return (existingId, false);
+            throw;
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -189,6 +237,11 @@ public sealed class MoneyAccountService(IDbContextFactory<RetailDbContext> conte
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
+
+    // Competing deactivations/deletions must not both see the other account as a fallback.
+    private static Task LockKindAsync(RetailDbContext db, Guid id, CancellationToken ct) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT 1 FROM money_accounts WHERE kind = (SELECT kind FROM money_accounts WHERE id = {id}) ORDER BY id FOR NO KEY UPDATE", ct);
 
     private DateOnly Today() => BusinessDay.Today(timeProvider, businessZone);
 

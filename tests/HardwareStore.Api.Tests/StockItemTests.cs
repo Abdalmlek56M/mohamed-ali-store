@@ -48,7 +48,7 @@ public sealed class StockItemPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
     public async Task Receiving_the_same_draft_twice_returns_the_same_items()
     {
         var retail = (await fixture.CreateDatabaseAsync()).CreateRetailServices();
-        var request = Receive(UsedLine("RX 6600"));
+        var request = Receive(UsedLine("RX 6600")) with { IdempotencyKey = "draft-idem-1" };
         var first = await retail.Units.ReceiveAsync(request, Actor);
         var second = await retail.Units.ReceiveAsync(request, Actor);
         Assert.Equal(first.ReceiptId, second.ReceiptId);
@@ -91,6 +91,11 @@ public sealed class StockItemPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
 
         Assert.Equal("Free GPU", Assert.Single((await retail.Store.ListAsync(new StoreItemQuery(InStock: true))).Items).ModelName);
         Assert.Equal("Gone GPU", Assert.Single((await retail.Store.ListAsync(new StoreItemQuery(InStock: false))).Items).ModelName);
+        var first = await retail.Store.ListAsync(new StoreItemQuery(PageSize: 1));
+        var second = await retail.Store.ListAsync(new StoreItemQuery(Page: 2, PageSize: 1));
+        Assert.Equal(2, first.Total);
+        Assert.Equal("Free GPU", Assert.Single(first.Items).ModelName);
+        Assert.Equal("Gone GPU", Assert.Single(second.Items).ModelName);
         var all = await retail.Store.ListAsync(new StoreItemQuery());
         Assert.Equal(["Free GPU", "Gone GPU"], all.Items.Select(item => item.ModelName));
         Assert.Equal(["Free GPU", "Gone GPU"], (await retail.Store.ListAsync(new StoreItemQuery(Sort: "price_desc"))).Items.Select(item => item.ModelName));
@@ -343,7 +348,7 @@ public sealed class StockItemPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fix
         Assert.Equal(item.Code, byOldSlug.Code);
         Assert.Equal("rtx-4070-super-gaming-oc", byOldSlug.Slug);
 
-        var newcomer = Assert.Single((await retail.Units.ReceiveAsync(Receive(UsedLine("RTX 4070 Super")), Actor)).Items);
+        var newcomer = Assert.Single((await retail.Units.ReceiveAsync(Receive(UsedLine("RTX 4070 Super") with { SerialNumber = "SN-RTX-4070-Super-2" }), Actor)).Items);
         await PublishAsync(retail, newcomer);
         Assert.Equal("rtx-4070-super-2", (await retail.Store.GetAsync(newcomer.Code)).Slug);
         Assert.Equal(item.Code, (await retail.Store.GetAsync("rtx-4070-super")).Code);

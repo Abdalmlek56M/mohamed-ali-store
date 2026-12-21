@@ -267,7 +267,7 @@ public static class EmailLayout
         var (summaryText, summaryHtml) = OrderSummary(message.Summary, lang);
         var (paymentText, paymentHtml) = PaymentInstructions(message.PaymentInstructions, lang);
         var (pickupText, pickupHtml) = PickupBox(message, branding, lang);
-        var (warrantyText, warrantyHtml) = WarrantyBox(message, invoice, branding, lang);
+        var (warrantyText, warrantyHtml) = WarrantyBox(message, branding, lang);
         var (whatsAppText, whatsAppHtml) = UnreachableWhatsAppBlock(message, reference, branding, lang);
 
         var secondaryButtonHtml = invoiced
@@ -275,6 +275,9 @@ public static class EmailLayout
             : "";
         var secondaryText = invoiced
             ? $"\n{(ar ? "تتبع الطلب" : "Track Order")}:\n{trackingUrl}\n"
+            : "";
+        var invoiceText = invoiced && invoice.Length > 0
+            ? $"\n{(ar ? "رقم الفاتورة" : "Invoice number")}: {invoice}\n"
             : "";
 
         var fallbacks = new List<(string Label, string Url)> { (primaryLabel, primaryUrl) };
@@ -300,7 +303,7 @@ public static class EmailLayout
             {Greeting(message.FullName, lang)}
 
             {lineText}
-            {pickupText}{warrantyText}{summaryText}{paymentText}{whatsAppText}
+            {invoiceText}{pickupText}{warrantyText}{summaryText}{paymentText}{whatsAppText}
             {primaryLabel}:
             {primaryUrl}
             {secondaryText}
@@ -510,28 +513,27 @@ public static class EmailLayout
         return (text, html);
     }
 
-    private static (string Text, string Html) WarrantyBox(OrderEmailMessage message, string invoice, EmailBranding? branding, EmailLanguage lang)
+    private static (string Text, string Html) WarrantyBox(OrderEmailMessage message, EmailBranding? branding, EmailLanguage lang)
     {
         if (message.Stage != OrderEmailMessage.Invoiced || !message.WarrantyEnabled) return ("", "");
         var ar = lang == EmailLanguage.Arabic;
         var warrantyUrl = !string.IsNullOrWhiteSpace(message.WarrantyLookupUrl) ? Url(message.WarrantyLookupUrl, branding) : null;
-        if (warrantyUrl is null && invoice.Length == 0) return ("", "");
+        var heading = ar ? "معلومات الضمان" : "Warranty Information";
+        var instructions = ar
+            ? "للتحقق من حالة الضمان، استخدم كود القطعة أو رقمها التسلسلي."
+            : "Use the item code or serial number to check the warranty status.";
 
         var linkHtml = warrantyUrl is null
             ? ""
             : $"""<div style="margin-top:8px;"><a href="{E(warrantyUrl)}" style="color:#0A74E0;font-weight:600;text-decoration:none;">{(ar ? "التحقق من حالة الضمان ↗" : "Check Warranty Status ↗")}</a></div>""";
-        var invLine = invoice.Length > 0
-            ? $"""<div>{(ar ? "رقم الفاتورة للضمان:" : "Invoice number for warranty:")} <strong dir="ltr">{E(invoice)}</strong></div>"""
-            : "";
         var html = $"""
             <div {Attr(lang)} class="mas-box" style="{InfoBox(lang, "#16A34A")}">
-              <div style="font-weight:700;margin-bottom:4px;">{(ar ? "معلومات الضمان" : "Warranty Information")}</div>
-              {invLine}
-              <div style="margin-top:4px;">{(ar ? "احتفظ برقم الفاتورة للتحقق من ضمان قطعك في أي وقت." : "Keep your invoice number to verify your item warranty at any time.")}</div>
+              <div style="font-weight:700;margin-bottom:4px;">{heading}</div>
+              <div style="margin-top:4px;">{instructions}</div>
               {linkHtml}
             </div>
             """;
-        var text = $"\n{(ar ? "الضمان" : "Warranty")}:{(invoice.Length > 0 ? $" {invoice}" : "")}{(warrantyUrl is not null ? $"\n{warrantyUrl}" : "")}\n";
+        var text = $"\n{heading}\n{instructions}{(warrantyUrl is not null ? $"\n{warrantyUrl}" : "")}\n";
         return (text, html);
     }
 

@@ -41,8 +41,8 @@ export function Requests() {
       key: "request",
       header: t("columns.request"),
       cell: (row) => {
-        // The list has no subject/message, so a support or contact request would only repeat its code.
-        const title = requestTitle(row) === row.code ? null : requestTitle(row);
+        const label = requestTitle(row);
+        const title = label === row.code ? null : label;
         return (
           <button type="button" aria-current={values.id === row.id ? "true" : undefined} onClick={() => select(row.id)} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${values.id === row.id ? "text-link" : ""}`}>
             {title ? <span dir="auto" className="max-w-56 truncate font-bold [unicode-bidi:isolate]">{title}</span> : null}

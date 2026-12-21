@@ -1,6 +1,7 @@
 using HardwareStore.Common.Domain;
 using HardwareStore.Common.Domain.Paging;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HardwareStore.Modules.Catalog;
 
@@ -81,7 +82,11 @@ public sealed record RatingDistribution(int Stars, int Count);
 public sealed record ReviewAggregate(
     decimal AverageRating,
     int PublishedCount,
-    IReadOnlyList<RatingDistribution> Distribution);
+    IReadOnlyList<RatingDistribution> Distribution)
+{
+    public static ReviewAggregate Empty { get; } = new(0m, 0,
+        Enumerable.Range(1, 5).Select(stars => new RatingDistribution(stars, 0)).ToList().AsReadOnly());
+}
 
 public sealed record ProductReviewsResponse(
     ReviewAggregate Aggregate,
@@ -117,8 +122,14 @@ public sealed class ReviewService(
     IDbContextFactory<CatalogDbContext> contextFactory,
     TimeProvider timeProvider)
 {
+    public Task<ProductReviewsResponse> GetProductReviewsAsync(
+        Guid productId,
+        CancellationToken cancellationToken = default) =>
+        GetProductReviewsAsync(productId, true, cancellationToken);
+
     public async Task<ProductReviewsResponse> GetProductReviewsAsync(
         Guid productId,
+        bool enabled,
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -126,6 +137,8 @@ public sealed class ReviewService(
                 product => product.Id == productId && product.Status == CatalogProductStatus.Published,
                 cancellationToken))
             throw new ReviewException(404, "Product was not found.");
+        if (!enabled)
+            return new ProductReviewsResponse(ReviewAggregate.Empty, []);
         var reviews = await db.ProductReviews.AsNoTracking()
             .Where(review => review.ProductId == productId && review.Status == ReviewStatus.Published)
             .OrderByDescending(review => review.CreatedAtUtc)
@@ -199,7 +212,7 @@ public sealed class ReviewService(
         review.ModeratedByUserAccountId = null;
         review.UpdatedAtUtc = now;
         review.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveReviewAsync(db, cancellationToken);
         return MapProduct(review);
     }
 
@@ -233,7 +246,7 @@ public sealed class ReviewService(
         review.ModeratedByUserAccountId = null;
         review.UpdatedAtUtc = now;
         review.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveReviewAsync(db, cancellationToken);
         return MapStore(review);
     }
 
@@ -243,13 +256,9 @@ public sealed class ReviewService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var reviews = await db.ProductReviews
+        await db.ProductReviews
             .Where(review => review.UserAccountId == userAccountId && review.ProductId == productId)
-            .ToListAsync(cancellationToken);
-        if (reviews.Count == 0)
-            return;
-        db.ProductReviews.RemoveRange(reviews);
-        await db.SaveChangesAsync(cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task DeleteStoreReviewAsync(
@@ -257,13 +266,9 @@ public sealed class ReviewService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var reviews = await db.StoreReviews
+        await db.StoreReviews
             .Where(review => review.UserAccountId == userAccountId)
-            .ToListAsync(cancellationToken);
-        if (reviews.Count == 0)
-            return;
-        db.StoreReviews.RemoveRange(reviews);
-        await db.SaveChangesAsync(cancellationToken);
+            .ExecuteDeleteAsync(cancellationToken);
     }
 
     public async Task<PagedResult<AdminReviewView>> ListAdminAsync(
@@ -275,49 +280,64 @@ public sealed class ReviewService(
     {
         (page, pageSize) = PageRequest.Of(page, pageSize);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var includeProducts = type is null or "Product";
-        var includeStore = type is null or "Store";
-        var items = new List<AdminReviewView>();
-
-        if (includeProducts)
-        {
-            var query = db.ProductReviews.AsNoTracking().AsQueryable();
-            if (!string.IsNullOrWhiteSpace(status))
+        await using var transaction = await db.Database.BeginTransactionAsync(
+            System.Data.IsolationLevel.RepeatableRead, cancellationToken);
+        var filter = string.IsNullOrWhiteSpace(status) ? null : status.Trim();
+        var products = db.ProductReviews.AsNoTracking()
+            .Where(review => filter == null || review.Status == filter)
+            .Select(review => new
             {
-                var value = status.Trim();
-                query = query.Where(review => review.Status == value);
-            }
-            items.AddRange(await query
-                .OrderByDescending(review => review.UpdatedAtUtc)
-                .Select(review => new AdminReviewView(
-                    review.Id, "Product", review.UserAccountId, review.ProductId, review.Rating,
-                    review.Title, review.Body, review.Status, review.ModerationReason,
-                    review.CreatedAtUtc, review.UpdatedAtUtc, review.RowVersion))
-                .ToListAsync(cancellationToken));
-        }
-        if (includeStore)
-        {
-            var query = db.StoreReviews.AsNoTracking().AsQueryable();
-            if (!string.IsNullOrWhiteSpace(status))
+                review.Id, Type = "Product", review.UserAccountId, ProductId = (Guid?)review.ProductId,
+                review.Rating, review.Title, review.Body, review.Status, review.ModerationReason,
+                review.CreatedAtUtc, review.UpdatedAtUtc, review.RowVersion
+            });
+        var store = db.StoreReviews.AsNoTracking()
+            .Where(review => filter == null || review.Status == filter)
+            .Select(review => new
             {
-                var value = status.Trim();
-                query = query.Where(review => review.Status == value);
-            }
-            items.AddRange(await query
-                .OrderByDescending(review => review.UpdatedAtUtc)
-                .Select(review => new AdminReviewView(
-                    review.Id, "Store", review.UserAccountId, null, review.Rating,
-                    null, review.Body, review.Status, review.ModerationReason,
-                    review.CreatedAtUtc, review.UpdatedAtUtc, review.RowVersion))
-                .ToListAsync(cancellationToken));
-        }
+                review.Id, Type = "Store", review.UserAccountId, ProductId = (Guid?)null,
+                review.Rating, Title = (string?)null, review.Body, review.Status, review.ModerationReason,
+                review.CreatedAtUtc, review.UpdatedAtUtc, review.RowVersion
+            });
+        var query = type switch
+        {
+            null => products.Concat(store),
+            "Product" => products,
+            "Store" => store,
+            _ => throw new ReviewException(400, "Unsupported review type filter.")
+        };
+        var total = await query.CountAsync(cancellationToken);
+        var offset = ((long)page - 1) * pageSize;
+        List<AdminReviewView> items = offset >= total ? [] : await query
+            .OrderByDescending(review => review.UpdatedAtUtc).ThenBy(review => review.Type).ThenBy(review => review.Id)
+            .Skip((int)offset).Take(pageSize)
+            .Select(review => new AdminReviewView(
+                review.Id, review.Type, review.UserAccountId, review.ProductId, review.Rating,
+                review.Title, review.Body, review.Status, review.ModerationReason,
+                review.CreatedAtUtc, review.UpdatedAtUtc, review.RowVersion))
+            .ToListAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return new PagedResult<AdminReviewView>(items, page, pageSize, total);
+    }
 
-        var ordered = items.OrderByDescending(item => item.UpdatedAtUtc).ToList();
-        return new PagedResult<AdminReviewView>(
-            ordered.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
-            page,
-            pageSize,
-            ordered.Count);
+    private static async Task SaveReviewAsync(CatalogDbContext db, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new ReviewException(409, "The review was changed by another user.");
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ux_product_reviews_user_product" or "ux_store_reviews_user"
+        })
+        {
+            throw new ReviewException(409, "The review was changed by another user.");
+        }
     }
 
     public async Task<AdminReviewView> ModerateAsync(
@@ -356,7 +376,7 @@ public sealed class ReviewService(
             review.ModeratedAtUtc = now;
             review.UpdatedAtUtc = now;
             review.RowVersion++;
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveReviewAsync(db, cancellationToken);
             return new AdminReviewView(
                 review.Id, "Product", review.UserAccountId, review.ProductId, review.Rating,
                 review.Title, review.Body, review.Status, review.ModerationReason,
@@ -374,7 +394,7 @@ public sealed class ReviewService(
             review.ModeratedAtUtc = now;
             review.UpdatedAtUtc = now;
             review.RowVersion++;
-            await db.SaveChangesAsync(cancellationToken);
+            await SaveReviewAsync(db, cancellationToken);
             return new AdminReviewView(
                 review.Id, "Store", review.UserAccountId, null, review.Rating,
                 null, review.Body, review.Status, review.ModerationReason,

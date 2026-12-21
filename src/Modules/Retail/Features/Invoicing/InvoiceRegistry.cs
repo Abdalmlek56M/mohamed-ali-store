@@ -23,6 +23,8 @@ internal static class InvoiceRegistry
         {
             Id = Guid.CreateVersion7(), OrderId = order.Id, Number = InvoiceRules.FormatNumber(policy.NumberPrefix, year, sequence),
             Year = year, Sequence = sequence, AccessToken = InvoiceRules.NewAccessToken(), SellerName = policy.SellerName,
+            IssuerSnapshot = policy.Issuer is null ? null : InvoiceSnapshots.SerializeIssuer(policy.Issuer),
+            IssuerSnapshotCapturedAtUtc = policy.Issuer is null ? null : now,
             IssuedAtUtc = now, CreatedAtUtc = now
         });
     }

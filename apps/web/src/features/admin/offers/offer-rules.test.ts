@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { ProductSummary } from "./offers-api.ts";
 import {
+  approvalRequest,
   addOfferItem,
   cairoDate,
   cairoDayEndUtc,
@@ -47,7 +48,7 @@ describe("Cairo day to UTC", () => {
 describe("offer form", () => {
   it("maps a view to the form and back", () => {
     const form = offerForm({
-      id: "o1", titleAr: "عرض", titleEn: "Offer", descriptionAr: null, descriptionEn: null,
+      id: "o1", belowCostApproved: false, titleAr: "عرض", titleEn: "Offer", descriptionAr: null, descriptionEn: null,
       startsAtUtc: "2026-11-19T22:00:00Z", endsAtUtc: "2026-11-20T21:59:59.999Z", status: "Draft", priority: 2,
       createdAtUtc: "2026-11-01T00:00:00Z", updatedAtUtc: "2026-11-01T00:00:00Z", rowVersion: 3,
       items: [{ productId: "p1", productName: "Card", productSlug: "card", productSku: "C1", basePrice: 100, offerPrice: 90, thumbnailStorageKey: null, categorySlug: null, sortOrder: 0, itemKind: "Product", discountType: "FixedPrice", discountValue: 90 }]
@@ -92,4 +93,21 @@ describe("offer discount and products", () => {
     assert.equal(addOfferItem(added, product("p1", "RTX 4060")).length, 1);
     assert.deepEqual(removeOfferItem(added, "p1"), []);
   });
+});
+
+it("approves only the reviewed scope of an unexpired saved draft with a documented reason", () => {
+  const draft = { id: "abc", rowVersion: 2, status: "Draft" };
+  const impact = { offerId: "abc", rowVersion: 2, status: "Draft", hasBoundedWindow: true, scopeHash: "scope",
+    startsAtUtc: "2026-01-01T00:00:00Z", endsAtUtc: "2026-02-01T00:00:00Z", alreadyApproved: false, items: [{
+      targetId: "a", itemKind: "StockItem", targetCode: "X", targetName: "Test", basePrice: 20, offerPrice: 9,
+      minUnitCost: 10, maxUnitCost: 10, availableUnits: 1, affectedUnitsCount: 1, minLossPerUnit: 1, maxLossPerUnit: 1,
+      maxTotalExposure: 1, partnerFinancedUnitsCount: 1
+    }], totalAffectedUnits: 1, totalMaxExposure: 1, hasPartnerFinancedUnits: true };
+  const now = Date.parse(impact.startsAtUtc);
+  assert.deepEqual(approvalRequest(draft, impact, "  Stock clearance ", now), { reason: "Stock clearance", scopeHash: "scope", rowVersion: 2 });
+  for (const patch of [{ rowVersion: 1 }, { scopeHash: "" }, { status: "Published" }, { items: [] },
+    { endsAtUtc: impact.startsAtUtc }, { offerId: "other" }, { hasBoundedWindow: false }]) {
+    assert.equal(approvalRequest(draft, { ...impact, ...patch }, "Clearance", now), null);
+  }
+  for (const reason of [" 1234 ", "x".repeat(501)]) assert.equal(approvalRequest(draft, impact, reason, now), null);
 });

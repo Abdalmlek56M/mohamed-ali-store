@@ -19,13 +19,24 @@ public static class CategoryPriceRules
     {
         var byId = categories.ToDictionary(category => category.Id);
         var effective = new Dictionary<Guid, CategoryPriceOptions>();
+        var visiting = new HashSet<Guid>();
 
         CategoryPriceOptions Of(CategoryView category)
         {
             if (effective.TryGetValue(category.Id, out var known)) return known;
             var own = category.PriceOptions ?? new CategoryPriceOptions();
-            var parent = category.ParentId is Guid parentId && byId.TryGetValue(parentId, out var parentCategory) ? Of(parentCategory) : null;
-            return effective[category.Id] = Combine(own, parent);
+            if (!visiting.Add(category.Id)) return own;
+            try
+            {
+                var parent = category.ParentId is Guid parentId && byId.TryGetValue(parentId, out var parentCategory)
+                    ? Of(parentCategory)
+                    : null;
+                return effective[category.Id] = Combine(own, parent);
+            }
+            finally
+            {
+                visiting.Remove(category.Id);
+            }
         }
 
         foreach (var category in categories) Of(category);

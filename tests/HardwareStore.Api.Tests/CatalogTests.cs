@@ -141,6 +141,16 @@ public sealed class CatalogValidationTests
         Assert.Throws<CatalogValidationException>(() => CatalogValidation.NonNegativeMoney(-0.01m, "basePrice"));
         Assert.Throws<CatalogValidationException>(() => CatalogValidation.NonNegativeMoney(1.00001m, "basePrice"));
     }
+
+    [Fact]
+    public void Slug_enforces_custom_max_length_for_categories_and_brands()
+    {
+        var max160 = new string('a', 160);
+        Assert.Equal(max160, CatalogValidation.Slug(max160, 160));
+        var over160 = new string('a', 161);
+        Assert.Throws<CatalogValidationException>(() => CatalogValidation.Slug(over160, 160));
+        Assert.Equal(over160, CatalogValidation.Slug(over160));
+    }
 }
 
 public sealed class CatalogMediaStorageTests
@@ -290,6 +300,99 @@ public sealed class CatalogMediaStorageTests
             if (Directory.Exists(root))
                 Directory.Delete(root, recursive: true);
         }
+    }
+
+    [Theory]
+    [InlineData(6, 32, 8, 8, 72)]   // RightTop (90° CW): (0,0) -> (width, 0)
+    [InlineData(7, 32, 72, 8, 8)]   // RightBottom (transverse): (0,0) -> (width, height)
+    [InlineData(8, 8, 72, 32, 8)]   // LeftBottom (270° CW): (0,0) -> (0, height)
+    public async Task Non_square_exif_rotated_images_orient_without_clipping(
+        byte exifOrientation, int redX, int redY, int blueX, int blueY)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "hardware-store-catalog-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            var options = new CatalogMediaOptions { RootPath = root };
+            var processor = new SkiaCatalogImageProcessor(options);
+            var jpeg = CreateExifOrientedJpeg(80, 40, exifOrientation);
+
+            var processed = await processor.ProcessAsync(
+                new CatalogImageUpload(new MemoryStream(jpeg), jpeg.Length, "portrait.jpg", "image/jpeg"));
+
+            Assert.Equal(40, processed.Width);
+            Assert.Equal(80, processed.Height);
+            using var bitmap = SKBitmap.Decode(processed.Image);
+            var red = bitmap.GetPixel(redX, redY);
+            var blue = bitmap.GetPixel(blueX, blueY);
+            Assert.True(red.Alpha == 255 && red.Red > 180 && red.Blue < 80, $"Expected red at ({redX},{redY}), got {red}");
+            Assert.True(blue.Alpha == 255 && blue.Blue > 180 && blue.Red < 80, $"Expected blue at ({blueX},{blueY}), got {blue}");
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Stream_exceeding_max_upload_bytes_by_one_byte_is_rejected()
+    {
+        var options = new CatalogMediaOptions { RootPath = Path.GetTempPath(), MaxUploadBytes = 100 };
+        var processor = new SkiaCatalogImageProcessor(options);
+        var oversized = new byte[101];
+        await Assert.ThrowsAsync<CatalogValidationException>(() => processor.ProcessAsync(
+            new CatalogImageUpload(new MemoryStream(oversized), 100, "sneaky.png", "image/png")));
+    }
+
+    private static byte[] CreateExifOrientedJpeg(int width, int height, byte orientation)
+    {
+        using var bitmap = new SKBitmap(width, height);
+        using var canvas = new SKCanvas(bitmap);
+        canvas.Clear(SKColors.Blue);
+        canvas.DrawRect(0, 0, 16, 16, new SKPaint { Color = SKColors.Red });
+        using var image = SKImage.FromBitmap(bitmap);
+        using var data = image.Encode(SKEncodedImageFormat.Jpeg, 100)!;
+        var raw = data.ToArray();
+        Assert.Equal(0xFF, raw[0]);
+        Assert.Equal(0xD8, raw[1]);
+        byte[] app1 =
+        [
+            0xFF, 0xE1, 0x00, 0x22,
+            0x45, 0x78, 0x69, 0x66, 0x00, 0x00,
+            0x4D, 0x4D, 0x00, 0x2A, 0x00, 0x00, 0x00, 0x08,
+            0x00, 0x01,
+            0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, orientation, 0x00, 0x00,
+            0x00, 0x00, 0x00, 0x00
+        ];
+        var result = new byte[raw.Length + app1.Length];
+        result[0] = raw[0];
+        result[1] = raw[1];
+        Buffer.BlockCopy(app1, 0, result, 2, app1.Length);
+        Buffer.BlockCopy(raw, 2, result, 2 + app1.Length, raw.Length - 2);
+        return result;
+    }
+
+    [Theory]
+    [InlineData("products/abc/def.webp", CatalogMediaCategory.Product, true, true)]
+    [InlineData("products/abc/def-thumb.webp", CatalogMediaCategory.Product, true, true)]
+    [InlineData("products/abc/def.original", CatalogMediaCategory.ProductOriginal, true, false)]
+    [InlineData("banners/abc/def.webp", CatalogMediaCategory.Banner, false, true)]
+    [InlineData("settings/store/logo.webp", CatalogMediaCategory.Logo, false, true)]
+    [InlineData("categories/abc/icon.webp", CatalogMediaCategory.Category, false, true)]
+    [InlineData("brands/abc/logo.webp", CatalogMediaCategory.Brand, false, true)]
+    [InlineData("content/abc/pic.webp", CatalogMediaCategory.Content, false, true)]
+    [InlineData("avatars/abc/face.webp", CatalogMediaCategory.Avatar, false, true)]
+    [InlineData("private/receipts/abc/doc.webp", CatalogMediaCategory.Private, false, false)]
+    [InlineData("other/file.webp", CatalogMediaCategory.Unknown, false, false)]
+    public void CatalogMediaKeys_classifies_storage_areas_cleanly_for_future_r2_separation(
+        string storageKey,
+        CatalogMediaCategory expectedCategory,
+        bool expectedIsProduct,
+        bool expectedIsPublicWebp)
+    {
+        Assert.Equal(expectedCategory, CatalogMediaKeys.Classify(storageKey));
+        Assert.Equal(expectedIsProduct, CatalogMediaKeys.IsProductMedia(storageKey));
+        Assert.Equal(expectedIsPublicWebp, CatalogMediaKeys.IsPublicWebp(storageKey));
     }
 
     private static byte[] Png(int width, int height, SKColor background, Action<SKCanvas>? draw = null)

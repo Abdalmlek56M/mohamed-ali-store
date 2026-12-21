@@ -335,6 +335,169 @@ public sealed class CustomerAdminTests(OwnerBootstrapPostgreSqlFixture fixture) 
     }
 
     [Fact]
+    public async Task Merge_rolls_back_all_modules_when_the_final_audit_write_fails()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var source = await CustomerAsync(database, "source");
+        var target = await CustomerAsync(database, "target");
+        var actor = await StaffAsync(database, Support, "Customers.Manage");
+        await using var factory = AdminApiFactory.Create(database.ConnectionString, services =>
+        {
+            services.RemoveAll<ISecurityAuditTransactionWriter>();
+            services.AddSingleton<ISecurityAuditTransactionWriter, MergeAuditFailure>();
+        });
+        await DeliveredAsync(database.CreateRetailServices(), "Audit GPU", AlicePhone, source);
+        await using (var builds = database.CreatePcBuilderContext())
+        {
+            var now = TimeProvider.System.GetUtcNow();
+            builds.SavedBuilds.Add(new SavedBuild { Id = Guid.NewGuid(), Token = "rollback-test", UserAccountId = source,
+                Parts = [new SavedBuildPart("MA-0001", 1)], CreatedAtUtc = now, UpdatedAtUtc = now });
+            await builds.SaveChangesAsync();
+        }
+        await SubmitRequestAsync(factory, SellSubmission(AlicePhone), source);
+        using var scope = factory.Services.CreateScope();
+        var services = scope.ServiceProvider;
+        var favourites = services.GetRequiredService<FavouriteService>();
+        var notifications = services.GetRequiredService<CustomerNotificationService>();
+        await favourites.AddAsync(source, "MA-0001");
+        await notifications.AddRequestReplyAsync(source, "REQ-1001");
+        var merger = services.GetRequiredService<CustomerMergeOrchestrator>();
+        var error = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            merger.MergeAsync(target, source, actor, false, CancellationToken.None));
+        Assert.Equal("Test merge audit failure", error.Message);
+        await using var db = database.CreateIdentityContext();
+        Assert.True(await db.UserAccounts.AnyAsync(a => a.Id == source && a.IsActive && a.MergedIntoAccountId == null));
+        await using var retail = database.CreateRetailContext();
+        Assert.Equal(source, (await retail.Orders.SingleAsync()).UserAccountId);
+        Assert.Equal(source, (await retail.Warranties.SingleAsync()).UserAccountId);
+        await using var builder = database.CreatePcBuilderContext();
+        Assert.Equal(source, (await builder.SavedBuilds.SingleAsync()).UserAccountId);
+        Assert.Single(await services.GetRequiredService<AccountRequestService>().ListMineAsync(source));
+        Assert.Single(await favourites.ListCodesAsync(source));
+        Assert.Empty(await favourites.ListCodesAsync(target));
+        Assert.Single((await notifications.ListAsync(source)).Items);
+        Assert.Null(await AuditAsync(database, "Customer.Merged"));
+    }
+
+    private sealed class MergeAuditFailure : ISecurityAuditTransactionWriter
+    {
+        public Task WriteAsync(SecurityAuditEntry entry, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Unexpected standalone audit");
+        public Task WriteAsync(SecurityAuditEntry entry, System.Data.Common.DbConnection connection,
+            System.Data.Common.DbTransaction transaction, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Test merge audit failure");
+    }
+
+    [Fact]
+    public async Task Concurrent_merges_of_one_source_transfer_every_record_to_one_destination()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var source = await CustomerAsync(database, "source");
+        var first = await CustomerAsync(database, "first");
+        var second = await CustomerAsync(database, "second");
+        var actor = await StaffAsync(database, Support, "Customers.Manage");
+        await using var factory = CreateFactory(database.ConnectionString);
+        await DeliveredAsync(database.CreateRetailServices(), "Merge GPU", AlicePhone, source);
+        await SubmitRequestAsync(factory, SellSubmission(AlicePhone), source);
+        async Task<Guid?> TryMerge(Guid target)
+        {
+            using var scope = factory.Services.CreateScope();
+            var merger = scope.ServiceProvider.GetRequiredService<CustomerMergeOrchestrator>();
+            try { return (await merger.MergeAsync(target, source, actor, false, CancellationToken.None)).Account.Id; }
+            catch (IdentityException ex) when (ex.StatusCode == 409) { return null; }
+        }
+        var results = await Task.WhenAll(TryMerge(first), TryMerge(second));
+        var winner = Assert.Single(results.OfType<Guid>());
+        await using var identity = database.CreateIdentityContext();
+        Assert.Equal(winner, (await identity.UserAccounts.SingleAsync(a => a.Id == source)).MergedIntoAccountId);
+        await using var retail = database.CreateRetailContext();
+        Assert.Equal(winner, (await retail.Orders.SingleAsync()).UserAccountId);
+        Assert.Equal(winner, (await retail.Warranties.SingleAsync()).UserAccountId);
+        using var scope = factory.Services.CreateScope();
+        Assert.Single(await scope.ServiceProvider.GetRequiredService<AccountRequestService>().ListMineAsync(winner));
+        Assert.Equal(winner, (await AuditAsync(database, "Customer.Merged"))!.SubjectUserAccountId);
+    }
+
+    [Fact]
+    public async Task Merge_requires_view_permission_even_with_manage_and_valid_confirmation()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var source = await CustomerAsync(database, "source");
+        var target = await CustomerAsync(database, "target");
+        await StaffAsync(database, Support, "Customers.Manage");
+        await using var factory = CreateFactory(database.ConnectionString);
+        using var staff = await SignedInAsync(factory, Support);
+        Assert.Equal(HttpStatusCode.Forbidden, (await MergeAsync(staff, factory, target, source)).StatusCode);
+        await using var db = database.CreateIdentityContext();
+        Assert.True(await db.UserAccounts.AnyAsync(a => a.Id == source && a.IsActive && a.MergedIntoAccountId == null));
+        Assert.Null(await AuditAsync(database, "Customer.Merged"));
+    }
+
+    [Fact]
+    public async Task Merge_keeps_supplier_person_and_notification_history_and_rejects_linking_the_closed_account()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var supplier = await CustomerAsync(database, "supplier");
+        var duplicate = await CustomerAsync(database, "duplicate");
+        var other = await CustomerAsync(database, "other");
+        await using var factory = CreateFactory(database.ConnectionString);
+        using var admin = await SupportAsync(database, factory);
+        using var scope = factory.Services.CreateScope();
+        var people = scope.ServiceProvider.GetRequiredService<PersonSupplierLinkService>();
+        await using var db = database.CreateIdentityContext();
+        var ids = await db.UserAccounts.AsNoTracking().ToDictionaryAsync(a => a.Id, a => a.PersonId);
+        await people.MarkAsSupplierAsync(ids[supplier]);
+        await people.MarkAsSupplierAsync(ids[other]);
+        var notifications = scope.ServiceProvider.GetRequiredService<NotificationService>();
+        await notifications.PublishAsync(duplicate, "ReviewModeration", "notifications.reviewUpdated");
+        var original = Assert.Single((await notifications.GetAsync(duplicate)).Items);
+        foreach (var destination in new[] { duplicate, other })
+        {
+            using var denied = await MergeAsync(admin, factory, destination, supplier);
+            Assert.Equal(HttpStatusCode.Conflict, denied.StatusCode);
+            Assert.Equal("CUSTOMER_MERGE_SUPPLIER_SOURCE",
+                (await denied.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("code").GetString());
+        }
+        Assert.Null(await AuditAsync(database, "Customer.Merged"));
+        Assert.Equal(HttpStatusCode.OK, (await MergeAsync(admin, factory, supplier, duplicate)).StatusCode);
+        var retained = await people.GetPersonAsync(ids[supplier]);
+        Assert.True(retained.IsCustomer && retained.IsSupplier);
+        Assert.Equal(original, Assert.Single((await notifications.GetAsync(supplier)).Items));
+        Assert.Empty((await notifications.GetAsync(duplicate)).Items);
+        Assert.Equal(409, (await Assert.ThrowsAsync<IdentityException>(() => people.MarkAsSupplierAsync(ids[duplicate]))).StatusCode);
+    }
+
+    [Theory]
+    [InlineData(AccountRestrictionType.Ban, false)]
+    [InlineData(AccountRestrictionType.Suspension, false)]
+    [InlineData(AccountRestrictionType.Suspension, true)]
+    public async Task Only_a_live_restriction_blocks_closing_the_duplicate(string type, bool expired)
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var target = await CustomerAsync(database, "target");
+        var source = await CustomerAsync(database, "source");
+        await using var factory = CreateFactory(database.ConnectionString);
+        using var admin = await SupportAsync(database, factory);
+        await using var db = database.CreateIdentityContext();
+        var actor = await db.UserAccounts.SingleAsync(a => a.Email == Support);
+        var now = TimeProvider.System.GetUtcNow();
+        db.AccountRestrictions.Add(new AccountRestriction
+        {
+            Id = Guid.NewGuid(), UserAccountId = source, Type = type, Reason = "Review before closing",
+            CreatedAtUtc = now.AddDays(-3), EffectiveAtUtc = now.AddDays(-3), CreatedByUserAccountId = actor.Id,
+            ExpiresAtUtc = type == AccountRestrictionType.Ban ? null : now.AddDays(expired ? -1 : 1)
+        });
+        await db.SaveChangesAsync();
+        using var response = await MergeAsync(admin, factory, target, source);
+        Assert.Equal(expired ? HttpStatusCode.OK : HttpStatusCode.Conflict, response.StatusCode);
+        if (!expired)
+            Assert.Equal("CUSTOMER_MERGE_ACTIVE_RESTRICTION",
+                (await response.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>()).GetProperty("code").GetString());
+        Assert.Equal(expired, await db.UserAccounts.AnyAsync(a => a.Id == source && a.MergedIntoAccountId == target));
+        Assert.Equal(source, (await db.AccountRestrictions.SingleAsync()).UserAccountId);
+    }
+
+    [Fact]
     public async Task Merge_refuses_staff_accounts_self_merge_and_a_missing_step_up_and_changes_nothing()
     {
         var database = await fixture.CreateDatabaseAsync();

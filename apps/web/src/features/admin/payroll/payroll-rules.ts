@@ -1,4 +1,5 @@
 import type { StaffPayrollPayBody, StaffPayrollRosterRow, StaffSalaryBody, StaffSalaryView } from "./payroll-api";
+import { moneyInputPiastres } from "../kit/money-input-rules.ts";
 
 export interface SalaryFormState {
   jobTitle: string;
@@ -51,18 +52,17 @@ export function toSalaryForm(salary: StaffSalaryView | null | undefined): Salary
 }
 
 export function salaryFormValid(form: SalaryFormState): boolean {
-  const amount = Number(form.baseMonthlySalary);
+  const amount = moneyInputPiastres(form.baseMonthlySalary);
   const day = Number(form.payDayOfMonth);
-  return form.baseMonthlySalary.trim() !== ""
-    && Number.isFinite(amount) && amount >= 0
+  return amount !== null && /^\d+$/.test(form.payDayOfMonth.trim())
     && Number.isInteger(day) && day >= 1 && day <= 28;
 }
 
 export function toSalaryBody(form: SalaryFormState): StaffSalaryBody {
   return {
     jobTitle: form.jobTitle.trim() || null,
-    baseMonthlySalary: Math.round(Number(form.baseMonthlySalary) * 100) / 100,
-    payDayOfMonth: Number.parseInt(form.payDayOfMonth, 10) || 1,
+    baseMonthlySalary: Number(form.baseMonthlySalary),
+    payDayOfMonth: Number(form.payDayOfMonth),
     defaultMoneyAccountId: form.defaultMoneyAccountId || null,
     autoPostMonthly: form.autoPostMonthly,
     hiredAt: form.hiredAt || null,
@@ -77,38 +77,47 @@ export function toPayForm(salary: StaffSalaryView | null | undefined, monthKey: 
     baseAmount: salary ? String(salary.baseMonthlySalary) : "",
     bonusAmount: "0",
     deductionAmount: "0",
-    moneyAccountId: salary?.defaultMoneyAccountId ?? "",
+    moneyAccountId: "",
     note: ""
   };
 }
 
 export function computeNetPay(form: Pick<PayFormState, "baseAmount" | "bonusAmount" | "deductionAmount">): number {
-  const base = Number(form.baseAmount) || 0;
-  const bonus = Number(form.bonusAmount) || 0;
-  const deduction = Number(form.deductionAmount) || 0;
-  return Math.round((base + bonus - deduction) * 100) / 100;
+  const base = moneyInputPiastres(form.baseAmount);
+  const bonus = moneyInputPiastres(form.bonusAmount.trim() || "0");
+  const deduction = moneyInputPiastres(form.deductionAmount.trim() || "0");
+  if (base === null || bonus === null || deduction === null || !Number.isSafeInteger(base + bonus)) return 0;
+  return (base + bonus - deduction) / 100;
 }
 
-export function payFormValid(form: PayFormState): boolean {
-  const base = Number(form.baseAmount);
-  const bonus = Number(form.bonusAmount || "0");
-  const deduction = Number(form.deductionAmount || "0");
-  return /^\d{4}-\d{2}$/.test(form.payrollMonth)
-    && Number.isFinite(base) && base >= 0
-    && Number.isFinite(bonus) && bonus >= 0
-    && Number.isFinite(deduction) && deduction >= 0
+export function payFormValid(form: PayFormState, currentMonth: string, hiredAt: string | null): boolean {
+  const adjustment = (moneyInputPiastres(form.bonusAmount) ?? 0) > 0
+    || (moneyInputPiastres(form.deductionAmount) ?? 0) > 0;
+  return /^(?!0000)\d{4}-(?:0[1-9]|1[0-2])$/.test(form.payrollMonth)
+    && form.payrollMonth <= currentMonth
+    && (!hiredAt || form.payrollMonth >= currentMonthKey(hiredAt))
+    && form.moneyAccountId !== ""
+    && (!adjustment || form.note.trim() !== "")
     && computeNetPay(form) > 0;
 }
 
 export function toPayBody(form: PayFormState): StaffPayrollPayBody {
   return {
     payrollMonth: monthKeyToDateOnly(form.payrollMonth),
-    baseAmount: Math.round((Number(form.baseAmount) || 0) * 100) / 100,
-    bonusAmount: Math.round((Number(form.bonusAmount) || 0) * 100) / 100,
-    deductionAmount: Math.round((Number(form.deductionAmount) || 0) * 100) / 100,
+    baseAmount: Number(form.baseAmount),
+    bonusAmount: Number(form.bonusAmount),
+    deductionAmount: Number(form.deductionAmount),
     moneyAccountId: form.moneyAccountId || null,
     note: form.note.trim() || null
   };
+}
+
+export function canPaySalary(row: Pick<StaffPayrollRosterRow, "isActive" | "salary">): boolean {
+  return row.isActive && row.salary?.isActive === true;
+}
+
+export function canDisbursePayroll(has: (permission: string) => boolean): boolean {
+  return has("Finance.ManageExpenses") && has("Finance.Disburse") && has("Finance.ViewVaults");
 }
 
 export function summarizePayroll(rows: readonly StaffPayrollRosterRow[], monthKey: string): PayrollSummary {
@@ -119,10 +128,10 @@ export function summarizePayroll(rows: readonly StaffPayrollRosterRow[], monthKe
 
   for (const row of rows) {
     const sal = row.salary;
-    if (!sal || !sal.isActive || sal.baseMonthlySalary <= 0) continue;
+    if (!row.isActive || !sal || !sal.isActive || sal.baseMonthlySalary <= 0) continue;
     activeStaffOnPayroll += 1;
     totalMonthlyCommitted += sal.baseMonthlySalary;
-    if (sal.lastPaidMonth && sal.lastPaidMonth >= expectedDate) {
+    if (sal.lastPaidMonth === expectedDate) {
       paidThisMonthCount += 1;
     }
   }

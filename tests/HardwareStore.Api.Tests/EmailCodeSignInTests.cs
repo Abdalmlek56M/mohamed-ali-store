@@ -135,6 +135,57 @@ public sealed class EmailCodeSignInTests(OwnerBootstrapPostgreSqlFixture fixture
         Assert.False(await db.AuthSessions.AnyAsync());
     }
 
+    [Fact]
+    public async Task Whitespace_code_is_trimmed_resend_revokes_previous_code_expiry_and_hourly_limit_are_enforced()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 18, 10, 0, 0, TimeSpan.Zero));
+        await using var factory = new IdentityLoginApiFactory(database.ConnectionString, timeProvider: clock);
+        using var client = factory.CreatePreflightedClient(new() { HandleCookies = true });
+        const string email = "rules@example.test";
+
+        // Issue code #1, then advance 65s and issue code #2 -> code #1 must be revoked.
+        (await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/request", new { email })).Dispose();
+        var code1 = await TestSignIn.LatestCodeAsync(factory.Services, email);
+        clock.Advance(TimeSpan.FromSeconds(65));
+        (await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/request", new { email })).Dispose();
+        var code2 = await TestSignIn.LatestCodeAsync(factory.Services, email, differentFrom: code1.Code);
+
+        using var staleVerify = await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/verify",
+            new { email, code = code1.Code });
+        Assert.Equal(HttpStatusCode.Unauthorized, staleVerify.StatusCode);
+
+        // Code #2 with surrounding whitespace succeeds.
+        using var trimmedVerify = await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/verify",
+            new { email, code = $"  {code2.Code}  " });
+        Assert.Equal(HttpStatusCode.OK, trimmedVerify.StatusCode);
+
+        // Code #3 expires after 5 minutes.
+        clock.Advance(TimeSpan.FromSeconds(65));
+        (await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/request", new { email })).Dispose();
+        var code3 = await TestSignIn.LatestCodeAsync(factory.Services, email, differentFrom: code2.Code);
+        clock.Advance(TimeSpan.FromMinutes(5) + TimeSpan.FromSeconds(1));
+        using var expiredVerify = await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/verify",
+            new { email, code = code3.Code });
+        Assert.Equal(HttpStatusCode.Unauthorized, expiredVerify.StatusCode);
+
+        // Issue #4 and #5 (total 5 within the hour), then #6 must be throttled without sending a 6th email.
+        clock.Advance(TimeSpan.FromSeconds(65));
+        (await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/request", new { email })).Dispose();
+        await TestSignIn.DeliverOutboxAsync(factory.Services);
+        clock.Advance(TimeSpan.FromSeconds(65));
+        (await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/request", new { email })).Dispose();
+        await TestSignIn.DeliverOutboxAsync(factory.Services);
+        var sentCount = factory.Services.GetRequiredService<InMemoryTestEmailProvider>().EmailCodes.Count(m => m.Email == email);
+        Assert.Equal(5, sentCount);
+
+        clock.Advance(TimeSpan.FromSeconds(65));
+        using var sixth = await TestSignIn.PostJsonAsync(client, "/api/v1/identity/email-code/request", new { email });
+        Assert.Equal(HttpStatusCode.Accepted, sixth.StatusCode);
+        await TestSignIn.DeliverOutboxAsync(factory.Services);
+        Assert.Equal(5, factory.Services.GetRequiredService<InMemoryTestEmailProvider>().EmailCodes.Count(m => m.Email == email));
+    }
+
     private static async Task<TimeSpan> SessionLifetimeAsync(OwnerBootstrapDatabase database, string email)
     {
         await using var db = database.CreateIdentityContext();

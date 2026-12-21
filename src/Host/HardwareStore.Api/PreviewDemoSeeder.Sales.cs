@@ -1,5 +1,6 @@
 using System.Globalization;
 using HardwareStore.Common.Domain;
+using HardwareStore.Modules.Catalog;
 using HardwareStore.Modules.Retail;
 using HardwareStore.Modules.Storefront;
 using Microsoft.EntityFrameworkCore;
@@ -32,7 +33,8 @@ internal sealed partial class PreviewDemoSeeder
         var methods = PaymentMethods(store.Payment);
         if (methods.Count == 0) throw new InvalidOperationException("Demo orders need at least one enabled payment method.");
         var reservation = new ReservationPolicy(store.Sales.ReservationHours, store.Sales.ReservationAutoRelease);
-        var invoice = new InvoicePolicy(store.Invoice.NumberPrefix, ownerName, businessZone);
+        var invoice = new InvoicePolicy(store.Invoice.NumberPrefix, ownerName, businessZone, InvoiceDocuments.IssuerSnapshotOf(store),
+            await InvoiceDocuments.CategoryNamesAsync(new TaxonomyService(catalogFactory, clock), cancellationToken));
         var customers = PreviewDemoDefinitions.Customers().ToDictionary(customer => customer.Email, StringComparer.OrdinalIgnoreCase);
 
         var created = 0;
@@ -105,7 +107,8 @@ internal sealed partial class PreviewDemoSeeder
 
         var store = await Settings.GetAdminAsync(cancellationToken);
         var reservation = new ReservationPolicy(store.Sales.ReservationHours, store.Sales.ReservationAutoRelease);
-        var invoice = new InvoicePolicy(store.Invoice.NumberPrefix, ownerName, businessZone);
+        var invoice = new InvoicePolicy(store.Invoice.NumberPrefix, ownerName, businessZone, InvoiceDocuments.IssuerSnapshotOf(store),
+            await InvoiceDocuments.CategoryNamesAsync(new TaxonomyService(catalogFactory, clock), cancellationToken));
         var policy = new PosPolicy(store.Sales.PosMaxDiscountPercent, true, reservation, code => Rate(store.Shipping, code));
         var created = 0;
         foreach (var sale in PreviewDemoDefinitions.Sales())

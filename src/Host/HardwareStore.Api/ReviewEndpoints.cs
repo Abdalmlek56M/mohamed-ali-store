@@ -2,6 +2,7 @@ using HardwareStore.Common.Domain.Paging;
 using HardwareStore.Modules.Catalog;
 using HardwareStore.Modules.Identity;
 using HardwareStore.Modules.Identity.Authorization;
+using HardwareStore.Modules.Storefront;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -30,12 +31,16 @@ public static class ReviewEndpoints
     private static async Task<Ok<PublicProductReviews>> GetProductReviewsAsync(
         Guid productId,
         HttpContext context,
+        StoreSettingsService settings,
         ReviewService reviews,
         IdentityProfileService profiles,
         CancellationToken cancellationToken)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
-        var response = await reviews.GetProductReviewsAsync(productId, cancellationToken);
+        context.Response.Headers.CacheControl = "no-store";
+        var enabled = await ReviewsEnabledAsync(settings, cancellationToken);
+        var response = await reviews.GetProductReviewsAsync(productId, enabled, cancellationToken);
+        if (response.Items.Count == 0)
+            return TypedResults.Ok(new PublicProductReviews(response.Aggregate, []));
         var authors = await profiles.GetAuthorsAsync(response.Items.Select(item => item.UserAccountId), cancellationToken);
         return TypedResults.Ok(new PublicProductReviews(response.Aggregate, response.Items.Select(item =>
         {
@@ -47,12 +52,17 @@ public static class ReviewEndpoints
 
     private static async Task<Ok<PublicStoreReviews>> GetStoreReviewsAsync(
         HttpContext context,
+        StoreSettingsService settings,
         ReviewService reviews,
         IdentityProfileService profiles,
         CancellationToken cancellationToken)
     {
-        context.Response.Headers.CacheControl = "public, max-age=60";
+        context.Response.Headers.CacheControl = "no-store";
+        if (!await ReviewsEnabledAsync(settings, cancellationToken))
+            return TypedResults.Ok(new PublicStoreReviews(ReviewAggregate.Empty, []));
         var response = await reviews.GetStoreReviewsAsync(cancellationToken);
+        if (response.Items.Count == 0)
+            return TypedResults.Ok(new PublicStoreReviews(response.Aggregate, []));
         var authors = await profiles.GetAuthorsAsync(response.Items.Select(item => item.UserAccountId), cancellationToken);
         return TypedResults.Ok(new PublicStoreReviews(response.Aggregate, response.Items.Select(item =>
         {
@@ -76,10 +86,12 @@ public static class ReviewEndpoints
         Guid productId,
         ReviewInput request,
         HttpContext context,
+        StoreSettingsService settings,
         ReviewService reviews,
         CancellationToken cancellationToken)
     {
         var accountId = context.RequireUserId();
+        await RequireReviewsEnabledAsync(settings, cancellationToken);
         return TypedResults.Ok(await reviews.UpsertProductReviewAsync(accountId, productId, request, cancellationToken));
     }
 
@@ -97,12 +109,23 @@ public static class ReviewEndpoints
     private static async Task<Ok<StoreReviewView>> UpsertStoreAsync(
         ReviewInput request,
         HttpContext context,
+        StoreSettingsService settings,
         ReviewService reviews,
         CancellationToken cancellationToken)
     {
         var accountId = context.RequireUserId();
+        await RequireReviewsEnabledAsync(settings, cancellationToken);
         return TypedResults.Ok(await reviews.UpsertStoreReviewAsync(accountId, request, cancellationToken));
     }
+
+    private static async Task RequireReviewsEnabledAsync(StoreSettingsService settings, CancellationToken cancellationToken)
+    {
+        if (!await ReviewsEnabledAsync(settings, cancellationToken))
+            throw new ReviewException(403, "Reviews are disabled.");
+    }
+
+    private static async Task<bool> ReviewsEnabledAsync(StoreSettingsService settings, CancellationToken cancellationToken) =>
+        ReviewSettings.AvailableForLaunch && (await settings.GetPublicAsync(cancellationToken)).Reviews.Enabled;
 
     private static async Task<NoContent> DeleteStoreAsync(
         HttpContext context,
@@ -134,11 +157,14 @@ public static class ReviewEndpoints
         Guid id,
         ModerationRequest request,
         HttpContext context,
+        StoreSettingsService settings,
         ReviewService reviews,
         NotificationService notifications,
         CancellationToken cancellationToken)
     {
         var actorId = context.RequireUserId();
+        if (request.Action?.Trim() == "Publish")
+            await RequireReviewsEnabledAsync(settings, cancellationToken);
         var result = await reviews.ModerateAsync(type, id, request, actorId, cancellationToken);
         var titleKey = result.Status switch
         {

@@ -38,6 +38,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
     {
         var (name, phone, notes) = PartnerRules.CleanCard(request.Name, request.Phone, request.DefaultPercent, request.Basis, request.Notes);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         if (await db.Partners.AnyAsync(item => item.Name == name, cancellationToken)) throw NameTaken();
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         var partner = new Partner
@@ -50,6 +51,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
         await EnsureWholeShopRoomAsync(db, partner, cancellationToken);
         db.Partners.Add(partner);
         await SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return await PartnerViews.BuildOneAsync(db, partner, cancellationToken);
     }
 
@@ -57,6 +59,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
     {
         var (name, phone, notes) = PartnerRules.CleanCard(request.Name, request.Phone, request.DefaultPercent, request.Basis, request.Notes);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var partner = await db.Partners.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new RetailException(404, "The partner was not found.");
         if (request.RowVersion != partner.RowVersion) throw new RetailException(409, "The partner was changed by another user.");
@@ -71,6 +74,7 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
         partner.RowVersion++;
         await EnsureWholeShopRoomAsync(db, partner, cancellationToken);
         await SaveAsync(db, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return await PartnerViews.BuildOneAsync(db, partner, cancellationToken);
     }
 
@@ -78,6 +82,8 @@ public sealed class PartnerService(IDbContextFactory<RetailDbContext> contextFac
     internal static async Task EnsureWholeShopRoomAsync(RetailDbContext db, Partner partner, CancellationToken cancellationToken)
     {
         if (!partner.IsActive || partner.Basis != PartnerBasis.WholeShop) return;
+        // The cap spans every active whole-shop partner, even when there are no rows to lock yet.
+        await db.Database.ExecuteSqlRawAsync("SELECT pg_advisory_xact_lock(91209, 1)", cancellationToken);
         var others = await db.Partners.AsNoTracking()
             .Where(item => item.Id != partner.Id && item.IsActive && item.Basis == PartnerBasis.WholeShop)
             .SumAsync(item => item.DefaultPercent, cancellationToken);

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Brand } from "./brands-api.ts";
-import { brandForm, brandFormValid, emptyBrandForm, filterBrands, slugFromName, suggestBrandsFirst, toBrandInput, toggleId } from "./brand-rules.ts";
+import { applyBrandLogo, brandForm, brandFormValid, emptyBrandForm, filterBrands, slugFromName, suggestBrandsFirst, toBrandInput, toggleId } from "./brand-rules.ts";
 
 const brand = (patch: Partial<Brand> = {}): Brand => ({
   id: "b1", name: "MSI", slug: "msi", description: "kept", logoStorageKey: "brands/x.webp", supportUrl: "https://msi.com",
@@ -63,4 +63,15 @@ describe("filterBrands", () => {
     assert.deepEqual(filterBrands(list, "as").map((entry) => entry.name), ["ASUS"]);
     assert.equal(filterBrands(list, "  ").length, 2);
   });
+});
+
+it("bounds generated slugs without leaving a trailing hyphen and rejects long manual links", () => {
+  assert.equal(slugFromName("a".repeat(159) + " Z"), "a".repeat(159));
+  assert.equal(brandFormValid({ ...brandForm(brand()), slug: "a".repeat(161) }), false);
+});
+
+it("updates the logo token without acknowledging concurrent name changes", () => {
+  const saved = brand({ logoStorageKey: null, rowVersion: 5 });
+  assert.deepEqual(applyBrandLogo([brand()], saved), [saved]);
+  assert.equal(applyBrandLogo([brand()], { ...saved, name: "Another name" })[0]?.rowVersion, 4);
 });

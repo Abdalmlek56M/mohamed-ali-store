@@ -7,6 +7,7 @@ import { offeredOptions, PRICE_OPTIONS, toBuildPick, toItemPick, type BuildPick,
 export type PosSaleRequest = Schemas["PosSaleRequest"];
 export type PosPreview = Schemas["PosPreview"];
 export type PosCustomer = Schemas["PosCustomerView"];
+export type PosSupplier = Schemas["PosSupplierView"];
 
 const api = () => browserApi();
 const SEARCH_SIZE = 12;
@@ -67,9 +68,14 @@ export async function listBuilds(manageBuilds: boolean): Promise<BuildPick[]> {
 export const previewSale = (body: PosSaleRequest) =>
   required(unwrap(api().POST("/api/v1/admin/retail/pos/preview", { body })));
 
-export const createSale = (body: PosSaleRequest) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/pos/sales", { body })));
+export const createSale = (body: PosSaleRequest, idempotencyKey: string) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/pos/sales", { body, headers: { "Idempotency-Key": idempotencyKey } })));
 
 /** "عميل قديم": past buyers matching part of a phone or a name, newest first (see `customerSearchReady`). */
 export const searchCustomers = (search: string) =>
   required(unwrap(api().GET("/api/v1/admin/retail/pos/customers", { params: { query: { search } } })));
+
+export async function searchSuppliers(search: string, signal: AbortSignal) {
+  const page = await required(unwrap(api().GET("/api/v1/admin/retail/pos/suppliers", { params: { query: { search } }, signal })));
+  return page.items;
+}

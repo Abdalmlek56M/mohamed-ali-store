@@ -7,6 +7,7 @@ public static class CustomerRequestType
     public const string TradeIn = "TradeIn";
     public const string Upgrade = "Upgrade";
     public const string NotifyMe = "NotifyMe";
+    // Keep the stored and public type used by existing problem reports.
     public const string Support = "Support";
     public const string Contact = "Contact";
     public const string Service = "Service";

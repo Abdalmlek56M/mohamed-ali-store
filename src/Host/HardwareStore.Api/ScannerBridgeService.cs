@@ -31,7 +31,7 @@ public sealed class ScannerBridgeService(TimeProvider timeProvider)
         {
             var oldest = userSessions[0];
             userSessions.RemoveAt(0);
-            if (_sessions.TryRemove(oldest.Key, out var evicted)) evicted.SignalWaiters();
+            if (_sessions.TryRemove(oldest.Key, out var evicted)) evicted.Close();
         }
 
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
@@ -47,30 +47,31 @@ public sealed class ScannerBridgeService(TimeProvider timeProvider)
         return new ScannerStatusView(true, session.ExpiresAtUtc);
     }
 
-    public ScannerPushResult? PushCode(string token, string rawCode)
+    public ScannerPushOutcome PushCode(string token, string rawCode)
     {
-        if (!TryGetActive(token, out var session)) return null;
         var clean = CleanCode(rawCode);
-        if (clean is null) return null;
+        if (clean is null) return new ScannerPushOutcome(ScannerPushStatus.InvalidCode, null);
+        if (!TryGetActive(token, out var session)) return new ScannerPushOutcome(ScannerPushStatus.NotFound, null);
         var now = timeProvider.GetUtcNow();
-        var evt = session.AddEvent(clean, now, MaxEventsPerSession);
-        return evt is null ? null : new ScannerPushResult(evt.Seq, evt.Code, evt.ReceivedAtUtc);
+        var (status, evt) = session.AddEvent(clean, now, MaxEventsPerSession);
+        return evt is null
+            ? new ScannerPushOutcome(status, null)
+            : new ScannerPushOutcome(ScannerPushStatus.Ok, new ScannerPushResult(evt.Seq, evt.Code, evt.ReceivedAtUtc));
     }
 
     public async Task<ScannerEventsView?> PollEventsAsync(string token, Guid ownerUserId, int sinceSeq, CancellationToken ct)
     {
         if (!TryGetOwnedActive(token, ownerUserId, out var session)) return null;
 
-        var immediate = session.SnapshotSince(sinceSeq);
-        if (immediate.Events.Count > 0) return immediate;
+        var (immediate, waiter) = session.SnapshotOrWait(sinceSeq);
+        if (immediate is not null) return immediate;
 
         // Long-poll up to 15 seconds so scans arrive on the PC within <50ms with zero Cloudflare/Nginx SSE buffering.
-        var waiter = session.WaitNextAsync();
         using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeoutCts.CancelAfter(TimeSpan.FromSeconds(15));
         try
         {
-            await waiter.WaitAsync(timeoutCts.Token);
+            await waiter!.WaitAsync(timeoutCts.Token);
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -164,17 +165,29 @@ public sealed class ScannerBridgeService(TimeProvider timeProvider)
             }
         }
 
-        public ScannerEventView? AddEvent(string code, DateTimeOffset now, int maxEvents)
+        public (ScannerPushStatus Status, ScannerEventView? Event) AddEvent(string code, DateTimeOffset now, int maxEvents)
         {
             lock (_gate)
             {
-                if (_closed || _events.Count >= maxEvents) return null;
+                if (_closed) return (ScannerPushStatus.NotFound, null);
+                if (_events.Count >= maxEvents) return (ScannerPushStatus.CapacityReached, null);
                 _mobileConnected = true;
                 ExtendSlidingLocked(now);
                 var evt = new ScannerEventView(_events.Count + 1, code, now);
                 _events.Add(evt);
                 SignalLocked();
-                return evt;
+                return (ScannerPushStatus.Ok, evt);
+            }
+        }
+
+        public (ScannerEventsView? Immediate, Task? Waiter) SnapshotOrWait(int sinceSeq)
+        {
+            lock (_gate)
+            {
+                var list = _events.Where(e => e.Seq > sinceSeq).ToList();
+                if (_closed || list.Count > 0)
+                    return (new ScannerEventsView(!_closed, _expiresAtUtc, _mobileConnected, list), null);
+                return (null, _signal.Task);
             }
         }
 
@@ -187,11 +200,6 @@ public sealed class ScannerBridgeService(TimeProvider timeProvider)
             }
         }
 
-        public Task WaitNextAsync()
-        {
-            lock (_gate) return _signal.Task;
-        }
-
         public void Close()
         {
             lock (_gate)
@@ -199,11 +207,6 @@ public sealed class ScannerBridgeService(TimeProvider timeProvider)
                 _closed = true;
                 SignalLocked();
             }
-        }
-
-        public void SignalWaiters()
-        {
-            lock (_gate) SignalLocked();
         }
 
         private void ExtendSlidingLocked(DateTimeOffset now)
@@ -224,6 +227,8 @@ public sealed class ScannerBridgeService(TimeProvider timeProvider)
     }
 }
 
+public enum ScannerPushStatus { Ok, NotFound, InvalidCode, CapacityReached }
+public sealed record ScannerPushOutcome(ScannerPushStatus Status, ScannerPushResult? Result);
 public sealed record ScannerSessionView(string Token, DateTimeOffset ExpiresAtUtc);
 public sealed record ScannerStatusView(bool Active, DateTimeOffset ExpiresAtUtc);
 public sealed record ScannerPushRequest(string Code);

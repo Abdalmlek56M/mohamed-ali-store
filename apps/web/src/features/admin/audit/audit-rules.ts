@@ -347,3 +347,31 @@ export function entryTitle(changes: readonly { field: string; before?: unknown; 
   }
   return null;
 }
+
+type StoryEntry = {
+  entity: string; entityId: string; action: string; linkedNames: Readonly<Record<string, string>>;
+  changes: readonly { field: string; before?: unknown; after?: unknown }[];
+};
+
+/** A saved name takes precedence over today's model. Never describe a current lookup as a historical snapshot. */
+export function auditSubject(entry: StoryEntry) {
+  const saved = entryTitle(entry.changes);
+  const current = entry.entity === "stock_items" || entry.entity === "products"
+    ? entry.linkedNames[entry.entityId.toLowerCase()] : undefined;
+  return { title: saved || current || null, current: !saved && !!current };
+}
+
+const PRICE_FIELDS = ["Price", "SalePrice", "BasePrice", "UnitPrice", "OfferPrice", "PartPrice"];
+const STORY_FIELDS = [...PRICE_FIELDS, "Status", "PaymentStatus", "Quantity", "Condition", "IsPublished", "IsActive", "Name", "ModelName", "Title", "FullName", "UnitCost", "Amount", "Balance", "PaymentMethod"];
+
+export function auditStory(entry: StoryEntry) {
+  const rows = diffRows(entry.changes);
+  const action = (["Created", "Updated", "Deleted", "SoftDeleted", "Restored", "ValuesRestored"] as const)
+    .find(key => key === entry.action) ?? "other";
+  const readable = (v: AuditValue) => v.kind === "empty" || v.kind === "yes" || v.kind === "no" ||
+    (v.kind === "text" && v.text.length <= 96 && !/^[\s]*[\[{]/.test(v.text));
+  const primary = action === "Updated" ? STORY_FIELDS.map(field => rows.find(row => row.field === field))
+    .find(row => row && readable(row.before) && readable(row.after)) : undefined;
+  const key = !primary ? action : primary.status === "changed" ? "edit" : primary.status === "added" ? "add" : "remove";
+  return { key, primary, rows, ...auditSubject(entry) } as const;
+}

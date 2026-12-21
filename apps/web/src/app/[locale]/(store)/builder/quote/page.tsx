@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { QuoteSheet } from "@/features/builder/QuoteSheet";
-import { parseBuilderParams } from "@/features/builder/builder-state";
+import { parseBuilderParams, partsParam } from "@/features/builder/builder-state";
 import { specNameMap } from "@/features/builder/issue-text";
 import { loadSlots } from "@/features/builder/load-slots";
 import { localizeSlots } from "@/features/builder/slot-names";
@@ -34,5 +34,5 @@ export default async function QuotePage({ params, searchParams }: Props) {
   const slots = localizeSlots(rawSlots ?? [], storefront.categoryTree, locale);
   const slotNames = Object.fromEntries(slots.map((entry) => [entry.slot, entry.name]));
 
-  return <QuoteSheet parts={parts} saved={saved} slotNames={slotNames} specNames={specNameMap(storefront.categoryTree, locale)} domain={storefront.domain ?? ""} />;
+  return <QuoteSheet key={saved ?? partsParam(parts)} parts={parts} saved={saved} slotNames={slotNames} specNames={specNameMap(storefront.categoryTree, locale)} domain={storefront.domain ?? ""} />;
 }

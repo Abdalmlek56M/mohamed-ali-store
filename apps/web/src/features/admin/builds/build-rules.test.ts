@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Build, BuildPart } from "./builds-api.ts";
 import {
-  allocationDifference, allocationForm, allocationSum, allocationValid, canDisassemble, canPublish, canUnpublish, cardValid, copiesCount, defaultAllocation,
+  allocationDifference, allocationForm, allocationSum, allocationValid, canDisassemble, canPublish, canUnpublish, cardValid, stockModeBlock, copiesCount, defaultAllocation,
   buildOption, copyCount, inStockBuilds, emptyNewPart, otherBuilds, filterBuilds, isLocked, newPartOwed, newPartValid, pickBuild, sellModeKey, statusKey, toAllocationInputs, toCardForm, toEditRequest, toNewPartBody,
   toPartBody, toPartForm, emptyPlannedRow, pickPlannedModel, plannedRows, plannedRowsValid, plannedTotal, toPlannedInputs, typePlannedName
 } from "./build-rules.ts";
@@ -203,4 +203,13 @@ describe("typed build parts", () => {
     assert.equal(plannedRowsValid([{ ...emptyPlannedRow("k3"), name: "" }]), false);
     assert.equal(plannedRowsValid([{ ...emptyPlannedRow("k4"), name: "X", price: "-1" }]), false);
   });
+});
+
+it("explains blocked stock mode changes without locking a valid selection", () => {
+  const display = build({ stockMode: "DisplayOnly", status: "Published", units: [] });
+  assert.equal(stockModeBlock(display, "Reserved"), "unpublishFirst");
+  assert.equal(stockModeBlock(display, "DisplayOnly"), null);
+  assert.equal(stockModeBlock({ ...display, status: "Draft" }, "Reserved"), null);
+  assert.equal(stockModeBlock(build(), "DisplayOnly"), "removeUnitsFirst");
+  assert.equal(stockModeBlock(build({ units: [] }), "DisplayOnly"), null);
 });

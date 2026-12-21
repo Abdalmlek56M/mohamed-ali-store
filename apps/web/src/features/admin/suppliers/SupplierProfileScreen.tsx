@@ -23,6 +23,9 @@ import { SellerFormCard } from "../purchases/SellerFormCard";
 import type { PurchaseListItem } from "../purchases/purchases-api";
 import { usePermissions } from "../use-permissions";
 import { supplierKindKey } from "./supplier-rules";
+import { SupplierCreditDialog } from "../purchases/SupplierCreditDialog";
+import { SupplierPerson } from "./SupplierPerson";
+import { SupplierReturnHistory } from "./SupplierReturnHistory";
 import { fetchSupplierProfile } from "./suppliers-api";
 
 /** Full profile for a single supplier: contact info, financial summary KPIs, edit dialog, and full purchase history. */
@@ -33,16 +36,24 @@ export function SupplierProfileScreen({ id }: { id: string }) {
   const locale = useLocale();
   const router = useRouter();
   const { has } = usePermissions();
+  const seeCosts = has("Inventory.ViewCosts");
+  const credit = useTranslations("admin.purchases.credit");
+  const [creditOpen, setCreditOpen] = useState(false);
+  const [history, setHistory] = useState<"purchases" | "returns">("purchases");
   const canManage = has("Purchasing.ManageSuppliers");
   const canCreatePurchase = has("Purchasing.CreateOrder");
-  const canCreateReturn = has("Purchasing.ReceiveGoods");
+  const canCreateReturn = has("Purchasing.ReceiveGoods") && (has("Finance.VerifyPayment") || has("Purchasing.PostBill"));
 
   const [editing, setEditing] = useState(false);
   const [returning, setReturning] = useState(false);
 
   const { state, reload } = useLoad(useCallback(() => fetchSupplierProfile(id), [id]));
-  const rates = useLoad(useCallback(() => fetchShippingRates().catch(() => ({ governorates: [] })), []));
-  const governorates = rates.state.status === "ready" ? rates.state.data.governorates : [];
+  const rates = useLoad(useCallback(async () => {
+    if (!canManage || !editing) return [];
+    const response = await fetchShippingRates();
+    return response.governorates ?? [];
+  }, [canManage, editing]));
+  const governorates = rates.state.status === "ready" ? rates.state.data : [];
 
   if (state.status === "loading") return <LoadingCard className="h-64" label={t("loading")} />;
   if (state.status === "error") return <ErrorPanel message={tPurchases("failed")} retryLabel={tPurchases("retry")} onRetry={reload} />;
@@ -61,7 +72,7 @@ export function SupplierProfileScreen({ id }: { id: string }) {
           href={`/admin/purchases/${purchase.id}`}
           onClick={(event) => event.stopPropagation()}
           dir="ltr"
-          className="font-mono text-small font-semibold text-text hover:text-link hover:underline"
+          className="font-mono text-small font-semibold text-text hover:text-link"
         >
           {purchase.code}
         </Link>
@@ -91,14 +102,14 @@ export function SupplierProfileScreen({ id }: { id: string }) {
       key: "total",
       header: tPurchases("columns.total"),
       align: "end",
-      cell: (purchase) => <span dir="ltr" className="whitespace-nowrap font-price font-bold text-text">{formatEgp(purchase.total, locale)}</span>
+      cell: (purchase) => <span dir="ltr" className="whitespace-nowrap font-price font-bold text-text">{purchase.total == null ? "—" : formatEgp(purchase.total, locale)}</span>
     },
     {
       key: "remaining",
       header: tPurchases("columns.remaining"),
       align: "end",
       cell: (purchase) =>
-        purchase.remaining > 0 ? (
+        purchase.remaining == null ? null : purchase.remaining > 0 ? (
           <Badge tone="warning">
             <span dir="ltr" className="font-price font-bold">{formatEgp(purchase.remaining, locale)}</span>
           </Badge>
@@ -142,12 +153,22 @@ export function SupplierProfileScreen({ id }: { id: string }) {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={t("profileStats.purchases")} value={String(profile.purchaseCount)} icon={Receipt} />
-        <StatCard label={t("profileStats.totalPurchased")} value={formatEgp(profile.totalPurchased, locale)} icon={Building2} />
-        <StatCard label={t("profileStats.totalPaid")} value={formatEgp(profile.totalPaid, locale)} icon={CreditCard} />
-        <StatCard label={t("profileStats.totalOwed")} value={formatEgp(profile.totalOwed, locale)} icon={Wallet} />
+      <div className={seeCosts ? "grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4" : "grid gap-3"}>
+        <StatCard compactMobile label={t("profileStats.purchases")} value={String(profile.purchaseCount)} icon={Receipt} />
+        {seeCosts && <>
+        <StatCard compactMobile label={t("profileStats.totalPurchased")} value={profile.totalPurchased == null ? "—" : formatEgp(profile.totalPurchased, locale)} icon={Building2} />
+        <StatCard compactMobile label={t("profileStats.totalPaid")} value={profile.totalPaid == null ? "—" : formatEgp(profile.totalPaid, locale)} icon={CreditCard} />
+        <StatCard compactMobile label={t("profileStats.totalOwed")} value={profile.totalOwed == null ? "—" : formatEgp(profile.totalOwed, locale)} icon={Wallet} />
+        </>}
       </div>
+
+      {seeCosts && profile.availableCredit != null && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-small">
+          <div>{credit("title")} · {credit("available")} <bdi className="font-price font-semibold">{formatEgp(profile.availableCredit, locale)}</bdi></div>
+          <Button variant="outline" size="sm" iconStart={Wallet} onClick={() => setCreditOpen(true)}>{credit("history")}</Button>
+          {creditOpen && <SupplierCreditDialog sellerId={seller.id} onClose={() => setCreditOpen(false)} />}
+        </div>
+      )}
 
       <SectionCard title={t("detailsTitle")}>
         <dl className="m-0 grid gap-4 text-small sm:grid-cols-2 lg:grid-cols-4">
@@ -186,21 +207,33 @@ export function SupplierProfileScreen({ id }: { id: string }) {
             </div>
           ) : null}
         </dl>
+        {canManage && <SupplierPerson key={seller.id + "-" + seller.rowVersion} seller={seller} onChanged={reload} />}
       </SectionCard>
 
-      <SectionCard title={t("historyTitle")}>
+      <SectionCard title={t("activity")}>
+        <div role="group" aria-label={t("activity")} className="flex w-full gap-1 rounded-2xl bg-surface-2 p-1 sm:w-fit">
+          {(["purchases", "returns"] as const).map(key => (
+            <Button key={key} size="sm" className="min-h-11 flex-1 sm:flex-initial"
+              variant={history === key ? "primary" : "ghost"} iconStart={key === "returns" ? Undo2 : Receipt}
+              aria-pressed={history === key} onClick={() => setHistory(key)}>
+              {t(`activityTabs.${key}`)}
+            </Button>
+          ))}
+        </div>
+        {history === "returns" ? <SupplierReturnHistory key={seller.id} sellerId={seller.id} /> : (
         <DataTable
           label={t("historyTitle")}
-          columns={columns}
+          columns={seeCosts ? columns : columns.filter(column => !["total", "remaining"].includes(column.key))}
           state={{ status: "ready", data: profile.purchases }}
           onRetry={reload}
           rowKey={(item) => item.id}
           empty={t("emptyPurchases")}
           onRowClick={(item) => router.push(`/admin/purchases/${item.id}`)}
         />
+        )}
       </SectionCard>
 
-      <Dialog open={editing} onClose={() => setEditing(false)} title={tSeller("editTitle")} size="lg">
+      {canManage && editing && <Dialog open onClose={() => setEditing(false)} title={tSeller("editTitle")} size="lg">
         <SellerFormCard
           seller={seller}
           phone={seller.phone}
@@ -212,13 +245,13 @@ export function SupplierProfileScreen({ id }: { id: string }) {
           onStale={() => reload()}
           onCancel={() => setEditing(false)}
         />
-      </Dialog>
+      </Dialog>}
 
       {returning ? (
         <SupplierReturnDialog
           defaultSellerId={seller.id}
           onClose={() => setReturning(false)}
-          onDone={reload}
+          onDone={() => { setHistory("returns"); reload(); }}
         />
       ) : null}
     </>

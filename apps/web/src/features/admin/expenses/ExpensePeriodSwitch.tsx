@@ -20,14 +20,14 @@ export function ExpensePeriodSwitch({ period, from, to, onChange }: {
 
   return (
     <div className="flex flex-wrap items-center gap-2.5">
-      <div role="group" aria-label={t("label")} className="inline-flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+      <div role="group" aria-label={t("label")} className="grid w-full min-w-0 grid-cols-2 gap-1 rounded-2xl border border-border bg-surface p-1 sm:inline-flex sm:w-auto sm:flex-wrap">
         {EXPENSE_PERIODS.map((key) => (
           <button
             key={key}
             type="button"
             aria-pressed={period === key}
             onClick={() => onChange(key === "custom" ? { period: key } : { period: key, from: "", to: "" })}
-            className={`h-8 whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
+            className={`min-h-11 rounded-xl px-3 text-small transition-colors duration-150 ease-standard motion-reduce:transition-none ${
               period === key ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
             }`}
           >

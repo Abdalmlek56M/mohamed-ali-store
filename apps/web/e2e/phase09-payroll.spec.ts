@@ -1,0 +1,47 @@
+import { expect, test } from "@playwright/test";
+import { BASE_URL } from "./support/env";
+import { ar } from "./support/copy";
+import { approve } from "./support/step-up";
+import { getJson } from "./support/api";
+import type { Schemas } from "@mas/api-client";
+
+test("mobile payroll posts one adjusted salary with step-up and shows the paid month", async ({ page }) => {
+  test.skip(process.env.E2E_ISOLATED_STAFF !== "1" || !["localhost", "127.0.0.1"].includes(new URL(BASE_URL).hostname),
+    "Uses disposable payroll and vault data only");
+  test.setTimeout(175_000);
+  const root = "/api/v1/admin/retail";
+  const accounts = () => getJson<Schemas["MoneyAccountView"][]>(page.request, root + "/money/accounts");
+  const account = (await accounts()).find(a => a.isActive && a.balance >= 2);
+  if (!account) throw new Error("The preview needs a funded account.");
+  const copy = ar.admin.payroll;
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/ar/admin/payroll");
+  await page.getByRole("button", { name: copy.actions.configure, exact: true }).filter({ visible: true }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator('[name="baseMonthlySalary"]').fill("1.15");
+  const saved = page.waitForResponse(r => r.request().method() === "PUT" && r.url().includes(root + "/payroll/"));
+  await dialog.getByRole("button", { name: copy.edit.save, exact: true }).click();
+  const profile = await saved;
+  expect(profile.status()).toBe(200);
+  const user = (await profile.json()).userAccountId;
+  const pay = page.getByRole("button", { name: copy.actions.pay, exact: true }).filter({ visible: true }).first();
+  await pay.click();
+  await expect(dialog.locator('[name="baseAmount"]')).toHaveJSProperty("readOnly", true);
+  const submit = dialog.getByRole("button", { name: copy.pay.submit, exact: true });
+  await expect(submit).toBeDisabled();
+  await dialog.locator('button[aria-haspopup="listbox"]').click();
+  await page.getByRole("option", { name: account.name, exact: true }).click();
+  await dialog.locator('[name="bonusAmount"]').fill("0.35");
+  await expect(submit).toBeDisabled();
+  await dialog.locator('[name="note"]').fill("Isolated payroll adjustment");
+  await submit.click();
+  const posted = page.waitForResponse(r => r.url().endsWith("/payroll/" + user + "/pay") && r.ok(), { timeout: 100_000 });
+  await approve(page);
+  expect((await (await posted).json()).netAmount).toBe(1.50);
+  expect((await accounts()).find(a => a.id === account.id)?.balance).toBeCloseTo(account.balance - 1.50, 2);
+  await page.reload();
+  await pay.click();
+  await expect(dialog.getByText(copy.pay.alreadyPaid)).toBeVisible();
+  await expect(submit).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});

@@ -84,9 +84,13 @@ public static class AccountGovernanceEndpoints
 
     private static async Task<Ok<IReadOnlyList<RestrictionView>>> ListRestrictionsAsync(
         Guid id,
+        HttpContext context,
         AccountRestrictionService restrictions,
-        CancellationToken cancellationToken) =>
-        TypedResults.Ok(await restrictions.ListAsync(id, cancellationToken));
+        CancellationToken cancellationToken)
+    {
+        IdentityHttp.NoStore(context);
+        return TypedResults.Ok(await restrictions.ListAsync(id, cancellationToken));
+    }
 
     private static async Task<Ok<RestrictionView>> ApplyRestrictionAsync(
         Guid id,

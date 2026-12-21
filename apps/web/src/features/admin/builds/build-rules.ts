@@ -21,6 +21,14 @@ export const statusKey = (status: string) => known(BUILD_STATUSES, status);
 export const sellModeKey = (mode: string) => known(SELL_MODES, mode);
 export const stockModeKey = (mode: string | null | undefined): StockMode => (mode === "DisplayOnly" ? "DisplayOnly" : "Reserved");
 
+/** Mirrors AssemblyService.Edit. Only real attached units prevent switching to display-only. */
+export function stockModeBlock(build: Pick<Build, "status" | "stockMode" | "units">, target: StockMode) {
+  if (stockModeKey(build.stockMode) === target) return null;
+  if (target === "Reserved" && build.status === "Published") return "unpublishFirst";
+  if (target === "DisplayOnly" && build.units.length) return "removeUnitsFirst";
+  return null;
+}
+
 /** A sold or disassembled build is history: its parts and card are no longer edited. */
 export const isLocked = (build: Pick<Build, "status">) => build.status === "Sold" || build.status === "Disassembled";
 export const canPublish = (build: Pick<Build, "status">) => build.status === "Draft";

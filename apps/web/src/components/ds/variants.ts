@@ -11,6 +11,14 @@ export type Size = "sm" | "md" | "lg";
 /** Icon stroke width of the whole set (DESIGN_STANDARD.md §1). */
 export const ICON_STROKE = 1.6;
 
+/** Shared page identity. Keep controls free to wrap independently of the title. */
+export const PAGE_SURFACE = "rounded-2xl border border-primary/15 bg-linear-to-br from-primary-soft to-surface";
+export const PAGE_ICON = "grid size-11 shrink-0 place-items-center rounded-xl bg-primary text-on-primary shadow-xs sm:size-13";
+
+/** Shared interaction styles for storefront and admin actions, including keyboard and reduced motion. */
+export const ACTION_BASE =
+  "relative inline-flex max-w-full shrink-0 select-none items-center justify-center gap-2 whitespace-normal rounded-xl text-center font-semibold [overflow-wrap:anywhere] transition-[background-color,border-color,color,box-shadow,scale] duration-150 ease-standard motion-safe:active:not-disabled:scale-[0.98] motion-reduce:transition-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+
 /** Control heights: sm 32, md 40, lg 48. */
 export const CONTROL_HEIGHT: Record<Size, string> = { sm: "h-8", md: "h-10", lg: "h-12" };
 

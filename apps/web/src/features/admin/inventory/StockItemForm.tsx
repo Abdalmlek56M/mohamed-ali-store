@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, SlidersHorizontal } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
@@ -24,6 +24,8 @@ import {
   displayCapValid,
   displayedStockCount,
   itemFormValid,
+  LABEL_FIELDS,
+  priceLabelInput,
   itemModes,
   modesOk,
   parseDisplayCap,
@@ -57,7 +59,13 @@ export function StockItemForm({ item, tree, brands, warrantyLabels, canEdit, sho
   const [form, setForm] = useState<Form>(() => toItemForm(item));
   const set = (patch: Partial<Form>) => setForm((current) => ({ ...current, ...patch }));
   const error = (field: string) => submit.errors.fields[field];
-  const categoryModes = offeredPrices(tree, form.categoryId || null);
+  const sameCategory = form.categoryId === (item.categoryId ?? "");
+  const inherited = sameCategory ? item.inheritedPriceLabels : null;
+  const categoryModes = sameCategory && item.priceOptionsInherited && item.effectivePriceOptions
+    ? item.effectivePriceOptions : offeredPrices(tree, form.categoryId || null);
+  const custom = !!priceLabelInput(form.labels);
+  const source = !sameCategory ? "pending" : custom ? "custom" : item.priceLabelsSource === "Category" ? "category"
+    : item.priceLabelsSource === "Store" ? "store" : item.priceLabelsSource === "Item" ? "inherited" : "default";
   const prices = itemModes(form, categoryModes);
   const setSpecs = useCallback((specs: Form["specs"]) => setForm((current) => ({ ...current, specs })), []);
 
@@ -68,7 +76,7 @@ export function StockItemForm({ item, tree, brands, warrantyLabels, canEdit, sho
   const canSubmit = itemFormValid(form) && capOk;
 
   const hasAdvancedError = Boolean(
-    error("description") || error("descriptionEn") || error("priceOptions") || error("internalNote") || !modesOk(form)
+    error("description") || error("descriptionEn") || error("priceOptions") || error("priceLabels") || error("internalNote") || !modesOk(form)
   );
 
   async function save() {
@@ -92,7 +100,9 @@ export function StockItemForm({ item, tree, brands, warrantyLabels, canEdit, sho
       }}
     >
       <fieldset disabled={!canEdit} className="m-0 flex min-w-0 flex-col gap-4 border-0 p-0">
-        <h3 className="m-0 font-display text-h4 font-semibold text-text">{t("title")}</h3>
+        <h2 className="m-0 flex items-center gap-2 font-display text-h3 font-bold text-text">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-link"><SlidersHorizontal size={18} aria-hidden /></span>{t("title")}
+        </h2>
 
         <div className="flex flex-col gap-3">
           <TextField label={t("model")} name="modelName" ltr value={form.modelName} onChange={(modelName) => set({ modelName })} error={error("modelName")} />
@@ -226,7 +236,28 @@ export function StockItemForm({ item, tree, brands, warrantyLabels, canEdit, sho
                   </label>
                 ))}
               </div>
+              <p className="text-caption text-text-2">{form.ownModes ? t("tiers.independent") : t("tiers.follows")}</p>
               <FormMessage message={!modesOk(form) ? t("modes.none") : (error("priceOptions") ?? null)} />
+            </fieldset>
+
+            <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-border/70 bg-surface p-3.5">
+              <legend className="px-1 text-caption font-semibold text-text">{t("tiers.title")}</legend>
+              <p className="text-small text-text-2">{t("tiers.help")}</p>
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <p role="status" className="text-caption font-semibold text-link">{t(`tiers.${source}`)}</p>
+                {custom && <button type="button" className="min-h-11 rounded-lg px-3 text-small font-semibold text-link hover:bg-surface-2" onClick={() => set({ labels: {} })}>{t("tiers.reset")}</button>}
+              </div>
+              <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                {LABEL_FIELDS.map(field => (
+                  <TextField key={field} label={t(`tiers.${field}`)} name={field}
+                    dir={field.endsWith("Ar") ? "rtl" : "ltr"} maxLength={60} value={form.labels[field] ?? ""}
+                    onChange={value => set({ labels: { ...form.labels, [field]: value } })}
+                    placeholder={inherited?.[field] || t("tiers.fallback")}
+                    error={error(`priceLabels.${field}`)}
+                  />
+                ))}
+              </div>
+              <FormMessage message={error("priceLabels") ?? null} />
             </fieldset>
 
             <fieldset className="m-0 flex min-w-0 flex-col gap-2 rounded-xl border border-border/70 bg-surface p-3.5">

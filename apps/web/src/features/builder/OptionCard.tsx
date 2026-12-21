@@ -6,21 +6,25 @@ import { OptionChoice } from "./OptionChoice";
 import { PartPhoto } from "./PartPhoto";
 import type { Choice, OptionGroup } from "./option-groups";
 
+import type { Suggestion } from "./suggestion-rules";
+
 interface OptionCardProps {
+  suggestion: Suggestion | null;
   group: OptionGroup;
   slotNames: Readonly<Record<string, string>>;
   specNames: Readonly<Record<string, string>>;
   warrantyVisible: boolean;
-  onPick: (code: string) => void;
+  currentPrice?: number;
+  onPick: (code: string, available?: number) => void;
 }
 
 /** Sleek horizontal PC Builder option row: crisp contained thumbnail, model title + live spec chips, and inline price/select pills. */
-export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPick }: OptionCardProps) {
+export function OptionCard({ suggestion, group, slotNames, specNames, warrantyVisible, currentPrice, onPick }: OptionCardProps) {
   const t = useTranslations("builder.options");
   const ti = useTranslations("builder.issues");
   const locale = useLocale();
   const choices = [group.new, group.used].filter((choice): choice is Choice => choice !== null);
-  const chosen = choices.some((choice) => choice.selected);
+  const chosen = choices.some((choice) => choice.selected && !choice.block);
   const specEntries = Object.entries(group.specs)
     .filter(([, value]) => Boolean(value?.trim()))
     .slice(0, 4);
@@ -67,7 +71,7 @@ export function OptionCard({ group, slotNames, specNames, warrantyVisible, onPic
       </div>
       <div role="group" aria-label={t("conditionGroup", { model: group.modelName })} className="flex shrink-0 flex-col gap-2 @xl:min-w-64">
         {choices.map((choice) => (
-          <OptionChoice key={choice.code} choice={choice} reason={reason(choice)} warrantyVisible={warrantyVisible} onPick={onPick} />
+          <OptionChoice suggestion={suggestion} key={choice.code} choice={choice} reason={reason(choice)} warrantyVisible={warrantyVisible} currentPrice={currentPrice} onPick={onPick} />
         ))}
       </div>
     </li>

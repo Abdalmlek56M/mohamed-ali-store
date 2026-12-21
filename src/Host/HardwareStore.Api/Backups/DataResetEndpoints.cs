@@ -9,8 +9,15 @@ public static class DataResetEndpoints
 
     public static IEndpointRouteBuilder MapDataResetEndpoints(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/api/v1/admin/system/reset/dependencies", ReadDependenciesAsync).RequirePermission("System.ResetData");
         endpoints.MapPost("/api/v1/admin/system/reset", ResetAsync).RequirePermission("System.ResetData").RequireStepUp();
         return endpoints;
+    }
+
+    private static async Task<Ok<ResetDependencies>> ReadDependenciesAsync(DataResetDependencies dependencies, HttpContext context, CancellationToken ct)
+    {
+        context.Response.Headers.CacheControl = "private, no-store";
+        return TypedResults.Ok(await dependencies.ReadAsync(ct));
     }
 
     private static async Task<Ok<DataResetResult>> ResetAsync(ResetRequest request, HttpContext context, DataResetService reset, CancellationToken cancellationToken)

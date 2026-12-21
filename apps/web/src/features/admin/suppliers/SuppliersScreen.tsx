@@ -30,11 +30,12 @@ export function SuppliersScreen() {
   const locale = useLocale();
   const router = useRouter();
   const { has } = usePermissions();
+  const seeCosts = has("Inventory.ViewCosts");
   const canManage = has("Purchasing.ManageSuppliers");
 
   const { values, set } = useUrlFilters(SUPPLIER_FILTERS);
   const page = pageNumber(values.page);
-  const owed = owedOnlyFilter(values.owed);
+  const owed = seeCosts && owedOnlyFilter(values.owed);
   const [creating, setCreating] = useState(false);
 
   const load = useCallback(
@@ -42,12 +43,16 @@ export function SuppliersScreen() {
     [values.q, values.kind, owed, page]
   );
   const { state, reload } = useLoad(load);
-  const rates = useLoad(useCallback(() => fetchShippingRates().catch(() => ({ governorates: [] })), []));
+  const rates = useLoad(useCallback(async () => {
+    if (!canManage || !creating) return [];
+    const response = await fetchShippingRates();
+    return response.governorates ?? [];
+  }, [canManage, creating]));
 
   const tableState: Load<readonly SupplierListItem[]> =
     state.status === "ready" ? { status: "ready", data: state.data.items } : state;
   const summary = state.status === "ready" ? state.data.summary : null;
-  const governorates = rates.state.status === "ready" ? rates.state.data.governorates : [];
+  const governorates = rates.state.status === "ready" ? rates.state.data : [];
 
   const columns: Column<SupplierListItem>[] = [
     {
@@ -60,7 +65,7 @@ export function SuppliersScreen() {
             <Link
               href={`/admin/suppliers/${item.id}`}
               onClick={(event) => event.stopPropagation()}
-              className="font-semibold text-text [overflow-wrap:anywhere] hover:text-link hover:underline"
+              className="font-semibold text-text [overflow-wrap:anywhere] hover:text-link"
             >
               {item.name}
             </Link>
@@ -89,22 +94,22 @@ export function SuppliersScreen() {
       key: "purchased",
       header: t("columns.totalPurchased"),
       align: "end",
-      cell: (item) => <span dir="ltr" className="whitespace-nowrap font-price text-text">{formatEgp(item.totalPurchased, locale)}</span>
+      cell: (item) => <span dir="ltr" className="whitespace-nowrap font-price text-text">{item.totalPurchased == null ? "—" : formatEgp(item.totalPurchased, locale)}</span>
     },
     {
       key: "paid",
       header: t("columns.totalPaid"),
       align: "end",
-      cell: (item) => <span dir="ltr" className="whitespace-nowrap font-price text-text-2">{formatEgp(item.totalPaid, locale)}</span>
+      cell: (item) => <span dir="ltr" className="whitespace-nowrap font-price text-text-2">{item.totalPaid == null ? "—" : formatEgp(item.totalPaid, locale)}</span>
     },
     {
       key: "owed",
       header: t("columns.owed"),
       align: "end",
       cell: (item) =>
-        item.totalOwed > 0 ? (
+        item.totalOwed == null ? null : item.totalOwed > 0 ? (
           <Badge tone="warning">
-            <span dir="ltr" className="font-price font-bold">{formatEgp(item.totalOwed, locale)}</span>
+            <span dir="ltr" className="font-price font-bold">{item.totalOwed == null ? "—" : formatEgp(item.totalOwed, locale)}</span>
           </Badge>
         ) : (
           <span dir="ltr" className="font-price text-text-3">{formatEgp(0, locale)}</span>
@@ -138,10 +143,12 @@ export function SuppliersScreen() {
       />
 
       {summary ? (
-        <div className="grid gap-3 sm:grid-cols-3">
-          <StatCard label={t("stats.total")} value={String(summary.totalSellers)} icon={Building2} />
-          <StatCard label={t("stats.owedCount")} value={String(summary.owedSellers)} icon={Wallet} />
-          <StatCard label={t("stats.owedTotal")} value={formatEgp(summary.totalOwed, locale)} icon={Wallet} />
+        <div className={seeCosts ? "grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3" : "grid gap-3"}>
+          <StatCard compactMobile label={t("stats.total")} value={String(summary.totalSellers)} icon={Building2} />
+          {seeCosts && <>
+          <StatCard compactMobile label={t("stats.owedCount")} value={summary.owedSellers == null ? "—" : String(summary.owedSellers)} icon={Wallet} />
+          <StatCard compactMobile className="max-sm:col-span-2" label={t("stats.owedTotal")} value={summary.totalOwed == null ? "—" : formatEgp(summary.totalOwed, locale)} icon={Wallet} />
+          </>}
         </div>
       ) : null}
 
@@ -160,18 +167,18 @@ export function SuppliersScreen() {
             label: entry ? tSeller(`kinds.${entry}`) : t("allKinds")
           }))}
         />
-        <Button
+        {seeCosts && <Button
           variant={owed ? "primary" : "outline"}
           size="md"
           onClick={() => set({ owed: owed ? "" : "1", page: "1" })}
         >
           {t("owedOnly")}
-        </Button>
+        </Button>}
       </FilterBar>
 
       <DataTable
         label={t("title")}
-        columns={columns}
+        columns={seeCosts ? columns : columns.filter(column => !["purchased", "paid", "owed"].includes(column.key))}
         state={tableState}
         onRetry={reload}
         rowKey={(item) => item.id}
@@ -186,7 +193,7 @@ export function SuppliersScreen() {
         />
       ) : null}
 
-      <Dialog open={creating} onClose={() => setCreating(false)} title={tSeller("newTitle")} size="lg">
+      {canManage && creating && <Dialog open onClose={() => setCreating(false)} title={tSeller("newTitle")} size="lg">
         <SellerFormCard
           seller={null}
           phone=""
@@ -198,7 +205,7 @@ export function SuppliersScreen() {
           onStale={() => reload()}
           onCancel={() => setCreating(false)}
         />
-      </Dialog>
+      </Dialog>}
     </>
   );
 }

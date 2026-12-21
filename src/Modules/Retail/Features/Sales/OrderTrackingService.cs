@@ -24,14 +24,21 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
             var existing = await FindAsync(db, token, tracked: false, cancellationToken);
             await db.LockOrderAsync(existing.Id, cancellationToken);
             var order = await FindAsync(db, token, tracked: true, cancellationToken);
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
             if (!CanRate(order)) throw new RetailException(409, "The order can be rated once, after it is delivered.");
+            var timeline = OrderMapping.CustomerTimeline(order);
+            var deliveredAt = OrderMapping.CustomerStatus(order) == OrderStatus.Delivered
+                ? timeline.LastOrDefault(step => step.Status == OrderStatus.Delivered)?.At
+                : null;
+            if (TrackingRules.DetailsExpired(deliveredAt, now, TrackingRules.DetailsVisibleDays))
+                throw new RetailException(409, "The rating window for this order has expired.");
             order.SatisfactionScore = request.Score;
             order.SatisfactionComment = OrderRules.Optional(request.Comment, 500, "Comment");
-            order.RatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
+            order.RatedAtUtc = now;
             order.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return ToView(order, timeProvider.GetUtcNow());
+            return ToView(order, now);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -98,11 +105,12 @@ public sealed class OrderTrackingService(IDbContextFactory<RetailDbContext> cont
         try
         {
             await db.LockOrderAsync(orderId, cancellationToken);
-            var order = await db.Orders.Include(o => o.Items).ThenInclude(i => i.Components)
-                .Include(o => o.Payments).Include(o => o.Events).AsSplitQuery()
+            var order = await db.Orders.WithDetails()
                 .SingleOrDefaultAsync(o => o.Id == orderId, cancellationToken) ?? throw NotFound();
             if (order.RowVersion != request.RowVersion)
                 throw new RetailException(409, "The order was updated by someone else. Refresh and try again.");
+            if (order.Status is OrderStatus.Cancelled or OrderStatus.Completed)
+                throw new RetailException(409, "A closed order cannot change payment.");
             if (string.IsNullOrWhiteSpace(order.TransferReceiptStorageKey))
                 throw new RetailException(409, "No transfer receipt has been uploaded for this order.");
             var now = timeProvider.GetUtcNow().ToUniversalTime();

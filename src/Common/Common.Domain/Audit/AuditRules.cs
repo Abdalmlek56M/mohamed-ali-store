@@ -97,4 +97,7 @@ public interface IAuditRestoreTarget
 
     /// <summary>Writes the values back (and bumps the row version), so the save is logged as a restore.</summary>
     Task ApplyAsync(string entityId, IReadOnlyDictionary<string, JsonNode?> values, CancellationToken cancellationToken = default);
+
+    /// <summary>Checks that the record has not changed since <paramref name="restorable"/> and writes the earlier values back atomically under a row lock.</summary>
+    Task RestoreAsync(string entityId, IReadOnlyList<AuditFieldChange> restorable, CancellationToken cancellationToken = default);
 }

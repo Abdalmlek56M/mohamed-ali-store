@@ -49,15 +49,15 @@ export async function BuildDetails({ build, locale, slots, warrantyVisible }: Bu
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[2fr_1fr]">
       <section aria-labelledby="build-parts" className={PANEL}>
-        <h2 id="build-parts" className={PANEL_TITLE}>
+        <h2 id="build-parts" className={`${PANEL_TITLE} scroll-mt-28`}>
           {t("parts.title")}
         </h2>
         <ul className="divide-y divide-border">
-          {build.units.map((unit) => {
+          {build.units.map((unit, index) => {
             const key = unitSlot(unit.categoryId, slots);
             const name = slots.find((entry) => entry.slot === key)?.name;
             return (
-              <li key={unit.stockItemCode} className="p-4">
+              <li key={`${unit.stockItemCode}-${index}`} className="p-4">
                 <BuildUnitRow unit={unit} slot={key && name ? { key, name } : null} warrantyVisible={warrantyVisible} showPrice={showPrices} />
               </li>
             );

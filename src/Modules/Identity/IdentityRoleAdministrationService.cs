@@ -39,8 +39,12 @@ public sealed class IdentityRoleAdministrationService(
     {
         var code = IdentityAdministrationSupport.NormalizeRequired(request.Code, 64, "Role code");
         var name = IdentityAdministrationSupport.NormalizeRequired(request.Name, 128, "Role name");
-        if (code is "Owner" or "Customer")
+        if (string.Equals(code, "Owner", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "Customer", StringComparison.OrdinalIgnoreCase))
             throw new IdentityException(409, "Owner and Customer roles are reserved.");
+        if (string.Equals(code, "Cashier", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(code, "Tester", StringComparison.OrdinalIgnoreCase))
+            throw new IdentityException(409, "This role code is reserved.");
         if (!code.All(character => char.IsAsciiLetterOrDigit(character) || character is '.' or '_' or '-'))
             throw new IdentityException(400, "Role code contains unsupported characters.");
         var requestedPermissions = IdentityAdministrationSupport.ValidatePermissions(request.PermissionCodes);
@@ -52,7 +56,8 @@ public sealed class IdentityRoleAdministrationService(
             await IdentityAdministrationSupport.LockAuthorizationStateAsync(db, cancellationToken);
             var actor = await support.RequireActorAsync(db, actorUserId, cancellationToken);
             IdentityDelegationPolicy.EnsureCanCreateRole(actor, requestedPermissions);
-            if (await db.Roles.AnyAsync(role => role.Code == code, cancellationToken))
+            var codeLower = code.ToLowerInvariant();
+            if (await db.Roles.AnyAsync(role => role.Code.ToLower() == codeLower, cancellationToken))
                 throw new IdentityException(409, "A role with this code already exists.");
 
             var role = new Role
@@ -135,7 +140,7 @@ public sealed class IdentityRoleAdministrationService(
             state.RbacRevision++;
             state.UpdatedAtUtc = timeProvider.GetUtcNow();
             await db.SaveChangesAsync(cancellationToken);
-            await IdentityAdministrationSupport.EnsureAdministrativeAccessAsync(db, cancellationToken);
+            await support.EnsureAdministrativeAccessAsync(db, cancellationToken);
             await support.WriteAuditAsync(
                 db,
                 transaction,

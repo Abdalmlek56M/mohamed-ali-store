@@ -60,8 +60,8 @@ function MonthDays({ month, kind, onPickDay }: { month: string; kind: Kind; onPi
   }
   const today = cairoDate(new Date().toISOString());
   return (
-    <ul className="m-0 grid list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
-      {days.state.data.map((day) => <li key={day.date}><DayCard day={day} today={today} onPick={onPickDay} /></li>)}
+    <ul className="m-0 grid min-w-0 grid-cols-1 list-none gap-3 p-0 sm:grid-cols-2 xl:grid-cols-3">
+      {days.state.data.map((day) => <li key={day.date} className="min-w-0"><DayCard day={day} today={today} onPick={onPickDay} /></li>)}
     </ul>
   );
 }
@@ -78,7 +78,7 @@ function DayCard({ day, today, onPick }: { day: AuditDay; today: string; onPick:
     <button
       type="button"
       onClick={() => onPick(day.date)}
-      className="group flex h-full w-full items-start gap-3.5 rounded-md border border-border bg-surface p-4 text-start transition-colors duration-120 ease-standard hover:border-primary/50 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      className="group flex h-full w-full min-w-0 items-start gap-3 rounded-2xl border border-border bg-surface p-4 text-start transition-colors duration-120 ease-standard hover:border-primary/50 hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
     >
       <span className="flex w-12 shrink-0 flex-col items-center rounded-sm border border-border bg-surface-2 py-1.5 leading-tight transition-colors group-hover:border-primary/30 group-hover:bg-primary-soft">
         <span className="font-price text-h3 font-bold tabular-nums text-text group-hover:text-link">{Number(day.date.slice(8))}</span>
@@ -92,7 +92,7 @@ function DayCard({ day, today, onPick }: { day: AuditDay; today: string; onPick:
         <span className="font-price text-small font-semibold text-text-2">{t("changes.count", { count: day.count })}</span>
         <span className="flex min-w-0 items-center gap-1.5 text-caption text-text-3">
           <Users className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          <span className="min-w-0 truncate">
+          <span className="min-w-0 line-clamp-2 [overflow-wrap:anywhere]">
             {who.shown.join(t("changes.separator"))}{who.more > 0 ? ` ${t("changes.more", { count: who.more })}` : ""}
           </span>
         </span>

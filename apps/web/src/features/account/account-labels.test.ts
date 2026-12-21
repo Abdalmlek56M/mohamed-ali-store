@@ -16,7 +16,9 @@ describe("label keys", () => {
     assert.equal(warrantyStatusKey("Weird"), null);
     assert.equal(invoiceKindKey("Parts"), "Parts");
     assert.equal(invoiceKindKey("x"), null);
-    assert.equal(paymentMethodKey("Wallet"), "Wallet");
+    for (const method of ["Cash", "CashOnDelivery", "InstaPay", "Wallet", "BankTransfer", "Split"]) {
+      assert.equal(paymentMethodKey(method), method);
+    }
     assert.equal(paymentMethodKey("Card"), null);
   });
 });

@@ -31,6 +31,8 @@ public sealed class CategorySpecPostgreSqlTests(CatalogPostgreSqlFixture fixture
         var effective = await Specs.GetEffectiveSpecsAsync(child.Id);
 
         Assert.Equal(["socket", "tdp"], effective.Select(definition => definition.Key));
+        Assert.Equal("Socket", effective[0].NameEn);
+        Assert.Equal("Cooling capacity", effective[1].NameEn);
         Assert.True(effective[0].IsFilter);
         Assert.Equal(["tdp"], (await Taxonomy.GetCategoriesAsync()).Single(item => item.Id == child.Id).Specs.Select(item => item.Key));
         await Assert.ThrowsAsync<CatalogNotFoundException>(() => Specs.GetEffectiveSpecsAsync(Guid.NewGuid()));

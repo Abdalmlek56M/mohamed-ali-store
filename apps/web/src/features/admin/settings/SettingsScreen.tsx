@@ -15,7 +15,6 @@ import { InvoiceForm } from "./InvoiceForm";
 import { LanguageForm } from "./LanguageForm";
 import { LeadSourcesForm } from "./LeadSourcesForm";
 import { PaymentForm } from "./PaymentForm";
-import { ReviewsForm } from "./ReviewsForm";
 import { SalesForm } from "./SalesForm";
 import { DirtyReportContext } from "./SectionForm";
 import { fetchSettings, fetchShippingRates, type GovernorateRate, type SettingsView } from "./settings-api";
@@ -44,7 +43,6 @@ function SectionBody({ section, view, rates, onSaved, onStale }: SectionProps & 
     case "payment": return <PaymentForm {...props} />;
     case "controls": return <ControlsForm {...props} />;
     case "whatsapp-templates": return <WhatsAppForm {...props} />;
-    case "reviews": return <ReviewsForm {...props} />;
     case "language": return <LanguageForm {...props} />;
     case "invoice": return <InvoiceForm {...props} />;
     case "lead-sources": return <LeadSourcesForm {...props} />;

@@ -1,6 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { addDays, cairoToday, changeDirection, niceMax, parsePeriod, periodRange, weeklyPoints, withShares } from "./dashboard-rules.ts";
+import { addDays, cairoToday, canShowTask, changeDirection, niceMax, parsePeriod, periodRange, weeklyPoints, withShares } from "./dashboard-rules.ts";
+
+it("never presents a restricted requests count as zero or links to unauthorized lists", () => {
+  const reports = (permission: string) => permission === "Finance.ViewReports";
+  assert.equal(canShowTask("newRequests", reports), false);
+  assert.equal(canShowTask("pendingReturns", reports), false);
+  assert.equal(canShowTask("recurringExpensesDue", reports), true);
+  assert.equal(canShowTask("newRequests", permission => permission === "Requests.View"), true);
+});
 
 describe("periods", () => {
   it("reads unknown values as this month", () => {
@@ -31,6 +39,13 @@ describe("periods", () => {
 });
 
 describe("weeklyPoints", () => {
+  it("preserves undisclosed profit when rolling up a week", () => {
+    assert.deepEqual(weeklyPoints([
+      { date: "2026-11-01", grossSales: 50, netItemProfit: 10 },
+      { date: "2026-11-02", grossSales: 100, netItemProfit: null }
+    ]), [{ date: "2026-11-01", grossSales: 150, netItemProfit: null }]);
+  });
+
   it("sums weeks back from the last day", () => {
     const days = Array.from({ length: 9 }, (_, index) => ({ date: addDays("2026-11-01", index), grossSales: 10, netItemProfit: 1 }));
     assert.deepEqual(weeklyPoints(days), [

@@ -106,17 +106,17 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         Assert.Equal(4400m, octBefore.Current.GrossSales);
         Assert.Equal(1, octBefore.Current.Orders);
         Assert.Equal(0m, octBefore.Snapshot.StockValueAtCost);
-        Assert.Single(octBefore.PartnerProfitsThisMonth);
-        var expectedPartnerShare = octBefore.PartnerProfitsThisMonth[0].Earned;
+        var expectedPartnerShare = Assert.Single(Assert.IsAssignableFrom<IReadOnlyList<DashboardPartnerProfit>>(octBefore.PartnerProfitsThisMonth)).Earned;
         Assert.True(expectedPartnerShare > 0m);
 
-        // 3. In NOVEMBER (2026-11-05), partially return the financed GPU (Open Box -> restocked to Available)
+        // 3. In NOVEMBER (2026-11-05), partially return the financed GPU (Open Box -> held for stock review)
         clock.Advance(TimeSpan.FromDays(26)); // 2026-11-05
         var gpuLine = completed.Items.Single(i => i.StockItemId == gpuItem.Id);
         var gpuUnitId = gpuLine.Components.Single().UnitId;
         var gpuNet = decimal.Round(gpuLine.LineTotal - gpuLine.DiscountAmount, 2);
         var ret = await retail.Returns.CreateReturnAsync(new ReturnCreateRequest(completed.Id, gpuLine.Id, gpuUnitId, gpuNet, "Customer swap"), Actor);
         await retail.Returns.InspectReturnAsync(ret.Id, new ReturnInspectRequest("Open Box", "Mint", ret.RowVersion), Actor);
+        Assert.Contains(await retail.Units.ListUnitsAsync(UnitStatus.AwaitingStockReview, null), unit => unit.Id == gpuUnitId);
 
         // Vault reconciled: Cash dropped by exact gpuNet; InstaPay untouched
         Assert.Equal(decimal.Round(10_600m - gpuNet, 2), await retail.BalanceAsync(MoneyAccountKind.Cash));
@@ -135,6 +135,9 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         Assert.Equal(0m, octReportAfter.PartnerAccrued);
         Assert.Equal(4400m, octReportAfter.GrossSales); // October order stays in October despite November return mutating UpdatedAtUtc!
         Assert.Equal(1, octReportAfter.CompletedOrders);
+        var octoberCosts = await retail.Expenses.ExpenseSummaryAsync(new(2026, 10, 1), new(2026, 10, 31));
+        var novemberCosts = await retail.Expenses.ExpenseSummaryAsync(new(2026, 11, 1), new(2026, 11, 30));
+        Assert.Equal((octReportAfter.GrossSales, 0m), (octoberCosts.GrossSales, novemberCosts.GrossSales));
 
         // Dashboard October breakdowns & chart STILL show the order in October (immutable completion time!)
         var octDashAfter = await retail.Dashboard.BuildAsync(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), BusinessZone);
@@ -142,7 +145,7 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         Assert.Equal(1400m, octDashAfter.Current.NetProfit); // 4400 - 3000 COGS - 0 reversed partner share
         Assert.Equal(4400m, octDashAfter.Days.Single(d => d.Date == new DateOnly(2026, 10, 10)).GrossSales);
         Assert.Equal(4400m, octDashAfter.LeadSources.Single(s => s.Label == "Facebook").Sales);
-        Assert.Equal(2_000m, octDashAfter.Snapshot.StockValueAtCost); // Restocked GPU back in stock value!
+        Assert.Equal(2_000m, octDashAfter.Snapshot.StockValueAtCost); // GPU held for review remains in owned stock value.
 
         // Dashboard November shows 0 completed orders (never polluted by Oct order's mutated UpdatedAtUtc!)
         var novReport = await retail.Reports.BuildReportAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30));
@@ -153,8 +156,10 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
 
         var novDash = await retail.Dashboard.BuildAsync(new DateOnly(2026, 11, 1), new DateOnly(2026, 11, 30), BusinessZone);
         Assert.Equal(0, novDash.Current.Orders);
+        Assert.Equal(new DashboardDay(new DateOnly(2026, 11, 5), 0m, novReport.NetItemProfit),
+            novDash.Days.Single(day => day.Date == new DateOnly(2026, 11, 5)));
         Assert.Empty(novDash.LeadSources);
-        Assert.Empty(novDash.PartnerProfitsThisMonth);
+        Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<DashboardPartnerProfit>>(novDash.PartnerProfitsThisMonth));
     }
 
     [Fact]
@@ -202,9 +207,10 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         var retailFactory = Factory<RetailDbContext>(database);
         var sellers = new SellerService(purchasingFactory, clock);
         var purchases = new PurchaseService(purchasingFactory, clock, BusinessZone);
+        var credits = new SupplierCreditService(purchasingFactory, clock, BusinessZone);
         var receiver = new PurchaseReceiptTesting(database, purchases, retail).Create();
         var supplierReturns = new SupplierReturnService(retailFactory, clock, BusinessZone);
-        var coordinator = new SupplierReturnCoordinator(sellers, purchases, supplierReturns);
+        var coordinator = new SupplierReturnCoordinator(sellers, purchases, supplierReturns, credits);
 
         await retail.FundAsync(10_000m, MoneyAccountKind.Cash);
         var seller = await sellers.CreateAsync(new SellerRequest(SellerKind.Company, "Delta Tech", "01022223333", null, null, null, null, null));
@@ -309,21 +315,21 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         var payroll = new StaffPayrollService(Factory<RetailDbContext>(database), clock);
         var staffA = Guid.NewGuid();
         var staffB = Guid.NewGuid();
-        await retail.FundAsync(20_000m, MoneyAccountKind.Cash);
+        var salaryAccount = await retail.FundAsync(20_000m, MoneyAccountKind.Cash);
 
         // Staff A: AutoPostMonthly on day 15 -> paid MANUALLY early on Oct 10
         await payroll.UpsertSalaryAsync(staffA, new StaffSalaryUpsertRequest(
             StaffName: "Ahmed", JobTitle: "Cashier", BaseMonthlySalary: 4000m, PayDayOfMonth: 15,
-            DefaultMoneyAccountId: null, AutoPostMonthly: true, HiredAt: null, Notes: null, IsActive: true), Actor, BusinessZone);
+            DefaultMoneyAccountId: salaryAccount.Id, AutoPostMonthly: true, HiredAt: null, Notes: null, IsActive: true), Actor, BusinessZone);
         await payroll.PaySalaryAsync(staffA, new StaffPayrollPayRequest(
             StaffName: "Ahmed", PayrollMonth: new DateOnly(2026, 10, 1), BaseAmount: 4000m, BonusAmount: 0m,
-            DeductionAmount: 0m, MoneyAccountId: null, Note: "Early Oct pay"), Actor, BusinessZone);
+            DeductionAmount: 0m, MoneyAccountId: salaryAccount.Id, Note: "Early Oct pay"), Actor, BusinessZone);
         Assert.Equal(16_000m, await retail.BalanceAsync(MoneyAccountKind.Cash));
 
         // Staff B: AutoPostMonthly on day 15 -> let recurring job post automatically on Oct 15
         await payroll.UpsertSalaryAsync(staffB, new StaffSalaryUpsertRequest(
             StaffName: "Omar", JobTitle: "Tech", BaseMonthlySalary: 5000m, PayDayOfMonth: 15,
-            DefaultMoneyAccountId: null, AutoPostMonthly: true, HiredAt: null, Notes: null, IsActive: true), Actor, BusinessZone);
+            DefaultMoneyAccountId: salaryAccount.Id, AutoPostMonthly: true, HiredAt: null, Notes: null, IsActive: true), Actor, BusinessZone);
         clock.Advance(TimeSpan.FromDays(5)); // Oct 15
         var posted = await retail.Recurring.PostDueAsync(BusinessZone);
 
@@ -335,7 +341,7 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         var dup = await Assert.ThrowsAsync<RetailException>(() =>
             payroll.PaySalaryAsync(staffB, new StaffPayrollPayRequest(
                 StaffName: "Omar", PayrollMonth: new DateOnly(2026, 10, 1), BaseAmount: 5000m, BonusAmount: 0m,
-                DeductionAmount: 0m, MoneyAccountId: null, Note: "Oops dup"), Actor, BusinessZone));
+                DeductionAmount: 0m, MoneyAccountId: salaryAccount.Id, Note: "Oops dup"), Actor, BusinessZone));
         Assert.Equal(409, dup.StatusCode);
         Assert.Equal(11_000m, await retail.BalanceAsync(MoneyAccountKind.Cash));
     }
@@ -391,10 +397,14 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
         var item = await retail.ReceiveItemAsync(new ReceiptLine("Demo Monitor", "New", 2, 2500m, 4000m));
         var unit0 = item.Units[0];
         await unitStockValue.SetExcludedAsync(unit0.Id, new UnitStockValueRequest(true));
+        clock.Advance(TimeSpan.FromDays(31));
 
         // Only 1 unit counts in stock value (2500, not 5000), yet BOTH units remain Available and sellable!
         var dash = await retail.Dashboard.BuildAsync(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31), BusinessZone);
         Assert.Equal(2_500m, dash.Snapshot.StockValueAtCost);
+        Assert.Equal((2, 2_500m), (dash.StockAging.Count, dash.StockAging.CostTotal));
+        Assert.Equal(0m, dash.StockAging.Oldest.Single(unit => unit.UnitId == unit0.Id).Cost);
+        Assert.Equal(2_500m, dash.StockAging.Oldest.Single(unit => unit.UnitId != unit0.Id).Cost);
 
         var sale = await retail.CompletedSaleAsync(Sale([StockLine(item.Id, 2, 4000m)], payments: [new PosPaymentRequest(OrderPaymentMethod.Cash, 8000m)]));
         Assert.Equal(OrderStatus.Completed, sale.Status);

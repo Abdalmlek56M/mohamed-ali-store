@@ -34,7 +34,8 @@ export function sortCashierOrders<T extends Pick<CashierOrderLike, "createdAtUtc
 }
 
 /** True when a store-pickup order is new, confirmed, or preparing and waiting for customer hand-over. */
-export function isPickupWaiting(order: Pick<CashierOrderLike, "fulfillmentMethod" | "status">): boolean {
+export function isPickupWaiting(order: Pick<CashierOrderLike, "fulfillmentMethod" | "status"> & { paymentStatus?: string }): boolean {
+  if (order.paymentStatus === "Refunded") return false;
   return order.fulfillmentMethod.toLowerCase() === "pickup" && (order.status === "New" || order.status === "Confirmed" || order.status === "Preparing");
 }
 

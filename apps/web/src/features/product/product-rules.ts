@@ -40,3 +40,9 @@ export function wrapIndex(index: number, by: number, count: number): number {
 export function showsStickyBar(button: { isIntersecting: boolean; top: number }): boolean {
   return !button.isIntersecting && button.top < 0;
 }
+
+/** Only a clear horizontal swipe changes photos. Moving forward follows the reading direction. */
+export function galleryStep(dx: number, dy: number, rtl: boolean): -1 | 0 | 1 {
+  if (Math.abs(dx) < 40 || Math.abs(dx) <= Math.abs(dy)) return 0;
+  return (rtl ? dx > 0 : dx < 0) ? 1 : -1;
+}

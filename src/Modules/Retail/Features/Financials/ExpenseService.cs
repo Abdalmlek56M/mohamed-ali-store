@@ -90,9 +90,18 @@ public sealed class ExpenseService(IDbContextFactory<RetailDbContext> contextFac
         var fixedMonthly = decimal.Round(await db.RecurringExpenses.AsNoTracking().Where(item => item.IsActive)
             .SumAsync(item => item.Amount, cancellationToken), 2);
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, businessZone);
-        var sales = decimal.Round(await db.Orders.AsNoTracking()
-            .Where(order => order.Status == OrderStatus.Completed && order.UpdatedAtUtc >= fromUtc && order.UpdatedAtUtc < toUtc)
-            .SumAsync(order => order.Subtotal, cancellationToken), 2);
+        // Match BusinessReportRules at completion, even after a return changes UpdatedAtUtc.
+        var sales = await db.Orders.AsNoTracking()
+            .Where(order => order.Status == OrderStatus.Completed && order.PaymentStatus != PaymentStatus.Waived)
+            .Select(order => new
+            {
+                order.Total,
+                At = order.Events.Where(e => e.EventType == BusinessReportRules.CompletedEventType).Max(e => (DateTimeOffset?)e.CreatedAtUtc)
+                    ?? order.Events.Where(e => e.EventType == BusinessReportRules.DeliveredEventType).Max(e => (DateTimeOffset?)e.CreatedAtUtc)
+                    ?? order.CreatedAtUtc
+            })
+            .Where(order => order.At >= fromUtc && order.At < toUtc)
+            .SumAsync(order => order.Total, cancellationToken);
         _ = reports;
         return new ExpenseSummaryView(from, to, total, byType, previous,
             previous == 0 ? null : decimal.Round((total - previous) / previous * 100, 1), sales,

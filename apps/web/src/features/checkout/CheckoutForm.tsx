@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import type { Schemas } from "@mas/api-client";
 import { Alert } from "@/components/ds/Alert";
+import { CartNotices } from "../cart/CartNotices";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Skeleton } from "@/components/ds/Skeleton";
@@ -45,8 +46,8 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
   const [step, setStep] = useState<WizardStep>(1);
   const [stepErrors, setStepErrors] = useState<FieldKey[]>([]);
   const {
-    mounted, placed, lines, subtotal, removedNotice, updatedNotice, form, set, errors, problem, busy,
-    coupon, couponProblem, couponPhone, minimum, quote, formRef, submit, applyCoupon, setCouponProblem, removeCoupon,
+    mounted, placed, lines, subtotal, notice, form, set, errors, problem, busy,
+    coupon, minimum, quote, formRef, submit,
     receiptFile, setReceiptFile
   } = useCheckoutForm(settings);
 
@@ -102,6 +103,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
           className="rounded-2xl border-0 bg-surface shadow-xs"
           icon={ShoppingCart}
           title={t("empty")}
+          {...(notice ? { description: t(notice.boardRemoved ? "boardRemoved" : notice.bundleRemoved ? "bundleRemoved" : "removedNotice") } : {})}
           action={<Button href="/products" className="rounded-xl">{t("browse")}</Button>}
         />
       );
@@ -125,6 +127,8 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
     return (
       <form
         ref={formRef}
+        inert={busy}
+        aria-busy={busy}
         onSubmit={(event) => {
           if (step < 3) {
             event.preventDefault();
@@ -191,8 +195,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
 
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
-            {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
-            {updatedNotice ? <Alert tone="info">{t("updatedNotice")}</Alert> : null}
+            <CartNotices notice={notice} checkout />
             {activeMissing.length > 0 ? (
               <Alert tone="danger" title={t("missingTitle")}>
                 {t("missingFields", { fields: joinFieldNames(activeMissing, names) })}
@@ -294,12 +297,7 @@ export function CheckoutForm({ settings, payment, pickupEnabled, pickupAddress, 
             <CheckoutSummary
               form={form} set={set} errors={combinedErrors} lines={lines} count={itemCount(lines)} subtotal={subtotal} quote={quote} minimum={minimum}
               freeShippingMinimum={settings.freeShippingMinimum} warrantyVisible={warrantyVisible} busy={busy} canSubmit={step === 3}
-              coupon={{
-                applied: coupon, problem: couponProblem, phone: couponPhone,
-                onApplied: applyCoupon,
-                onRemoved: removeCoupon,
-                onProblem: setCouponProblem
-              }}
+              coupon={coupon}
               problem={
                 summaryProblem ? (
                   <Alert tone="danger">

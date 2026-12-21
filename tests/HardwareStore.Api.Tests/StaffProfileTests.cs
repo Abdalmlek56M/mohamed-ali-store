@@ -4,6 +4,7 @@ using HardwareStore.Modules.Auditing;
 using HardwareStore.Modules.Identity;
 using HardwareStore.Modules.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace HardwareStore.Api.Tests;
@@ -30,11 +31,12 @@ public sealed class StaffProfileTests(OwnerBootstrapPostgreSqlFixture fixture) :
     {
         await using var db = database.CreateIdentityContext();
         var now = DateTimeOffset.UtcNow;
+        var authVersion = await db.UserAccounts.Where(a => a.Id == accountId).Select(a => a.AuthorizationVersion).SingleAsync();
         db.AuthSessions.Add(new AuthSession
         {
             SessionKeyHash = RandomNumberGenerator.GetBytes(32), UserAccountId = accountId, ProtectedTicket = [1, 2, 3],
             CreatedAtUtc = now, LastActivityAtUtc = now, IdleExpiresAtUtc = now.AddHours(1), AbsoluteExpiresAtUtc = now.AddHours(8),
-            IdleTimeoutSeconds = 1800, AuthorizationVersion = 1, RbacRevision = (await db.AuthorizationStates.SingleAsync()).RbacRevision, RowVersion = 1
+            IdleTimeoutSeconds = 1800, AuthorizationVersion = authVersion, RbacRevision = (await db.AuthorizationStates.SingleAsync()).RbacRevision, RowVersion = 1
         });
         await db.SaveChangesAsync();
     }
@@ -148,6 +150,80 @@ public sealed class StaffProfileTests(OwnerBootstrapPostgreSqlFixture fixture) :
         var author = Assert.Single(authors);
         Assert.Equal(active, author.Key);
         Assert.False(string.IsNullOrWhiteSpace(author.Value.Name));
+        Assert.DoesNotContain("@", author.Value.Name);
+        Assert.NotEqual("author-active@example.test", author.Value.Name);
+    }
+
+    [Fact]
+    public async Task Authors_use_safe_public_display_name_and_never_leak_emails()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var profiles = database.CreateProfileService();
+        var named = await StaffAsync(database, "ahmed.private@example.test");
+        var emailAsName = await StaffAsync(database, "secret.person@example.test");
+        await profiles.UpdateAsync(named, new UpdateIdentityProfileRequest("Ahmed Hassan", null));
+        await profiles.UpdateAsync(emailAsName, new UpdateIdentityProfileRequest("secret.person@example.test", null));
+
+        var authors = await profiles.GetAuthorsAsync([named, emailAsName]);
+
+        Assert.Equal("Ahmed", authors[named].Name);
+        Assert.DoesNotContain("@", authors[named].Name);
+        Assert.DoesNotContain("@", authors[emailAsName].Name);
+        Assert.Equal("Mohamed Ali customer", authors[emailAsName].Name);
+    }
+
+    [Fact]
+    public async Task Staff_and_customer_active_session_counts_exclude_stale_rbac_and_auth_version_sessions()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var ownerId = (await database.CreateService().BootstrapAsync(OwnerRequest)).UserAccountId;
+        var admin = database.CreateAdministrationService();
+        var staffId = await StaffAsync(database, "stale-staff@example.test");
+        var customerId = await CustomerAdminTests.CustomerAsync(database, "stale-cust");
+        await AddSessionAsync(database, staffId);
+        await AddSessionAsync(database, customerId);
+
+        await using var factory = new IdentityLoginApiFactory(database.ConnectionString);
+        using var scope = factory.Services.CreateScope();
+        var customers = scope.ServiceProvider.GetRequiredService<CustomerAdminService>();
+        Assert.Equal(1, (await admin.GetStaffAccountAsync(staffId))!.ActiveSessions);
+        Assert.Equal(1, (await customers.GetAsync(customerId)).ActiveSessions);
+
+        // Role permission update increments RbacRevision -> stale sessions are no longer active.
+        var tempRole = await admin.CreateRoleAsync(new CreateAdminIdentityRoleRequest("TempRole", "Temp", ["Catalog.View"]), ownerId);
+        await admin.UpdateRolePermissionsAsync(tempRole.Id, new UpdateAdminIdentityRolePermissionsRequest([]), ownerId);
+
+        Assert.Equal(0, (await admin.GetStaffAccountAsync(staffId))!.ActiveSessions);
+        Assert.Equal(0, (await customers.GetAsync(customerId)).ActiveSessions);
+    }
+
+    [Fact]
+    public async Task Profile_patch_updates_full_name_phone_and_audits_and_sensitive_endpoints_set_no_store()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var ownerId = (await database.CreateService().BootstrapAsync(OwnerRequest)).UserAccountId;
+        await using var factory = new IdentityLoginApiFactory(database.ConnectionString);
+        using var client = factory.CreatePreflightedClient(new() { HandleCookies = true });
+        await TestSignIn.SignInAsync(client, factory.Services, "owner@example.test");
+
+        using var patch = await TestSignIn.SendJsonAsync(client, HttpMethod.Patch, "/api/v1/identity/profile",
+            new { fullName = "Mohamed Ali Updated", phoneNumber = "01021784472" });
+        Assert.Equal(System.Net.HttpStatusCode.OK, patch.StatusCode);
+        Assert.Equal("no-store", patch.Headers.CacheControl?.ToString());
+        var body = await patch.Content.ReadAsStringAsync();
+        Assert.Contains("Mohamed Ali Updated", body);
+
+        await using (var audit = database.CreateAuditContext())
+        {
+            var evt = await audit.SecurityAuditEvents.SingleAsync(e => e.EventType == "Identity.ProfileUpdated");
+            using var doc = System.Text.Json.JsonDocument.Parse(evt.SafeMetadata);
+            Assert.True(doc.RootElement.GetProperty("changed").GetBoolean());
+        }
+
+        // Verify Cache-Control: no-store on GET /api/v1/admin/identity/users/{id}/restrictions.
+        using var restrictionsRes = await client.GetAsync($"/api/v1/admin/identity/users/{ownerId}/restrictions");
+        Assert.Equal(System.Net.HttpStatusCode.OK, restrictionsRes.StatusCode);
+        Assert.Equal("no-store", restrictionsRes.Headers.CacheControl?.ToString());
     }
 
     private sealed class LinkContextFactory(OwnerBootstrapDatabase database) : IDbContextFactory<IdentityDbContext>

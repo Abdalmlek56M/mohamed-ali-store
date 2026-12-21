@@ -1,14 +1,30 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { absoluteUrl, languageAlternates, localizedPath, parseLegacyProductPath, productPath, siteOrigin } from "./urls.ts";
+import { absoluteUrl, indexableLocales, languageAlternates, localizedPath, parseLegacyProductPath, productPath, siteOrigin } from "./urls.ts";
 
 const ORIGIN = "https://mohamedalistore.com";
 
 describe("site urls", () => {
+  it("keeps Arabic indexed when English is turned off, regardless of route order", () => {
+    for (const locales of [["ar", "en"], ["en", "ar"]]) {
+      assert.deepEqual(indexableLocales(locales, false), ["ar"]);
+      assert.deepEqual(indexableLocales(locales, true), locales);
+    }
+  });
+
   it("reads the origin without a trailing slash and falls back to localhost", () => {
     assert.equal(siteOrigin("https://mohamedalistore.com/"), ORIGIN);
     assert.equal(siteOrigin(""), "http://localhost:3100");
-    assert.equal(siteOrigin(undefined), "http://localhost:3100");
+    const previous = process.env.NEXT_PUBLIC_SITE_URL;
+    try {
+      delete process.env.NEXT_PUBLIC_SITE_URL;
+      assert.equal(siteOrigin(), "http://localhost:3100");
+      process.env.NEXT_PUBLIC_SITE_URL = "https://preview.example.org/";
+      assert.equal(siteOrigin(), "https://preview.example.org");
+    } finally {
+      if (previous === undefined) delete process.env.NEXT_PUBLIC_SITE_URL;
+      else process.env.NEXT_PUBLIC_SITE_URL = previous;
+    }
   });
 
   it("puts Arabic under /ar and keeps English unprefixed", () => {

@@ -1,3 +1,4 @@
+import { BRAND_DESCRIPTOR, BRAND_TITLE } from "@/lib/seo/brand";
 import { useTranslations } from "next-intl";
 import { cx } from "./variants";
 
@@ -28,8 +29,8 @@ export function BrandLogo({ size = "md", showName = true, mono = false, classNam
       </svg>
       {showName ? (
         <span lang="en" dir="ltr" className="flex flex-col leading-none">
-          <span className={cx("font-display font-extrabold uppercase tracking-tight", NAME[size])}>Mohamed Ali</span>
-          <span className="mt-1 text-overline font-semibold uppercase tracking-widest opacity-70">Computer Store</span>
+          <span className={cx("font-display font-extrabold uppercase tracking-tight", NAME[size])}>{BRAND_TITLE}</span>
+          <span className="mt-1 text-overline font-semibold uppercase tracking-widest opacity-70">{BRAND_DESCRIPTOR}</span>
         </span>
       ) : null}
     </span>

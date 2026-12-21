@@ -1,6 +1,7 @@
 using HardwareStore.Modules.Identity.Authentication;
 using HardwareStore.Modules.Identity.Authorization;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Authorization.Infrastructure;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.OpenApi;
 
@@ -93,7 +94,17 @@ public static class OpenApiSetup
                         .Select(requirement => requirement.Permission)
                         .Distinct(StringComparer.Ordinal)
                         .ToList();
-                    notes.Add(permissions.Count > 0 ? $"Permission: `{string.Join("`, `", permissions)}`." : "Signed-in user.");
+                    var roles = metadata.OfType<AuthorizationPolicy>()
+                        .SelectMany(policy => policy.Requirements.OfType<RolesAuthorizationRequirement>())
+                        .SelectMany(requirement => requirement.AllowedRoles)
+                        .Distinct(StringComparer.Ordinal)
+                        .ToList();
+                    if (roles.Count > 0)
+                        notes.Add($"Role: `{string.Join("`, `", roles)}`.");
+                    if (permissions.Count > 0)
+                        notes.Add($"Permission: `{string.Join("`, `", permissions)}`.");
+                    if (roles.Count == 0 && permissions.Count == 0)
+                        notes.Add("Signed-in user.");
                 }
 
                 if (metadata.OfType<StepUpRequired>().Any())

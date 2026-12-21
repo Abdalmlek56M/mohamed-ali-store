@@ -1,6 +1,8 @@
 "use client";
 
-import { Banknote, MapPin, PackageSearch, Truck, XCircle } from "lucide-react";
+import { beforeCoupon } from "@/features/product/offer-rules";
+import { OfferDetails } from "@/features/product/OfferDetails";
+import { Banknote, MapPin, PackageSearch, Route, Truck, XCircle } from "lucide-react";
 import { useCallback, useState, type ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -31,7 +33,7 @@ function Items({ order }: { order: Order }) {
     id: String(index),
     name: item.name,
     imageSrc: item.thumbnailStorageKey ? mediaUrl(item.thumbnailStorageKey) : undefined,
-    unitPrice: item.unitPrice,
+    unitPrice: item.offerUnitPrice ?? item.unitPrice,
     quantity: item.quantity
   }));
 
@@ -39,8 +41,11 @@ function Items({ order }: { order: Order }) {
     <section aria-labelledby="order-items-title" className="rounded-md border border-border bg-surface px-4 pt-4 md:px-5 md:pt-5">
       <h3 id="order-items-title" className="font-display text-h3 text-text">{t("items")}</h3>
       <div className="divide-y divide-border">
-        {lines.map((line) => (
-          <CartLine key={line.id} line={line} readOnly />
+        {lines.map((line, index) => (
+          <div key={line.id}>
+            <CartLine line={line} readOnly />
+            {order.items[index] ? <div className="empty:hidden pb-3"><OfferDetails line={order.items[index]} /></div> : null}
+          </div>
         ))}
       </div>
     </section>
@@ -134,15 +139,15 @@ function OrderBody({ order, whatsApp, pickupAddress, onCancelled }: { order: Ord
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex flex-col gap-1">
-          <h2 className="font-display text-h2 text-text">
-            {t.rich("heading", { reference: () => <bdi dir="ltr" className="font-price tabular-nums">{order.reference}</bdi> })}
+        <div className="flex min-w-0 flex-col gap-1">
+          <h2 className="font-display text-h2 font-bold text-text [overflow-wrap:anywhere]">
+            {t.rich("heading", { reference: () => <bdi dir="ltr" className="inline-block max-w-full font-price text-h3 tabular-nums sm:text-h2">{order.reference}</bdi> })}
           </h2>
           <p className="text-body text-text-2">{t("placedOn", { date: formatDate(order.createdAtUtc, locale) })}</p>
         </div>
         <Badge tone={orderBadgeTone(order.status)}>{tStatus(orderStatusKey(order.status))}</Badge>
       </div>
-      <OrderSection title={t("timeline")}>
+      <OrderSection icon={Route} title={t("timeline")}>
         <OrderProgress status={order.status} fulfillmentMethod={order.fulfillmentMethod} timeline={order.timeline} />
       </OrderSection>
       <div className="flex flex-col items-start gap-6 lg:flex-row">
@@ -154,7 +159,7 @@ function OrderBody({ order, whatsApp, pickupAddress, onCancelled }: { order: Ord
         <div className="w-full lg:sticky lg:top-24 lg:w-96 lg:shrink-0">
           <OrderSummary
             itemCount={pieceCount(order.items)}
-            subtotal={order.subtotal}
+            subtotal={beforeCoupon(order)}
             shipping={delivery ? order.deliveryFee : 0}
             discount={order.couponDiscount > 0 ? order.couponDiscount : undefined}
             total={order.total}

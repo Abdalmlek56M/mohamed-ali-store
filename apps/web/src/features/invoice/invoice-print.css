@@ -1,0 +1,117 @@
+/* A4 is the default. A roll uses the driver's own length, with the same rows and amounts as A4. */
+@media print {
+  body:not(:has([data-invoice-roll])) [data-print-invoice] { min-width: 188mm; }
+
+  [data-print-invoice] {
+    --text-2: var(--text);
+    --border: var(--border-strong);
+    overflow-wrap: anywhere;
+
+    & [data-invoice-content] { display: block; }
+    & [data-invoice-content] > * + * { margin-block-start: 4mm; }
+    & [data-invoice-facts] { break-inside: avoid; }
+    & td[data-label] { padding-inline: 1mm; font-size: 9pt; }
+    & footer { overflow-wrap: anywhere; }
+  }
+
+  @page receipt {
+    size: auto;
+    margin: 2mm 0;
+  }
+
+  body:has([data-invoice-roll="58"]) { --receipt-width: 48mm; }
+  body:has([data-invoice-roll="80"]) { --receipt-width: 72mm; }
+
+  body:has([data-invoice-roll]) [data-print-invoice] {
+    page: receipt;
+    width: var(--receipt-width);
+    margin-inline: auto;
+    font-size: 9pt;
+    line-height: 1.35;
+    --border: currentColor;
+
+    & > [aria-hidden], & colgroup, & thead, & [data-warranty=""] { display: none; }
+    & [data-void] {
+      position: static;
+      display: block;
+      text-align: center;
+      transform: none;
+      border: 2px solid;
+      font-size: 14pt;
+      color: inherit;
+      opacity: 1;
+    }
+    & header, & header > div {
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 1mm;
+      padding: 0;
+    }
+    & header { padding-block-end: 2mm; }
+    & header span { font-size: 10pt; }
+    & header > div:last-child > span { font-size: 9pt; }
+    & [data-invoice-content] { padding: 0; }
+    & [data-invoice-content] > * + * { margin-block-start: 2mm; }
+    & [data-invoice-facts] { display: block; break-inside: auto; }
+    & [data-invoice-facts] section {
+      border: 0;
+      border-radius: 0;
+      border-block-end: 1px dashed;
+      overflow: visible;
+    }
+    & [data-invoice-facts] h2 { background: none; padding: 1mm 0; border: 0; }
+    & [data-invoice-facts] section > div { padding: 0 0 1.5mm; gap: 0.5mm; }
+    & [data-invoice-facts] dl {
+      grid-template-columns: fit-content(39%) minmax(0, 1fr);
+      gap: 0.6mm 1.5mm;
+      font-size: 8pt;
+    }
+    & dt, & dd { white-space: normal; }
+    & [data-invoice-facts] dd { text-align: end; }
+    & table, & tbody, & tr, & th, & td { display: block; }
+    & tbody { border: 0; }
+    & tr { padding-block: 1.5mm; border-block-end: 1px dashed; }
+    & tr > :is(td, th) {
+      border: 0;
+      font-size: 9pt;
+      padding: 0;
+      text-align: start;
+      white-space: normal;
+    }
+    & tr > td:first-child { display: none; }
+    & td[data-label], & td[data-warranty] {
+      display: flex;
+      justify-content: space-between;
+      text-align: end;
+      gap: 1mm;
+      padding: 0;
+      flex-wrap: wrap;
+    }
+    & td[data-warranty=""] { display: none; }
+    & td[data-label]::before { content: attr(data-label); }
+    & td[data-warranty]::before { content: attr(data-warranty); }
+    & [data-invoice-close] { display: block; }
+    & [data-invoice-close] > div, & [data-invoice-qr] {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 1mm;
+      border: 0;
+      padding: 0;
+    }
+    & [data-invoice-qr] { align-items: center; text-align: center; }
+    & [data-invoice-qr] > [aria-hidden] { width: 28mm; height: 28mm; }
+    & [data-invoice-close] dl { width: 100%; border: 0; border-radius: 0; overflow: visible; }
+    & [data-invoice-close] dl > div {
+      font-size: 9pt;
+      padding: 1mm 0;
+      gap: 1mm;
+      flex-wrap: wrap;
+      background: none;
+      border-block-end: 0;
+    }
+    & [data-invoice-close] dl > div, & footer { break-inside: avoid; }
+    & [data-invoice-close] dd { margin-inline-start: auto; }
+    & footer { margin-block-start: 2mm; padding-block-start: 2mm; font-size: 8pt; gap: 1mm; }
+  }
+}

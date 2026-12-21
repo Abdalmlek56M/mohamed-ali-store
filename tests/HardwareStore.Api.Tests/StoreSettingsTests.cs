@@ -31,6 +31,27 @@ public sealed class StoreSettingsPostgreSqlTests(StoreAdminPostgreSqlFixture fix
     }
 
     [Fact]
+    public async Task Watermark_settings_ignore_the_legacy_article_opt_in_on_read_and_write()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        await using var db = database.CreateStorefrontContext();
+        var legacy = new WatermarkSettings { Enabled = true, ApplyToArticles = true, Position = "Center" };
+        var row = await db.StoreSettings.SingleAsync();
+        row.Watermark = legacy;
+        await db.SaveChangesAsync();
+
+        var service = database.CreateStoreSettingsService();
+        var effective = legacy with { ApplyToArticles = false };
+        var initial = await service.GetAdminAsync();
+        Assert.Equal(effective, initial.Watermark);
+
+        var saved = await service.UpdateSectionAsync(legacy, initial.RowVersion, await CreateActorAsync(database));
+        Assert.Equal(effective, saved.Watermark);
+        await db.Entry(row).ReloadAsync();
+        Assert.Equal(effective, row.Watermark);
+    }
+
+    [Fact]
     public async Task The_warranty_switch_round_trips_to_the_admin_and_public_views()
     {
         var database = await fixture.CreateDatabaseAsync();
@@ -211,7 +232,11 @@ public sealed class StoreSettingsPostgreSqlTests(StoreAdminPostgreSqlFixture fix
         var actorId = await CreateActorAsync(database);
         var initial = await service.GetAdminAsync();
 
-        var first = await service.UpdateSectionAsync(new ReviewSettings { Enabled = true }, initial.RowVersion, actorId);
+        var unavailable = await Assert.ThrowsAsync<StorefrontException>(() =>
+            service.UpdateSectionAsync(new ReviewSettings { Enabled = true }, initial.RowVersion, actorId));
+        Assert.Equal(409, unavailable.StatusCode);
+        Assert.False((await service.GetPublicAsync()).Reviews.Enabled);
+        var first = await service.UpdateSectionAsync(new ReviewSettings { MinimumCountToShowStars = 4 }, initial.RowVersion, actorId);
         var stale = await Assert.ThrowsAsync<StorefrontException>(() =>
             service.UpdateSectionAsync(new ReviewSettings(), initial.RowVersion, actorId));
         Assert.Equal(409, stale.StatusCode);
@@ -232,7 +257,7 @@ public sealed class StoreSettingsPostgreSqlTests(StoreAdminPostgreSqlFixture fix
         try
         {
             await service.UpdateSectionAsync(
-                new ReviewSettings { Enabled = true, MinimumCountToShowStars = minimumCount }, rowVersion, actorId);
+                new ReviewSettings { MinimumCountToShowStars = minimumCount }, rowVersion, actorId);
             return null;
         }
         catch (StorefrontException exception)

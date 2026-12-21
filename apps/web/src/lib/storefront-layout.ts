@@ -1,4 +1,5 @@
 import type { Schemas } from "@mas/api-client";
+import { normalizeBannerRows, type BannerRow } from "./banner-row-rules.ts";
 
 export type HeaderNavKey = "builds" | "builder" | "new" | "used" | "offers" | "warranty" | "sell";
 export type HeroLayoutMode = "split" | "fullSlider" | "static" | "collage";
@@ -65,6 +66,7 @@ export interface CustomizerSection {
 }
 
 export interface HomepageLayout {
+  bannerRows: BannerRow[];
   heroLayout: HeroLayoutMode;
   mobileHeroLayout: MobileHeroLayoutMode;
   stripColumnsDesktop: number;
@@ -110,6 +112,7 @@ export function defaultStorefrontLayout(): StorefrontLayout {
       heroLayout: "split",
       mobileHeroLayout: "inherit",
       stripColumnsDesktop: 2,
+      bannerRows: [],
       stripColumnsMobile: 1,
       sections: BUILT_IN_SECTION_KEYS.map((id) => ({
         id,
@@ -247,6 +250,7 @@ export function normalizeStorefrontLayout(raw: Schemas["StorefrontLayoutConfig"]
       heroLayout: asHeroLayout(raw.homepage?.heroLayout),
       mobileHeroLayout: asMobileHeroLayout(raw.homepage?.mobileHeroLayout),
       stripColumnsDesktop: clamp(raw.homepage?.stripColumnsDesktop, 1, 4, 2),
+      bannerRows: normalizeBannerRows(raw.homepage?.bannerRows),
       stripColumnsMobile: clamp(raw.homepage?.stripColumnsMobile, 1, 2, 1),
       sections
     },
@@ -305,5 +309,12 @@ export function stripBannerGridClass(count: number, desktopCols: number, mobileC
         : effDesktop === 3
           ? "md:grid-cols-3"
           : "md:grid-cols-2 lg:grid-cols-4";
-  return `grid gap-4 ${mobile} ${desktop}`;
+  // Give a lone final ad the entire row, independently at each breakpoint.
+  const remainder = [
+    effMobile === 2 && count % 2 === 1 && "max-md:[&>*:last-child]:col-span-full",
+    effDesktop === 4 && count % 2 === 1 && "md:max-lg:[&>*:last-child]:col-span-full",
+    effDesktop === 4 && count % 4 === 1 && "lg:[&>*:last-child]:col-span-full",
+    (effDesktop === 2 || effDesktop === 3) && count % effDesktop === 1 && "md:[&>*:last-child]:col-span-full"
+  ].filter(Boolean);
+  return ["grid gap-4", mobile, desktop, ...remainder].join(" ");
 }

@@ -39,6 +39,10 @@ public static class MoneyRules
 
     public static void EnsureCanPay(decimal balance, decimal amount)
     {
-        if (amount > balance) throw new RetailException(409, "The account balance is not enough.");
+        if (amount > balance)
+        {
+            throw new RetailException(409, "The account balance is not enough.",
+                extensions: new Dictionary<string, object?> { ["code"] = "INSUFFICIENT_ACCOUNT_BALANCE" });
+        }
     }
 }

@@ -7,15 +7,16 @@ import { amountOk, amountText, applySuggestion, editModel, extraToFinalPriceText
 import type { Category } from "../categories/categories-api";
 import { categoryPath } from "../inventory/inventory-rules.ts";
 import type { StockItem } from "../inventory/inventory-api";
+import { normalizeScannedSerial } from "../../../lib/serial-scanner-rules.ts";
 import type { ModelSuggestion, Purchase, PurchaseLineRequest, PurchaseLineView, PurchaseRequest, Seller, SellerRequest, SellerSummary } from "./purchases-api";
 
 const known = <T extends string>(list: readonly T[], value: string): T | "other" => list.find((entry) => entry === value) ?? "other";
 
-export const PURCHASE_STATUSES = ["Draft", "Received", "Cancelled"] as const;
+export const PURCHASE_STATUSES = ["Draft", "PartiallyReceived", "Received", "Cancelled"] as const;
 export const PURCHASE_KINDS = ["Parts", "FullPc"] as const;
-export const PAYMENT_METHODS = ["Cash", "InstaPay", "Wallet", "TradeIn", "CashAndTradeIn"] as const;
+export const PAYMENT_METHODS = ["Cash", "InstaPay", "Wallet", "BankTransfer", "TradeIn", "CashAndTradeIn"] as const;
 /** The methods a seller can be paid with later, after receiving (a trade-in only exists at the purchase). */
-export const SELLER_PAYMENT_METHODS = ["Cash", "InstaPay", "Wallet"] as const;
+export const SELLER_PAYMENT_METHODS = ["Cash", "InstaPay", "Wallet", "BankTransfer"] as const;
 export type SellerPaymentMethod = (typeof SELLER_PAYMENT_METHODS)[number];
 export const SELLER_KINDS = ["Person", "Trader", "Company"] as const;
 /** Where a seller found us (the board's list); stored as these words. */
@@ -40,6 +41,8 @@ export const hasTradeIn = (method: string) => method === "TradeIn" || method ===
 export interface LineForm {
   /** Client-only id so the list keeps its inputs when a line is removed. */
   key: string;
+  /** Persistent identity of a saved line, never its client-side rendering key. */
+  id?: string;
   categoryId: string;
   modelName: string;
   productId: string;
@@ -77,6 +80,7 @@ export interface PurchaseForm {
   tradeInNote: string;
   /** false = old stock paid earlier or outside the store accounts: receiving it takes no money from them. */
   payFromCash: boolean;
+  moneyAccountId: string;
   lines: LineForm[];
 }
 
@@ -92,7 +96,7 @@ export function emptyLine(key: string): LineForm {
 export function emptyPurchase(today: string, firstLineKey: string, firstLine?: LineForm): PurchaseForm {
   return {
     sellerId: "", kind: "Parts", keepAsBuild: false, buildName: "", purchaseDate: today, notes: "", paymentMethod: "Cash",
-    paidAmount: "", tradeInValue: "", tradeInNote: "", payFromCash: true, lines: [firstLine ?? emptyLine(firstLineKey)]
+    paidAmount: "", tradeInValue: "", tradeInNote: "", payFromCash: true, moneyAccountId: "", lines: [firstLine ?? emptyLine(firstLineKey)]
   };
 }
 
@@ -126,7 +130,7 @@ export function lineFromItem(item: StockItem, key: string): LineForm {
 
 export function lineFromView(line: PurchaseLineView, key: string): LineForm {
   return {
-    key,
+    key, id: line.id,
     categoryId: line.categoryId ?? "",
     modelName: line.modelName,
     productId: line.productId ?? "",
@@ -160,19 +164,22 @@ export function purchaseFromView(purchase: Purchase, keyOf: (index: number) => s
     purchaseDate: purchase.purchaseDate,
     notes: purchase.notes ?? "",
     paymentMethod: method,
-    paidAmount: purchase.paidAmount > 0 ? amountText(purchase.paidAmount) : "",
-    tradeInValue: purchase.tradeInValue > 0 ? amountText(purchase.tradeInValue) : "",
+    paidAmount: purchase.paidAmount != null && purchase.paidAmount > 0 ? amountText(purchase.paidAmount) : "",
+    tradeInValue: purchase.tradeInValue != null && purchase.tradeInValue > 0 ? amountText(purchase.tradeInValue) : "",
     tradeInNote: purchase.tradeInNote ?? "",
     payFromCash: purchase.payFromCash,
+    moneyAccountId: purchase.moneyAccountId ?? "",
     lines: purchase.lines.map((line, index) => lineFromView(line, keyOf(index)))
   };
 }
 
-/** Used pieces are single pieces: the quantity is always 1; a new line's quantity is a whole number from 1 (0 when it is not). */
+/** Used pieces are single pieces. A new line accepts a whole number from 1 through 1000. */
 export function lineQuantity(line: LineForm): number {
   if (line.condition === "Used") return 1;
-  const quantity = Number(line.quantity);
-  return Number.isInteger(quantity) && quantity >= 1 ? quantity : 0;
+  const text = line.quantity.trim();
+  if (!/^\d+$/.test(text)) return 0;
+  const quantity = Number(text);
+  return quantity >= 1 && quantity <= 1000 ? quantity : 0;
 }
 
 /** What one piece earns if it sells at the typed price: in pounds, and as a share of that price (the dashboard's definition of a margin). */
@@ -190,7 +197,35 @@ export function lineMargin(line: Pick<LineForm, "unitCost" | "price">): LineMarg
   return { amount, percent: Math.round(((price - cost) / price) * 1000) / 10 };
 }
 
-const serialKey = (serial: string): string => serial.replace(/\s+/g, "").toLowerCase();
+export const serialKey = (serial: string): string => serial.replace(/\s+/g, "").toLowerCase();
+
+export const MAX_PURCHASE_LINES = 100;
+export const MAX_PURCHASE_SERIAL_LENGTH = 64;
+
+/** Each row is one serial. An invalid row or an over-capacity batch leaves the draft untouched. */
+export function prepareSerialBatch(
+  rows: readonly string[],
+  existing: ReadonlySet<string>,
+  available: number
+): { error: "length" | "capacity" } | { serials: string[]; duplicates: number } {
+  const seen = new Set(existing);
+  const serials: string[] = [];
+  let duplicates = 0;
+  for (const row of rows) {
+    const serial = normalizeScannedSerial(row);
+    if (!serial) continue;
+    if (serial.length > MAX_PURCHASE_SERIAL_LENGTH) return { error: "length" };
+    const key = serialKey(serial);
+    if (seen.has(key)) {
+      duplicates += 1;
+    } else {
+      seen.add(key);
+      serials.push(serial);
+      if (serials.length > available) return { error: "capacity" };
+    }
+  }
+  return { serials, duplicates };
+}
 
 /** The keys of the lines whose serial number is also typed on another line (a scanner that fired twice); case and spaces do not matter. */
 export function repeatedSerialLines(lines: readonly Pick<LineForm, "key" | "serialNumber">[]): ReadonlySet<string> {
@@ -222,6 +257,7 @@ export function withMethod(form: PurchaseForm, paymentMethod: PaymentMethod): Pu
   return {
     ...form,
     paymentMethod,
+    moneyAccountId: paymentMethod === form.paymentMethod ? form.moneyAccountId : "",
     paidAmount: hasMoney(paymentMethod) ? form.paidAmount : "",
     tradeInValue: hasTradeIn(paymentMethod) ? form.tradeInValue : "",
     tradeInNote: hasTradeIn(paymentMethod) ? form.tradeInNote : ""
@@ -230,7 +266,7 @@ export function withMethod(form: PurchaseForm, paymentMethod: PaymentMethod): Pu
 
 /** What is missing on the screen, in reading order; `label` is a key under `admin.purchases.form.missing`. */
 export type MissingLabel =
-  | "seller" | "category" | "model" | "condition" | "quantity" | "unitCost" | "price"
+  | "seller" | "category" | "model" | "condition" | "quantity" | "serial" | "unitCost" | "price"
   | "withBoardExtra" | "aloneExtra" | "partnerPercent" | "fullPcParts" | "paidAmount" | "tradeInValue" | "tradeInNote" | "overpaid";
 
 export interface MissingField {
@@ -262,6 +298,8 @@ export function missingFields(form: PurchaseForm): MissingField[] {
       missing.push({ field: "condition", line: index, label: "condition" });
     if (line.condition === "New" && lineQuantity(line) === 0)
       missing.push({ field: "quantity", line: index, label: "quantity" });
+    if (line.serialNumber.trim() && (line.serialNumber.trim().length > MAX_PURCHASE_SERIAL_LENGTH || lineQuantity(line) > 1))
+      missing.push({ field: "serialNumber", line: index, label: "serial" });
     if (!amountOk(line.unitCost)) missing.push({ field: "unitCost", line: index, label: "unitCost" });
     if (!amountOk(line.price)) missing.push({ field: "price", line: index, label: "price" });
     if (!finalPriceOk(line.price, line.withBoardExtra)) missing.push({ field: "withBoardExtra", line: index, label: "withBoardExtra" });
@@ -283,6 +321,7 @@ export function missingFields(form: PurchaseForm): MissingField[] {
 
 export function toLineRequest(line: LineForm): PurchaseLineRequest {
   return {
+    ...(line.id ? { id: line.id } : {}),
     modelName: line.modelName.trim(),
     condition: line.condition,
     quantity: lineQuantity(line),
@@ -320,6 +359,7 @@ export function toPurchaseRequest(form: PurchaseForm, rowVersion?: number): Purc
     tradeInValue: hasTradeIn(form.paymentMethod) ? moneyOf(form.tradeInValue) : 0,
     tradeInNote: hasTradeIn(form.paymentMethod) ? form.tradeInNote.trim() || null : null,
     payFromCash: form.payFromCash,
+    moneyAccountId: form.payFromCash && hasMoney(form.paymentMethod) && moneyOf(form.paidAmount) > 0 ? form.moneyAccountId || null : null,
     lines: form.lines.map(toLineRequest),
     rowVersion
   };
@@ -370,3 +410,8 @@ export const looksLikePhone = (text: string): boolean => /^\+?[\d\s-]+$/.test(te
 
 /** The seller lookup parameters for what was typed: by phone when it is one, else by name/phone text. */
 export const sellerQuery = (text: string): { phone?: string; q?: string } => (looksLikePhone(text) ? { phone: text.trim() } : { q: text.trim() });
+
+/** ReceiveGoods alone must not initiate an account debit. Missing or masked amounts are not zero. */
+export function receiptNeedsDisburse(payFromCash: boolean, paidAmount: number | null | undefined): boolean {
+  return payFromCash && (paidAmount == null || !Number.isFinite(paidAmount) || paidAmount > 0);
+}

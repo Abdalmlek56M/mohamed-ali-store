@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Price } from "./Price";
 
 interface AnimatedPriceProps {
+  productAmount?: boolean;
   amount: number;
   previousAmount?: number;
   size?: "sm" | "md" | "xl";
@@ -15,7 +16,7 @@ interface AnimatedPriceProps {
 const DURATION_MS = 460;
 
 /** Smoothly rolls/tweens numeric price changes with an ease-out cubic curve (respects reduced motion). */
-export function AnimatedPrice({ amount, previousAmount, size = "xl", showSaving = false, soldOut = false, className }: AnimatedPriceProps) {
+export function AnimatedPrice({ amount, previousAmount, size = "xl", showSaving = false, soldOut = false, className, productAmount }: AnimatedPriceProps) {
   const [displayed, setDisplayed] = useState(amount);
   const currentRef = useRef(amount);
 
@@ -48,5 +49,5 @@ export function AnimatedPrice({ amount, previousAmount, size = "xl", showSaving 
     return () => window.cancelAnimationFrame(frame);
   }, [amount]);
 
-  return <Price amount={displayed} previousAmount={previousAmount} size={size} showSaving={showSaving} soldOut={soldOut} className={className} />;
+  return <Price productAmount={productAmount} amount={displayed} previousAmount={previousAmount} size={size} showSaving={showSaving} soldOut={soldOut} className={className} />;
 }

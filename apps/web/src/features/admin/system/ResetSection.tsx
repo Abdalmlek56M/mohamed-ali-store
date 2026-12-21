@@ -9,8 +9,9 @@ import { Dialog } from "../kit/Dialog";
 import { FormMessage } from "../kit/PageHeader";
 import { useSubmit } from "../kit/use-submit";
 import { SectionCard } from "./SectionCard";
-import { resetData, type ResetResult } from "./system-api";
-import { canReset, RESET_CONFIRM, RESET_SECTIONS, toggleResetSection, type ResetSection as Section } from "./system-rules.ts";
+import { useLoad } from "@/lib/hooks/use-load";
+import { fetchResetDependencies, resetData, type ResetResult } from "./system-api";
+import { canReset, RESET_CONFIRM, RESET_SECTIONS, resetWarnings, toggleResetSection, type ResetSection as Section } from "./system-rules.ts";
 
 type Step = "closed" | "pick" | "type";
 
@@ -53,31 +54,7 @@ export function ResetSection() {
       {result ? <p role="status" className="m-0 rounded-xl bg-surface-2 px-3 py-2 text-sm font-bold">{t("result", { rows: result.rowsDeleted })}</p> : null}
 
       <Dialog open={step === "pick"} onClose={close} title={t("pickTitle")}>
-        <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); if (selected.length > 0) setStep("type"); }}>
-          <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
-            <legend className="mb-2 text-sm text-text-3">{t("sections")}</legend>
-            {RESET_SECTIONS.map((section) => (
-              <label key={section} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl p-2 text-sm hover:bg-surface-2 has-[:checked]:bg-surface-2">
-                <input type="checkbox" checked={selected.includes(section)} onChange={() => setSelected(toggleResetSection(selected, section))} className="mt-0.5 size-4 accent-error" />
-                <span className="flex flex-col gap-0.5">
-                  <span className="font-bold">{t(`options.${section}.title`)}</span>
-                  <span className="text-xs text-text-3">{t(`options.${section}.body`)}</span>
-                </span>
-              </label>
-            ))}
-          </fieldset>
-          {selected.includes("customers") || selected.includes("stock") ? (
-            <p className="m-0 text-xs text-text-3">{t("ordersDependencyNote")}</p>
-          ) : null}
-          <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs text-text-3">
-            <span className="mt-0.5 shrink-0 text-primary"><ShieldIcon size={15} /></span>
-            <span>{t("auditProtectedNote")}</span>
-          </div>
-          <div className="flex flex-wrap justify-end gap-2">
-            <Button variant="ghost" onClick={close}>{t("cancel")}</Button>
-            <Button type="submit" variant="danger" icon={CheckIcon} disabled={selected.length === 0}>{t("confirm")}</Button>
-          </div>
-        </form>
+        {step === "pick" ? <ResetPicker selected={selected} setSelected={setSelected} close={close} onContinue={() => setStep("type")} /> : null}
       </Dialog>
 
       <Dialog open={step === "type"} onClose={close} title={t("typeTitle")}>
@@ -96,5 +73,48 @@ export function ResetSection() {
       </Dialog>
       {submit.dialog}
     </SectionCard>
+  );
+}
+
+function ResetPicker({ selected, setSelected, close, onContinue }: {
+  selected: Section[];
+  setSelected: (sections: Section[]) => void;
+  close: () => void;
+  onContinue: () => void;
+}) {
+  const t = useTranslations("admin.system.reset");
+  const { state } = useLoad(fetchResetDependencies);
+  const warnings = state.status === "ready" ? resetWarnings(selected, state.data) : [];
+  const ready = state.status === "ready" && selected.length > 0 && warnings.length === 0;
+  return (
+    <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); if (ready) onContinue(); }}>
+      <fieldset className="m-0 flex min-w-0 flex-col gap-1 border-0 p-0">
+        <legend className="mb-2 text-sm text-text-3">{t("sections")}</legend>
+        {RESET_SECTIONS.map((section) => (
+          <label key={section} className="flex min-h-11 cursor-pointer items-start gap-3 rounded-xl p-2 text-sm hover:bg-surface-2 has-[:checked]:bg-surface-2">
+            <input type="checkbox" checked={selected.includes(section)} onChange={() => setSelected(toggleResetSection(selected, section))} className="mt-0.5 size-4 accent-error" />
+            <span className="flex flex-col gap-0.5">
+              <span className="font-bold">{t(`options.${section}.title`)}</span>
+              <span className="text-xs text-text-3">{t(`options.${section}.body`)}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {state.status === "loading" ? <p role="status" className="m-0 text-sm">{t("checking")}</p> : null}
+      {state.status === "error" ? <FormMessage message={t("checkFailed")} /> : null}
+      {warnings.length > 0 ? (
+        <ul role="status" className="m-0 grid gap-2 rounded-xl bg-surface-2 p-3 ps-7 text-sm font-medium">
+          {warnings.map(key => <li key={key}>{t(key)}</li>)}
+        </ul>
+      ) : null}
+      <div className="flex items-start gap-2 rounded-xl border border-border bg-surface-2 px-3 py-2 text-xs text-text-3">
+        <span className="mt-0.5 shrink-0 text-primary"><ShieldIcon size={15} /></span>
+        <span>{t("auditProtectedNote")}</span>
+      </div>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button variant="ghost" onClick={close}>{t("cancel")}</Button>
+        <Button type="submit" variant="danger" icon={CheckIcon} disabled={!ready}>{t("confirm")}</Button>
+      </div>
+    </form>
   );
 }

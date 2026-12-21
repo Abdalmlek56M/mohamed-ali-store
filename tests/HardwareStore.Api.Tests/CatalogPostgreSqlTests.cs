@@ -380,6 +380,132 @@ public sealed class CatalogPostgreSqlTests(CatalogPostgreSqlFixture fixture)
 
         Assert.Equal(CatalogProductCondition.Used, updated.Condition);
         Assert.Equal("24 GB", updated.Specifications.Single().Value);
+
+        // Undefined enum values are rejected with 400
+        await Assert.ThrowsAsync<CatalogValidationException>(() => management.SaveProductAsync(null, new ProductInput(
+            "Bad Status", $"bad-status-{Guid.NewGuid():N}", $"BADST-{Guid.NewGuid():N}", null,
+            category.Id, null, null, null, 10m, (CatalogProductStatus)99, CatalogProductCondition.New, [], null)));
+        await Assert.ThrowsAsync<CatalogValidationException>(() => management.SaveProductAsync(null, new ProductInput(
+            "Bad Cond", $"bad-cond-{Guid.NewGuid():N}", $"BADCN-{Guid.NewGuid():N}", null,
+            category.Id, null, null, null, 10m, CatalogProductStatus.Draft, (CatalogProductCondition)99, [], null)));
+        await Assert.ThrowsAsync<CatalogValidationException>(() =>
+            management.SetProductStatusAsync(updated.Id, (CatalogProductStatus)99, updated.RowVersion));
+    }
+
+    [Fact]
+    public async Task Public_product_search_and_suggestions_escape_like_wildcards_literally()
+    {
+        await using var db = fixture.CreateContext();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var category = new CatalogCategory
+        {
+            Id = Guid.CreateVersion7(), Name = $"WildCat {suffix}", Slug = $"wild-cat-{suffix}",
+            IsActive = true, CreatedAtUtc = DateTimeOffset.UtcNow, UpdatedAtUtc = DateTimeOffset.UtcNow
+        };
+        db.Categories.Add(category);
+        db.Products.AddRange(
+            NewProduct(category.Id, $"Wild{suffix} 50% Off", $"wild-pct-{suffix}", $"WPCT-{suffix}", CatalogProductStatus.Published),
+            NewProduct(category.Id, $"Wild{suffix} 500 Off", $"wild-num-{suffix}", $"WNUM-{suffix}", CatalogProductStatus.Published),
+            NewProduct(category.Id, $"Wild{suffix}_exact", $"wild-und-{suffix}", $"WUND-{suffix}", CatalogProductStatus.Published));
+        await db.SaveChangesAsync();
+
+        var search = new ProductSearchService(new TestCatalogContextFactory(fixture.Options));
+        var pctPage = await search.GetProductsAsync($"wild-cat-{suffix}", null, $"Wild{suffix} 50%", null, null, null, [], CatalogProductSort.Newest, 1, 20);
+        Assert.Equal($"wild-pct-{suffix}", Assert.Single(pctPage.Items).Slug);
+
+        var pctSuggest = await search.SuggestAsync($"Wild{suffix} 50%", 10);
+        Assert.Equal($"wild-pct-{suffix}", Assert.Single(pctSuggest).Slug);
+
+        var undPage = await search.GetProductsAsync($"wild-cat-{suffix}", null, $"Wild{suffix}_", null, null, null, [], CatalogProductSort.Newest, 1, 20);
+        Assert.Equal($"wild-und-{suffix}", Assert.Single(undPage.Items).Slug);
+
+        var undSuggest = await search.SuggestAsync($"Wild{suffix}_", 10);
+        Assert.Equal($"wild-und-{suffix}", Assert.Single(undSuggest).Slug);
+    }
+
+    [Fact]
+    public async Task Category_and_brand_slugs_over_160_chars_fail_with_400_validation_not_409()
+    {
+        var taxonomy = new TaxonomyService(new TestCatalogContextFactory(fixture.Options), TimeProvider.System);
+        var tooLongSlug = new string('s', 161);
+
+        var catErr = await Assert.ThrowsAsync<CatalogValidationException>(() =>
+            taxonomy.SaveCategoryAsync(null, new CategoryInput("Long", tooLongSlug, null, null, null, 0, true, null)));
+        Assert.Equal(400, catErr.StatusCode);
+
+        var brandErr = await Assert.ThrowsAsync<CatalogValidationException>(() =>
+            taxonomy.SaveBrandAsync(null, new BrandInput("Long", tooLongSlug, null, null, null, true, null)));
+        Assert.Equal(400, brandErr.StatusCode);
+    }
+
+    [Fact]
+    public async Task Product_image_primary_handles_concurrent_uploads_prevents_zero_primary_and_guards_thumbnail_on_delete()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "hardware-store-catalog-tests", Guid.NewGuid().ToString("N"));
+        try
+        {
+            await using var db = fixture.CreateContext();
+            var suffix = Guid.NewGuid().ToString("N")[..8];
+            var category = new CatalogCategory
+            {
+                Id = Guid.CreateVersion7(), Name = $"Conc {suffix}", Slug = $"conc-{suffix}",
+                CreatedAtUtc = DateTimeOffset.UtcNow, UpdatedAtUtc = DateTimeOffset.UtcNow
+            };
+            db.Categories.Add(category);
+            var product = NewProduct(category.Id, $"Conc GPU {suffix}", $"conc-gpu-{suffix}", $"CONC-{suffix}", CatalogProductStatus.Published);
+            db.Products.Add(product);
+            await db.SaveChangesAsync();
+
+            var options = new CatalogMediaOptions { RootPath = root };
+            var storage = new LocalCatalogMediaStorage(options, new SkiaCatalogImageProcessor(options));
+            var blockedKey = string.Empty;
+            var guard = new ThumbnailMatchGuard(() => blockedKey);
+            var service = new ProductImageService(new TestCatalogContextFactory(fixture.Options), storage, TimeProvider.System, [guard]);
+
+            // First image alone cannot have IsPrimary unset (400)
+            var solo = await service.AddImageAsync(product.Id, "Solo", true, CreatePngUpload());
+            Assert.True(solo.IsPrimary);
+            await Assert.ThrowsAsync<CatalogValidationException>(() =>
+                service.UpdateImageAsync(product.Id, solo.Id, "Solo", 0, isPrimary: false));
+
+            // 4 concurrent primary uploads must serialize via product lock (no 23505) and leave exactly 1 primary
+            var concurrent = await Task.WhenAll(Enumerable.Range(1, 4).Select(i =>
+                service.AddImageAsync(product.Id, $"Img {i}", isPrimary: true, CreatePngUpload())));
+            Assert.Equal(4, concurrent.Length);
+            await using (var check = fixture.CreateContext())
+            {
+                var all = await check.ProductImages.Where(img => img.ProductId == product.Id).ToListAsync();
+                Assert.Equal(5, all.Count);
+                Assert.Single(all, img => img.IsPrimary);
+            }
+
+            // Swapping primary back to the oldest (smallest Id) image succeeds without 23505
+            var swapped = await service.UpdateImageAsync(product.Id, solo.Id, "Solo primary", 0, isPrimary: true);
+            Assert.True(swapped.IsPrimary);
+
+            // Unsetting primary when other images exist promotes another image instead of leaving 0 primaries
+            var demoted = await service.UpdateImageAsync(product.Id, solo.Id, "Solo demoted", 10, isPrimary: false);
+            Assert.False(demoted.IsPrimary);
+            await using (var check = fixture.CreateContext())
+                Assert.Single(await check.ProductImages.Where(img => img.ProductId == product.Id && img.IsPrimary).ToListAsync());
+
+            // DeleteImageAsync checks ThumbnailStorageKey against guards too
+            blockedKey = solo.ThumbnailStorageKey;
+            await Assert.ThrowsAsync<CatalogValidationException>(() => service.DeleteImageAsync(product.Id, solo.Id));
+        }
+        finally
+        {
+            if (Directory.Exists(root)) Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class ThumbnailMatchGuard(Func<string> getBlockedKey) : IMediaReferenceGuard
+    {
+        public Task<IReadOnlyList<MediaReferenceInfo>> FindReferencesAsync(string storageKey, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<MediaReferenceInfo>>(
+                string.Equals(storageKey, getBlockedKey(), StringComparison.Ordinal)
+                    ? [new MediaReferenceInfo("Retail", "OrderItem", Guid.NewGuid(), "Order snapshot uses thumbnail.")]
+                    : []);
     }
 
     private static CatalogProduct NewProduct(

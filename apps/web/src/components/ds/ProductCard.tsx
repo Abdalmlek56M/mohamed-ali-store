@@ -1,14 +1,17 @@
 import { ArrowRight, BellRing, Eye, Heart, ImageOff, ShoppingBag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { comparisonAttributes, type ComparisonData } from "@/features/product/comparison-rules";
 import { Badge } from "./Badge";
 import { Button } from "./Button";
+import { ProductPhoto } from "./ProductPhoto";
 import { Price } from "./Price";
 import { StockLine, type StockStatus } from "./StockLine";
 import { cx, ICON_STROKE } from "./variants";
 
 export interface ProductCardData {
   id: string;
+  comparison?: ComparisonData;
   name: string;
   href: string;
   /** Photo; without one the tile shows a neutral placeholder icon. */
@@ -16,6 +19,7 @@ export interface ProductCardData {
   brand?: string;
   /** One spec line: "8 GB GDDR6 · 128-bit". */
   spec?: string;
+  priceLabel?: string;
   price: number;
   previousPrice?: number;
   condition?: "new" | "used";
@@ -37,6 +41,7 @@ interface ProductCardProps {
   onNotify?: (id: string) => void;
   onToggleWishlist?: (id: string) => void;
   onQuickView?: (id: string) => void;
+  eager?: boolean;
   /** Kept for API compatibility. */
   sizes?: string;
   className?: string;
@@ -52,12 +57,20 @@ function discountOf(price: number, previous?: number): number {
  * - True rounded image clipping (`max-h-full max-w-full w-auto h-auto rounded-xl`) so even real camera photos have soft rounded corners.
  * - Clear rose Sold Out badge + circular Cart/Notify icon actions that never collide with price.
  */
-export function ProductCard({ product, variant = "grid", wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, className }: ProductCardProps) {
+export function ProductCard({ product, variant = "grid", eager = false, wishlisted = false, onAddToCart, onNotify, onToggleWishlist, onQuickView, className }: ProductCardProps) {
   const t = useTranslations("ds");
   const soldOut = product.stock === "out";
   const discount = discountOf(product.price, product.previousPrice);
   const compact = variant === "compact";
   const list = variant === "list";
+  const attributes = {
+    "data-mas-product-id": product.id,
+    "data-mas-price": product.price,
+    "data-mas-previous-price": product.previousPrice,
+    "data-mas-stock": product.stock ?? "in",
+    "data-mas-condition": product.condition,
+    ...(product.comparison ? comparisonAttributes(product.comparison) : {})
+  };
   const specTags = product.spec
     ? product.spec
         .split("·")
@@ -77,18 +90,16 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           ? "size-16 rounded-xl p-1.5 ring-1 ring-border/50"
           : list
             ? "h-36 w-36 self-center rounded-2xl p-2.5 ring-1 ring-border/60 shadow-2xs sm:h-40 sm:w-44"
-            : "aspect-[4/3] w-full p-3.5"
+            : "aspect-[4/3] w-full px-3 pb-3 pt-1 sm:px-4 sm:pb-4"
       )}
     >
       {product.imageSrc ? (
-        /* eslint-disable-next-line @next/next/no-img-element -- intrinsic aspect ratio allows rounded corners directly on camera photos without cropping */
-        <img
+        <ProductPhoto
           src={product.imageSrc}
           alt=""
-          loading="lazy"
-          decoding="async"
+          loading={eager ? "eager" : "lazy"}
           className={cx(
-            "max-h-full max-w-full h-auto w-auto rounded-xl object-contain transition-transform duration-500 ease-standard group-hover/card:scale-[1.03]",
+            "product-image max-h-full max-w-full h-auto w-auto rounded-xl object-contain motion-safe:transition-transform duration-300 ease-standard motion-safe:group-hover/card:scale-[1.03]",
             soldOut && "opacity-75 saturate-[0.6]"
           )}
         />
@@ -103,9 +114,9 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
   const name = (
     <Link
       href={product.href}
-      dir="auto"
+      title={product.name}
       className={cx(
-        "mas-product-title line-clamp-2 font-semibold leading-snug text-text transition-colors duration-200 ease-standard group-hover/card:text-link",
+        "mas-product-title product-title product-link line-clamp-2 font-bold leading-snug text-text transition-colors duration-200 ease-standard group-hover/card:text-link motion-reduce:transition-none [overflow-wrap:anywhere]",
         compact ? "text-small" : list ? "text-h4" : "min-h-11 text-body"
       )}
     >
@@ -113,22 +124,25 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
     </Link>
   );
 
+  const tier = product.priceLabel ? (
+    <span dir="auto" className="block max-w-full truncate text-caption font-medium text-text-2" title={product.priceLabel}>{product.priceLabel}</span>
+  ) : null;
+
   if (compact) {
     return (
       <article
-        data-mas-product-id={product.id}
-        data-mas-price={product.price}
-        data-mas-stock={product.stock ?? "in"}
+        {...attributes}
         className={cx(
-          "mas-product-card group/card flex items-center gap-3 rounded-2xl border-0 bg-surface p-2.5 shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20",
+          "mas-product-card product-card group/card flex items-center gap-3 rounded-2xl border-0 bg-surface p-2.5 shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20",
           className
         )}
       >
         {photo}
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           {name}
-          <span className="mas-price-final">
-            <Price amount={product.price} size="sm" soldOut={soldOut} />
+          {tier}
+          <span className="mas-price-final" data-mas-final-price={product.price}>
+            <Price productAmount amount={product.price} size="sm" soldOut={soldOut} />
           </span>
         </div>
       </article>
@@ -162,7 +176,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
   );
 
   const utilityButtons = onToggleWishlist || onQuickView ? (
-    <div className={cx(list ? "flex items-center gap-1.5" : "absolute end-2.5 top-2.5 flex flex-col gap-1.5")}>
+    <div className="ms-auto flex shrink-0 items-center gap-1 [&>button]:size-10 [&>button]:focus-visible:outline-2 [&>button]:focus-visible:outline-focus motion-reduce:[&>button]:transition-none motion-reduce:[&>button]:active:scale-100">
       {onToggleWishlist ? (
         <button
           type="button"
@@ -199,13 +213,9 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
   if (list) {
     return (
       <article
-        data-mas-product-id={product.id}
-        data-mas-price={product.price}
-        {...(product.previousPrice !== undefined ? { "data-mas-previous-price": product.previousPrice } : {})}
-        data-mas-stock={product.stock ?? "in"}
-        {...(product.condition ? { "data-mas-condition": product.condition } : {})}
+        {...attributes}
         className={cx(
-          "mas-product-card group/card relative flex flex-col gap-4 overflow-hidden rounded-2xl border-0 bg-surface p-4 shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20 sm:flex-row sm:items-center sm:gap-6 sm:p-5",
+          "mas-product-card product-card group/card relative flex flex-col gap-4 overflow-hidden rounded-2xl border-0 bg-surface p-4 shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20 sm:flex-row sm:items-center sm:gap-6 sm:p-5",
           className
         )}
       >
@@ -213,7 +223,7 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           {photo}
           <div className="absolute start-2 top-2 flex flex-wrap gap-1.5">
             {product.condition ? (
-              <Badge tone={product.condition === "new" ? "brand" : "used"} appearance="soft">
+              <Badge className="product-condition" tone={product.condition === "new" ? "brand" : "used"} appearance="soft">
                 {product.condition === "new" ? t("new") : t("used")}
               </Badge>
             ) : null}
@@ -228,11 +238,12 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex flex-col gap-1.5">
             {product.brand ? (
-              <span dir="auto" className="text-overline uppercase tracking-wider text-link">
+              <span dir="auto" className="product-brand text-overline uppercase tracking-wider text-link">
                 {product.brand}
               </span>
             ) : null}
             {name}
+            {tier}
             {specTags.length > 0 ? (
               <ul role="list" className="flex flex-wrap gap-1.5 pt-1">
                 {specTags.map((tag) => (
@@ -247,10 +258,10 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/60 pt-3">
             <div className="flex flex-wrap items-center gap-3">
               <span className="mas-price-final" data-mas-final-price={product.price}>
-                <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} size="md" />
+                <Price productAmount amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} size="md" />
               </span>
               {product.stock ? (
-                <span className="mas-availability">
+                <span className="mas-availability product-stock">
                   <StockLine status={product.stock} count={product.stockCount} />
                 </span>
               ) : null}
@@ -267,56 +278,57 @@ export function ProductCard({ product, variant = "grid", wishlisted = false, onA
 
   return (
     <article
-      data-mas-product-id={product.id}
-      data-mas-price={product.price}
-      {...(product.previousPrice !== undefined ? { "data-mas-previous-price": product.previousPrice } : {})}
-      data-mas-stock={product.stock ?? "in"}
-      {...(product.condition ? { "data-mas-condition": product.condition } : {})}
+      {...attributes}
       className={cx(
-        "mas-product-card group/card relative flex flex-col overflow-hidden rounded-2xl border-0 bg-surface shadow-xs ring-1 ring-transparent transition-[box-shadow,border-color] duration-300 ease-standard hover:shadow-md hover:ring-link/20",
+        "mas-product-card product-card group/card relative flex h-full min-w-0 flex-col overflow-hidden rounded-2xl border-0 bg-surface shadow-xs ring-1 ring-border/50 transition-shadow duration-200 ease-standard hover:shadow-md hover:ring-link/25 focus-within:ring-link/50 motion-reduce:transition-none",
         className
       )}
     >
+      {(product.condition || (discount > 0 && !soldOut) || utilityButtons) && (
+        <div className="flex flex-wrap items-center justify-between gap-1 bg-photo px-2 pb-1 pt-2 sm:px-3">
+          <div className="flex min-w-min flex-1 flex-wrap gap-1 max-sm:[&>span]:px-1.5">
+            {product.condition ? (
+              <Badge className="product-condition" tone={product.condition === "new" ? "brand" : "used"} appearance="soft">
+                {product.condition === "new" ? t("new") : t("used")}
+              </Badge>
+            ) : null}
+            {discount > 0 && !soldOut ? (
+              <Badge tone="sale" appearance="soft">
+                <bdi className="font-price">-{discount}%</bdi>
+              </Badge>
+            ) : null}
+          </div>
+          {utilityButtons}
+        </div>
+      )}
       {photo}
-      <div className="absolute start-3 top-3 flex flex-wrap gap-1.5">
-        {product.condition ? (
-          <Badge tone={product.condition === "new" ? "brand" : "used"} appearance="soft">
-            {product.condition === "new" ? t("new") : t("used")}
-          </Badge>
-        ) : null}
-        {discount > 0 && !soldOut ? (
-          <Badge tone="sale" appearance="soft">
-            <bdi className="font-price">-{discount}%</bdi>
-          </Badge>
-        ) : null}
-      </div>
-      {utilityButtons}
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2.5 p-3 sm:gap-3 sm:p-4">
         <div className="flex min-w-0 flex-col gap-1.5">
           {product.brand ? (
-            <span dir="auto" className="text-overline uppercase tracking-wider text-link">
+            <span dir="auto" className="product-brand text-overline uppercase tracking-wider text-link">
               {product.brand}
             </span>
           ) : null}
           {name}
+          {tier}
           {specTags.length > 0 ? (
             <ul role="list" className="flex flex-wrap gap-1.5 pt-0.5">
               {specTags.map((tag) => (
-                <li key={tag} dir="auto" className="rounded-full bg-primary-soft/55 px-2.5 py-0.5 text-caption font-medium text-text ring-1 ring-link/15">
+                <li key={tag} dir="auto" className="max-w-full rounded-xl bg-primary-soft/55 px-2.5 py-0.5 text-caption font-medium text-text ring-1 ring-link/15 [overflow-wrap:anywhere]">
                   {tag}
                 </li>
               ))}
             </ul>
           ) : null}
           {product.stock ? (
-            <span className="mas-availability pt-0.5">
+            <span className="mas-availability product-stock pt-0.5">
               <StockLine status={product.stock} count={product.stockCount} />
             </span>
           ) : null}
         </div>
-        <div className="flex items-center justify-between gap-1.5 border-t border-border/60 pt-2.5 sm:gap-2 sm:pt-3">
-          <span className="mas-price-final min-w-0" data-mas-final-price={product.price}>
-            <Price amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} className="[&_.text-price]:max-sm:text-[15px]" />
+        <div className="flex flex-wrap items-center justify-between gap-1.5 border-t border-border/60 pt-2.5 sm:gap-2 sm:pt-3">
+          <span className="mas-price-final max-w-full" data-mas-final-price={product.price}>
+            <Price productAmount amount={product.price} previousAmount={product.previousPrice} soldOut={soldOut} className="[&_.text-price]:max-sm:text-[15px]" />
           </span>
           {quickAction}
         </div>

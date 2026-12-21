@@ -3,7 +3,8 @@ using HardwareStore.Common.Domain;
 namespace HardwareStore.Modules.Purchasing;
 
 /// <summary>Expected Purchasing business failure; mapped to ProblemDetails by the global handler.</summary>
-public sealed class PurchasingException(int statusCode, string message) : AppException(statusCode, message);
+public sealed class PurchasingException(int statusCode, string message, IReadOnlyDictionary<string, object?>? extensions = null)
+    : AppException(statusCode, message, extensions: extensions);
 
 /// <summary>Who we bought from: a person, a trader, or a company.</summary>
 public static class SellerKind
@@ -17,8 +18,12 @@ public static class SellerKind
 public static class PurchaseStatus
 {
     public const string Draft = "Draft";
+    public const string PartiallyReceived = "PartiallyReceived";
     public const string Received = "Received";
     public const string Cancelled = "Cancelled";
+    public static readonly IReadOnlyList<string> All = [Draft, PartiallyReceived, Received, Cancelled];
+    public static bool IsOpenForReceiving(string status) => status is Draft or PartiallyReceived;
+    public static bool IsReceivedOrPartial(string status) => status is PartiallyReceived or Received;
 }
 
 /// <summary>Parts bought one by one, or a whole PC (split into parts on receipt, optionally kept together as a build).</summary>
@@ -34,14 +39,26 @@ public static class SellerPaymentMethod
     public const string Cash = "Cash";
     public const string InstaPay = "InstaPay";
     public const string Wallet = "Wallet";
+    public const string BankTransfer = "BankTransfer";
     public const string TradeIn = "TradeIn";
     public const string CashAndTradeIn = "CashAndTradeIn";
-    public static readonly IReadOnlyList<string> All = [Cash, InstaPay, Wallet, TradeIn, CashAndTradeIn];
+    public static readonly IReadOnlyList<string> All = [Cash, InstaPay, Wallet, BankTransfer, TradeIn, CashAndTradeIn];
 }
 
-/// <summary>Money side of a purchase: total owed to the seller, paid in money, given as trade-in, and what is left.</summary>
+/// <summary>Payment methods stored in the purchase payment ledger (cash-vault disbursements plus explicit credit applications).</summary>
+public static class PurchasePaymentMethod
+{
+    public const string Cash = "Cash";
+    public const string InstaPay = "InstaPay";
+    public const string Wallet = "Wallet";
+    public const string BankTransfer = "BankTransfer";
+    public const string CreditApplied = "CreditApplied";
+    public static readonly IReadOnlyList<string> DisbursementMethods = [Cash, InstaPay, Wallet, BankTransfer];
+}
+
 /// <summary>How the seller is paid. <c>PayFromCash</c> false = paid earlier or outside the store accounts (old stock): nothing leaves the cash accounts on receipt.</summary>
-public sealed record SellerPayment(string Method, decimal PaidAmount, decimal TradeInValue, string? TradeInNote, bool PayFromCash = true);
+public sealed record SellerPayment(string Method, decimal PaidAmount, decimal TradeInValue, string? TradeInNote, bool PayFromCash = true,
+    Guid? MoneyAccountId = null);
 
 public static class PurchaseRules
 {
@@ -97,7 +114,7 @@ public static class PurchaseRules
                 throw new PurchasingException(400, "A trade-in payment needs a trade-in value and no money paid.");
             case SellerPaymentMethod.CashAndTradeIn when !hasTradeIn || payment.PaidAmount == 0:
                 throw new PurchasingException(400, "Cash + trade-in needs both a cash amount and a trade-in value.");
-            case SellerPaymentMethod.Cash or SellerPaymentMethod.InstaPay or SellerPaymentMethod.Wallet when hasTradeIn:
+            case SellerPaymentMethod.Cash or SellerPaymentMethod.InstaPay or SellerPaymentMethod.Wallet or SellerPaymentMethod.BankTransfer when hasTradeIn:
                 throw new PurchasingException(400, "Only trade-in methods can have a trade-in value.");
         }
         if (hasTradeIn && string.IsNullOrWhiteSpace(payment.TradeInNote))
@@ -106,4 +123,13 @@ public static class PurchaseRules
         if (remaining < 0) throw new PurchasingException(400, "Paid amount and trade-in exceed the purchase total.");
         return decimal.Round(remaining, 2);
     }
+
+    /// <summary>Maps a purchase payment method to the money-account method; pure trade-in moves no cash.</summary>
+    public static string? MoneyMethodOf(string? sellerMethod) => sellerMethod?.Trim() switch
+    {
+        null or "" => SellerPaymentMethod.Cash,
+        SellerPaymentMethod.TradeIn => null,
+        SellerPaymentMethod.CashAndTradeIn => SellerPaymentMethod.Cash,
+        var value => value
+    };
 }

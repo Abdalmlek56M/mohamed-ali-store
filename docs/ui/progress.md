@@ -1,5 +1,85 @@
 # UI rebuild — progress
 
+**21 ديسمبر 2026 · A12 بعد اختبار ربط الماسح**. نجح بناء الويب و1196 وحدة و19 حالة متصفح محددة. الختم يدعم 64 خانة. [سجل العمل](a12-session.md) و[تجربة المالك](a12-device-check.md). متبقٍ قبول الأجهزة والشبكة وقارئ الشاشة والأدوار المتبقية واعتماد الخصوصية. لا نشر.
+
+**21 ديسمبر 2026 · A12 بعد سجل النشاط والماسح والختم والمشتريات**. [نتائج الفحص ونقطة الاستئناف](a12-session.md). اكتمل الربط محليًا، 63 اختبار خادم محددًا و1194 وحدة ويب و15 حالة متصفح مختلفة. الشركاء مغلقون لمتجر محمد علي. [الخصوصية مسودة](../privacy-draft.md) والوجهة العامة 404. التالي تجربة كاميرا وطابعة فعليتين، قارئ الشاشة والاتصال المتقطع والأدوار والنوافذ المتبقية واعتماد النص. تظل A13 مؤجلة وA14 بعد قبول A12. لم يُنشر شيء.
+
+**سابقًا في A12**. نجح 2/2 للموظفين و14/14 للمجموعة التفاعلية السابقة. أُجري 3096 قياسًا ثم 108 للصفحات الثلاث الأخيرة.
+
+Phase 12 · Explicit reset selection with dependency checks and server-driven confirmation cooldown. [Local checks](../backend-review/phases/phase-12/00-progress.md).
+
+## 2026-12-20 · [Phase 11](../backend-review/phases/phase-11/00-progress.md)
+
+The customizer now includes banner management, a row editor and mobile preview controls. Staff can select a separate copy of library artwork, crop and cancel without saving, and reverse the reading order per mobile row. Dashboard values follow permissions. The business report uses the selected period for export and print. Chromium covered Arabic mobile at 360 px, the embedded preview at 375, 768 and 1440 px, and English dark desktop at 1440 px. See the [editor guide](../backend-review/phases/phase-11/editor-guide.md).
+
+## 2026-12-20 · [Phase 10](../backend-review/phases/phase-10/00-progress.md)
+
+The customer profile now separates the retained and duplicate accounts, resets consent on selection changes and requires step-up before submission. The feedback entry remains accessible after dismissal. Support, complaint and suggestion receipts carry a searchable reference. Review controls are deferred until after delivery. Chromium passed the isolated account merge (English 1440 and Arabic 360) and five feedback flows. The complete theme and device matrix remains part of visual acceptance. Web typecheck, 1173 tests, lint and production build passed.
+
+## 2026-12-20 · [Phase 09](../backend-review/phases/phase-09/00-progress.md)
+
+Payroll uses the saved base salary and an adjustment reason, explicit vault and step-up. Recurring salary schedules point to payroll for changes. Beneficiary statements distinguish collected cash from outstanding recovery and allow installments. A transfer retry retains its operation ID while the same dialog and values are kept. Mobile payroll used an isolated API. Recovery browser checks used simulated responses. The API and database checks ran separately.
+
+## 2026-12-20 · [Phase 08](../backend-review/phases/phase-08/00-progress.md) verified locally
+
+Invoices retain issued contact details and identify void coverage per unit. The warranty search preserves numeric serials. Quote screen, print and PNG share Cairo pricing time. Four browser scenarios passed on isolated preview data.
+
+## 2026-12-20 · Phase 07 browser verification
+
+Chromium completed the fixed commission and serial resale flows against the isolated API and PostgreSQL 17. Each invoice retained its own serial in screen and print media for A4, 80 mm and 58 mm. A separate live check at 360 px confirmed Arabic decimal price entry, a hidden used listing with one unit, and English supplier selection and removal in POS. No physical printer was used. See the [verification record](../backend-review/phases/phase-07/00-progress.md).
+
+## 2026-12-20 · Cashier and inspected returns
+
+Supplier selection and retry after a lost sale response passed in a local Chromium session with an isolated API and PostgreSQL. Six browser cases with simulated API replies covered permission changes, the disbursement code, and stock review in Arabic and English. The [review log](../backend-review/phases/phase-07/00-progress.md) distinguishes those cases from server checks and open account ownership coverage.
+
+## 2026-12-20 · Return and refund permissions
+
+The returns table requires explicit server approval before showing Reject. Inspection remains available for cancelled shipments pending inspection. Unknown statuses disable both actions. The refund dialog explains the requirement for both vault access and disbursement. The browser regression uses simulated permissions and responses at 360px and 1440px. The server checks run separately on isolated PostgreSQL. See [verification record](../delivery-checkpoint.md#p06-repair-01).
+
+## 2026-12-20 · Public price comparison
+
+Catalog cards and the main product section carry a versioned standalone unit quote for HTML readers, separate from tier selections, previous amounts and quantity totals. A conditional-only part has no independent JSON-LD offer. Existing display hooks remain available. See the [public selector guide](../price-engine.txt) and [verification scope](../delivery-checkpoint.md#price-engine).
+
+## 2026-12-20 · Phase 06 order workflows
+
+Order actions now distinguish a cash disbursement from cancellation and use the recorded amount net of prior refunds. Reconciliation after a lost reply reuses the request key. Pickup handover excludes refunded orders. Waivers require the Owner role and forward the confirmation header. Pickup collection uses a cash-only account list without balances for the delegated workflow. The customer tab edits order contact details with both required permissions, preserving the original version, governorate and charges. See [test scope and remaining checks](../delivery-checkpoint.md#p06-refund).
+
+## 2026-12-20 · Inventory detail and batch entry
+
+The model name leads the page. Section links jump to units, item data and photos. Serial lookup filters the units the API already returned. Only ten rows render at once, preserving the original unit position for labels. Print all still covers the entire item. A fixed quantity stays fixed when an extra serial arrives. Review the count or remove the extra serial before saving. An invalid paste blocks submission until a successful correction or explicit dismissal. Stock adjustments remain separate from supplier purchases. See the [batch checkpoint](../delivery-checkpoint.md#p06-stock-batches).
+
+## 2026-12-20 · Pickup, orders, inventory and product cards
+
+Cashier pickup and order detail share the server's recorded amounts. An isolated test records a partial payment and compares both views at 360px. Contact and copy actions have accessible names. Phone rows distinguish selection from the product title and avoid duplicating the order opener.
+
+Inventory places lookup and receiving first, folds assemblies by default and groups secondary phone tools. Sticker controls use locale copy. Store cards keep controls off the photo, reserve space for names and prices, and load the first two grid images eagerly. See the [checkpoint](../delivery-checkpoint.md#p06-approved) for scope and exclusions. The four approved backend decisions still need integration and independent verification.
+
+## 2026-12-19 · Cashier navigation and sale
+
+The sale, pickup and lookup tabs now have compact mobile labels and keyboard navigation in both directions. Sales sections have icon headings, wider search fields, distinct price labels and amounts, and a prominent mobile total. Checkout and payment rules are unchanged. The mobile test switches away from a draft and back, checks search and quantities, then exercises the existing repricing workflow. See [cashier observations and coverage](../delivery-checkpoint.md#cashier-ux-06).
+
+## 2026-12-19 · Phase 06 checkout and collection
+
+Checkout now validates optional email, distinguishes a conflicting submission from a stock change and replays an unchanged order after a lost response. The payment review resumes an uncertain attempt on reopening within the same order version. Closing an inner native dialog leaves the outer drawer open. Payment and transfer review actions respect closed states. The receipt card uses translated labels in both locales.
+
+The isolated Edge run covered mobile guest checkout and staff collection with both replies dropped after commit. It also covered reopening payment review with Escape. Fifteen additional scenarios passed across order tracking, admin pickup, purchases and commissions, including the separately enabled fixed-commission test. See [scope and remaining checks](../delivery-checkpoint.md#codex-p06-ui). This covers selected workflows. The screen-by-screen visual review remains open.
+
+## 2026-12-19 · Commissions pilot
+
+The commissions directory now highlights the page title, people, broker and employee roles, and current selection. The statement separates the person's name from the toolbar, groups the payable amount and eligible payout action, and separates review amounts from history. Filtered or incomplete statements use a distinct balance label. The back action returns focus to the selected person. These changes are local to commissions. Shared rollout awaits visual review.
+
+The local production build passed the 16 layout combinations and the filter/reset check in Arabic and English using simulated responses. Type checking, lint and 1,136 web tests passed. The two updated Playwright cases passed in Edge. See the [handoff](../delivery-checkpoint.md#commission-visual-01) for scope and remaining verification.
+
+## 2026-12-19 · Power guidance and next visual review
+
+Ambiguous GPU requirements suppress numeric recommendations. A selected PSU with missing output now has its own warning. Review the [owner's visual direction and commissions pilot](screen-hierarchy.md) before changing shared admin, POS or store layouts. This is a design brief and source review. The visual redesign remains pending.
+
+## 2026-12-19 · Returned units and commission agreements
+
+The inspected returns screen now offers an explicit fixed sale agreement for an available returned unit. The dialog checks the exact unit on demand and refreshes the unit version and preview before first submission. A short unit reference distinguishes pieces of the same model. Fixed sale eligibility, receipt-based purchase commission and recorded percentage terms have separate wording. Closing the nested mobile search sheet no longer dismisses the parent form.
+
+The isolated standalone build passed nine commission browser cases and one invited purchasing reader case. The new real-API journey covers two units, payout, return, resale, a new agreement and a sale between preview and confirmation. Other cases include simulated responses. Preview width was checked for Arabic dark at 360px and English light at 1440px. See the [delivery record](../delivery-checkpoint.md#codex-repair-03) for the scope, known warranty test failure and pending independent review.
+
 One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done, left, needs owner, needs backend.
 
 ## Needs backend (Optional future enhancements)
@@ -653,3 +733,96 @@ One entry per phase of `docs/ui/brief.md`, newest last. Each entry: branch, done
 - **Done:** Fixed foreign-key deletion order in `RetailDataReset` (`partner_settlements` before `retail_expenses` so finance reset no longer fails with PostgreSQL `23503` when partner-paid expenses exist) and cleared dangling `staff_salaries.recurring_expense_id` references while preserving `audit_entries`, `security_audit_events`, and `storefront_layout_revisions`; added explicit `.RequireAuthorization()` to `/api/v1/admin/badges` and synced `packages/api-client/openapi.v1.json` + `schema.d.ts`; handled host-shutdown `ObjectDisposedException` cleanly in `BuildViewFlushJob`; added `Phase8SecurityOperationsTests` proving FK-safe DataReset + independent PostgreSQL 17 `RestoreDrill` + role boundaries across anonymous/customer/Tester/Cashier/Owner; documented rollback & failure-monitoring runbook with clear separation from independent penetration testing.
 - **Verified:** `dotnet build` (`0` warnings/errors), `83/83` existing security/auth/CSRF/StepUp/Audit/Backup/DataReset/Trash PostgreSQL 17 tests PASS, `27/27` Phase 8 + Backup + DataReset + Security + `ApiContractTests` PASS, `@mas/api-client` (`5/5` PASS), `@mas/web` `typecheck` (`0` errors) + auth security tests (`10/10` PASS).
 - **Needs owner:** Sign-off to proceed to Phase 9 (Clean cloning & multi-store customization playbook under RiGX Development).
+
+## 2026-12-18 — مراجعة قبول Neon
+
+على فرع codex/fix-store-delivery راجع [سجل الاختبارات](../delivery-checkpoint.md) و[ملاحظات Neon](../neon-review.md). أُعيدت معاينة المسودة بثلاثة مقاسات ولغتين، وطُوبقت نسب البانرات بمصدر متجاوب. يبدّل مجمّع الجهاز بين الخريطة والقائمة، ويتتبع الميزانية محليًا ويوضح فرق سعر الوحدة والقدرة المرجعية. تشمل الإدارة تثبيت الصفحات وزيارات الموظف الأخيرة، وطي المجموعات، واختصار أسعار الكاشير ومفاتيح الطلبات. التحقق المحلي مستقل عن التشغيل الفعلي.
+
+### 2026-12-18 | PC Builder mobile guidance
+The toolbar prioritizes unavailable parts, conflicts and power headroom. The picker highlights one eligible offer among loaded results with a projected total and local budget balance. Specification filters collapse on phones. See ../delivery-checkpoint.md for test coverage, limitations and remaining interactive checks.
+
+
+## مراجعة التسليم A01–A14 — 18 ديسمبر 2026
+
+الفرع المحلي codex/fix-store-delivery. التفاصيل والأدلة وموانع القبول في [سجل الاستئناف](../delivery-checkpoint.md) و[متابعة Neon](../neon-review.md). هذه دفعة واجهة محلية، والقبول النهائي مرتبط باختبارات الخادم والتشغيل.
+
+- A01–A05 تحقّق الأدوار، أساس أزرار موحد، توافق طاقة التجميعة، مخطط هاتف بأيقونات، كاشير ثلاث خطوات تحت 1024، وإعادة تنظيم قوائم الإدارة مع إخفاء الخلايا الخالية.
+- A06–A08 معاينة وقص قبل الحفظ، صفوف إعلانات متجاورة وشريط أخير كامل، فصل بحث المنتجات عن جلب التجميعات، معالجة صور مفقودة، وتصفّح معرض الصور في الاتجاهين.
+- A09–A11 توضيح الإزالة عند نفاد آخر قطعة، منع تكرار إرسال النموذج قيد المعالجة والتنبيه عند تعذّر إرفاق الإيصال، ووضوح بيانات الدفع في فاتورة A4، وعودة البث بعد الاتصال.
+- A12–A14 قياس 396 حالة عرض، ومراجعة عينات بصرية، وتوحيد ثوابت الاسم والشعار النصي والتصدير والملصقات. [دليل التخصيص](../store-setup.md). بقي اعتماد كل مسار حسب الدور والأجهزة الفعلية وتنسيق الإصدار مع Neon.
+
+### 18 ديسمبر 2026 — ربط Phase 02 ومتابعة A05 وA08
+- بحث مرقّم للعروض، تحديث الصورة والنسخة دون فقد المسودة، مكتبة وسائط المحرر وصلاحياتها، معاينة تغييرات أدوار الموظف، بلاغ موقع برقم متابعة وبحث المورد في المرتجع. [التفاصيل والاختبارات وحدود التحقق](../delivery-checkpoint.md#p02-ui).
+- نجح بناء الويب وtypecheck وlint و1070 اختبار وحدة و12 تجربة Edge. ما زالت المطابقة المالية وقبول التشغيل مع Neon قيد المتابعة.
+
+## 18 December 2026 — Supplier history and purchasing permissions
+
+- Branch `codex/fix-store-delivery`. Supplier returns load on opening their tab. The current service caps results at 300. Show the limit, filter by recorded settlement, page locally and leave full-period balances to the server. Unknown methods have their own label. Shipping rates wait until creation or editing.
+- Hide money and serials independently on restricted views. Skip the owed summary without cost access. A saved invoice with restricted fields opens as a summary so the user cannot replace masked values with blanks. A receipt that spends store funds needs disbursement permission. Subsequent payment updates the invoice while retaining links to received items.
+- Checked with simulated responses in Edge, including a 360px Arabic layout and desktop inspection. See [verification and next steps](../delivery-checkpoint.md#resume-current). No live transactions.
+- Needs backend and independent QA. Confirm field omission and server permissions, replace the 300-row cap with server pagination, then integrate receipts, balances and [unit commissions](../09-purchasing-commissions.md). The current payment endpoint still requires receipt permission. Agreement on DEC-12 through DEC-15 is recorded.
+
+## Mobile builder, POS and orders — codex/fix-store-delivery
+
+- Recover option pages without skipping results, explain budget shortfalls and keep stale search results inert. POS preserves newer input when a barcode lookup finishes. Split payments sum in piastres. Orders use mobile status and channel menus.
+- Integrated part of the DEC-13 contract for masked values and posted bills. [Results and remaining integration](../delivery-checkpoint.md#resume-current) include the distinction between mocked UI checks and live ledger verification. No new owner decision required for this batch.
+
+## 19 December 2026 — Builder guidance, cashier stock and Phase 03 purchasing
+
+- The builder highlights the next action, warns about invalid budgets and avoids replacing a healthy selection with a costlier equivalent. Cashier results show the quantity in the basket and disable adding at the current stock limit.
+- Supplier stats occupy less vertical space on phones. Buyers can review a proposed person link, receive selected quantities, close a remainder, post separately, choose a payment account, and inspect payment history. Edited lines must be saved before partial receipt to preserve server IDs.
+- Supplier returns now request server pages and settlement totals. The credit dialog loads only when opened. Posted payments, credit applied and the balance due are separate. The credit flow includes a preview and an explicit confirmation. No partner UI was exposed.
+- 17 Edge checks passed across the selected flows. These include mocked permission and pagination tests alongside actual local API and PostgreSQL transactions for cash, bank retry, partial receipts, supplier linking and credit settlement. 1,079 unit tests, lint and type checking passed. [Checkpoint and outstanding work](../delivery-checkpoint.md#resume-current).
+
+## 19 December 2026 — Commissions, protected staff actions and cashier recovery
+
+- Admin → Finance → Commissions supports employee and broker records, statement activity, agreement terms and payouts. Purchasing and reporting can read. Bill posting or expense management enables editing. Payouts require Finance.Disburse. Hidden cost terms stay masked and partial statement totals cannot initiate payment. Large results need server pagination.
+- A saved draft or partly received purchase accepts explicit agreements on the outstanding line quantity. The editor checks the purchase version and the server preview before confirmation. Only purchase-cost percentages accrue at receipt. The other three terms explicitly explain their future activation. Statement references expand on demand. Mobile switches between list and detail.
+- Staff invitations, edits and access toggling now pass the normal owner confirmation headers. An opt-in disposable-preview test creates a custom reader role and verifies the invitation and a separate session. The test respects the real resend interval and uses the in-memory preview inbox.
+- The cashier rejects incomplete pricing, keeps the basket for retry and can continue a failed handover from Preparing. A guest invoice check covered screen and print media. Physical printing and cross-browser signoff are still open. See the [checkpoint](../delivery-checkpoint.md#resume-current) and the [Neon follow-up](../neon-review.md).
+
+## 2026-12-19 · Phase 03 integration and A10–14 local review
+
+On codex/fix-store-delivery the UI uses persistent purchase line IDs, versioned agreements, server pages and complete payable balances. A10 adds thermal print layouts, per-unit serial positions and a handover check in POS and orders. A missing serial reason is stored in the internal status event for staff with visible serials. The server still needs explicit missing vs redacted state, pre-sale serial capture for cash sales, structured per-unit persistence and historical snapshots. Owner confirmed a reason per unnumbered unit. 1092 unit tests, typecheck, lint, 125-page build, five production-mode browser flows and 324 viewport checks passed locally. See [acceptance limits and next tasks](../delivery-checkpoint.md#resume-current).
+
+## 2026-12-19 · Phase 04 handover and invoice serials
+
+On codex/fix-store-delivery, POS, pickup and order actions share per-unit serial review. Invoice lines distinguish hidden and missing values. Stocktake respects serial visibility, scanner feedback is localized and assembly cards explain blocked stock-mode changes. The new settings and preview fields are conditional pending Neon Extra. See [verification and next steps](../delivery-checkpoint.md#resume-current).
+
+## 2026-12-19 · A11 · Recovery after a missed stock revision
+
+The tab now rechecks data if its initial SSE stream ends before the baseline. Valid heartbeats reset a 45-second silence timer without reloading. A silent stream is replaced and hidden tabs stop listening. The offline checkout, first connection failure and ordinary last-unit sale ran against isolated M81. The time and visibility test uses simulated events. See [measurements and remaining checks](../delivery-checkpoint.md#resume-current).
+
+## 2026-12-19 · Phase 04 integration, protected settings and category navigation
+
+On codex/fix-store-delivery, Sales settings offer warning or mandatory documentation for missing serials. The server policy applies at delivery. The POS, cashier and order screens keep draft reasons on SERIAL_REASON_REQUIRED and identify affected units. Sales, payment, controls and backup saves now forward step-up headers on confirmation. Category tree links fetch their results on demand. See [browser checks, local setup and limitations](../delivery-checkpoint.md#resume-current).
+
+A11 · [100k local catalog measurements](../delivery-checkpoint.md#a11-scale). The sitemap now splits large catalogs and preserves /sitemap.xml. All 200,000 localized product URLs were checked on standalone. The listing and in-stock query still exceed the latency target.
+
+## 2026-12-19 · Phase 05 storefront and operations
+
+Checkout now re-evaluates coupons for changed guest details and cart lines. Builder pricing, order totals, print views and batch serial entry were checked against an isolated M82 API. 1113 unit tests and 9 selected browser tests passed. [Evidence and outstanding owner addendum](../delivery-checkpoint.md#resume-phase05-web).
+
+**Phase 05 addendum** · POS automatic and manual price separation, expected amounts, coupon stacking control, board eligibility notices and guest review. 1116 tests passed. [Two mocked mobile flows and remaining integration checks](../delivery-checkpoint.md#resume-phase05-m83).
+
+### 2026-12-19 · Phase 05 addendum integrated locally
+
+Added bounded loss review with owner verification, scope checks, explicit publishing and partner warnings. Keep the approved draft open. Stock labels inherit per language independently of selling options. Verified product, builder, cart, checkout and cashier behavior. All 1119 web tests, lint, typecheck, production build and 17 selected browser tests passed. [Evidence, limits and follow-up](../delivery-checkpoint.md#p05-m83-web-qa).
+
+### 2026-12-19 · Phase 05 builder and cart follow-up
+
+On `codex/fix-store-delivery`, the builder waits for current prices before offering a share link. A printable quote now requires matching checked parts, quantities and amounts. The cart drawer, cart page and checkout show the quantity adjustment alongside a motherboard price change. Phone controls have larger tap targets. Adding from the mobile summary closes it when the cart opens.
+
+Run `e2e/phase05-builder-cart.spec.ts` with a guest browser and isolated store settings, RAM enabled in the builder and pickup or shipping rates available. It uses the project RAM category image and intercepts price, media, guest identity and revision events. The [checkpoint](../delivery-checkpoint.md#p05-repair-ui) separates these simulations from the outstanding server checks. No policy decision is needed for these UI changes.
+
+The builder and cart checks passed for six scenarios at 360, 375, 768 and 1440 pixels in both languages and themes. After that run, the admin offer editor was updated for the first repair handoff. It reloads the draft and refreshes the cost preview when approval or publication encounters a changed scope. The owner must review the updated impact and confirm again. Both simulated conflict cases in `e2e/phase05-offer-recheck.spec.ts` passed on the local production build. Real API verification remains open.
+
+## 2026-12-19 · Phase 05 repair-01 integration · codex/fix-store-delivery
+
+Online confirmation conflicts now reload order details, preserve the current status note while the operator checks affected items and wait for a deliberate retry. A dedicated status-note label distinguishes it from payment notes. The offer editor explains that the store absorbs the full promotional loss in the current system. There is no field for a special partner agreement.
+
+The opt-in `apps/web/e2e/phase05-repair-integration.spec.ts` covered five cases against an isolated local API and PostgreSQL. These included a custom staff role, mobile checkout through the tracking link, and a real change in eligible stock. English desktop confirmation was also checked on the dark theme at 1440px. See [the evidence and prerequisites](../delivery-checkpoint.md#p05-real-integration). The independent backend review subsequently found two fixed-sale commission blockers. No new owner decision was taken. Physical device testing remains open.
+
+## 2026-12-19 · Sharing and language checks · codex/fix-store-delivery
+
+Preserved the public PNG URL and moved the renderer behind an explicit static route. The language setting now governs sitemap and HTML alternates without refreshing the product list. The crawler directives include both languages. [Local evidence](../delivery-checkpoint.md#p05-share-qa) includes the first stale sitemap result, the fix, both language modes and the standalone repeat. A public domain check remains open. No backend changes.

@@ -22,7 +22,7 @@ export function BackupForm({ view, onSaved, onStale }: SectionProps) {
     <>
       <SectionForm
         title={t("title")} hint={t("hint")} dirty={dirty} onReset={reset} busy={submit.busy} error={submit.errors.general} dialog={submit.dialog}
-        onSubmit={() => void save((rowVersion) => saveBackup(backupValue(form), rowVersion))}
+        onSubmit={() => void save((rowVersion, headers) => saveBackup(backupValue(form), rowVersion, headers))}
       >
         <CheckField
           label={t("enabled")} hint={t("enabledHint")} checked={form.enabled}
@@ -43,7 +43,7 @@ export function BackupForm({ view, onSaved, onStale }: SectionProps) {
         onConfirm={async () => {
           const next = { ...form, enabled: false };
           setForm(next);
-          await save((rowVersion) => saveBackup(backupValue(next), rowVersion));
+          await save((rowVersion, headers) => saveBackup(backupValue(next), rowVersion, headers));
         }}
       />
     </>

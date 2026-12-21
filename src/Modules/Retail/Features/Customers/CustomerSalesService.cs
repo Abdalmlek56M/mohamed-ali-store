@@ -1,3 +1,5 @@
+using System.Data.Common;
+using HardwareStore.Common.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Retail;
@@ -12,16 +14,27 @@ public sealed class CustomerSalesService(IDbContextFactory<RetailDbContext> cont
     public async Task<IReadOnlyDictionary<Guid, CustomerOrderStats>> StatsAsync(IReadOnlyCollection<CustomerSalesKey> customers,
         CancellationToken cancellationToken = default)
     {
+        if (customers.Count == 0) return new Dictionary<Guid, CustomerOrderStats>();
         var phones = customers.Select(customer => CustomerOwnership.PhoneKey(customer.Phone)).OfType<string>().Distinct().ToList();
         var ids = customers.Select(customer => customer.AccountId).ToList();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.Orders.AsNoTracking().Where(CustomerOwnership.OrdersOf(ids, phones))
-            .Select(order => new { order.UserAccountId, order.PhoneNumber, Facts = Facts(order) }).ToListAsync(cancellationToken);
+            .Select(order => new
+            {
+                order.UserAccountId, order.PhoneNumber,
+                Facts = new CustomerOrderFacts(order.Status, order.Total, order.RefundedAmount, order.CreatedAtUtc,
+                    order.LeadSource, order.Usage, order.Governorate)
+            })
+            .ToListAsync(cancellationToken);
+        // OrdersOf already excludes supplier-person sales from phone matching.
+        // Index the batch once instead of rescanning every order for every exported account.
+        var linked = rows.Where(r => r.UserAccountId.HasValue).ToLookup(r => r.UserAccountId!.Value, r => r.Facts);
+        var guests = rows.Where(r => !r.UserAccountId.HasValue).ToLookup(r => r.PhoneNumber, r => r.Facts);
         return customers.ToDictionary(customer => customer.AccountId, customer =>
         {
+            var accountOrders = linked[customer.AccountId];
             var phoneKey = CustomerOwnership.PhoneKey(customer.Phone);
-            return CustomerStatsRules.Summarize(rows.Where(row => CustomerOwnership.Owns(customer.AccountId, phoneKey, row.UserAccountId, row.PhoneNumber))
-                .Select(row => row.Facts));
+            return CustomerStatsRules.Summarize(phoneKey is null ? accountOrders : accountOrders.Concat(guests[phoneKey]));
         });
     }
 
@@ -45,9 +58,9 @@ public sealed class CustomerSalesService(IDbContextFactory<RetailDbContext> cont
     }
 
     /// <summary>Moves a merged account's orders and warranties to the account that was kept; safe to run again.</summary>
-    public async Task<CustomerSalesMoved> MoveAsync(Guid sourceId, Guid targetId, CancellationToken cancellationToken = default)
+    public async Task<CustomerSalesMoved> MoveAsync(Guid sourceId, Guid targetId, DbTransaction shared, CancellationToken cancellationToken = default)
     {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await contextFactory.CreateEnlistedAsync(shared, cancellationToken);
         var orders = await db.Orders.Where(order => order.UserAccountId == sourceId).ToListAsync(cancellationToken);
         foreach (var order in orders)
         {

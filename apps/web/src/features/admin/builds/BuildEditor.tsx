@@ -77,9 +77,10 @@ export function BuildEditor({ id }: { id: string }) {
   return (
     <>
       <PageHeader
-        title={build.code}
+        title={build.name || build.code}
         actions={
           <>
+            {build.name ? <bdi dir="ltr" className="rounded-lg bg-surface-3 px-2 py-1 font-mono text-caption font-bold text-text-2">{build.code}</bdi> : null}
             <Badge tone={isDisplayOnly ? "brand" : "neutral"}>{t(`stockModes.${isDisplayOnly ? "DisplayOnly" : "Reserved"}`)}</Badge>
             <BuildStatusBadge status={build.status} />
             {back}
@@ -87,7 +88,6 @@ export function BuildEditor({ id }: { id: string }) {
         }
       />
       <section className={cardClass({ className: "gap-3" })}>
-        <h2 dir="auto" className="m-0 text-[17px] font-bold [unicode-bidi:isolate]">{build.name}</h2>
         {isLocked(build) ? <p role="status" className="m-0 rounded-xl bg-border px-3 py-2 text-sm font-bold text-text-3">{t("lockedNote")}</p> : null}
         <BuildActions {...action} canEdit={has("Catalog.ManageProducts")} />
       </section>

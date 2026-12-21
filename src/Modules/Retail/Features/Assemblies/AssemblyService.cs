@@ -19,15 +19,15 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         return rows.Select(assembly => AssemblyMapping.ToView(assembly, includeCosts, includeSerials)).ToList();
     }
 
-    public async Task<AssemblyView> GetAsync(Guid id, bool includeCosts, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> GetAsync(Guid id, bool includeCosts, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var assembly = await db.Assemblies.AsNoTracking().WithUnits().SingleOrDefaultAsync(a => a.Id == id, cancellationToken)
             ?? throw new RetailException(404, "Assembly was not found.");
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
     }
 
-    public async Task<AssemblyView> CreateAssemblyAsync(AssemblyCreateRequest request, bool includeCosts = true, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> CreateAssemblyAsync(AssemblyCreateRequest request, bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         if (string.IsNullOrWhiteSpace(request.Name)) throw new RetailException(400, "Assembly name is required.");
         var unitIds = request.UnitIds?.Distinct().ToList() ?? [];
@@ -55,14 +55,14 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
             db.Assemblies.Add(assembly);
             await AssemblyEditing.SaveAsync(db, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return AssemblyMapping.ToView(assembly, includeCosts);
+            return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     /// <summary>Replaces the build card. A warranty label (resolved from the settings list) applies to every part without an override.</summary>
     public async Task<AssemblyView> UpdateAssemblyAsync(Guid id, AssemblyUpdateRequest request, bool includeCosts = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         if (request.SalePrice < 0) throw new RetailException(400, "Sale price cannot be negative.");
         var usage = AssemblyUsage.Parse(request.Usage);
@@ -78,6 +78,10 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         {
             var assembly = await AssemblyEditing.LoadEditableAsync(db, id, request.RowVersion, cancellationToken);
             var targetStockMode = requestedStockMode ?? assembly.StockMode;
+            if (assembly.Status == AssemblyStatus.Published && request.SalePrice <= 0)
+                throw new RetailException(400, "A sale price is required before publishing.");
+            if (assembly.Status == AssemblyStatus.Published && assembly.StockMode == AssemblyStockMode.DisplayOnly && targetStockMode == AssemblyStockMode.Reserved)
+                throw new RetailException(409, "Unpublish the build before switching from display-only to reserved stock mode.");
             if (assembly.StockMode == AssemblyStockMode.Reserved && targetStockMode == AssemblyStockMode.DisplayOnly && assembly.Units.Count > 0)
             {
                 // Release reserved physical units back to available stock and preserve them as stock-linked planned parts.
@@ -97,6 +101,8 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
             }
             if (targetStockMode == AssemblyStockMode.DisplayOnly)
             {
+                if (assembly.Status == AssemblyStatus.Published)
+                    AssemblyRules.EnsureDisplayPartsLinked(assembly);
                 // Display-only builds are sold whole (from available stock on order confirmation), not split by locked unit.
                 sellMode = AssemblySellMode.Full;
             }
@@ -120,12 +126,12 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
             AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
             await AssemblyEditing.SaveAsync(db, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return AssemblyMapping.ToView(assembly, includeCosts);
+            return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    public async Task<AssemblyView> SetAssemblyAllocationsAsync(Guid id, AssemblyAllocationRequest request, bool includeCosts = true, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> SetAssemblyAllocationsAsync(Guid id, AssemblyAllocationRequest request, bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var assembly = await AssemblyEditing.LoadEditableAsync(db, id, request.RowVersion, cancellationToken);
@@ -144,10 +150,10 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         }
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
     }
 
-    public async Task<AssemblyView> SetAssemblyPublishedAsync(Guid id, bool published, long rowVersion, bool includeCosts = true, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> SetAssemblyPublishedAsync(Guid id, bool published, long rowVersion, bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var assembly = await AssemblyEditing.LoadEditableAsync(db, id, rowVersion, cancellationToken);
@@ -172,10 +178,10 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
         assembly.Status = published ? AssemblyStatus.Published : AssemblyStatus.Draft;
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
     }
 
-    public async Task<AssemblyView> DisassembleAsync(Guid id, long rowVersion, bool includeCosts = true, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> DisassembleAsync(Guid id, long rowVersion, bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -191,7 +197,7 @@ public sealed class AssemblyService(IDbContextFactory<RetailDbContext> contextFa
             AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
             await AssemblyEditing.SaveAsync(db, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return AssemblyMapping.ToView(assembly, includeCosts);
+            return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }

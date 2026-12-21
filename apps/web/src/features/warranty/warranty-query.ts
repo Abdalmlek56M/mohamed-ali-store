@@ -1,15 +1,23 @@
 export const MAX_QUERY_LENGTH = 64;
+const SERIAL_PREFIX = "SN:";
+const explicitNumericSerial = /^SN:\s*([0-9]+)$/i;
 
-/** The search text from `?q=`: first value, trimmed and capped; empty when absent. */
+/** Read the first query value. The API validates explicit serials without truncating them. */
 export function parseLookupQuery(value: string | string[] | undefined): string {
   const first = Array.isArray(value) ? value[0] : value;
-  return (first ?? "").trim().slice(0, MAX_QUERY_LENGTH);
+  const text = (first ?? "").trim();
+  return text.toUpperCase().startsWith(SERIAL_PREFIX) ? text : text.slice(0, MAX_QUERY_LENGTH);
+}
+
+export function displayLookupQuery(query: string): string {
+  return explicitNumericSerial.exec(query)?.[1] ?? query;
 }
 
 /** Path of the lookup page for a search text (no `?q=` for an empty one). */
 export function lookupHref(query: string): string {
   const text = query.trim();
-  return text ? `/warranty?q=${encodeURIComponent(text)}` : "/warranty";
+  const lookup = /^[0-9]+$/.test(text) ? `${SERIAL_PREFIX}${text}` : text;
+  return lookup ? `/warranty?q=${encodeURIComponent(lookup)}` : "/warranty";
 }
 
 /** Days left are only told for a running warranty. */

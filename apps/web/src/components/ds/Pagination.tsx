@@ -28,6 +28,7 @@ export function Pagination({ page, pageSize, total, hrefFor, onPageChange, class
     return (
       <ActionElement
         href={hrefFor && !disabled ? hrefFor(target) : undefined}
+        rel={hrefFor && !disabled && label ? (target > page ? "next" : "prev") : undefined}
         disabled={disabled}
         aria-label={label}
         aria-current={target === page && !label ? "page" : undefined}

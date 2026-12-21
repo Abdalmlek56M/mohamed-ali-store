@@ -11,46 +11,61 @@ public sealed class StoreReadCache(StoreChanges changes, TimeProvider? timeProvi
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private readonly SemaphoreSlim _offerGate = new(1, 1);
     private readonly SemaphoreSlim _priceOptionGate = new(1, 1);
-    private readonly SemaphoreSlim _conditionCountGate = new(1, 1);
+    private readonly SemaphoreSlim _priceLabelGate = new(1, 1);
+    private readonly CountSlot _all = new();
+    private readonly CountSlot _available = new();
 
     private Entry<ActiveOfferMap>? _offers;
     private Entry<PriceOptionRule>? _priceOptions;
-    private Entry<StoreConditionCounts>? _conditionCounts;
+    private Entry<PriceLabelRule>? _priceLabels;
+    private sealed class CountSlot
+    {
+        public SemaphoreSlim Gate { get; } = new(1, 1);
+        public Entry<StoreConditionCounts>? Cached;
+    }
 
     private sealed record Entry<T>(string Revision, DateTimeOffset ExpiresAtUtc, T Value);
 
-    public async Task<StoreConditionCounts> GetUnfilteredConditionCountsAsync(
+    public Task<StoreConditionCounts> GetUnfilteredConditionCountsAsync(
+        Func<CancellationToken, Task<StoreConditionCounts>> loader, CancellationToken cancellationToken) =>
+        GetCountsAsync(_all, loader, cancellationToken);
+
+    public Task<StoreConditionCounts> GetAvailableConditionCountsAsync(
+        Func<CancellationToken, Task<StoreConditionCounts>> loader, CancellationToken cancellationToken) =>
+        GetCountsAsync(_available, loader, cancellationToken);
+
+    private async Task<StoreConditionCounts> GetCountsAsync(CountSlot slot,
         Func<CancellationToken, Task<StoreConditionCounts>> loader,
         CancellationToken cancellationToken)
     {
         var revision = changes.CatalogKey;
         var now = _clock.GetUtcNow();
-        var cached = Volatile.Read(ref _conditionCounts);
+        var cached = Volatile.Read(ref slot.Cached);
         if (cached is not null && cached.Revision == revision && cached.ExpiresAtUtc > now)
             return cached.Value;
 
-        await _conditionCountGate.WaitAsync(cancellationToken);
+        await slot.Gate.WaitAsync(cancellationToken);
         try
         {
             revision = changes.CatalogKey;
             now = _clock.GetUtcNow();
-            cached = Volatile.Read(ref _conditionCounts);
+            cached = Volatile.Read(ref slot.Cached);
             if (cached is not null && cached.Revision == revision && cached.ExpiresAtUtc > now)
                 return cached.Value;
 
             var value = await loader(cancellationToken);
-            Volatile.Write(ref _conditionCounts, new Entry<StoreConditionCounts>(revision, now + Ttl, value));
+            Volatile.Write(ref slot.Cached, new Entry<StoreConditionCounts>(revision, now + Ttl, value));
             return value;
         }
         finally
         {
-            _conditionCountGate.Release();
+            slot.Gate.Release();
         }
     }
 
     public async Task<ActiveOfferMap> GetActiveOffersAsync(OfferService offers, CancellationToken cancellationToken)
     {
-        var revision = changes.ContentKey;
+        var revision = $"{changes.ContentKey}|{changes.CatalogKey}";
         var now = _clock.GetUtcNow();
         var cached = Volatile.Read(ref _offers);
         if (cached is not null && cached.Revision == revision && cached.ExpiresAtUtc > now)
@@ -59,7 +74,7 @@ public sealed class StoreReadCache(StoreChanges changes, TimeProvider? timeProvi
         await _offerGate.WaitAsync(cancellationToken);
         try
         {
-            revision = changes.ContentKey;
+            revision = $"{changes.ContentKey}|{changes.CatalogKey}";
             now = _clock.GetUtcNow();
             cached = Volatile.Read(ref _offers);
             if (cached is not null && cached.Revision == revision && cached.ExpiresAtUtc > now)
@@ -99,6 +114,33 @@ public sealed class StoreReadCache(StoreChanges changes, TimeProvider? timeProvi
         finally
         {
             _priceOptionGate.Release();
+        }
+    }
+
+    public async Task<PriceLabelRule> GetPriceLabelsAsync(Func<CancellationToken, Task<PriceLabelRule>> loader, CancellationToken cancellationToken)
+    {
+        var revision = $"{changes.SettingsKey}|{changes.CatalogKey}";
+        var now = _clock.GetUtcNow();
+        var cached = Volatile.Read(ref _priceLabels);
+        if (cached is not null && cached.Revision == revision && cached.ExpiresAtUtc > now)
+            return cached.Value;
+
+        await _priceLabelGate.WaitAsync(cancellationToken);
+        try
+        {
+            revision = $"{changes.SettingsKey}|{changes.CatalogKey}";
+            now = _clock.GetUtcNow();
+            cached = Volatile.Read(ref _priceLabels);
+            if (cached is not null && cached.Revision == revision && cached.ExpiresAtUtc > now)
+                return cached.Value;
+
+            var value = await loader(cancellationToken);
+            Volatile.Write(ref _priceLabels, new Entry<PriceLabelRule>(revision, now + Ttl, value));
+            return value;
+        }
+        finally
+        {
+            _priceLabelGate.Release();
         }
     }
 }

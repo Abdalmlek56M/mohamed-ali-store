@@ -20,7 +20,7 @@ export function StockItemActions({ item, onChanged }: { item: StockItem; onChang
   const { has } = usePermissions();
   const [busy, setBusy] = useState(false);
   const [restocking, setRestocking] = useState(false);
-  const lastCost = item.units.at(-1)?.acquisitionCost ?? null;
+  const lastCost = has("Inventory.ViewCosts") ? item.units.at(-1)?.acquisitionCost ?? null : null;
 
   async function toggleHidden() {
     setBusy(true);
@@ -36,9 +36,12 @@ export function StockItemActions({ item, onChanged }: { item: StockItem; onChang
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:flex-wrap">
+      {has("Inventory.StockAdjust") && item.condition === "New" ? (
+        <Button variant="primary" icon={PackagePlus} onClick={() => setRestocking(true)}>{t("restock")}</Button>
+      ) : null}
       {has("Sales.CreatePOS") ? (
-        <Link href={`/cashier?add=${encodeURIComponent(item.code)}`} className={buttonClass({ variant: "primary" })}>
+        <Link href={`/cashier?add=${encodeURIComponent(item.code)}`} className={buttonClass()}>
           <CartIcon size={buttonIconSize()} />{t("sell")}
         </Link>
       ) : null}
@@ -47,11 +50,8 @@ export function StockItemActions({ item, onChanged }: { item: StockItem; onChang
           <CopyIcon size={buttonIconSize()} />{t("repeat")}
         </Link>
       ) : null}
-      {has("Inventory.StockAdjust") && item.condition === "New" ? (
-        <Button variant="primary" icon={PackagePlus} onClick={() => setRestocking(true)}>{t("restock")}</Button>
-      ) : null}
       {has("Inventory.StockAdjust") ? (
-        <Button icon={item.isHidden ? EyeIcon : BanIcon} loading={busy} onClick={() => void toggleHidden()}>{t(item.isHidden ? "show" : "hide")}</Button>
+        <Button icon={item.isHidden ? EyeIcon : BanIcon} className="max-sm:h-auto max-sm:min-h-11 max-sm:px-2 max-sm:text-caption" loading={busy} onClick={() => void toggleHidden()}>{t(item.isHidden ? "show" : "hide")}</Button>
       ) : null}
       {item.isPublished ? (
         <Link href={`/p/${item.code}`} target="_blank" rel="noreferrer" className={buttonClass()}>

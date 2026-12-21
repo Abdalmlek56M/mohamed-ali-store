@@ -1,5 +1,8 @@
 "use client";
 
+import { MediaLibrary } from "../media/MediaLibrary";
+import dynamic from "next/dynamic";
+import { PreviewFrame } from "./PreviewFrame";
 import {
   ArrowDown,
   ArrowUp,
@@ -14,6 +17,8 @@ import {
   History,
   Image as ImageIcon,
   Layers,
+  PanelTop,
+  PanelBottom,
   Monitor,
   Palette,
   Plus,
@@ -69,7 +74,7 @@ import {
 } from "./customizer-api";
 import {
   MAX_CUSTOM_SECTIONS,
-  VIEWPORT_WIDTHS,
+
   createCustomSection,
   layoutsEqual,
   moveItemById,
@@ -80,8 +85,14 @@ import {
   type PreviewViewport
 } from "./customizer-rules";
 import { SectionInspector } from "./SectionInspector";
+import { BannerRowEditor } from "./BannerRowEditor";
+import { usePermissions } from "../use-permissions";
 
-type EditorTab = "homepage" | "header" | "catalog" | "footer" | "hub";
+const Campaigns = dynamic(() => import("../banners/BannersScreen").then(m => m.BannersScreen), {
+  loading: () => <LoadingCard className="h-64" />
+});
+
+type EditorTab = "homepage" | "campaigns" | "header" | "catalog" | "footer" | "hub";
 
 /** Unified Shopify-style Storefront Customizer: draft editing, multi-viewport live preview, conscious publishing, and version rollback. */
 export function CustomizerScreen() {
@@ -89,6 +100,7 @@ export function CustomizerScreen() {
   const locale = useLocale();
   const isAr = locale === "ar";
   const toast = useToast();
+  const { has } = usePermissions();
 
   const loadAll = useCallback(async () => {
     const [customizer, categories] = await Promise.all([
@@ -102,6 +114,7 @@ export function CustomizerScreen() {
   const [overrideServerView, setOverrideServerView] = useState<CustomizerAdminView | null>(null);
   const [editedLayout, setEditedLayout] = useState<StorefrontLayout | null>(null);
   const [tab, setTab] = useState<EditorTab>("homepage");
+  const [previewOnly, setPreviewOnly] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [viewport, setViewport] = useState<PreviewViewport>("desktop");
   const [previewLocale, setPreviewLocale] = useState<"en" | "ar">(isAr ? "ar" : "en");
@@ -217,28 +230,28 @@ export function CustomizerScreen() {
   if (state.status === "loading" && !serverView) return <LoadingCard className="h-96" />;
   if (state.status === "error" && !serverView) return <ErrorPanel message={t("messages.loadFailed")} retryLabel={t("actions.retry")} onRetry={reload} />;
 
-  const previewHref = previewLocale === "ar" ? `/ar?preview=draft&v=${previewTick}` : `/?preview=draft&v=${previewTick}`;
+  const previewHref = previewLocale === "ar" ? `/ar/store-preview?v=${previewTick}` : `/store-preview?v=${previewTick}`;
 
   const sectionLabel = (section: CustomizerSection) => {
     if (section.type === "builtIn") return t(`builtInSections.${section.id as BuiltInSectionKey}`);
     return (isAr ? section.titleAr || section.titleEn : section.titleEn || section.titleAr) || t("section.untitled");
   };
 
-  const tabItems: { key: EditorTab; label: string }[] = [
-    { key: "homepage", label: t("tabs.homepage") },
-    { key: "header", label: t("tabs.header") },
-    { key: "catalog", label: t("tabs.catalog") },
-    { key: "footer", label: t("tabs.footer") },
-    { key: "hub", label: t("tabs.hub") }
-  ];
+  const tabItems = [
+    { key: "homepage", label: t("tabs.homepage"), icon: Layers },
+    { key: "campaigns", label: t("campaigns"), icon: ImageIcon },
+    { key: "header", label: t("tabs.header"), icon: PanelTop },
+    { key: "catalog", label: t("tabs.catalog"), icon: Tag },
+    { key: "footer", label: t("tabs.footer"), icon: PanelBottom },
+    { key: "hub", label: t("tabs.hub"), icon: Sliders }
+  ] as const;
 
   const hubLinks = [
-    { href: "/admin/banners", icon: ImageIcon, title: t("hub.bannersTitle"), body: t("hub.bannersBody") },
-    { href: "/admin/settings", icon: Palette, title: t("hub.identityTitle"), body: t("hub.identityBody") },
-    { href: "/admin/builds", icon: Cpu, title: t("hub.buildsTitle"), body: t("hub.buildsBody") },
+    { href: "/admin/settings?section=store-info", icon: Palette, title: t("hub.identityTitle"), body: t("hub.identityBody") },
+    ...(has("Catalog.ManageProducts") ? [{ href: "/admin/builds", icon: Cpu, title: t("hub.buildsTitle"), body: t("hub.buildsBody") }] : []),
     { href: "/admin/offers", icon: Tag, title: t("hub.offersTitle"), body: t("hub.offersBody") },
-    { href: "/admin/settings", icon: FileText, title: t("hub.documentsTitle"), body: t("hub.documentsBody") },
-    { href: "/admin/settings", icon: Sliders, title: t("hub.watermarkTitle"), body: t("hub.watermarkBody") }
+    { href: "/admin/settings?section=invoice", icon: FileText, title: t("hub.documentsTitle"), body: t("hub.documentsBody") },
+    { href: "/admin/settings?section=watermark", icon: Sliders, title: t("hub.watermarkTitle"), body: t("hub.watermarkBody") }
   ];
 
   return (
@@ -257,6 +270,7 @@ export function CustomizerScreen() {
             ) : (
               <Badge tone="success">{t("status.live")}</Badge>
             )}
+            <MediaLibrary />
             <Button size="sm" variant="outline" iconStart={History} onClick={() => setHistoryOpen(true)}>
               {t("actions.history")}
             </Button>
@@ -289,29 +303,39 @@ export function CustomizerScreen() {
         }
       />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[440px_minmax(0,1fr)]">
-        {/* Left/Start Editor Panel */}
-        <section className="flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-4 shadow-xs">
-          <div role="tablist" aria-label={t("tabs.label")} className="flex flex-wrap gap-1 rounded-md bg-surface-2 p-1">
+      <div role="group" aria-label={t("tabs.label")} className="grid grid-cols-2 gap-1.5 rounded-2xl bg-surface p-2 shadow-xs ring-1 ring-border sm:grid-cols-3 xl:grid-cols-6">
             {tabItems.map((item) => (
               <button
                 key={item.key}
                 type="button"
-                role="tab"
-                aria-selected={tab === item.key}
-                onClick={() => setTab(item.key)}
+                aria-pressed={tab === item.key}
+                disabled={busy}
+                onClick={() => { setTab(item.key); setPreviewOnly(false); }}
                 className={cx(
-                  "flex-1 rounded-sm px-2.5 py-2 text-small font-semibold transition-colors duration-150",
+                  "flex min-h-11 items-center justify-center gap-2 rounded-xl px-2 py-2 text-small font-semibold motion-safe:transition-colors",
                   tab === item.key
-                    ? "bg-surface text-text shadow-xs"
-                    : "text-text-2 hover:text-text"
+                    ? "bg-primary text-on-primary shadow-xs"
+                    : "text-text-2 hover:bg-surface-2 hover:text-text"
                 )}
               >
+                <item.icon className="size-4 shrink-0" strokeWidth={ICON_STROKE} aria-hidden />
                 {item.label}
               </button>
             ))}
           </div>
 
+      {tab === "campaigns" ? (
+        <section className="flex min-w-0 flex-col gap-4">
+          <p className="m-0 rounded-xl bg-surface-2 p-3 text-small text-text-2">{t("campaignsHint")}</p>
+          <Campaigns embedded onChanged={() => setPreviewTick(tick => tick + 1)} />
+        </section>
+      ) : (
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-[440px_minmax(0,1fr)]">
+        <Button className="xl:hidden" variant="outline" iconStart={previewOnly ? Sliders : Eye}
+          onClick={() => { if (!previewOnly) setViewport("mobile"); setPreviewOnly(!previewOnly); }}>
+          {t(previewOnly ? "editPage" : "showPreview")}
+        </Button>
+        <section inert={busy} className={cx("flex min-w-0 flex-col gap-4 rounded-xl border border-border bg-surface p-3 shadow-xs sm:p-4", previewOnly && "max-xl:hidden")}>
           {tab === "homepage" ? (
             <div className="flex flex-col gap-4">
               <div className="grid gap-3 rounded-md border border-border bg-surface-2/60 p-3 sm:grid-cols-2">
@@ -358,7 +382,11 @@ export function CustomizerScreen() {
                 </Select>
               </div>
 
-              <div className="flex items-center justify-between gap-2">
+              <BannerRowEditor rows={layout.homepage.bannerRows}
+                change={bannerRows => setLayout(cur => ({ ...cur, homepage: { ...cur.homepage, bannerRows } }))}
+                manage={() => setTab("campaigns")} />
+
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <Layers className="size-4 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
                   <h2 className="m-0 font-display text-h4 font-bold text-text">{t("homepage.sectionsTitle")}</h2>
@@ -671,6 +699,8 @@ export function CustomizerScreen() {
                   <Link
                     key={card.title}
                     href={card.href}
+                    target={hasUnsavedEdits ? "_blank" : undefined}
+                    rel="noopener"
                     className="flex items-start gap-3 rounded-md border border-border bg-surface-2/60 p-3 transition-colors duration-150 hover:border-primary hover:bg-primary-soft/30"
                   >
                     <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm bg-surface text-link shadow-xs">
@@ -688,9 +718,9 @@ export function CustomizerScreen() {
         </section>
 
         {/* Right/End Live Multi-Viewport Preview Stage */}
-        <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xs">
+        <section className={cx("flex min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-surface shadow-xs xl:sticky xl:top-20", !previewOnly && "max-xl:hidden")}>
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-4 py-2.5">
-            <div className="flex items-center gap-1 rounded-sm bg-surface p-0.5 ring-1 ring-border">
+            <div className="flex max-w-full flex-wrap items-center gap-1 rounded-sm bg-surface p-0.5 ring-1 ring-border">
               {(
                 [
                   { key: "mobile", icon: Smartphone, label: t("preview.mobile") },
@@ -759,22 +789,11 @@ export function CustomizerScreen() {
             </div>
           ) : null}
 
-          <div className="flex min-h-[700px] justify-center overflow-x-auto bg-surface-3/60 p-4">
-            <div
-              style={{ width: VIEWPORT_WIDTHS[viewport], maxWidth: "100%" }}
-              className="overflow-hidden rounded-lg border border-border bg-surface shadow-md transition-[width] duration-300 ease-standard"
-            >
-              <iframe
-                key={`${previewLocale}-${previewTick}`}
-                src={previewHref}
-                title={t("preview.frameTitle")}
-                className="h-[720px] w-full border-0 bg-surface"
-              />
-            </div>
-          </div>
+          <PreviewFrame viewport={viewport} href={previewHref} title={t("preview.frameTitle")} />
         </section>
       </div>
 
+      )}
       {/* Conscious Publish Modal */}
       <Dialog open={publishOpen} onClose={() => setPublishOpen(false)} title={t("publishDialog.title")}>
         <div className="flex flex-col gap-4">

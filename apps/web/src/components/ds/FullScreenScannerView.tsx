@@ -13,12 +13,11 @@ import {
   Volume2,
   VolumeX,
   X,
-  Zap,
   ZoomIn
 } from "lucide-react";
 import QRCode from "qrcode";
-import { useCallback, useEffect, useRef, useState, type ChangeEvent } from "react";
-import { useLocale } from "next-intl";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ChangeEvent } from "react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   closePhoneScannerSession,
   createPhoneScannerSession,
@@ -66,12 +65,6 @@ export interface FullScreenScannerViewProps {
   /** Optional custom status pill shown after each scan (e.g. "Sent to PC"). */
   lastSentBanner?: string | null;
 }
-
-const LASER_DEMO_PAYLOADS = [
-  { raw: "FCFVWA000123", noteAr: "محاكاة تجريبية: سيريال كارت ASRock (Code 128)", noteEn: "Demo simulation: ASRock GPU Serial (Code 128)" },
-  { raw: "MAS-261217-0001", noteAr: "محاكاة تجريبية: كود استيكر المتجر MAS-261217-0001", noteEn: "Demo simulation: Store sticker code MAS-261217-0001" },
-  { raw: "سى-12400ب", noteAr: "محاكاة تجريبية: ليزر مع كيبورد عربي → تصحيح تلقائي SN-12400F", noteEn: "Demo simulation: Laser on Arabic keyboard → auto-fixed to SN-12400F" }
-] as const;
 
 function playScanBeep() {
   try {
@@ -202,21 +195,21 @@ function captureVisibleBand(
   return canvas;
 }
 
-function candidateBadge(kind: DetectedCodeCandidate["kind"], source: "barcode" | "ocr", isAr: boolean): { text: string; tone: string } {
+function candidateBadge(kind: DetectedCodeCandidate["kind"], source: "barcode" | "ocr", t: ReturnType<typeof useTranslations<"fullScreenScanner">>): { text: string; tone: string } {
   if (source === "ocr") {
-    if (kind === "serial") return { text: isAr ? "نص سيريال (OCR)" : "OCR Serial", tone: "bg-primary text-on-primary" };
-    if (kind === "part") return { text: isAr ? "رقم القطعة (OCR)" : "OCR Part No", tone: "bg-surface-3 text-text-2" };
-    return { text: isAr ? "نص (OCR)" : "OCR Text", tone: "bg-primary-soft text-link" };
+    if (kind === "serial") return { text: t("ocrSerial"), tone: "bg-primary text-on-primary" };
+    if (kind === "part") return { text: t("ocrPart"), tone: "bg-surface-3 text-text-2" };
+    return { text: t("ocrText"), tone: "bg-primary-soft text-link" };
   }
   switch (kind) {
     case "serial":
-      return { text: isAr ? "باركود سيريال 100%" : "Exact Serial Barcode", tone: "bg-success text-on-status" };
+      return { text: t("serialBarcode"), tone: "bg-success text-on-status" };
     case "part":
-      return { text: isAr ? "رقم القطعة (Part)" : "Part No", tone: "bg-surface-3 text-text-2" };
+      return { text: t("partNumber"), tone: "bg-surface-3 text-text-2" };
     case "ean":
-      return { text: "EAN / UPC", tone: "bg-surface-3 text-text-3" };
+      return { text: t("eanUpc"), tone: "bg-surface-3 text-text-3" };
     default:
-      return { text: isAr ? "باركود" : "Barcode", tone: "bg-primary-soft text-link" };
+      return { text: t("barcode"), tone: "bg-primary-soft text-link" };
   }
 }
 
@@ -235,20 +228,18 @@ export function FullScreenScannerView({
   subtitle,
   lastSentBanner
 }: FullScreenScannerViewProps) {
+  const t = useTranslations("fullScreenScanner");
   const locale = useLocale();
   const isAr = locale === "ar";
 
   const [panel, setPanel] = useState<ActivePanel>("camera");
   const [cameraState, setCameraState] = useState<CameraState>("idle");
   const [activeStream, setActiveStream] = useState<MediaStream | null>(null);
-  const [errorCode, setErrorCode] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState(false);
   const [lockFlash, setLockFlash] = useState(false);
   const [candidates, setCandidates] = useState<DetectedCodeCandidate[]>([]);
   const [manualInput, setManualInput] = useState("");
-  const [laserFlash, setLaserFlash] = useState(false);
-  const [laserDemoIdx, setLaserDemoIdx] = useState(0);
   const [soundOn, setSoundOn] = useState(true);
   const [torchSupported, setTorchSupported] = useState(false);
   const [torchOn, setTorchOn] = useState(false);
@@ -256,8 +247,8 @@ export function FullScreenScannerView({
   const [recentScans, setRecentScans] = useState<string[]>([]);
 
   // Phone-to-PC bridge state
-  const [bridgeState, setBridgeState] = useState<"idle" | "creating" | "ready" | "error">("idle");
-  const [bridgeToken, setBridgeToken] = useState<string | null>(null);
+  const [bridgeState, setBridgeState] = useState<"idle" | "creating" | "ready" | "retrying" | "error">("idle");
+  const [bridgeAttempt, setBridgeAttempt] = useState(0);
   const [bridgeQrUrl, setBridgeQrUrl] = useState<string | null>(null);
   const [bridgeLink, setBridgeLink] = useState<string | null>(null);
   const [bridgeMobileConnected, setBridgeMobileConnected] = useState(false);
@@ -271,8 +262,9 @@ export function FullScreenScannerView({
   const timerRef = useRef<number | null>(null);
   const runIdRef = useRef(0);
   const lastStopAtRef = useRef(0);
-  const lastCodeRef = useRef<{ code: string; at: number }>({ code: "", at: 0 });
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const lastCodeRef = useRef("");
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const processingRef = useRef(false);
   const slitCanvasRef = useRef<HTMLCanvasElement | null>(null);
   const onScanRef = useRef(onScan);
   const onCloseRef = useRef(onClose);
@@ -291,6 +283,13 @@ export function FullScreenScannerView({
   useEffect(() => {
     soundOnRef.current = soundOn;
   }, [soundOn]);
+
+  // The scanner may be opened from another modal. Keep keyboard focus in the top layer.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   const stopCamera = useCallback(() => {
     runIdRef.current += 1;
@@ -314,22 +313,16 @@ export function FullScreenScannerView({
 
   const handleClose = useCallback(() => {
     stopCamera();
-    if (bridgeToken) {
-      void closePhoneScannerSession(bridgeToken);
-    }
     onCloseRef.current?.();
-  }, [bridgeToken, stopCamera]);
+  }, [stopCamera]);
 
   const commitCode = useCallback(
     (raw: string, fromLiveCamera: boolean) => {
       const normalized = normalizeScannedSerial(raw);
       if (!normalized) return;
 
-      const now = Date.now();
-      if (fromLiveCamera && lastCodeRef.current.code === normalized && now - lastCodeRef.current.at < 1500) {
-        return;
-      }
-      lastCodeRef.current = { code: normalized, at: now };
+      if (fromLiveCamera && lastCodeRef.current === normalized) return;
+      lastCodeRef.current = normalized;
 
       setLockFlash(true);
       window.setTimeout(() => setLockFlash(false), 320);
@@ -364,14 +357,10 @@ export function FullScreenScannerView({
       pausedForPickerRef.current = true;
       setCandidates(ranked.slice(0, 6));
       if (ranked[0]) setManualInput(ranked[0].value);
-      setStatusMessage(
-        isAr
-          ? `تم اكتشاف ${ranked.length} أكواد — اضغط السيريال المطلوب:`
-          : `Found ${ranked.length} codes — tap the Serial No:`
-      );
+      setStatusMessage(t("candidatesFound", { count: ranked.length }));
       return true;
     },
-    [commitCode, isAr]
+    [commitCode, t]
   );
 
   /** Reliably binds activeStream to `<video>` after React mounts it. */
@@ -393,7 +382,6 @@ export function FullScreenScannerView({
     warmUpBarcodeEngine();
     const myRun = runIdRef.current;
     pausedForPickerRef.current = false;
-    setErrorCode(null);
     setStatusMessage(null);
     setCandidates([]);
 
@@ -419,7 +407,6 @@ export function FullScreenScannerView({
     } catch (err) {
       if (runIdRef.current !== myRun) return;
       const name = err instanceof Error ? err.name : String(err);
-      setErrorCode(name || null);
       if (name === "NotAllowedError" || name === "PermissionDeniedError" || name === "SecurityError") {
         setCameraState("denied");
       } else if (name === "NotFoundError" || name === "DevicesNotFoundError") {
@@ -480,14 +467,12 @@ export function FullScreenScannerView({
 
     if (runIdRef.current !== myRun) return;
 
+    pending1DRef.current = null;
     let tickCount = 0;
     let inFlight = false;
 
-    // Ultra-fast high-integrity live loop:
-    // 1. Hardware GPU BarcodeDetector FIRST on every tick when available (5ms, immune to Brave canvas fingerprinting!)
-    // 2. Exact laser-box aligned 18ms ZXing-C++ WASM slit (restricted to verified hardware formats only)
-    // 3. Every 4th tick: wider frame for rotated/inverted/QR/DataMatrix labels
-    // 4. 2-frame consensus for 1D linear codes (2D QR/DataMatrix lock on frame 1) -> ZERO random wrong numbers!
+    // A held label stays latched. Brief focus loss, pauses and single-frame misses must not resubmit it.
+    let emptySince: number | null = null;
     const is2DFormat = (fmt?: string) => {
       const f = (fmt ?? "").toLowerCase();
       return f.includes("qr") || f.includes("matrix") || f.includes("pdf417") || f.includes("aztec");
@@ -496,7 +481,7 @@ export function FullScreenScannerView({
     const pollLoop = async () => {
       if (runIdRef.current !== myRun) return;
       const v = videoRef.current;
-      if (!pausedForPickerRef.current && !zoomingRef.current && !inFlight && v && v.readyState >= 2 && v.videoWidth > 0) {
+      if (!processingRef.current && !pausedForPickerRef.current && !zoomingRef.current && !inFlight && v && v.readyState >= 2 && v.videoWidth > 0) {
         inFlight = true;
         tickCount += 1;
         try {
@@ -542,7 +527,13 @@ export function FullScreenScannerView({
           }
 
           if (runIdRef.current !== myRun) return;
-          if (ranked.length > 0) {
+          if (processingRef.current || pausedForPickerRef.current) ranked = [];
+          if (ranked.length === 0) {
+            const now = performance.now();
+            emptySince ??= now;
+            if (now - emptySince >= 1500) lastCodeRef.current = "";
+          } else {
+            emptySince = null;
             const top = ranked[0]!;
             const instantLock = fromNative || is2DFormat(top.format) || ranked.length > 1;
             if (instantLock) {
@@ -620,7 +611,7 @@ export function FullScreenScannerView({
         return;
       }
       // If the user is already typing inside the manual input, let the input handle it cleanly.
-      if (event.target === inputRef.current) return;
+      if (event.defaultPrevented || event.target instanceof HTMLInputElement || event.isComposing) return;
       const now = Date.now();
       if (now - lastKeyAt > 90) buffer = "";
       lastKeyAt = now;
@@ -649,6 +640,7 @@ export function FullScreenScannerView({
     let createdToken: string | null = null;
 
     async function runBridge() {
+      let polling = false;
       setBridgeState("creating");
       setBridgeError(null);
       setBridgeMobileConnected(false);
@@ -659,7 +651,6 @@ export function FullScreenScannerView({
           return;
         }
         createdToken = session.token;
-        setBridgeToken(session.token);
         const pathPrefix = isAr ? "/ar" : "";
         const url = `${window.location.origin}${pathPrefix}/scan/${session.token}`;
         setBridgeLink(url);
@@ -668,13 +659,33 @@ export function FullScreenScannerView({
         setBridgeQrUrl(qrDataUrl);
         setBridgeState("ready");
 
+        polling = true;
+        let failures = 0;
         let seq = 0;
         while (!cancelled) {
-          const data = await pollPhoneScannerEvents(session.token, seq, abortController.signal);
-          if (cancelled || !data || !data.active) break;
+          // Only retry the read. Replaying a phone push could count a piece twice.
+          let data;
+          try {
+            data = await pollPhoneScannerEvents(session.token, seq, abortController.signal);
+          } catch (err) {
+            if (cancelled) return;
+            if (++failures > 3) throw err;
+            setBridgeState("retrying");
+            await new Promise(resolve => window.setTimeout(resolve, 500 * 2 ** (failures - 1)));
+            continue;
+          }
+          if (cancelled) return;
+          if (!data?.active) {
+            setBridgeState("error");
+            setBridgeError(t("bridgeExpired"));
+            return;
+          }
+          failures = 0;
+          setBridgeState("ready");
           setBridgeMobileConnected(data.mobileConnected);
           for (const evt of data.events) {
-            if (evt.seq > seq) seq = evt.seq;
+            if (evt.seq <= seq) continue;
+            seq = evt.seq;
             commitCode(evt.code, false);
             if (!continuous && onCloseRef.current) {
               cancelled = true;
@@ -685,11 +696,7 @@ export function FullScreenScannerView({
       } catch (err) {
         if (!cancelled && !(err instanceof DOMException && err.name === "AbortError")) {
           setBridgeState("error");
-          setBridgeError(
-            isAr
-              ? "تعذر إنشاء جلسة الربط — تأكد أنك مسجل دخول بحساب موظف."
-              : "Could not start phone link — make sure you are signed in as staff."
-          );
+          setBridgeError(t(polling ? "bridgeLost" : "bridgeFailed"));
         }
       }
     }
@@ -701,9 +708,8 @@ export function FullScreenScannerView({
       if (createdToken) {
         void closePhoneScannerSession(createdToken);
       }
-      setBridgeToken(null);
     };
-  }, [panel, enablePhoneBridge, isAr, continuous, commitCode]);
+  }, [panel, enablePhoneBridge, isAr, continuous, commitCode, bridgeAttempt, t]);
 
   async function toggleTorch() {
     const track = streamRef.current?.getVideoTracks()[0];
@@ -745,26 +751,27 @@ export function FullScreenScannerView({
     const wide = captureVisibleBand(v, 0.72, 1280);
     const tight = captureVisibleBand(v, 0.30, 1100);
     if (!wide || !tight) return;
+    processingRef.current = true;
+    const startedRun = runIdRef.current;
     setBusyAction(true);
-    setStatusMessage(isAr ? "جاري فحص الباركود والنص المطبوع..." : "Checking barcode & printed text...");
+    setStatusMessage(t("checkingText"));
     try {
       const barcodes = await decodeBarcodesWithWasm(wide, true).catch(() => [] as DetectedCodeCandidate[]);
+      if (runIdRef.current !== startedRun) return;
       if (barcodes.some((b) => b.kind === "serial" || b.kind === "code")) {
         presentCandidates(barcodes, false, barcodes.length === 1);
         return;
       }
       const ocrCodes = await readHardwareTextWithOcr(tight).catch(() => [] as DetectedCodeCandidate[]);
+      if (runIdRef.current !== startedRun) return;
       const combined = rankDetectedCodes([...barcodes, ...ocrCodes]);
       if (combined.length > 0) {
         presentCandidates(combined, false, false);
       } else {
-        setStatusMessage(
-          isAr
-            ? "لم يُقرأ كود واضح — ضع الكود فقط داخل المستطيل المنقّط بإضاءة جيدة."
-            : "No clear serial read — center only the code inside the scan box."
-        );
+        setStatusMessage(t("unclearSerial"));
       }
     } finally {
+      processingRef.current = false;
       setBusyAction(false);
     }
   }
@@ -774,9 +781,11 @@ export function FullScreenScannerView({
     event.target.value = "";
     if (!file) return;
 
+    processingRef.current = true;
+    const startedRun = runIdRef.current;
     setBusyAction(true);
     setCandidates([]);
-    setStatusMessage(isAr ? "جاري قراءة الباركود..." : "Decoding barcode...");
+    setStatusMessage(t("decodingBarcode"));
     try {
       const url = URL.createObjectURL(file);
       const img = await new Promise<HTMLImageElement>((resolve, reject) => {
@@ -821,48 +830,36 @@ export function FullScreenScannerView({
         : await decodeBarcodesWithWasm(canvas, true).catch(() => [] as DetectedCodeCandidate[]);
 
       const barcodeRanked = rankDetectedCodes([...nativeCodes, ...wasmCodes]);
+      if (runIdRef.current !== startedRun) return;
       if (barcodeRanked.some((c) => c.kind === "serial" || c.kind === "code")) {
         presentCandidates(barcodeRanked, false, barcodeRanked.length === 1);
         return;
       }
 
-      setStatusMessage(isAr ? "لا يوجد باركود واضح — جاري قراءة النص المطبوع (OCR)..." : "No barcode found — reading printed text (OCR)...");
+      setStatusMessage(t("readingPhotoText"));
       const ocrCodes = await readHardwareTextWithOcr(canvas).catch(() => [] as DetectedCodeCandidate[]);
+      if (runIdRef.current !== startedRun) return;
       const combined = rankDetectedCodes([...barcodeRanked, ...ocrCodes]);
       if (combined.length > 0) {
         presentCandidates(combined, false, false);
       } else {
-        setStatusMessage(
-          isAr
-            ? "لم يُعثر على باركود أو سيريال واضح — قرّب الكاميرا من الملصق بإضاءة جيدة."
-            : "No barcode or serial found — move closer with good lighting."
-        );
+        setStatusMessage(t("unclearPhoto"));
       }
     } catch {
-      setStatusMessage(isAr ? "تعذر قراءة الصورة، حاول مرة أخرى." : "Could not read photo, try again.");
+      setStatusMessage(t("photoFailed"));
     } finally {
+      processingRef.current = false;
       setBusyAction(false);
     }
   }
 
-  function simulateLaserScan() {
-    const sample = LASER_DEMO_PAYLOADS[laserDemoIdx % LASER_DEMO_PAYLOADS.length]!;
-    setLaserDemoIdx((idx) => idx + 1);
-    setLaserFlash(true);
-    if (soundOnRef.current) playScanBeep();
-    const fixed = normalizeScannedSerial(sample.raw);
-    setManualInput(fixed);
-    setStatusMessage(isAr ? sample.noteAr : sample.noteEn);
-    inputRef.current?.focus();
-    window.setTimeout(() => setLaserFlash(false), 600);
-  }
-
   return (
-    <div
-      role="dialog"
+    <dialog
+      ref={dialogRef}
+      onCancel={event => { event.preventDefault(); if (onClose) handleClose(); }}
       aria-modal="true"
-      aria-label={isAr ? "ماسح الباركود والسيريال" : "Barcode & Serial Scanner"}
-      className="fixed inset-0 z-50 flex flex-col bg-black text-white"
+      aria-label={t("dialogLabel")}
+      className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden border-0 bg-black p-0 text-white open:flex"
     >
       {/* Hidden native camera photo capture input */}
       <input
@@ -881,7 +878,7 @@ export function FullScreenScannerView({
             <button
               type="button"
               onClick={handleClose}
-              aria-label={isAr ? "إغلاق" : "Close"}
+              aria-label={t("close")}
               className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
             >
               <X className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -889,14 +886,14 @@ export function FullScreenScannerView({
           ) : null}
           <div className="flex min-w-0 flex-col">
             <span className="truncate text-small font-bold text-white">
-              {isAr ? "ماسح السيريال والباركود" : "Serial & Barcode Scanner"}
+              {t("title")}
             </span>
             {subtitle ? (
               <span className="truncate text-[11px] font-medium text-emerald-300">{subtitle}</span>
             ) : cameraState === "active" && panel === "camera" ? (
               <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-300">
-                <span className="size-1.5 animate-pulse rounded-full bg-emerald-400" aria-hidden="true" />
-                {isAr ? "مسح تلقائي فوري" : "Live auto-scan active"}
+                <span className="size-1.5 animate-pulse motion-reduce:animate-none rounded-full bg-emerald-400" aria-hidden="true" />
+                {t("liveActive")}
               </span>
             ) : null}
           </div>
@@ -907,21 +904,21 @@ export function FullScreenScannerView({
             <button
               type="button"
               onClick={() => void cycleZoom()}
-              aria-label={isAr ? "تقريب الكاميرا" : "Toggle camera zoom"}
+              aria-label={t("zoomCamera")}
               className={cx(
                 "inline-flex h-10 items-center gap-1 rounded-full px-3 font-price text-caption font-bold backdrop-blur-sm transition-colors",
                 zoomRange.value > 1.2 ? "bg-primary text-on-primary" : "bg-white/15 text-white hover:bg-white/25"
               )}
             >
               <ZoomIn className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-              <span>{zoomRange.value.toFixed(1).replace(".0", "")}×</span>
+              <span>{t("zoomValue", { zoom: zoomRange.value.toFixed(1).replace(".0", "") })}</span>
             </button>
           ) : null}
           {panel === "camera" && torchSupported ? (
             <button
               type="button"
               onClick={() => void toggleTorch()}
-              aria-label={isAr ? "تشغيل الفلاش" : "Toggle flashlight"}
+              aria-label={t("toggleFlash")}
               className={cx(
                 "inline-flex size-10 items-center justify-center rounded-full backdrop-blur-sm transition-colors",
                 torchOn ? "bg-primary text-on-primary" : "bg-white/15 text-white hover:bg-white/25"
@@ -933,7 +930,7 @@ export function FullScreenScannerView({
           <button
             type="button"
             onClick={() => setSoundOn((prev) => !prev)}
-            aria-label={soundOn ? (isAr ? "كتم الصوت" : "Mute beep") : (isAr ? "تفعيل الصوت" : "Enable beep")}
+            aria-label={soundOn ? t("muteBeep") : t("enableBeep")}
             className="inline-flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
           >
             {soundOn ? <Volume2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" /> : <VolumeX className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />}
@@ -942,7 +939,11 @@ export function FullScreenScannerView({
       </header>
 
       {/* Main Content Area */}
-      <div className="relative flex min-h-0 flex-1 flex-col items-center justify-center overflow-hidden">
+      <div className={cx("relative flex min-h-0 flex-1 flex-col items-center gap-3",
+        panel === "camera" && cameraState === "active"
+          ? "justify-center overflow-hidden"
+          : "justify-center-safe overflow-y-auto overscroll-contain p-3"
+      )}>
         {panel === "camera" ? (
           <>
             {/* Full-screen live 1080p camera feed */}
@@ -974,23 +975,23 @@ export function FullScreenScannerView({
                   />
                 </div>
                 <span className="mt-3 rounded-full bg-black/65 px-3 py-1 text-caption font-medium text-white/90 backdrop-blur-xs">
-                  {isAr ? "ضع خطوط الباركود على الخط الأحمر" : "Align barcode bars along the red line"}
+                  {t("alignBarcode")}
                 </span>
               </div>
             ) : (
               /* Camera status / permission helper */
-              <div className="relative z-10 mx-4 flex w-full max-w-md flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-center text-text shadow-xl">
+              <div className="relative z-10 flex w-full max-w-md shrink-0 flex-col items-center gap-3 rounded-2xl border border-border bg-surface p-5 text-center text-text shadow-xl">
                 {cameraState === "denied" ? (
                   <>
                     <div className="inline-flex size-12 items-center justify-center rounded-2xl bg-warning-soft text-warning">
                       <AlertTriangle className="size-6" strokeWidth={ICON_STROKE} aria-hidden="true" />
                     </div>
                     <h3 className="m-0 text-h4 font-bold text-text">
-                      {isAr ? "المتصفح حظر إذن الكاميرا" : "Camera permission is blocked"}
+                      {t("permissionBlocked")}
                     </h3>
                     <ol className="m-0 flex list-decimal flex-col gap-1 ps-5 text-start text-small text-text-2">
-                      <li>{isAr ? "اضغط علامة القفل 🔒 أو الإعدادات بجانب رابط الموقع فوق." : "Tap the lock icon 🔒 next to the address bar."}</li>
-                      <li>{isAr ? "فعّل «الكاميرا / Camera» على السماح — وهتفتح تلقائياً." : "Switch Camera to Allow — it will open automatically."}</li>
+                      <li>{t("permissionSettings")}</li>
+                      <li>{t("permissionAllow")}</li>
                     </ol>
                   </>
                 ) : (
@@ -998,31 +999,22 @@ export function FullScreenScannerView({
                     <Camera className="size-8 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
                     <p className="m-0 text-small text-text-2">
                       {cameraState === "starting"
-                        ? isAr ? "جاري تشغيل الكاميرا..." : "Starting camera..."
+                        ? t("cameraStarting")
                         : cameraState === "busy"
-                          ? isAr ? "الكاميرا مستخدمة في تطبيق آخر. أغلقه ثم اضغط إعادة المحاولة." : "Camera is busy in another app."
+                          ? t("cameraBusy")
                           : cameraState === "no_camera"
-                            ? isAr ? "لا توجد كاميرا على هذا الجهاز — استخدم الموبايل (QR) أو سكانر USB." : "No camera found — use Phone QR or USB scanner."
+                            ? t("noCamera")
                             : cameraState === "insecure"
-                              ? isAr ? "الكاميرا تتطلب رابط HTTPS آمن." : "Live camera requires HTTPS."
-                              : isAr ? "الكاميرا المباشرة غير متاحة — يمكنك التصوير بالزر أدناه." : "Live camera unavailable — tap Snap Photo below."}
+                              ? t("insecureCamera")
+                              : t("unavailableCamera")}
                     </p>
                   </>
                 )}
-                {errorCode ? <span dir="ltr" className="font-mono text-[11px] text-text-3">{errorCode}</span> : null}
                 {cameraState !== "starting" ? (
                   <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
                     <Button type="button" variant="outline" size="sm" iconStart={RefreshCw} onClick={() => void startCamera()}>
-                      {isAr ? "إعادة المحاولة" : "Retry"}
+                      {t("retry")}
                     </Button>
-                    <Button type="button" variant="primary" size="sm" iconStart={ImagePlus} onClick={() => fileInputRef.current?.click()}>
-                      {isAr ? "تصوير / رفع صورة" : "Snap Photo"}
-                    </Button>
-                    {enablePhoneBridge ? (
-                      <Button type="button" variant="secondary" size="sm" iconStart={Smartphone} onClick={() => setPanel("phone")}>
-                        {isAr ? "المسح بالموبايل" : "Use Phone"}
-                      </Button>
-                    ) : null}
                   </div>
                 ) : null}
               </div>
@@ -1032,51 +1024,53 @@ export function FullScreenScannerView({
 
         {/* Phone-to-PC Live Bridge Panel (QR Code) */}
         {panel === "phone" && enablePhoneBridge ? (
-          <div className="relative z-10 mx-4 flex w-full max-w-md flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center text-text shadow-xl">
+          <div className="relative z-10 flex w-full max-w-md shrink-0 flex-col items-center gap-4 rounded-2xl border border-border bg-surface p-6 text-center text-text shadow-xl">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-soft text-link">
                 <Smartphone className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
               </span>
               <div className="text-start">
                 <h3 className="m-0 text-h4 font-bold text-text">
-                  {isAr ? "ربط الموبايل كسكانر مباشر للكمبيوتر" : "Pair Phone as Live PC Scanner"}
+                  {t("pairPhone")}
                 </h3>
                 <p className="m-0 text-caption text-text-3">
-                  {isAr ? "آمن ومشفّر · ينتهي تلقائياً بعد 15 دقيقة · لا يحتاج تسجيل دخول بالموبايل" : "Encrypted 15-min link · No admin login needed on phone"}
+                  {t("pairDetails")}
                 </p>
               </div>
             </div>
 
             {bridgeState === "creating" ? (
-              <p className="m-0 py-8 text-small text-text-2">{isAr ? "جاري إنشاء رابط آمن..." : "Creating secure link..."}</p>
+              <p className="m-0 py-8 text-small text-text-2">{t("creatingLink")}</p>
+            ) : bridgeState === "retrying" ? (
+              <p role="status" className="m-0 py-6 text-small text-text">{t("bridgeRetry")}</p>
             ) : bridgeState === "error" ? (
               <div className="flex flex-col items-center gap-2 py-4">
-                <p className="m-0 text-small font-semibold text-danger">{bridgeError}</p>
-                <Button type="button" variant="outline" size="sm" iconStart={RefreshCw} onClick={() => setPanel("camera")}>
-                  {isAr ? "العودة للكاميرا" : "Back to camera"}
+                <p role="alert" className="m-0 text-small font-semibold text-danger">{bridgeError}</p>
+                <Button type="button" variant="outline" size="sm" iconStart={RefreshCw} onClick={() => setBridgeAttempt(value => value + 1)}>
+                  {t("newPair")}
                 </Button>
               </div>
             ) : bridgeQrUrl ? (
               <>
                 <div className="rounded-2xl border border-border bg-white p-3 shadow-xs">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={bridgeQrUrl} alt="Phone scanner pairing QR code" className="size-52" />
+                  <img src={bridgeQrUrl} alt={t("pairQrAlt")} className="size-52" />
                 </div>
                 <div
-                  ref={laserBoxRef}
+                  role="status"
                   className={cx(
                     "inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-caption font-bold",
                     bridgeMobileConnected ? "bg-success-soft text-success" : "bg-primary-soft text-link"
                   )}
                 >
                   <span
-                    className={cx("size-2 rounded-full", bridgeMobileConnected ? "bg-success" : "animate-pulse bg-primary")}
+                    className={cx("size-2 rounded-full", bridgeMobileConnected ? "bg-success" : "animate-pulse motion-reduce:animate-none bg-primary")}
                     aria-hidden="true"
                   />
                   <span>
                     {bridgeMobileConnected
-                      ? isAr ? "الموبايل متصل الآن! وجّهه للباركود وهيسمّع هنا فوراً" : "Phone connected! Scan barcodes to send them here instantly"
-                      : isAr ? "صوّر رمز QR بكاميرا أي موبايل لفتحه كسكانر مباشر" : "Scan this QR with any phone camera to start scanning"}
+                      ? t("phoneConnected")
+                      : t("scanPairingQr")}
                   </span>
                 </div>
                 {bridgeLink ? (
@@ -1091,30 +1085,18 @@ export function FullScreenScannerView({
 
         {/* Manual / USB Laser Input Panel */}
         {panel === "manual" ? (
-          <div className="relative z-10 mx-4 flex w-full max-w-md flex-col gap-3 rounded-2xl border border-border bg-surface p-5 text-text shadow-xl">
+          <div className="relative z-10 flex w-full max-w-md shrink-0 flex-col gap-3 rounded-2xl border border-border bg-surface p-5 text-text shadow-xl">
             <div className="flex items-center justify-between gap-2">
               <h3 className="m-0 text-h4 font-bold text-text">
-                {isAr ? "جهاز السكانر USB / ليزر أو كتابة يدوية" : "USB / Laser Gun or Manual Input"}
+                {t("manualTitle")}
               </h3>
-              <button
-                type="button"
-                onClick={simulateLaserScan}
-                title={isAr ? "محاكاة تجريبية بدون جهاز فعلي" : "Demo simulation without hardware"}
-                className="inline-flex items-center gap-1 rounded-lg border border-border bg-surface-2 px-2 py-1 text-[11px] font-semibold text-text-2 hover:border-primary hover:text-link"
-              >
-                <Zap className="size-3 text-warning" strokeWidth={2} aria-hidden="true" />
-                <span>{isAr ? "محاكاة تجريبية" : "Demo Sim"}</span>
-              </button>
             </div>
             <p className="m-0 text-caption text-text-2">
-              {isAr
-                ? "أي جهاز ليزر USB أو Bluetooth بيشتغل هنا فورًا ككيبورد مع تصحيح تلقائي لو الويندوز على العربي."
-                : "Any USB/Bluetooth laser scanner types right into this field with automatic Arabic keyboard layout recovery."}
+              {t("manualHelp")}
             </p>
             <div className="relative flex gap-2">
               <div className="relative min-w-0 flex-1">
                 <input
-                  ref={inputRef}
                   type="text"
                   dir="ltr"
                   autoFocus
@@ -1126,18 +1108,14 @@ export function FullScreenScannerView({
                       commitCode(manualInput, false);
                     }
                   }}
-                  placeholder={isAr ? "امسح بالليزر أو اكتب السيريال..." : "Scan with laser or type serial..."}
-                  className={cx(
-                    "h-11 w-full rounded-xl border bg-bg px-3 font-mono text-small text-text focus:border-primary focus:outline-none",
-                    laserFlash ? "border-danger ring-2 ring-danger/30" : "border-border"
-                  )}
+                  aria-label={t("manualTitle")}
+                  autoComplete="off"
+                  placeholder={t("manualPlaceholder")}
+                  className="h-11 w-full rounded-xl border border-border-strong bg-bg px-3 font-mono text-small text-text focus:border-primary focus:outline-2 focus:outline-focus"
                 />
-                {laserFlash ? (
-                  <span aria-hidden="true" className="pointer-events-none absolute inset-x-2 top-1/2 h-0.5 -translate-y-1/2 bg-danger" />
-                ) : null}
               </div>
               <Button type="button" variant="primary" size="md" onClick={() => commitCode(manualInput, false)} disabled={!manualInput.trim()}>
-                {isAr ? "تأكيد" : "Apply"}
+                {t("apply")}
               </Button>
             </div>
           </div>
@@ -1145,9 +1123,13 @@ export function FullScreenScannerView({
 
         {/* Floating Status / Sent Banner / Multi-Barcode Picker Sheet */}
         {lastSentBanner || statusMessage || candidates.length > 0 || (continuous && recentScans.length > 0) ? (
-          <div className="absolute inset-x-3 bottom-3 z-20 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border border-border bg-surface/95 p-3.5 text-text shadow-xl backdrop-blur-md">
+          <div className={cx("z-20 mx-auto flex max-w-md flex-col gap-2 rounded-2xl border border-border bg-surface/95 p-3.5 text-text shadow-xl backdrop-blur-md",
+            panel === "camera" && cameraState === "active"
+              ? "absolute inset-x-3 bottom-3 max-h-[90%] overflow-y-auto"
+              : "w-full shrink-0"
+          )}>
             {lastSentBanner ? (
-              <div className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2 text-caption font-bold text-success">
+              <div role="status" className="flex items-center gap-2 rounded-xl bg-success-soft px-3 py-2 text-caption font-bold text-success">
                 <Check className="size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
                 <span className="truncate">{lastSentBanner}</span>
               </div>
@@ -1163,7 +1145,7 @@ export function FullScreenScannerView({
               <div className="flex flex-col gap-2">
                 <ul className="m-0 flex max-h-44 list-none flex-col gap-1.5 overflow-y-auto p-0">
                   {candidates.map((cand) => {
-                    const badge = candidateBadge(cand.kind, cand.source, isAr);
+                    const badge = candidateBadge(cand.kind, cand.source, t);
                     return (
                       <li key={`${cand.source}-${cand.kind}-${cand.value}`}>
                         <button
@@ -1188,11 +1170,18 @@ export function FullScreenScannerView({
                     dir="ltr"
                     value={manualInput}
                     onChange={(e) => setManualInput(e.target.value)}
-                    placeholder={isAr ? "تعديل السيريال..." : "Edit serial..."}
+                    onKeyDown={event => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        commitCode(manualInput, false);
+                      }
+                    }}
+                    aria-label={t("editSerial")}
+                    placeholder={t("editSerial")}
                     className="h-9 min-w-0 flex-1 rounded-xl border border-border bg-bg px-2.5 font-mono text-small text-text focus:border-primary focus:outline-none"
                   />
                   <Button type="button" variant="primary" size="sm" onClick={() => commitCode(manualInput, false)} disabled={!manualInput.trim()}>
-                    {isAr ? "استخدام" : "Use"}
+                    {t("useCode")}
                   </Button>
                   <button
                     type="button"
@@ -1203,7 +1192,7 @@ export function FullScreenScannerView({
                     }}
                     className="text-caption font-semibold text-text-3 hover:text-text"
                   >
-                    {isAr ? "تخطي" : "Clear"}
+                    {t("clear")}
                   </button>
                 </div>
               </div>
@@ -1212,7 +1201,7 @@ export function FullScreenScannerView({
             {continuous && recentScans.length > 0 && candidates.length === 0 ? (
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="text-caption font-bold text-success">
-                  {isAr ? `تم مسح (${recentScans.length}):` : `Scanned (${recentScans.length}):`}
+                  {t("scanned", { count: recentScans.length })}
                 </span>
                 {recentScans.slice(0, 4).map((code) => (
                   <span key={code} dir="ltr" className="rounded-lg bg-surface-2 px-2 py-0.5 font-mono text-[11px] font-semibold text-text">
@@ -1226,27 +1215,28 @@ export function FullScreenScannerView({
       </div>
 
       {/* Bottom Floating Pro Action Dock */}
-      <footer className="relative z-20 flex flex-wrap items-center justify-center gap-2 bg-black/90 px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+      <footer className="relative z-20 flex shrink-0 flex-wrap items-center justify-center gap-1.5 bg-black/90 px-2 pb-[max(0.85rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
         <button
           type="button"
+          aria-pressed={panel === "camera"}
           onClick={() => setPanel("camera")}
           className={cx(
-            "inline-flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-caption font-bold transition-colors",
+            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-caption font-bold sm:px-3.5 transition-colors",
             panel === "camera" ? "bg-primary text-on-primary" : "bg-white/12 text-white hover:bg-white/20"
           )}
         >
           <Camera className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          <span>{isAr ? "الكاميرا" : "Camera"}</span>
+          <span>{t("camera")}</span>
         </button>
 
         <button
           type="button"
           disabled={busyAction}
           onClick={() => fileInputRef.current?.click()}
-          className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-white/12 px-3.5 text-caption font-bold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-white/40"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/12 px-2 text-caption font-bold sm:px-3.5 text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-white/40"
         >
           <ImagePlus className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          <span>{busyAction ? (isAr ? "جاري..." : "Busy...") : (isAr ? "تصوير / صورة" : "Snap Photo")}</span>
+          <span>{busyAction ? t("busy") : t("snapPhoto")}</span>
         </button>
 
         {panel === "camera" && cameraState === "active" ? (
@@ -1254,50 +1244,52 @@ export function FullScreenScannerView({
             type="button"
             disabled={busyAction}
             onClick={() => void scanCurrentFrameWithOcr()}
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-white/12 px-3.5 text-caption font-bold text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-white/40"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-white/12 px-2 text-caption font-bold sm:px-3.5 text-white transition-colors hover:bg-white/20 disabled:cursor-not-allowed disabled:bg-white/5 disabled:text-white/40"
           >
             <FileText className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            <span>{isAr ? "نص (OCR)" : "Text OCR"}</span>
+            <span>{t("textOcr")}</span>
           </button>
         ) : null}
 
         {enablePhoneBridge ? (
           <button
             type="button"
+            aria-pressed={panel === "phone"}
             onClick={() => setPanel(panel === "phone" ? "camera" : "phone")}
             className={cx(
-              "inline-flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-caption font-bold transition-colors",
+              "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-caption font-bold sm:px-3.5 transition-colors",
               panel === "phone" ? "bg-primary text-on-primary" : "bg-white/12 text-white hover:bg-white/20"
             )}
           >
             <Smartphone className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            <span>{isAr ? "بالموبايل (QR)" : "Phone QR"}</span>
+            <span>{t("phoneQr")}</span>
           </button>
         ) : null}
 
         <button
           type="button"
+          aria-pressed={panel === "manual"}
           onClick={() => setPanel(panel === "manual" ? "camera" : "manual")}
           className={cx(
-            "inline-flex h-11 items-center gap-1.5 rounded-xl px-3.5 text-caption font-bold transition-colors",
+            "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl px-2 text-caption font-bold sm:px-3.5 transition-colors",
             panel === "manual" ? "bg-primary text-on-primary" : "bg-white/12 text-white hover:bg-white/20"
           )}
         >
           <Keyboard className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          <span>{isAr ? "ليزر / يدوي" : "Laser / Type"}</span>
+          <span>{t("laserOrType")}</span>
         </button>
 
         {continuous && onClose ? (
           <button
             type="button"
             onClick={handleClose}
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl bg-success px-4 text-caption font-bold text-on-status transition-opacity hover:opacity-90"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-success px-4 text-caption font-bold text-on-status transition-opacity hover:opacity-90"
           >
             <Check className="size-4" strokeWidth={2.2} aria-hidden="true" />
-            <span>{isAr ? "إنهاء" : "Done"}</span>
+            <span>{t("done")}</span>
           </button>
         ) : null}
       </footer>
-    </div>
+    </dialog>
   );
 }

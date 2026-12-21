@@ -10,14 +10,14 @@ import { useSubmit } from "../kit/use-submit";
 import { useRoleLabel } from "./use-role-label";
 import { formMessage } from "../form-message.ts";
 import { PermissionPicker } from "./PermissionPicker";
-import { roleCodeValid, sameSet } from "./user-rules.ts";
+import { ROLE_CODE_MAX, ROLE_NAME_MAX, roleCodeIssue, sameSet } from "./user-rules.ts";
 import { createRole, fetchPermissions, setRolePermissions, type StaffRole } from "./users-api";
 import { CloseIcon, PlusIcon, RefreshIcon, SaveIcon } from "@/components/ds/icons";
 import { cardClass } from "@/components/ds/Card";
 import { Button } from "../kit/Button";
 
 /** Create a role (`role` = null) or change the permissions of an existing one; both need the step-up code. */
-export function RoleEditor({ role, onSaved, onClose }: { role: StaffRole | null; onSaved: (id: string | null) => void; onClose: () => void }) {
+export function RoleEditor({ role, roles, onSaved, onClose }: { roles: readonly StaffRole[]; role: StaffRole | null; onSaved: (id: string | null) => void; onClose: () => void }) {
   const t = useTranslations("admin.users.roleEditor");
   const label = useRoleLabel();
   const permissions = useLoad(useCallback(() => fetchPermissions(), []));
@@ -25,7 +25,8 @@ export function RoleEditor({ role, onSaved, onClose }: { role: StaffRole | null;
   const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [selected, setSelected] = useState<string[]>(role?.permissionCodes ?? []);
-  const valid = role ? !sameSet(selected, role.permissionCodes) : roleCodeValid(code) && name.trim() !== "";
+  const issue = role ? null : roleCodeIssue(code, roles);
+  const valid = permissions.state.status === "ready" && (role ? !sameSet(selected, role.permissionCodes) : !issue && name.trim() !== "");
 
   async function save() {
     if (!valid) return;
@@ -39,7 +40,7 @@ export function RoleEditor({ role, onSaved, onClose }: { role: StaffRole | null;
           onSaved(created.id);
         }
       } catch (error) {
-        if (isConflict(error)) onSaved(null);
+        if (role && isConflict(error)) onSaved(null);
         throw error;
       }
     }, role ? t("saved") : t("created"));
@@ -54,8 +55,9 @@ export function RoleEditor({ role, onSaved, onClose }: { role: StaffRole | null;
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
         {role ? null : (
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField label={t("name")} name="name" value={name} onChange={setName} error={submit.errors.fields.name} />
-            <TextField label={t("code")} name="code" ltr value={code} onChange={setCode} error={submit.errors.fields.code} />
+            <TextField label={t("name")} name="name" maxLength={ROLE_NAME_MAX} value={name} onChange={setName} error={submit.errors.fields.name} />
+            <TextField label={t("code")} name="code" ltr value={code} maxLength={ROLE_CODE_MAX} onChange={setCode}
+              hint={t("codeHint")} error={code && issue ? t(issue) : submit.errors.fields.code} />
           </div>
         )}
         <h3 className="m-0 text-[15px] font-bold">{t("permissions")}</h3>

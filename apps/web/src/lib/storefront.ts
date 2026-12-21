@@ -1,3 +1,4 @@
+import { BRAND_NAME } from "@/lib/seo/brand";
 import "server-only";
 import { cache } from "react";
 import { unwrap, type Schemas } from "@mas/api-client";
@@ -107,7 +108,7 @@ export interface StorefrontData {
 }
 
 const FALLBACK: StorefrontData = {
-  storeName: "Mohamed Ali",
+  storeName: BRAND_NAME,
   announcementText: null,
   maintenance: { enabled: false, titleAr: null, titleEn: null, messageAr: null, messageEn: null, endsAtUtc: null },
   englishEnabled: true,
@@ -269,7 +270,7 @@ export const loadStorefront = cache(async function loadStorefront(forIndex = fal
 });
 
 /** Loads the unpublished customizer draft layout for an authorized staff member (never cached). */
-export async function loadStorefrontPreviewLayout(cookie: string | undefined): Promise<{ layout: StorefrontLayout; isDraftPreview: boolean } | null> {
+export const loadStorefrontPreviewLayout = cache(async function loadStorefrontPreviewLayout(cookie: string | undefined): Promise<{ layout: StorefrontLayout; isDraftPreview: boolean } | null> {
   if (!cookie) return null;
   try {
     const view = await unwrap(createServerApi({ fresh: true, cookie }).GET("/api/v1/storefront/layout/preview"));
@@ -278,4 +279,4 @@ export async function loadStorefrontPreviewLayout(cookie: string | undefined): P
   } catch {
     return null;
   }
-}
+});

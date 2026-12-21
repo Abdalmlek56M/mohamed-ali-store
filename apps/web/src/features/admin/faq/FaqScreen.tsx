@@ -55,7 +55,7 @@ export function FaqScreen() {
       header: t("columns.question"),
       cell: (faq) => (
         <button type="button" aria-current={faq.id === activeId ? "true" : undefined} onClick={() => select(faq.id)} className={`flex min-w-0 flex-col items-start gap-0.5 text-start ${faq.id === activeId ? "text-link" : ""}`}>
-          <span dir="auto" className="max-w-72 truncate font-bold [unicode-bidi:isolate]">{faq.questionAr}</span>
+          <span dir="auto" className="max-w-full font-bold [overflow-wrap:anywhere] [unicode-bidi:isolate] md:max-w-72">{faq.questionAr}</span>
           {faq.topic ? <span className="text-xs text-text-3">{faq.topic}</span> : null}
         </button>
       )
@@ -88,7 +88,7 @@ export function FaqScreen() {
       {state.status === "error" ? (
         <ErrorPanel message={t("failed")} retryLabel={t("retry")} onRetry={reload} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start">
           {state.status === "loading" ? <LoadingCard className="h-64" /> : (
             <DataTable label={t("title")} columns={columns} state={{ status: "ready", data: data.faqs }} onRetry={reload} rowKey={(faq) => faq.id} empty={t("empty")} />
           )}

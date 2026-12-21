@@ -39,3 +39,9 @@ public sealed record PartnerStatementLine(DateTimeOffset At, string Kind, string
 
 /// <summary>Estimated partner share of a POS sale (financed parts only).</summary>
 public sealed record PartnerSharePreview(Guid PartnerId, string PartnerName, decimal Amount);
+
+/// <summary>DEC-14 partner financing settlement recorded when a partner-financed unit is returned to its supplier.</summary>
+public sealed record PartnerReturnSettlementView(Guid Id, Guid SupplierReturnId, Guid PartnerId, string PartnerName,
+    Guid UnitId, decimal AcquisitionCost, decimal RecoveredAmount, decimal VarianceAmount, string SettlementType,
+    bool CashCollected, bool LossSharingEnabled, decimal PartnerDebtCreated, bool PriorSaleEarningReversed,
+    string OutcomeStatus, bool RequiresOwnerDecision, string? Note, Guid ActorUserAccountId, DateTimeOffset CreatedAtUtc);

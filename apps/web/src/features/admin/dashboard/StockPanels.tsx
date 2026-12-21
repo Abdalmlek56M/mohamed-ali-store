@@ -38,13 +38,14 @@ export function DemandPanel({ rows }: { rows: AdminDashboard["notifyMeDemand"] }
 export function AgingPanel({ aging }: { aging: DashboardData["stockAging"] }) {
   const t = useTranslations("admin.dashboard.aging");
   const locale = useLocale();
+  const showCost = aging.costTotal !== null;
   return (
     <Panel
-      title={<>{t("title")} <span className="text-small font-normal text-text-2">{t("summary", { count: aging.count, cost: formatEgp(aging.costTotal, locale) })}</span></>}
+      title={<>{t("title")} <span className="text-small font-normal text-text-2">{aging.costTotal === null ? t("count", { count: aging.count }) : t("summary", { count: aging.count, cost: formatEgp(aging.costTotal, locale) })}</span></>}
       action={<Link href="/admin/inventory" className={buttonClass({ size: "sm" })}><BoxIcon size={buttonIconSize("sm")} />{t("all")}</Link>}
     >
       {aging.oldest.length ? (
-        <PanelTable headers={[t("code"), t("part"), t("condition"), t("days"), t("cost")]}>
+        <PanelTable headers={[t("code"), t("part"), t("condition"), t("days"), ...(showCost ? [t("cost")] : [])]}>
           {aging.oldest.map((unit) => {
             const condition = parseCondition(unit.condition);
             return (
@@ -53,7 +54,7 @@ export function AgingPanel({ aging }: { aging: DashboardData["stockAging"] }) {
                 <td className={cell}><span dir="ltr">{unit.name}</span></td>
                 <td className={cell}>{condition ? <ConditionBadge condition={condition} /> : unit.condition}</td>
                 <td className={cell}>{t("daysValue", { count: unit.daysInStock })}</td>
-                <td className={`${cell} whitespace-nowrap font-price font-semibold tabular-nums`}>{formatEgp(unit.cost, locale)}</td>
+                {showCost ? <td className={`${cell} whitespace-nowrap font-price font-semibold tabular-nums`}>{unit.cost === null ? null : formatEgp(unit.cost, locale)}</td> : null}
               </tr>
             );
           })}
@@ -64,7 +65,7 @@ export function AgingPanel({ aging }: { aging: DashboardData["stockAging"] }) {
 }
 
 /** Each partner's share earned this month. */
-export function PartnersPanel({ rows }: { rows: DashboardData["partnerProfitsThisMonth"] }) {
+export function PartnersPanel({ rows }: { rows: NonNullable<DashboardData["partnerProfitsThisMonth"]> }) {
   const t = useTranslations("admin.dashboard.partners");
   const locale = useLocale();
   return (

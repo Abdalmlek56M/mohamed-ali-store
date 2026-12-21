@@ -46,7 +46,7 @@ function Body({ from, to, canViewVaults, canManage }: { from: string; to: string
       fetchExpenseSummary(from, to),
       fetchExpenseTypes(),
       fetchRecurringExpenses(),
-      canViewVaults ? fetchMoneyAccounts().catch(() => []) : Promise.resolve([]),
+      canViewVaults ? fetchMoneyAccounts() : Promise.resolve([]),
       PARTNERS_ENABLED ? fetchPartners().catch(() => []) : Promise.resolve([])
     ]);
     return { expenses, summary, types, recurring, accounts, partners };
@@ -101,7 +101,7 @@ function Body({ from, to, canViewVaults, canManage }: { from: string; to: string
         <StatCard label={t("kpi.sales")} icon={ShoppingBag} value={formatEgp(summary.grossSales, locale)} />
       </div>
 
-      <div className="grid gap-4 2xl:grid-cols-[minmax(0,1fr)_380px] 2xl:items-start">
+      <div className="grid min-w-0 grid-cols-1 gap-4 2xl:grid-cols-[minmax(0,1fr)_380px] 2xl:items-start">
         <DataTable label={t("title")} columns={columns} state={{ status: "ready", data: expenses }} onRetry={reload} rowKey={(expense) => expense.id} empty={t("empty")} />
         <section className="flex min-w-0 flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60">
           <h2 className="m-0 font-display text-h3 font-semibold text-text">{t("splits.title")}</h2>

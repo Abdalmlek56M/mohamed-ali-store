@@ -31,10 +31,13 @@ import { mediaUrl } from "@/lib/media";
 import { DragItem, DragSort } from "../kit/DragSort";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { PageHeader } from "../kit/PageHeader";
+import { BannerMediaPicker } from "./BannerMediaPicker";
 import { PasteImageButton } from "../kit/PasteImageButton";
 import { useToast } from "../kit/Toast";
 import { useImagePaste } from "../kit/use-image-paste";
 import { CheckField } from "../settings/CheckField";
+import { useBannerArtwork } from "./use-banner-artwork";
+import { saveBannerDraft } from "./banner-draft-rules";
 import { BannerCropModal, type BannerCropResult } from "./BannerCropModal";
 import {
   BANNER_DISPLAY_MODES,
@@ -44,6 +47,7 @@ import {
   BANNER_SIZE_GUIDE,
   BANNER_TONES,
   bannerFormValid,
+  cairoDateTimeLocalToIso,
   bannerScheduleState,
   bannerToForm,
   bannerVisual,
@@ -81,7 +85,7 @@ const SCHEDULE_TONE: Record<BannerScheduleState, BadgeTone> = {
 };
 
 /** Phase 4 Banner Studio: desktop + mobile artwork, interactive crop/focal point, size guidance, scheduling, and true multi-viewport live preview before publishing. */
-export function BannersScreen() {
+export function BannersScreen({ embedded = false, onChanged }: { embedded?: boolean; onChanged?: () => void } = {}) {
   const t = useTranslations("admin.banners");
   const hero = useTranslations("home.hero");
   const locale = useLocale();
@@ -96,12 +100,12 @@ export function BannersScreen() {
   const [previewDevice, setPreviewDevice] = useState<BannerTargetDevice>("desktop");
   const [previewLang, setPreviewLang] = useState<"ar" | "en">(isAr ? "ar" : "en");
   const [saving, setSaving] = useState(false);
-  const [uploadingId, setUploadingId] = useState<string | null>(null);
+  const artwork = useBannerArtwork();
   const [deleting, setDeleting] = useState<StoreBanner | null>(null);
   const [reordering, setReordering] = useState(false);
 
   const fileRef = useRef<HTMLInputElement | null>(null);
-  const [pendingUpload, setPendingUpload] = useState<{ banner: StoreBanner; target: BannerTargetDevice } | null>(null);
+  const [pendingUpload, setPendingUpload] = useState<BannerTargetDevice | null>(null);
   const [cropFile, setCropFile] = useState<File | null>(null);
 
   const banners = state.status === "ready" ? state.data : [];
@@ -110,7 +114,7 @@ export function BannersScreen() {
 
   function openNew() {
     setEditing(null);
-    setForm(emptyBannerForm(banners.length));
+    setForm({ ...emptyBannerForm(banners.length), placement: filterPlacement === "all" ? "hero" : filterPlacement });
     setPreviewDevice("desktop");
     setDrawerOpen(true);
   }
@@ -123,24 +127,34 @@ export function BannersScreen() {
   }
 
   async function handleSave() {
-    if (!bannerFormValid(form)) return;
+    if (saving || !bannerFormValid(form)) return;
+    const payload = formToBannerInput(form);
+    let saved = false;
     setSaving(true);
     try {
-      const payload = formToBannerInput(form);
-      if (editing) {
-        const updated = await updateBanner(editing.id, { ...payload, rowVersion: editing.rowVersion });
-        setEditing(updated);
-      } else {
-        const created = await createBanner(payload);
-        setEditing(created);
-        setForm(bannerToForm(created));
-      }
+      const updated = await saveBannerDraft(artwork.draft, payload.isActive, {
+        wasLive: editing?.isActive ?? false,
+        save: (isActive) => editing
+          ? updateBanner(editing.id, { ...payload, isActive, rowVersion: editing.rowVersion })
+          : createBanner({ ...payload, isActive }),
+        artwork: (banner, device, entry) => {
+          if (device === "mobile") return entry ? uploadBannerMobileImage(banner.id, entry.file) : removeBannerMobileImage(banner.id);
+          return entry ? uploadBannerImage(banner.id, entry.file) : removeBannerImage(banner.id);
+        },
+        applied: (banner, device) => {
+          saved = true;
+          setEditing(banner);
+          if (device) artwork.stage(device, undefined);
+        },
+        publish: (banner) => updateBanner(banner.id, { ...payload, rowVersion: banner.rowVersion })
+      });
+      setForm(bannerToForm(updated));
       toast(t("saved"));
-      reload();
     } catch {
-      toast(t("saveFailed"), "error");
+      toast(t(saved ? "partialSave" : "saveFailed"), "error");
     } finally {
       setSaving(false);
+      if (saved) { reload(); onChanged?.(); }
     }
   }
 
@@ -153,6 +167,7 @@ export function BannersScreen() {
       setDeleting(null);
       if (editing?.id === deleting.id) setDrawerOpen(false);
       reload();
+      onChanged?.();
     } catch {
       toast(t("saveFailed"), "error");
     } finally {
@@ -165,6 +180,7 @@ export function BannersScreen() {
     try {
       await reorderBanners(orderedIds);
       reload();
+      onChanged?.();
     } catch {
       toast(t("saveFailed"), "error");
     } finally {
@@ -194,75 +210,41 @@ export function BannersScreen() {
     void saveReorder(copy.map((b) => b.id));
   }
 
-  function triggerUpload(banner: StoreBanner, target: BannerTargetDevice) {
-    setPendingUpload({ banner, target });
+  function triggerUpload(target: BannerTargetDevice, banner?: StoreBanner) {
+    if (banner) openEdit(banner);
+    setPreviewDevice(target);
+    setPendingUpload(target);
     fileRef.current?.click();
   }
 
-  function openCropForFile(banner: StoreBanner, target: BannerTargetDevice, file: File) {
-    setPendingUpload({ banner, target });
+  function openCropForFile(target: BannerTargetDevice, file: File) {
+    setPendingUpload(target);
     setCropFile(file);
   }
 
-  async function handleCropConfirmed(result: BannerCropResult) {
+  function handleCropConfirmed(result: BannerCropResult) {
     if (!pendingUpload) return;
-    const { banner, target } = pendingUpload;
-    setUploadingId(banner.id);
-    try {
-      let updated =
-        target === "mobile"
-          ? await uploadBannerMobileImage(banner.id, result.file)
-          : await uploadBannerImage(banner.id, result.file);
-
-      // Persist chosen focal coordinates in the same workflow.
-      const nextForm = bannerToForm(updated);
-      const patchedForm: BannerFormState =
-        target === "mobile"
-          ? { ...nextForm, mobileFocalX: result.focalX, mobileFocalY: result.focalY }
-          : { ...nextForm, focalX: result.focalX, focalY: result.focalY };
-      updated = await updateBanner(updated.id, { ...formToBannerInput(patchedForm), rowVersion: updated.rowVersion });
-
-      if (editing?.id === updated.id) {
-        setEditing(updated);
-        setForm(bannerToForm(updated));
-      }
-      toast(t("imageUploaded"));
-      setCropFile(null);
-      setPendingUpload(null);
-      reload();
-    } catch {
-      toast(t("imageFailed"), "error");
-    } finally {
-      setUploadingId(null);
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    artwork.stage(pendingUpload, result.file);
+    setPreviewDevice(pendingUpload);
+    set(pendingUpload === "mobile"
+      ? { mobileFocalX: result.focalX, mobileFocalY: result.focalY }
+      : { focalX: result.focalX, focalY: result.focalY });
+    setCropFile(null);
+    setPendingUpload(null);
+    if (fileRef.current) fileRef.current.value = "";
   }
 
-  async function handleRemoveImage(bannerId: string, target: BannerTargetDevice) {
-    setUploadingId(bannerId);
-    try {
-      const updated =
-        target === "mobile"
-          ? await removeBannerMobileImage(bannerId)
-          : await removeBannerImage(bannerId);
-      if (editing?.id === updated.id) {
-        setEditing(updated);
-        setForm(bannerToForm(updated));
-      }
-      toast(t("imageRemoved"));
-      reload();
-    } catch {
-      toast(t("imageFailed"), "error");
-    } finally {
-      setUploadingId(null);
-    }
+  function closeDrawer() {
+    if (saving) return;
+    artwork.clear();
+    setDrawerOpen(false);
+    setPendingUpload(null);
+    setCropFile(null);
   }
 
   const pasteHandlers = useImagePaste(
-    (file) => {
-      if (editing) openCropForFile(editing, previewDevice, file);
-    },
-    !drawerOpen || !editing || uploadingId !== null
+    (file) => openCropForFile(previewDevice, file),
+    !drawerOpen || saving || !!cropFile
   );
 
   if (state.status === "loading") return <LoadingCard className="h-64" />;
@@ -276,11 +258,12 @@ export function BannersScreen() {
   const previewSubtitle = previewIsAr ? (form.subtitleAr || form.subtitleEn) : (form.subtitleEn || form.subtitleAr);
   const previewHref = resolveBannerHref(form.linkType, form.linkTarget);
   const previewCta = previewIsAr ? (form.ctaLabelAr || form.ctaLabelEn) : (form.ctaLabelEn || form.ctaLabelAr);
-  const desktopImgUrl = editing?.imageStorageKey ? mediaUrl(editing.imageStorageKey) : undefined;
-  const mobileImgUrl = editing?.mobileImageStorageKey ? mediaUrl(editing.mobileImageStorageKey) : undefined;
-  const activePreviewImg = previewDevice === "mobile" ? (mobileImgUrl ?? desktopImgUrl) : desktopImgUrl;
-  const activeFocalX = previewDevice === "mobile" ? form.mobileFocalX : form.focalX;
-  const activeFocalY = previewDevice === "mobile" ? form.mobileFocalY : form.focalY;
+  const desktopImgUrl = artwork.draft.desktop !== undefined ? artwork.draft.desktop?.url : editing?.imageStorageKey ? mediaUrl(editing.imageStorageKey) : undefined;
+  const mobileImgUrl = artwork.draft.mobile !== undefined ? artwork.draft.mobile?.url : editing?.mobileImageStorageKey ? mediaUrl(editing.mobileImageStorageKey) : undefined;
+  const activePreviewImg = previewDevice === "mobile" ? (mobileImgUrl ?? desktopImgUrl) : (desktopImgUrl ?? mobileImgUrl);
+  const showingMobileArtwork = Boolean(mobileImgUrl && (!desktopImgUrl || previewDevice === "mobile"));
+  const activeFocalX = showingMobileArtwork ? form.mobileFocalX : form.focalX;
+  const activeFocalY = showingMobileArtwork ? form.mobileFocalY : form.focalY;
   const sizeGuide = BANNER_SIZE_GUIDE[form.placement];
 
   function handlePreviewFocalClick(event: MouseEvent<HTMLButtonElement>) {
@@ -288,7 +271,7 @@ export function BannersScreen() {
     if (box.width <= 0 || box.height <= 0) return;
     const x = clampFocal(((event.clientX - box.left) / box.width) * 100);
     const y = clampFocal(((event.clientY - box.top) / box.height) * 100);
-    if (previewDevice === "mobile") set({ mobileFocalX: x, mobileFocalY: y });
+    if (showingMobileArtwork) set({ mobileFocalX: x, mobileFocalY: y });
     else set({ focalX: x, focalY: y });
   }
 
@@ -307,7 +290,12 @@ export function BannersScreen() {
         }}
       />
 
-      <PageHeader
+      {embedded ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="m-0 font-display text-h3 font-bold text-text">{t("title")}</h2>
+          <Button size="sm" variant="primary" iconStart={Plus} onClick={openNew}>{t("new")}</Button>
+        </div>
+      ) : <PageHeader
         title={t("title")}
         actions={
           <div className="flex flex-wrap items-center gap-2">
@@ -319,7 +307,7 @@ export function BannersScreen() {
             </Button>
           </div>
         }
-      />
+      />}
 
       {/* Placement Filter Tabs + Size Guide Bar */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -372,14 +360,16 @@ export function BannersScreen() {
                   <div className="p-3">
                     <PromoBanner
                       size="sm"
+                      placement={BANNER_PLACEMENTS.find((p) => p === banner.placement) ?? "hero"}
                       tone={(BANNER_TONES.find((k) => k === banner.tone) ?? "navy")}
                       title={title}
                       {...(subtitle ? { text: subtitle } : {})}
                       ctaLabel={cta || hero(href === "/builder" ? "builder.cta" : "details")}
                       href={href}
-                      {...bannerVisual(href, banner.imageStorageKey ? mediaUrl(banner.imageStorageKey) : banner.mobileImageStorageKey ? mediaUrl(banner.mobileImageStorageKey) : undefined)}
-                      {...(banner.imageStorageKey ? { imageSrc: mediaUrl(banner.imageStorageKey) } : {})}
-                      {...(banner.mobileImageStorageKey ? { mobileImageSrc: mediaUrl(banner.mobileImageStorageKey) } : {})}
+                      {...bannerVisual(href,
+                        banner.imageStorageKey ? mediaUrl(banner.imageStorageKey) : undefined,
+                        banner.mobileImageStorageKey ? mediaUrl(banner.mobileImageStorageKey) : undefined
+                      )}
                       focalX={banner.focalX}
                       focalY={banner.focalY}
                       mobileFocalX={banner.mobileFocalX}
@@ -440,8 +430,8 @@ export function BannersScreen() {
                         size="sm"
                         variant="outline"
                         iconStart={Monitor}
-                        loading={uploadingId === banner.id}
-                        onClick={() => triggerUpload(banner, "desktop")}
+                        loading={saving}
+                        onClick={() => triggerUpload("desktop", banner)}
                       >
                         {banner.imageStorageKey ? t("replaceDesktop") : t("uploadDesktop")}
                       </Button>
@@ -449,8 +439,8 @@ export function BannersScreen() {
                         size="sm"
                         variant="outline"
                         iconStart={Smartphone}
-                        loading={uploadingId === banner.id}
-                        onClick={() => triggerUpload(banner, "mobile")}
+                        loading={saving}
+                        onClick={() => triggerUpload("mobile", banner)}
                       >
                         {banner.mobileImageStorageKey ? t("replaceMobile") : t("uploadMobile")}
                       </Button>
@@ -468,20 +458,49 @@ export function BannersScreen() {
 
       <Drawer
         open={drawerOpen}
-        onClose={() => setDrawerOpen(false)}
+        onClose={closeDrawer}
         title={editing ? t("editTitle") : t("new")}
         side="end"
         wide
       >
         <form
           className="flex flex-col gap-4"
+          inert={saving}
           {...pasteHandlers}
           onSubmit={(event) => {
             event.preventDefault();
             void handleSave();
           }}
         >
-          {/* True Live Multi-Viewport Preview BEFORE Activating */}
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Select
+              label={t("fields.placement")}
+              value={form.placement}
+              onChange={(event) => set({ placement: event.target.value as BannerPlacement })}
+            >
+              {BANNER_PLACEMENTS.map((p) => (
+                <option key={p} value={p}>{t(`placements.${p}`)}</option>
+              ))}
+            </Select>
+            <Select
+              label={t("fields.tone")}
+              value={form.tone}
+              onChange={(event) => set({ tone: event.target.value as BannerTone })}
+            >
+              {BANNER_TONES.map((tone) => (
+                <option key={tone} value={tone}>{t(`tones.${tone}`)}</option>
+              ))}
+            </Select>
+            <TextField
+              label={t("fields.sortOrder")}
+              type="number"
+              dir="ltr"
+              value={form.sortOrder}
+              onChange={(event) => set({ sortOrder: event.target.value })}
+            />
+          </div>
+
+          {/* Artwork preview before activating the campaign. */}
           <div className="flex flex-col gap-2 rounded-xl border border-border bg-surface-2/70 p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -527,6 +546,8 @@ export function BannersScreen() {
 
             <div dir={previewIsAr ? "rtl" : "ltr"} className={cx("mx-auto w-full transition-[max-width] duration-200", previewDevice === "mobile" ? "max-w-[375px]" : "max-w-full")}>
               <PromoBanner
+                placement={form.placement}
+                previewDevice={showingMobileArtwork ? "mobile" : "desktop"}
                 size={form.placement === "hero" ? "lg" : "sm"}
                 tone={form.tone}
                 title={previewTitle}
@@ -534,7 +555,6 @@ export function BannersScreen() {
                 ctaLabel={previewCta || hero(previewHref === "/builder" ? "builder.cta" : "details")}
                 href={previewHref}
                 {...bannerVisual(previewHref, activePreviewImg)}
-                {...(activePreviewImg ? { imageSrc: activePreviewImg } : {})}
                 focalX={activeFocalX}
                 focalY={activeFocalY}
                 mobileFocalX={form.mobileFocalX}
@@ -570,35 +590,40 @@ export function BannersScreen() {
             ) : null}
           </div>
 
-          {/* Artwork Slots (Desktop + Mobile) with Size Guide & Paste Support */}
+          {artwork.changed ? <p role="status" className="rounded-xl bg-primary-soft p-3 text-small text-text">
+            {t(editing?.isActive ? "liveArtworkHint" : "stagedHint")}
+          </p> : null}
+
+          <p className="m-0 text-small text-text-2">{t("safeArea")}</p>
           <div className="grid gap-3 rounded-xl border border-border bg-surface-2/40 p-3 sm:grid-cols-2">
             {(["desktop", "mobile"] as const).map((target) => {
-              const hasImg = target === "mobile" ? Boolean(editing?.mobileImageStorageKey) : Boolean(editing?.imageStorageKey);
+              const hasImg = target === "mobile" ? Boolean(mobileImgUrl) : Boolean(desktopImgUrl);
+              const savedImage = target === "mobile" ? editing?.mobileImageStorageKey : editing?.imageStorageKey;
               const spec = sizeGuide[target];
               return (
                 <div key={target} className="flex flex-col gap-2 rounded-md border border-border bg-surface p-3">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 text-small font-semibold text-text">
                       {target === "desktop" ? <Monitor className="size-4 text-link" strokeWidth={ICON_STROKE} /> : <Smartphone className="size-4 text-link" strokeWidth={ICON_STROKE} />}
                       {t(`artwork.${target}`)}
                     </span>
                     <span dir="ltr" className="font-mono text-caption text-text-3">{spec.label}</span>
                   </div>
-                  {editing ? (
-                    <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                       <Button
                         type="button"
                         size="sm"
                         variant="outline"
                         iconStart={ImagePlus}
-                        loading={uploadingId === editing.id}
-                        onClick={() => triggerUpload(editing, target)}
+                        loading={saving}
+                        onClick={() => triggerUpload(target)}
                       >
                         {hasImg ? t("replaceImage") : t("uploadImage")}
                       </Button>
+                      <BannerMediaPicker device={target} disabled={saving} onPick={file => openCropForFile(target, file)} />
                       <PasteImageButton
-                        onImage={(file) => openCropForFile(editing, target, file)}
-                        disabled={uploadingId === editing.id}
+                        onImage={(file) => openCropForFile(target, file)}
+                        disabled={saving}
                       />
                       {hasImg ? (
                         <IconButton
@@ -606,14 +631,11 @@ export function BannersScreen() {
                           variant="ghost"
                           icon={X}
                           label={t("removeImage")}
-                          disabled={uploadingId === editing.id}
-                          onClick={() => void handleRemoveImage(editing.id, target)}
+                          disabled={saving}
+                          onClick={() => artwork.stage(target, savedImage ? null : undefined)}
                         />
                       ) : null}
-                    </div>
-                  ) : (
-                    <p className="m-0 text-caption text-text-3">{t("artwork.saveFirst")}</p>
-                  )}
+                  </div>
                 </div>
               );
             })}
@@ -660,34 +682,6 @@ export function BannersScreen() {
             />
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Select
-              label={t("fields.placement")}
-              value={form.placement}
-              onChange={(event) => set({ placement: event.target.value as BannerPlacement })}
-            >
-              {BANNER_PLACEMENTS.map((p) => (
-                <option key={p} value={p}>{t(`placements.${p}`)}</option>
-              ))}
-            </Select>
-            <Select
-              label={t("fields.tone")}
-              value={form.tone}
-              onChange={(event) => set({ tone: event.target.value as BannerTone })}
-            >
-              {BANNER_TONES.map((tone) => (
-                <option key={tone} value={tone}>{t(`tones.${tone}`)}</option>
-              ))}
-            </Select>
-            <TextField
-              label={t("fields.sortOrder")}
-              type="number"
-              dir="ltr"
-              value={form.sortOrder}
-              onChange={(event) => set({ sortOrder: event.target.value })}
-            />
-          </div>
-
           <div className="grid gap-3 sm:grid-cols-2">
             <Select
               label={t("fields.displayMode")}
@@ -731,9 +725,11 @@ export function BannersScreen() {
             ) : null}
           </div>
 
+          <p className="m-0 text-small font-semibold text-text">{t("cairoSchedule")}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <TextField
               label={t("fields.startsAt")}
+              error={form.startsAt && !cairoDateTimeLocalToIso(form.startsAt) ? t("invalidTime") : undefined}
               type="datetime-local"
               dir="ltr"
               value={form.startsAt}
@@ -741,6 +737,7 @@ export function BannersScreen() {
             />
             <TextField
               label={t("fields.endsAt")}
+              error={form.endsAt && !cairoDateTimeLocalToIso(form.endsAt) ? t("invalidTime") : undefined}
               type="datetime-local"
               dir="ltr"
               value={form.endsAt}
@@ -758,7 +755,7 @@ export function BannersScreen() {
             <Button type="submit" variant="primary" iconStart={Save} loading={saving} disabled={!bannerFormValid(form)}>
               {t("save")}
             </Button>
-            <Button type="button" variant="ghost" onClick={() => setDrawerOpen(false)}>
+            <Button type="button" variant="ghost" onClick={closeDrawer}>
               {t("cancel")}
             </Button>
           </div>
@@ -766,26 +763,14 @@ export function BannersScreen() {
       </Drawer>
 
       <BannerCropModal
-        key={cropFile ? `${pendingUpload?.banner.id}-${pendingUpload?.target}-${cropFile.name}-${cropFile.size}` : "closed"}
+        key={cropFile ? `${editing?.id}-${pendingUpload}-${cropFile.name}-${cropFile.size}` : "closed"}
         open={cropFile !== null && pendingUpload !== null}
         file={cropFile}
-        placement={
-          pendingUpload
-            ? (BANNER_PLACEMENTS.find((p) => p === pendingUpload.banner.placement) ?? "hero")
-            : form.placement
-        }
-        target={pendingUpload?.target ?? "desktop"}
-        initialFocalX={
-          pendingUpload?.target === "mobile"
-            ? (pendingUpload?.banner.mobileFocalX ?? 50)
-            : (pendingUpload?.banner.focalX ?? 50)
-        }
-        initialFocalY={
-          pendingUpload?.target === "mobile"
-            ? (pendingUpload?.banner.mobileFocalY ?? 50)
-            : (pendingUpload?.banner.focalY ?? 50)
-        }
-        busy={uploadingId !== null}
+        placement={form.placement}
+        target={pendingUpload ?? "desktop"}
+        initialFocalX={pendingUpload === "mobile" ? form.mobileFocalX : form.focalX}
+        initialFocalY={pendingUpload === "mobile" ? form.mobileFocalY : form.focalY}
+        busy={saving}
         onClose={() => {
           setCropFile(null);
           setPendingUpload(null);

@@ -31,8 +31,8 @@ public sealed record OrderLinks(Uri TrackingBase, Uri InvoiceBase, Uri WarrantyL
 
     public string AdminOrderUrl(Guid orderId) => $"{TrackingBase.GetLeftPart(UriPartial.Authority)}/admin/orders/{orderId}";
 
-    /// <summary>Warranty search page opened with the invoice number (the warranty QR on the invoice).</summary>
-    public string WarrantyLookupUrl(string invoiceNumber) => $"{WarrantyLookupBase.ToString().TrimEnd('/')}?q={Uri.EscapeDataString(invoiceNumber)}";
+    /// <summary>Public warranty search page for the invoice QR and email.</summary>
+    public string WarrantyLookupUrl() => WarrantyLookupBase.GetLeftPart(UriPartial.Path);
 }
 
 /// <summary>Queues customer order/return emails and internal admin alerts on the encrypted email outbox.</summary>
@@ -78,7 +78,7 @@ public static class OrderEmails
         if (invoice is null) return;
         await EnqueueAsync(outbox, links, order, OrderEmailMessage.Invoiced, invoice.Value.Number, links.InvoiceUrl(invoice.Value.AccessToken),
             cancellationToken, warrantyEnabled: warrantyEnabled,
-            warrantyLookupUrl: warrantyEnabled ? links.WarrantyLookupUrl(invoice.Value.Number) : null,
+            warrantyLookupUrl: warrantyEnabled ? links.WarrantyLookupUrl() : null,
             language: language);
     }
 
@@ -89,6 +89,7 @@ public static class OrderEmails
         if (ret.OrderId is not Guid orderId) return;
         var detail = await orders.GetAdminOrderDetailAsync(orderId, includeSerials: false, includeContact: true, includeCosts: false, cancellationToken: cancellationToken);
         var order = detail.Order;
+        if (order.Status == OrderStatus.Cancelled && ret.Category == ReturnCategory.NotReceived && ret.RefundAmount == 0m) return;
         if (string.IsNullOrWhiteSpace(order.CustomerEmail)) return;
         var itemName = ret.ItemName ?? order.Items.FirstOrDefault(i => i.Id == ret.OrderItemId)?.Name ?? order.Reference;
         await outbox.EnqueueAsync(IdentityEmailOutboxWriter.ReturnUpdateKind, order.UserAccountId,
@@ -137,8 +138,23 @@ public static class OrderEmails
             cancellationToken);
     }
 
-    /// <summary>The ordered lines and the totals the customer sees on the order (the same numbers as the tracking and invoice pages).</summary>
-    public static OrderEmailSummary SummaryOf(OrderView order) => new(
-        order.Items.Select(item => new OrderEmailLine(item.Name, item.Quantity, item.LineTotal)).ToList(),
-        order.Subtotal, order.CouponDiscount, order.DeliveryFee, order.Total, order.Remaining);
+    /// <summary>The ordered lines and the totals the customer sees on the order (pre-coupon lines/subtotal so Subtotal - CouponDiscount + DeliveryFee == Total).</summary>
+    public static OrderEmailSummary SummaryOf(OrderView order)
+    {
+        var preCouponSubtotal = decimal.Round(order.Subtotal + order.CouponDiscount, 2);
+        var useOfferAdjustedLines = order.CouponDiscount > 0m
+            && decimal.Round(order.Items.Sum(item => Math.Max(0m, decimal.Round(item.LineTotal - (item.OfferDiscountAmount ?? 0m), 2))), 2) == preCouponSubtotal;
+        var lines = order.Items.Select(item =>
+        {
+            var lineTotal = order.CouponDiscount <= 0m
+                ? Math.Max(0m, decimal.Round(item.LineTotal - item.DiscountAmount, 2))
+                : useOfferAdjustedLines
+                    ? Math.Max(0m, decimal.Round(item.LineTotal - (item.OfferDiscountAmount ?? 0m), 2))
+                    : order.Items.Count == 1
+                        ? preCouponSubtotal
+                        : Math.Max(0m, decimal.Round(item.LineTotal - (item.OfferDiscountAmount ?? 0m), 2));
+            return new OrderEmailLine(item.Name, item.Quantity, lineTotal);
+        }).ToList();
+        return new OrderEmailSummary(lines, preCouponSubtotal, order.CouponDiscount, order.DeliveryFee, order.Total, order.Remaining);
+    }
 }

@@ -161,6 +161,7 @@ public sealed class ContentFaqService(
         var faq = await db.ContentFaqs.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new StorefrontException(404, "FAQ was not found.");
         TrashRules.MoveToTrash(faq, actorId, timeProvider.GetUtcNow().ToUniversalTime());
+        faq.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
     }
 

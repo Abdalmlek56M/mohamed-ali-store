@@ -9,6 +9,7 @@ public static class IdentityRateLimitPolicies
     public const string EmailChange = "identity-email-change";
     public const string EmailChangeConfirm = "identity-email-change-confirm";
     public const string EmailCodeRequest = "identity-email-code-request";
+    public const string StepUpRequest = "identity-step-up-request";
     public const string EmailCodeVerify = "identity-email-code-verify";
     public const string CustomerRequest = "customer-request";
     public const string RequestPhoto = "request-photo";
@@ -28,27 +29,31 @@ public static class IdentityRateLimitPolicies
 
 public static class IdentityRateLimiting
 {
-    private static readonly ConcurrentDictionary<string, DateTimeOffset> LastAuditByPartition = new();
-
-    private static bool ShouldAuditRejection(string ip, string policyName)
+    private static bool ShouldAuditRejection(
+        ConcurrentDictionary<string, DateTimeOffset> lastAuditByPartition,
+        string ip,
+        string policyName,
+        TimeProvider timeProvider)
     {
-        var now = DateTimeOffset.UtcNow;
+        var now = timeProvider.GetUtcNow();
         var key = $"{policyName}:{ip}";
-        if (LastAuditByPartition.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(1))
+        if (lastAuditByPartition.TryGetValue(key, out var last) && now - last < TimeSpan.FromMinutes(1))
             return false;
-        if (LastAuditByPartition.Count > 4096) LastAuditByPartition.Clear();
-        LastAuditByPartition[key] = now;
+        if (lastAuditByPartition.Count > 4096) lastAuditByPartition.Clear();
+        lastAuditByPartition[key] = now;
         return true;
     }
 
     public static IServiceCollection AddIdentityRateLimiting(this IServiceCollection services)
     {
+        var lastAuditByPartition = new ConcurrentDictionary<string, DateTimeOffset>();
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.EmailChange, 10, TimeSpan.FromHours(1));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.EmailChangeConfirm, 20, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.EmailCodeRequest, 10, TimeSpan.FromHours(1));
+            AddFixedWindowPolicy(options, IdentityRateLimitPolicies.StepUpRequest, 60, TimeSpan.FromHours(1));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.EmailCodeVerify, 20, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.CustomerRequest, 5, TimeSpan.FromMinutes(10));
             AddFixedWindowPolicy(options, IdentityRateLimitPolicies.RequestPhoto, 20, TimeSpan.FromMinutes(10));
@@ -73,7 +78,8 @@ public static class IdentityRateLimiting
                 context.Response.Headers.RetryAfter = RetryAfterSeconds(policyName);
 
                 var ip = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
-                if (!ShouldAuditRejection(ip, policyName))
+                var timeProvider = context.RequestServices.GetRequiredService<TimeProvider>();
+                if (!ShouldAuditRejection(lastAuditByPartition, ip, policyName, timeProvider))
                     return;
 
                 var auditWriter = context.RequestServices.GetRequiredService<ISecurityAuditWriter>();
@@ -123,7 +129,8 @@ public static class IdentityRateLimiting
             or IdentityRateLimitPolicies.BuilderCompute or IdentityRateLimitPolicies.ScannerBridgePush => "60",
         IdentityRateLimitPolicies.Checkout or IdentityRateLimitPolicies.WarrantyLookup or IdentityRateLimitPolicies.CouponCheck
             or IdentityRateLimitPolicies.BuilderSave or IdentityRateLimitPolicies.BuilderReaction or IdentityRateLimitPolicies.BuilderView
-            or IdentityRateLimitPolicies.ReviewWrite or IdentityRateLimitPolicies.ArticleView or IdentityRateLimitPolicies.RequestPhoto => "600",
+            or IdentityRateLimitPolicies.ReviewWrite or IdentityRateLimitPolicies.ArticleView or IdentityRateLimitPolicies.RequestPhoto
+            or IdentityRateLimitPolicies.CustomerRequest => "600",
         _ => "3600"
     };
 
@@ -132,6 +139,7 @@ public static class IdentityRateLimiting
         IdentityRateLimitPolicies.EmailChange => "Identity.EmailChange.RateLimited",
         IdentityRateLimitPolicies.EmailChangeConfirm => "Identity.EmailChange.Confirm.RateLimited",
         IdentityRateLimitPolicies.EmailCodeRequest => "Identity.EmailCode.Request.RateLimited",
+        IdentityRateLimitPolicies.StepUpRequest => "Identity.StepUp.Request.RateLimited",
         IdentityRateLimitPolicies.EmailCodeVerify => "Identity.EmailCode.Verify.RateLimited",
         IdentityRateLimitPolicies.CustomerRequest => "Request.Submit.RateLimited",
         IdentityRateLimitPolicies.RequestPhoto => "Request.Photo.RateLimited",

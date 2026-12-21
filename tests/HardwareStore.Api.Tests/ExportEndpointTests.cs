@@ -3,6 +3,7 @@ using System.Net;
 using System.Text;
 using System.Text.Json;
 using System.Xml.Linq;
+using HardwareStore.Common.Domain;
 using HardwareStore.Modules.Purchasing;
 using HardwareStore.Modules.Retail;
 using Microsoft.EntityFrameworkCore;
@@ -162,5 +163,51 @@ public sealed class ExportEndpointTests(OwnerBootstrapPostgreSqlFixture fixture)
         Assert.Equal("xml", metadata["expenses"].GetProperty("format").GetString());
         Assert.Equal(HardwareStore.Common.Domain.BusinessDay.Of(DateTimeOffset.UtcNow, RetailSales.BusinessZone).AddDays(-30).ToString("yyyy-MM-dd"), metadata["expenses"].GetProperty("from").GetString());
         Assert.All(events, item => Assert.Equal("User", item.ActorKind));
+    }
+
+    [Fact]
+    public async Task Stocktake_export_audits_the_download_and_rejects_rows_beyond_the_shared_limit()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        const string inventoryReader = "inventory-export@example.test";
+        await AdminApiFactory.StaffAsync(database, inventoryReader, "Inventory.View");
+        await using var factory = AdminApiFactory.Create(database.ConnectionString);
+        using var client = await AdminApiFactory.SignedInAsync(factory, inventoryReader);
+        var retail = database.CreateRetailServices();
+        await retail.PublishedItemAsync("Unscanned export item", 1, 1000m, cost: 500m);
+        using var scope = factory.Services.CreateScope();
+        var stocktakes = scope.ServiceProvider.GetRequiredService<StocktakeService>();
+        var actor = Guid.NewGuid();
+        var session = await stocktakes.CreateAsync(new StocktakeCreateRequest("Export count", null), actor);
+        var url = $"/api/v1/admin/retail/stocktakes/{session.Id}/export?format=csv";
+
+        using var exported = await client.GetAsync(url);
+        var csv = Lines(await CsvAsync(exported));
+        Assert.Equal("no-store", exported.Headers.CacheControl!.ToString());
+        Assert.DoesNotContain("cost", csv[0]);
+        Assert.DoesNotContain("serial", csv[0]);
+        Assert.Contains("Missing", csv[1]);
+        Assert.Contains("Unscanned export item", csv[1]);
+
+        await using var db = database.CreateRetailContext();
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO stocktake_scans (id, session_id, scanned_code, outcome, scanned_by_user_account_id, scanned_at_utc)
+            SELECT gen_random_uuid(), {session.Id}, 'barcode-' || n, 'Unknown', {actor}, now()
+            FROM generate_series(1, {ExportRules.MaxRows}) AS n
+            """);
+
+        using var rejected = await client.GetAsync(url);
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+        Assert.Null(rejected.Content.Headers.ContentDisposition);
+
+        await using var audit = database.CreateAuditContext();
+        var entry = Assert.Single(await audit.SecurityAuditEvents.AsNoTracking()
+            .Where(item => item.EventType == ExportRunner.ExportedEvent).ToListAsync());
+        using var doc = JsonDocument.Parse(entry.SafeMetadata);
+        var metadata = doc.RootElement;
+        Assert.Equal("stocktake", metadata.GetProperty("dataset").GetString());
+        Assert.Equal(session.Id, metadata.GetProperty("sessionId").GetGuid());
+        Assert.Equal("csv", metadata.GetProperty("format").GetString());
+        Assert.Equal(1, metadata.GetProperty("rows").GetInt32());
     }
 }

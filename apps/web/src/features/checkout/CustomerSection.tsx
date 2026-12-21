@@ -51,7 +51,7 @@ export function CustomerSection({ form, set, errors, showLogin, onLogin }: Secti
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField
           label={t("email")} name="email" type="email" dir="ltr" autoComplete="email"
-          value={form.email} onChange={(e) => set("email", e.target.value)}
+          value={form.email} onChange={(e) => set("email", e.target.value)} error={error("email")}
         />
         {form.email.trim() ? (
           <TextField

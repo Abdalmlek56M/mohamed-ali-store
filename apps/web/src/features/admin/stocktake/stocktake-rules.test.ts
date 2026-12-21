@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  validScanLength,
   stocktakeOutcomeKey,
   stocktakeOutcomeTone,
   stocktakeProgress,
@@ -35,4 +36,9 @@ describe("stocktake rules", () => {
     assert.equal(stocktakeProgress(12, 10), 100);
     assert.equal(stocktakeProgress(-1, 10), 0);
   });
+});
+
+it("retains the whole stocktake code or rejects an overlong scan", () => {
+  assert.equal(validScanLength(" " + "1".repeat(128) + " "), true);
+  assert.equal(validScanLength("1".repeat(129)), false);
 });

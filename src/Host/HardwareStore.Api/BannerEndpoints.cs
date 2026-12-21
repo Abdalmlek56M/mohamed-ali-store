@@ -10,7 +10,7 @@ public static class BannerEndpoints
 
     public static IEndpointRouteBuilder MapBannerEndpoints(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/api/v1/content/banners", GetPublicAsync).AllowAnonymous().CacheOutput("public-content");
+        endpoints.MapGet("/api/v1/content/banners", GetPublicAsync).AllowAnonymous();
 
         var admin = endpoints.MapGroup("/api/v1/admin/content/banners");
         admin.MapGet("", ListAdminAsync).RequirePermission(ContentPermission);
@@ -60,13 +60,14 @@ public static class BannerEndpoints
         Guid id,
         BannerService banners,
         ICatalogMediaStorage storage,
+        IEnumerable<IMediaReferenceGuard> referenceGuards,
+        ILogger<Program> logger,
         CancellationToken cancellationToken)
     {
         var deleted = await banners.DeleteAsync(id, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(deleted.DesktopImageKey))
-            await storage.DeleteStorageKeyAsync(deleted.DesktopImageKey, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(deleted.MobileImageKey))
-            await storage.DeleteStorageKeyAsync(deleted.MobileImageKey, cancellationToken);
+        await DeleteUnusedImageAsync(deleted.DesktopImageKey, storage, referenceGuards, logger);
+        if (!string.Equals(deleted.MobileImageKey, deleted.DesktopImageKey, StringComparison.Ordinal))
+            await DeleteUnusedImageAsync(deleted.MobileImageKey, storage, referenceGuards, logger);
         return TypedResults.NoContent();
     }
 
@@ -81,6 +82,8 @@ public static class BannerEndpoints
         HttpContext context,
         BannerService banners,
         ICatalogMediaStorage storage,
+        IEnumerable<IMediaReferenceGuard> referenceGuards,
+        ILogger<Program> logger,
         CatalogMediaOptions options,
         CancellationToken cancellationToken)
     {
@@ -88,9 +91,12 @@ public static class BannerEndpoints
         var key = await storage.SaveAssetImageAsync("banners", id, Guid.NewGuid(), upload, cancellationToken);
         BannerImageChange change;
         try { change = await banners.SetImageAsync(id, key, cancellationToken); }
-        catch { await storage.DeleteStorageKeyAsync(key, CancellationToken.None); throw; }
-        if (!string.IsNullOrWhiteSpace(change.PreviousKey))
-            await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
+        catch
+        {
+            await DeleteUnusedImageAsync(key, storage, referenceGuards, logger);
+            throw;
+        }
+        await DeleteUnusedImageAsync(change.PreviousKey, storage, referenceGuards, logger);
         return TypedResults.Ok(change.Banner);
     }
 
@@ -98,11 +104,12 @@ public static class BannerEndpoints
         Guid id,
         BannerService banners,
         ICatalogMediaStorage storage,
+        IEnumerable<IMediaReferenceGuard> referenceGuards,
+        ILogger<Program> logger,
         CancellationToken cancellationToken)
     {
         var change = await banners.SetImageAsync(id, null, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(change.PreviousKey))
-            await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
+        await DeleteUnusedImageAsync(change.PreviousKey, storage, referenceGuards, logger);
         return TypedResults.Ok(change.Banner);
     }
 
@@ -111,6 +118,8 @@ public static class BannerEndpoints
         HttpContext context,
         BannerService banners,
         ICatalogMediaStorage storage,
+        IEnumerable<IMediaReferenceGuard> referenceGuards,
+        ILogger<Program> logger,
         CatalogMediaOptions options,
         CancellationToken cancellationToken)
     {
@@ -118,9 +127,12 @@ public static class BannerEndpoints
         var key = await storage.SaveAssetImageAsync("banners", id, Guid.NewGuid(), upload, cancellationToken);
         BannerImageChange change;
         try { change = await banners.SetMobileImageAsync(id, key, cancellationToken); }
-        catch { await storage.DeleteStorageKeyAsync(key, CancellationToken.None); throw; }
-        if (!string.IsNullOrWhiteSpace(change.PreviousKey))
-            await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
+        catch
+        {
+            await DeleteUnusedImageAsync(key, storage, referenceGuards, logger);
+            throw;
+        }
+        await DeleteUnusedImageAsync(change.PreviousKey, storage, referenceGuards, logger);
         return TypedResults.Ok(change.Banner);
     }
 
@@ -128,11 +140,34 @@ public static class BannerEndpoints
         Guid id,
         BannerService banners,
         ICatalogMediaStorage storage,
+        IEnumerable<IMediaReferenceGuard> referenceGuards,
+        ILogger<Program> logger,
         CancellationToken cancellationToken)
     {
         var change = await banners.SetMobileImageAsync(id, null, cancellationToken);
-        if (!string.IsNullOrWhiteSpace(change.PreviousKey))
-            await storage.DeleteStorageKeyAsync(change.PreviousKey, cancellationToken);
+        await DeleteUnusedImageAsync(change.PreviousKey, storage, referenceGuards, logger);
         return TypedResults.Ok(change.Banner);
+    }
+
+    private static async Task DeleteUnusedImageAsync(
+        string? key,
+        ICatalogMediaStorage storage,
+        IEnumerable<IMediaReferenceGuard> referenceGuards,
+        ILogger<Program> logger)
+    {
+        if (string.IsNullOrWhiteSpace(key)) return;
+
+        try
+        {
+            foreach (var guard in referenceGuards)
+                if ((await guard.FindReferencesAsync(key, CancellationToken.None)).Count > 0)
+                    return;
+
+            await storage.DeleteStorageKeyAsync(key, CancellationToken.None);
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning(exception, "Unable to clean up banner image {StorageKey}", key);
+        }
     }
 }

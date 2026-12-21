@@ -11,11 +11,16 @@ export type ShippingRates = Schemas["ShippingRatesView"];
 
 const api = () => browserApi();
 
-export const fetchCustomers = (query: { search?: string; page: number }) =>
-  required(unwrap(api().GET("/api/v1/admin/customers", { params: { query } })));
+export const fetchCustomers = (query: { search?: string; page: number }, signal?: AbortSignal) =>
+  required(unwrap(api().GET("/api/v1/admin/customers", { params: { query }, signal })));
 
 export const fetchCustomer = (id: string) =>
   required(unwrap(api().GET("/api/v1/admin/customers/{id}", { params: { path: { id } } })));
+
+export const mergeCustomer = (targetId: string, sourceAccountId: string, headers: Record<string, string>) =>
+  required(unwrap(api().POST("/api/v1/admin/customers/{id}/merge", {
+    params: { path: { id: targetId } }, headers, body: { sourceAccountId }
+  })));
 
 export const fetchCustomerViewAs = (id: string) =>
   required(unwrap(api().GET("/api/v1/admin/customers/{id}/view-as", { params: { path: { id } } })));

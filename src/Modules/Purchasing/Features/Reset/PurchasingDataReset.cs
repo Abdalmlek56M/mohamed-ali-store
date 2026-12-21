@@ -7,7 +7,10 @@ namespace HardwareStore.Modules.Purchasing;
 /// <summary>The Purchasing part of the "stock" reset: purchases, their lines and the sellers.</summary>
 public sealed class PurchasingDataReset(IDbContextFactory<PurchasingDbContext> contextFactory) : IDataResetSource
 {
-    private static readonly string[] StockTables = ["purchase_lines", "purchases", "sellers"];
+    private static readonly string[] StockTables =
+    [
+        "supplier_credit_entries", "purchase_receipt_batch_lines", "purchase_receipt_batches", "purchase_payments", "purchase_lines", "purchases", "sellers"
+    ];
 
     public async Task<int> ResetAsync(IReadOnlySet<string> sections, CancellationToken cancellationToken = default)
     {

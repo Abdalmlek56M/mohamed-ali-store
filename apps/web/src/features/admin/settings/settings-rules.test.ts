@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   SETTINGS_FILTERS,
+  SETTINGS_SECTIONS,
   backupForm,
   backupValue,
   invoiceForm,
@@ -10,8 +11,6 @@ import {
   languageValue,
   leadSourcesForm,
   leadSourcesValue,
-  reviewsForm,
-  reviewsValue,
   salesForm,
   salesValue,
   settingsSection,
@@ -36,6 +35,11 @@ describe("settings sections", () => {
     assert.equal(settingsSection("shipping"), "shipping");
     assert.equal(settingsSection("backup"), "backup");
     assert.equal(settingsSection("nope"), "store-info");
+  });
+
+  it("excludes deferred reviews and resolves old reviews links to the store data", () => {
+    assert.ok(!SETTINGS_SECTIONS.some((section: string) => section === "reviews"));
+    assert.equal(settingsSection("reviews"), SETTINGS_FILTERS.section);
   });
 });
 
@@ -110,11 +114,7 @@ describe("text sections", () => {
     );
   });
 
-  it("reads and writes reviews, language and invoice", () => {
-    const reviews = reviewsValue({ ...reviewsForm({}), minimumCountToShowStars: "" });
-    assert.equal(reviews.minimumCountToShowStars, 0);
-    assert.equal(reviewsForm({ enabled: true, minimumCountToShowStars: 4 }).minimumCountToShowStars, "4");
-
+  it("reads and writes language and invoice", () => {
     assert.deepEqual(languageValue({ defaultLanguage: "en", englishEnabled: false }), {
       defaultLanguage: "en",
       englishEnabled: false
@@ -162,6 +162,13 @@ describe("list sections", () => {
     });
     assert.deepEqual([sales.reservationHours, sales.posMaxDiscountPercent], [0, 7.5]);
     assert.equal(salesForm({}).posMaxDiscountPercent, "10");
+    assert.equal("requireSerialOrReasonOnDelivery" in salesValue(salesForm({})), false);
+    for (const enabled of [false, true]) {
+      const settings = { reservationHours: 24, requireSerialOrReasonOnDelivery: enabled };
+      const result = salesValue(salesForm(settings));
+      assert.ok("requireSerialOrReasonOnDelivery" in result);
+      assert.equal(result.requireSerialOrReasonOnDelivery, enabled);
+    }
 
     const watermark = watermarkValue({
       ...watermarkForm({}),

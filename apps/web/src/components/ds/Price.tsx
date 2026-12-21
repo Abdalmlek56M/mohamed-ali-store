@@ -13,6 +13,8 @@ const CURRENT: Record<PriceSize, string> = {
 const CURRENCY: Record<PriceSize, string> = { xl: "text-h4", md: "text-small", sm: "text-caption" };
 
 interface PriceProps {
+  /** Keep catalog selectors off order totals, sticky duplicates and unrelated prices. */
+  productAmount?: boolean;
   amount: number;
   /** Original price, shown struck through beside the current one. */
   previousAmount?: number;
@@ -25,7 +27,7 @@ interface PriceProps {
 }
 
 /** Current price, optional old price and saving. Currency: "EGP" in English, "ج.م" in Arabic. */
-export function Price({ amount, previousAmount, size = "md", showSaving = false, soldOut = false, className }: PriceProps) {
+export function Price({ amount, previousAmount, size = "md", showSaving = false, soldOut = false, className, productAmount }: PriceProps) {
   const t = useTranslations("ds");
   const currency = t("currency");
   const saving = previousAmount !== undefined && previousAmount > amount ? previousAmount - amount : 0;
@@ -34,11 +36,11 @@ export function Price({ amount, previousAmount, size = "md", showSaving = false,
     <div className={cx("flex flex-col gap-0.5", className)}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <span className={cx(CURRENT[size], "whitespace-nowrap tabular-nums", soldOut ? "text-text-3 line-through" : "text-price-ink")}>
-          <bdi>{formatAmount(amount)}</bdi> <span className={cx(CURRENCY[size], "font-sans font-semibold")}>{currency}</span>
+          <bdi className={productAmount ? "product-price" : undefined}>{formatAmount(amount)}</bdi> <span className={cx(CURRENCY[size], "font-sans font-semibold")}>{currency}</span>
         </span>
         {previousAmount !== undefined && previousAmount > amount ? (
           <span className="whitespace-nowrap font-price text-price-sm tabular-nums text-text-3 line-through">
-            <bdi>{formatAmount(previousAmount)}</bdi> <span className="font-sans">{currency}</span>
+            <bdi className={productAmount ? "product-old-price" : undefined}>{formatAmount(previousAmount)}</bdi> <span className="font-sans">{currency}</span>
           </span>
         ) : null}
       </div>

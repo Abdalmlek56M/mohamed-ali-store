@@ -1,4 +1,6 @@
+using System.Text.Json;
 using HardwareStore.Common.Domain;
+using HardwareStore.Modules.Auditing;
 using HardwareStore.Modules.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -19,7 +21,8 @@ public sealed class StepUpRequiredException(string detail)
 /// </summary>
 public sealed class StepUpService(
     IDbContextFactory<IdentityDbContext> contextFactory,
-    EmailCodeService codes)
+    EmailCodeService codes,
+    ISecurityAuditWriter auditWriter)
 {
     /// <summary>Request header that carries the code.</summary>
     public const string HeaderName = "X-Step-Up-Code";
@@ -43,9 +46,24 @@ public sealed class StepUpService(
         var account = await FindActiveAsync(db, accountId, cancellationToken);
         var check = await codes.VerifyAsync(db, account.NormalizedEmail, code.Trim(), EmailCodePurpose.StepUp, cancellationToken);
         if (!check.Succeeded)
+        {
+            await auditWriter.WriteAsync(
+                new SecurityAuditEntry(
+                    "Identity.StepUp.Failed",
+                    "Rejected",
+                    "User",
+                    ActorUserAccountId: accountId,
+                    SubjectUserAccountId: accountId,
+                    SafeMetadata: JsonSerializer.Serialize(new
+                    {
+                        reason = check.AttemptsLeft > 0 ? "InvalidCode" : "InvalidOrExpiredCode",
+                        attemptsLeft = check.AttemptsLeft
+                    })),
+                cancellationToken);
             throw new StepUpRequiredException(check.AttemptsLeft > 0
                 ? $"The code is wrong. {check.AttemptsLeft} tries left."
                 : "The code is wrong or expired. Request a new one.");
+        }
     }
 
     private static async Task<StepUpAccount> FindActiveAsync(

@@ -123,6 +123,10 @@ public sealed class AuditLogTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
         Assert.Equal("Price", change.Field);
         Assert.Equal(1000m, change.Before!.GetValue<decimal>());
         Assert.Equal(1250m, change.After!.GetValue<decimal>());
+        var listed = Assert.Single((await client.GetFromJsonAsync<EntryPage>($"{Api}/entries?entity=stock_items"))!.Items);
+        Assert.Equal(item.ModelName, Assert.Single(listed.LinkedNames!).Value);
+        var details = await client.GetFromJsonAsync<Entry>($"{Api}/entries/{entry.Id}");
+        Assert.Equal(item.ModelName, details!.LinkedNames![item.Id]);
     }
 
     [Fact]

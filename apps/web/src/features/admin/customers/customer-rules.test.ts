@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { blacklistEntry, customerTab, governorateName, monthYear, orderChannelKey, warrantyStateKey } from "./customer-rules.ts";
+import { blacklistEntry, canConfirmCustomerMerge, canOpenCustomerMerge, customerMergeProblem, customerTab, governorateName, monthYear, orderChannelKey, warrantyStateKey } from "./customer-rules.ts";
 
 describe("customer helpers", () => {
   it("falls back to the first tab for an unknown one", () => {
@@ -36,5 +36,31 @@ describe("customer helpers", () => {
     assert.equal(orderChannelKey("Pickup"), "Other");
     assert.equal(warrantyStateKey("Active"), "Active");
     assert.equal(warrantyStateKey("Something"), "Other");
+  });
+});
+
+describe("customer merge", () => {
+  it("requires both permissions and an active account that has not been merged", () => {
+    const active = { isActive: true, mergedIntoAccountId: null };
+    const hasBoth = () => true;
+    assert.equal(canOpenCustomerMerge(active, hasBoth), true);
+    assert.equal(canOpenCustomerMerge(active, (permission) => permission === "Customers.View"), false);
+    assert.equal(canOpenCustomerMerge(active, (permission) => permission === "Customers.Manage"), false);
+    assert.equal(canOpenCustomerMerge({ ...active, isActive: false }, hasBoth), false);
+    assert.equal(canOpenCustomerMerge({ ...active, mergedIntoAccountId: "other" }, hasBoth), false);
+  });
+
+  it("requires a different source and explicit acknowledgement", () => {
+    assert.equal(canConfirmCustomerMerge("keep", "duplicate", true), true);
+    assert.equal(canConfirmCustomerMerge("keep", "duplicate", false), false);
+    assert.equal(canConfirmCustomerMerge("keep", "keep", true), false);
+    assert.equal(canConfirmCustomerMerge("keep", undefined, true), false);
+  });
+
+  it("maps both server refusals without treating other failures as business decisions", () => {
+    assert.equal(customerMergeProblem("CUSTOMER_MERGE_SUPPLIER_SOURCE"), "supplierSource");
+    assert.equal(customerMergeProblem("CUSTOMER_MERGE_ACTIVE_RESTRICTION"), "activeRestriction");
+    assert.equal(customerMergeProblem("OTHER_CONFLICT"), "failed");
+    assert.equal(customerMergeProblem(undefined), "failed");
   });
 });

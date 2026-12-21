@@ -8,12 +8,14 @@ namespace HardwareStore.Modules.Identity;
 /// </summary>
 public static class PersonClassificationPolicy
 {
+    internal const string CustomerRoleCode = "Customer";
+
     public static void ApplyForRoles(Person person, IEnumerable<string> roleCodes)
     {
-        var roles = roleCodes.ToHashSet(StringComparer.Ordinal);
-        if (roles.Contains("Customer"))
+        var roles = roleCodes.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        if (roles.Contains(CustomerRoleCode))
             person.IsCustomer = true;
-        if (roles.Any(code => !string.Equals(code, "Customer", StringComparison.Ordinal)))
+        if (roles.Any(code => !string.Equals(code, CustomerRoleCode, StringComparison.OrdinalIgnoreCase)))
             person.IsEmployee = true;
     }
 }

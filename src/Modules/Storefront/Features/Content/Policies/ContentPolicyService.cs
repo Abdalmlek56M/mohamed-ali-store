@@ -51,6 +51,8 @@ public sealed class ContentPolicyService(
         if (!ContentPolicyKind.All.Contains(kind, StringComparer.Ordinal))
             throw new StorefrontException(400, "Unsupported policy kind.");
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await LockKindAsync(db, kind, cancellationToken);
         var latest = await db.ContentPolicies
             .Where(policy => policy.Kind == kind)
             .OrderByDescending(policy => policy.VersionNumber)
@@ -73,6 +75,7 @@ public sealed class ContentPolicyService(
         };
         db.ContentPolicies.Add(policy);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Map(policy);
     }
 
@@ -123,6 +126,7 @@ public sealed class ContentPolicyService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         var policy = await db.ContentPolicies.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new StorefrontException(404, "Policy was not found.");
         if (policy.Status is not (ContentStatus.Draft or ContentStatus.Review))
@@ -132,6 +136,7 @@ public sealed class ContentPolicyService(
         if (string.IsNullOrWhiteSpace(policy.BodyAr) || string.IsNullOrWhiteSpace(policy.BodyEn))
             throw new StorefrontException(400, "Both policy bodies are required before publishing.");
         var now = timeProvider.GetUtcNow().ToUniversalTime();
+        await LockKindAsync(db, policy.Kind, cancellationToken);
         var previousPublished = await db.ContentPolicies
             .Where(item => item.Kind == policy.Kind && item.Status == ContentStatus.Published)
             .ToListAsync(cancellationToken);
@@ -146,8 +151,14 @@ public sealed class ContentPolicyService(
         policy.UpdatedAtUtc = now;
         policy.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return Map(policy);
     }
+
+    // The lock covers the whole kind, including the first draft and the first publication when no previous row exists.
+    private static Task LockKindAsync(StorefrontDbContext db, string kind, CancellationToken cancellationToken) =>
+        db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({kind}, 110001))", cancellationToken);
 
     private static PolicyView Map(ContentPolicy policy) => new(
         policy.Id, policy.Kind, policy.TitleAr, policy.TitleEn, policy.BodyAr, policy.BodyEn,

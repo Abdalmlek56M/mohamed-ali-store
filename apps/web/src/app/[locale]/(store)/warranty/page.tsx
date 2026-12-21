@@ -6,9 +6,10 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Alert } from "@/components/ds/Alert";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { Button } from "@/components/ds/Button";
+import { PAGE_ICON, PAGE_SURFACE, cx } from "@/components/ds/variants";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { lookupWarranty } from "@/features/warranty/load-warranty";
-import { parseLookupQuery } from "@/features/warranty/warranty-query";
+import { displayLookupQuery, parseLookupQuery } from "@/features/warranty/warranty-query";
 import { WarrantyResults } from "@/features/warranty/WarrantyResults";
 import { WarrantySearchForm } from "@/features/warranty/WarrantySearchForm";
 import { Link } from "@/i18n/navigation";
@@ -40,19 +41,23 @@ export default async function WarrantyPage({ params, searchParams }: Props) {
   if (!isCustomerWarrantyVisible(storefront.warrantyEnabled)) notFound();
   const query = parseLookupQuery((await searchParams).q);
   const lookup = query ? await lookupWarranty(query) : null;
+  const displayQuery = displayLookupQuery(query);
   const number = whatsAppNumber(storefront.contactLinks);
   const helpText = fillTemplate(storefront.whatsAppTemplates.general, {}) || t("helpMessage");
 
   return (
     <div className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: tNav("home"), href: "/" }, { label: t("title") }]} />
-      <header className="flex flex-col gap-2">
-        <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+      <header className={cx(PAGE_SURFACE, "flex flex-col gap-2 p-4 sm:p-6")}>
+        <h1 className="flex items-center gap-3 font-display text-h1 font-bold text-text">
+          <span className={PAGE_ICON}><ShieldCheck className="size-6" aria-hidden="true" /></span>
+          {t("title")}
+        </h1>
         <p className="text-body text-text-2">{t("subtitle")}</p>
         <p className="text-small text-text-3">
           {t.rich("accountNote", {
             link: (chunks) => (
-              <Link href="/account/warranties" className="font-semibold text-link underline">
+              <Link href="/account/warranties" className="rounded-md font-bold text-link hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-focus">
                 {chunks}
               </Link>
             )
@@ -60,7 +65,7 @@ export default async function WarrantyPage({ params, searchParams }: Props) {
         </p>
       </header>
 
-      <WarrantySearchForm key={query} initial={query} resultFor={query || undefined} />
+      <WarrantySearchForm key={query} initial={displayQuery} resultFor={displayQuery || undefined} />
 
       {lookup === null ? null : lookup.status === "ok" ? (
         <div className="flex flex-col gap-4" aria-live="polite">

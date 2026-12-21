@@ -1,3 +1,5 @@
+import { isFeedbackKind } from "../../feedback/feedback-rules.ts";
+
 /** Request type/status labels and the actions each state allows. Pure, so it is tested. Messages live under `admin.requests`. */
 export const REQUEST_TYPES = ["Sell", "TradeIn", "Upgrade", "NotifyMe", "Support", "Contact", "Service", "Complaint", "Suggestion"] as const;
 export type RequestTypeKey = (typeof REQUEST_TYPES)[number] | "Other";
@@ -19,9 +21,11 @@ export function requestStatusKey(status: string): RequestStatusKey {
   return known(REQUEST_STATUSES, status) ?? "Other";
 }
 
-/** The row title: the item model or code, else the subject, else the first line of the message. */
+/** Feedback leads with its subject or message. Stock requests lead with the model or item code. */
 export function requestTitle(request: { type: string; modelName: string | null; itemCode: string | null; subject?: string | null; message?: string | null; code: string }): string {
-  return request.modelName ?? request.itemCode ?? request.subject ?? request.message?.split("\n")[0]?.trim() ?? request.code;
+  const summary = request.subject ?? request.message?.split("\n")[0]?.trim();
+  if (isFeedbackKind(request.type)) return summary ?? request.code;
+  return request.modelName ?? request.itemCode ?? summary ?? request.code;
 }
 
 const OFFER_TYPES: readonly RequestTypeKey[] = ["Sell", "TradeIn", "Upgrade"];

@@ -41,6 +41,23 @@ public sealed class CustomerRulesTests
     }
 
     [Fact]
+    public void Supplier_sales_are_owned_only_through_an_explicitly_linked_account()
+    {
+        const string phone = "01012345678";
+        var personId = Guid.NewGuid();
+        var guestSale = Order(null, phone);
+        guestSale.PosSupplierPersonId = personId;
+        var linkedSale = Order(Account, phone);
+        linkedSale.PosSupplierPersonId = personId;
+        var owns = CustomerOwnership.OrdersOf([Account], [phone]).Compile();
+
+        Assert.False(owns(guestSale));
+        Assert.True(owns(linkedSale));
+        Assert.False(CustomerOwnership.OrdersOf([Guid.NewGuid()], [phone]).Compile()(linkedSale));
+        Assert.False(CustomerOwnership.Owns(Account, phone, null, phone, personId));
+    }
+
+    [Fact]
     public void A_warranty_follows_the_same_ownership_rule()
     {
         Warranty Row(Guid? account, string phone) => new()

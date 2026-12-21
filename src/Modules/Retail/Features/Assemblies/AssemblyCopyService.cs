@@ -10,7 +10,7 @@ namespace HardwareStore.Modules.Retail;
 public sealed class AssemblyCopyService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
 {
     public async Task<IReadOnlyList<AssemblyView>> CopyAsync(Guid assemblyId, AssemblyCopyRequest request, bool includeCosts = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         AssemblyRules.EnsureCopyCount(request.Count);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -25,7 +25,7 @@ public sealed class AssemblyCopyService(IDbContextFactory<RetailDbContext> conte
                 copies.Add(await CopyOneAsync(db, source, now, cancellationToken));
             await AssemblyEditing.SaveAsync(db, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return copies.Select(copy => AssemblyMapping.ToView(copy, includeCosts)).ToList();
+            return copies.Select(copy => AssemblyMapping.ToView(copy, includeCosts, includeSerials)).ToList();
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -36,7 +36,7 @@ public sealed class AssemblyCopyService(IDbContextFactory<RetailDbContext> conte
         {
             Id = Guid.CreateVersion7(), Code = await db.NextCodeAsync(CodeSequence.Assembly, PublicCode.Build, cancellationToken),
             Name = source.Name, Status = AssemblyStatus.Draft, PublicTitleAr = source.PublicTitleAr, PublicTitleEn = source.PublicTitleEn,
-            SalePrice = source.SalePrice, Usage = source.Usage, SellMode = source.SellMode, WarrantyLabel = source.WarrantyLabel,
+            SalePrice = source.SalePrice, Usage = source.Usage, SellMode = source.SellMode, StockMode = source.StockMode, WarrantyLabel = source.WarrantyLabel,
             WarrantyMonths = source.WarrantyMonths, SuitableForAr = source.SuitableForAr, SuitableForEn = source.SuitableForEn, Copies = 1,
             PlannedParts = source.PlannedParts.Select(part => part with { Id = Guid.CreateVersion7() }).ToList(),
             CreatedAtUtc = now, UpdatedAtUtc = now

@@ -9,7 +9,9 @@ import {
   permissionPrefix,
   restrictionRequest,
   restrictionValid,
+  roleAssignment,
   roleCodeValid,
+  roleCodeIssue,
   permissionLabel,
   roleLabel,
   roleNames,
@@ -48,6 +50,17 @@ describe("users view and filters", () => {
     assert.deepEqual(roleNames({ roleIds: ["1", "2", "3"], roleCodes: ["Manager", "Seller", "Owner"] }, roles, label), ["مدير", "Seller", "label:Owner"]);
     assert.equal(roleLabel({ code: "Customer", name: "Customer" }, label), "label:Customer");
     assert.equal(roleLabel({ code: "Seller", name: "بياع" }, label), "بياع");
+  });
+
+  it("flags reserved and existing codes before confirmation without blocking custom display names", () => {
+    for (const code of [" Owner ", "customer", "cAShier", "TESTER"]) {
+      assert.equal(roleCodeIssue(code, []), "codeReserved");
+    }
+    assert.equal(roleCodeIssue(" Staff.Parts ", [{ code: "staff.parts" }]), "codeTaken");
+    assert.equal(roleCodeIssue("Sales#1", []), "codeFormat");
+    assert.equal(roleCodeIssue("Sales_1", []), null);
+    assert.equal(roleLabel({ code: "Cashier", name: "Cashier" }, (k) => "label:" + k), "label:Cashier");
+    assert.deepEqual(roleNames({roleIds: ["2"], roleCodes: ["Cashier"]}, [], (k) => "label:" + k), ["label:Cashier"]);
   });
 
   it("labels permission codes it knows", () => {
@@ -114,6 +127,10 @@ describe("permission picker", () => {
   it("accepts the role codes the API accepts", () => {
     assert.equal(roleCodeValid("Cashier-2.a_b"), true);
     assert.equal(roleCodeValid("two words"), false);
+    assert.equal(roleCodeValid("فريق"), false);
+    assert.equal(roleCodeValid("team١"), false);
+    assert.equal(roleCodeValid("a".repeat(64)), true);
+    assert.equal(roleCodeValid("a".repeat(65)), false);
     assert.equal(roleCodeValid(""), false);
   });
 });
@@ -140,5 +157,35 @@ describe("customer-only accounts", () => {
     assert.equal(isCustomerOnly(["Customer"]), true);
     assert.equal(isCustomerOnly(["Customer", "Owner"]), false);
     assert.equal(isCustomerOnly([]), false);
+  });
+});
+
+describe("role assignment preview", () => {
+  const roles = [
+    { id: "1", code: "Front", permissionCodes: ["Sales.View", "Catalog.View"] },
+    { id: "2", code: "Custom", permissionCodes: ["Catalog.View", "Future.Inspect"] },
+    { id: "3", code: "Owner", permissionCodes: ["Sales.View"] }
+  ];
+  const actor = { roles: ["Manager"], permissions: ["Sales.View", "Catalog.View", "Future.Inspect"] };
+
+  it("counts shared codes once and keeps a permission while another role grants it", () => {
+    const joined = roleAssignment(roles, ["1"], ["1", "2"], actor);
+    assert.deepEqual(joined.permissions, ["Catalog.View", "Future.Inspect", "Sales.View"]);
+    assert.deepEqual(joined.granted, ["Future.Inspect"]);
+    assert.equal(joined.allowed, true);
+    const removed = roleAssignment(roles, ["1", "2"], ["2"], actor);
+    assert.deepEqual(removed.removed, ["Sales.View"]);
+    assert.deepEqual(roleAssignment(roles, ["2"], [], actor).permissions, []);
+  });
+
+  it("guards both existing and requested roles, missing grants and missing role data", () => {
+    const partial = { roles: [], permissions: ["Catalog.View", "Sales.View"] };
+    assert.equal(roleAssignment(roles, ["2"], ["1"], partial).allowed, false);
+    assert.equal(roleAssignment(roles, [], ["2"], partial).allowed, false);
+    assert.equal(roleAssignment(roles, [], ["3"], actor).allowed, false);
+    assert.equal(roleAssignment(roles, ["3"], [], actor).allowed, false);
+    assert.equal(roleAssignment(roles, [], ["3"], { ...actor, roles: ["Owner"] }).allowed, true);
+    assert.equal(roleAssignment(roles, ["missing"], [], actor).incomplete, true);
+    assert.equal(roleAssignment(roles, [], [], null).allowed, false);
   });
 });

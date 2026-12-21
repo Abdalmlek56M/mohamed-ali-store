@@ -21,7 +21,7 @@ export function PaymentForm({ view, onSaved, onStale }: SectionProps) {
   return (
     <SectionForm
       title={t("title")} hint={t("hint")} dirty={dirty} onReset={reset} busy={submit.busy} error={submit.errors.general} dialog={submit.dialog}
-      onSubmit={() => void save((rowVersion) => savePayment(paymentValue(form), rowVersion))}
+      onSubmit={() => void save((rowVersion, headers) => savePayment(paymentValue(form), rowVersion, headers))}
     >
       <CheckField label={t("depositRequired")} hint={t("depositRequiredHint")} checked={form.depositRequired} onChange={(depositRequired) => set({ depositRequired })} />
       {form.depositRequired ? (

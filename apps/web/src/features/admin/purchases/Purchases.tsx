@@ -29,13 +29,14 @@ export function Purchases() {
   const locale = useLocale();
   const router = useRouter();
   const { has } = usePermissions();
+  const seeCosts = has("Inventory.ViewCosts");
   const { values, set } = useUrlFilters(FILTERS);
   const page = pageNumber(values.page);
   const { state, reload } = useLoad(useCallback(
-    () => fetchPurchases({ status: values.status || undefined, q: values.q || undefined, owed: values.owed === "1" || undefined, page }),
-    [values.status, values.q, values.owed, page]
+    () => fetchPurchases({ status: values.status || undefined, q: values.q || undefined, owed: seeCosts && values.owed === "1" || undefined, page }),
+    [values.status, values.q, values.owed, page, seeCosts]
   ));
-  const owedSummary = useLoad(fetchPurchaseOwedSummary).state;
+  const owedSummary = useLoad(useCallback(() => seeCosts ? fetchPurchaseOwedSummary() : Promise.resolve(null), [seeCosts])).state;
   const tableState: Load<readonly PurchaseListItem[]> = state.status === "ready" ? { status: "ready", data: state.data.items } : state;
 
   const columns: Column<PurchaseListItem>[] = [
@@ -43,7 +44,7 @@ export function Purchases() {
       key: "code",
       header: t("columns.code"),
       cell: (purchase) => (
-        <Link href={`/admin/purchases/${purchase.id}`} dir="ltr" className="whitespace-nowrap font-price text-small font-bold text-text hover:text-link hover:underline">
+        <Link href={`/admin/purchases/${purchase.id}`} dir="ltr" className="whitespace-nowrap font-price text-small font-bold text-text hover:text-link">
           {purchase.code}
         </Link>
       )
@@ -56,12 +57,12 @@ export function Purchases() {
     { key: "kind", header: t("columns.kind"), cell: (purchase) => <span className="whitespace-nowrap">{t(`kinds.${kindKey(purchase.kind)}`)}</span> },
     { key: "date", header: t("columns.date"), cell: (purchase) => <span className="whitespace-nowrap font-price text-caption text-text-3">{formatDate(purchase.purchaseDate, locale)}</span> },
     { key: "lines", header: t("columns.lines"), align: "end", cell: (purchase) => <span className="font-price">{purchase.lineCount}</span> },
-    { key: "total", header: t("columns.total"), align: "end", cell: (purchase) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(purchase.total, locale)}</span> },
+    { key: "total", header: t("columns.total"), align: "end", cell: (purchase) => purchase.total == null ? null : <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(purchase.total, locale)}</span> },
     {
       key: "remaining",
       header: t("columns.remaining"),
       align: "end",
-      cell: (purchase) => (
+      cell: (purchase) => purchase.remaining == null ? null : (
         <span className={`whitespace-nowrap font-price ${purchase.remaining > 0 ? "font-bold text-danger" : "text-text-3"}`}>
           {formatEgp(purchase.remaining, locale)}
         </span>
@@ -69,7 +70,7 @@ export function Purchases() {
     },
     { key: "status", header: t("columns.status"), cell: (purchase) => <PurchaseStatusBadge status={purchase.status} /> },
     actionsColumn((purchase) => (
-      <RowAction kind={isDraft(purchase) && has("Purchasing.CreateOrder") ? "edit" : "view"} subject={purchase.code} href={`/admin/purchases/${purchase.id}`} />
+      <RowAction kind={isDraft(purchase) && seeCosts && has("Purchasing.CreateOrder") ? "edit" : "view"} subject={purchase.code} href={`/admin/purchases/${purchase.id}`} />
     ))
   ];
 
@@ -85,20 +86,20 @@ export function Purchases() {
           ) : null
         }
       />
-      <div className="grid gap-3 sm:grid-cols-2">
-        <StatCard
+      {seeCosts && <div className="grid grid-cols-2 gap-2 sm:gap-3">
+        <StatCard compactMobile
           label={t("summary.owed")}
           icon={Wallet}
-          value={owedSummary.status === "ready" ? formatEgp(owedSummary.data.owedTotal, locale) : "—"}
+          value={owedSummary.status === "ready" && owedSummary.data ? formatEgp(owedSummary.data.owedTotal, locale) : "—"}
           loading={owedSummary.status === "loading"}
         />
-        <StatCard
+        <StatCard compactMobile
           label={t("summary.open")}
           icon={ReceiptText}
-          value={owedSummary.status === "ready" ? String(owedSummary.data.openCount) : "—"}
+          value={owedSummary.status === "ready" && owedSummary.data ? String(owedSummary.data.openCount) : "—"}
           loading={owedSummary.status === "loading"}
         />
-      </div>
+      </div>}
       <FilterBar>
         <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q, page: "1" })} />
         <FilterSelect
@@ -107,14 +108,14 @@ export function Purchases() {
           onChange={(status) => set({ status, page: "1" })}
           options={[{ value: "", label: t("statuses.all") }, ...PURCHASE_STATUSES.map((status) => ({ value: status, label: t(`statuses.${status}`) }))]}
         />
-        <FilterSelect
+        {seeCosts && <FilterSelect
           label={t("owedFilter.label")}
           value={values.owed}
           onChange={(owed) => set({ owed, page: "1" })}
           options={[{ value: "", label: t("owedFilter.all") }, { value: "1", label: t("owedFilter.owed") }]}
-        />
+        />}
       </FilterBar>
-      <DataTable label={t("title")} columns={columns} state={tableState} onRetry={reload} rowKey={(purchase) => purchase.id} empty={t("empty")} onRowClick={(purchase) => router.push(`/admin/purchases/${purchase.id}`)} />
+      <DataTable label={t("title")} columns={seeCosts ? columns : columns.filter(column => !["total", "remaining"].includes(column.key))} state={tableState} onRetry={reload} rowKey={(purchase) => purchase.id} empty={t("empty")} onRowClick={(purchase) => router.push(`/admin/purchases/${purchase.id}`)} />
       {state.status === "ready" ? (
         <Pager info={{ page: state.data.page, pageSize: state.data.pageSize, total: state.data.total }} onPage={(next) => set({ page: String(next) })} />
       ) : null}

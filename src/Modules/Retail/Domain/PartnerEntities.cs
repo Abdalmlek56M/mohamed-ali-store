@@ -38,6 +38,7 @@ public sealed class PartnerCapitalEntry
 /// <summary>
 /// A partner's share: of one sold unit (order earning, snapshot of revenue/cost/percent) or of one closed month
 /// (<see cref="PeriodMonth"/> set, whole-shop basis; <see cref="GrossProfit"/> holds the month base).
+/// A credit for a returned unit's previously offset loss carries the order and unit, with no sale component or month.
 /// </summary>
 public sealed class PartnerEarning
 {
@@ -81,7 +82,7 @@ public sealed class PartnerSettlement
     public DateTimeOffset CreatedAtUtc { get; set; }
 }
 
-/// <summary>A recoverable (negative) partner balance from a return or a shared loss, offset against later earnings.</summary>
+/// <summary>A recoverable (negative) partner balance from a return or a shared loss, offset against later earnings. A reversed loss retains its applied history.</summary>
 public sealed class PartnerAdjustment
 {
     public Guid Id { get; set; }

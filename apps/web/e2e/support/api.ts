@@ -33,6 +33,8 @@ export async function initializePreview(api: APIRequestContext): Promise<void> {
 
 /** The newest sign-in code the dev API kept for an address, or null when none was sent yet. */
 export async function latestCode(api: APIRequestContext, email: string): Promise<PreviewCode | null> {
-  const response = await api.get(`/api/v1/development/preview/email-code?email=${encodeURIComponent(email)}`, { headers: previewHeaders() });
+  const response = await api.get(`/api/v1/development/preview/email-code?email=${encodeURIComponent(email)}`, {
+    headers: previewHeaders(), maxRetries: 1
+  });
   return response.ok() ? ((await response.json()) as PreviewCode) : null;
 }

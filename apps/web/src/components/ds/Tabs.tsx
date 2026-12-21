@@ -20,7 +20,7 @@ interface TabsProps {
   className?: string;
 }
 
-/** Underline tabs with an optional count. Arrow keys, Home and End move between tabs. */
+/** Wrapping tabs with an optional count. Arrow keys, Home and End move between tabs. */
 export function Tabs({ items, value, onValueChange, label, idPrefix, className }: TabsProps) {
   const generated = useId();
   const prefix = idPrefix ?? generated;
@@ -44,7 +44,7 @@ export function Tabs({ items, value, onValueChange, label, idPrefix, className }
   }
 
   return (
-    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cx("flex gap-6 overflow-x-auto overflow-y-hidden border-b border-border [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}>
+    <div role="tablist" aria-label={label} onKeyDown={onKeyDown} className={cx("flex max-w-full flex-wrap gap-1 rounded-2xl border border-border bg-surface-2/70 p-1", className)}>
       {items.map((item) => {
         const selected = item.value === value;
         return (
@@ -59,9 +59,8 @@ export function Tabs({ items, value, onValueChange, label, idPrefix, className }
             disabled={item.disabled}
             onClick={() => onValueChange(item.value)}
             className={cx(
-              "relative inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap text-body font-medium transition-colors duration-120 ease-standard",
-              "after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-primary after:transition-opacity after:duration-120",
-              selected ? "text-text after:opacity-100" : "text-text-2 after:opacity-0 hover:text-text",
+              "inline-flex min-h-11 min-w-0 flex-auto items-center justify-center gap-2 rounded-xl px-3 py-2 text-small font-semibold transition-colors duration-150 ease-standard [overflow-wrap:anywhere] focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none sm:flex-initial sm:px-4 sm:text-body",
+              selected ? "bg-surface text-link shadow-xs ring-1 ring-border" : "text-text-2 hover:bg-surface hover:text-text",
               item.disabled && "cursor-not-allowed text-text-3 hover:text-text-3"
             )}
           >

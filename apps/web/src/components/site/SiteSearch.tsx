@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, Clock, ImageOff, X } from "lucide-react";
-import Image from "next/image";
+import { ProductPhoto } from "@/components/ds/ProductPhoto";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Price } from "@/components/ds/Price";
@@ -133,7 +133,7 @@ export function SiteSearch({ categories, menuCategories, className }: SiteSearch
           <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-border px-2 pb-2 text-small">
             <span className="text-text-3">{t("inCategories")}</span>
             {matchedCategories.map((category) => (
-              <Link key={category.slug} href={categoryHref(category.slug)} onClick={() => followed(query)} className="font-semibold text-link hover:underline">
+              <Link key={category.slug} href={categoryHref(category.slug)} onClick={() => followed(query)} className="font-semibold text-link hover:text-primary">
                 {localizedName(category, locale)}
               </Link>
             ))}
@@ -160,7 +160,7 @@ export function SiteSearch({ categories, menuCategories, className }: SiteSearch
                     >
                       <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-sm bg-photo text-text-3">
                         {item.thumbnailStorageKey ? (
-                          <Image src={mediaUrl(item.thumbnailStorageKey)} alt="" fill sizes="48px" className={cx("object-contain p-1", !item.available && "opacity-60")} />
+                          <ProductPhoto src={mediaUrl(item.thumbnailStorageKey)} alt="" fill sizes="48px" className={cx("object-contain p-1", !item.available && "opacity-60")} />
                         ) : (
                           <ImageOff className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
                         )}
@@ -203,7 +203,7 @@ export function SiteSearch({ categories, menuCategories, className }: SiteSearch
         <Link
           href={`/products?search=${encodeURIComponent(query)}`}
           onClick={() => followed(query)}
-          className="mt-2 flex h-10 items-center justify-between gap-2 border-t border-border px-2 pt-2 text-small font-semibold text-link hover:underline"
+          className="mt-2 flex h-10 items-center justify-between gap-2 border-t border-border px-2 pt-2 text-small font-semibold text-link hover:text-primary"
         >
           <span className="min-w-0 truncate">{t("viewAll", { query })}</span>
           <ArrowRight className="size-4 shrink-0 rtl:rotate-180" strokeWidth={ICON_STROKE} aria-hidden="true" />

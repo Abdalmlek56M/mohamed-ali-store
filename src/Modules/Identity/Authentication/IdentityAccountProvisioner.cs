@@ -20,14 +20,28 @@ public sealed class IdentityAccountProvisioner(TimeProvider timeProvider, TimeZo
         CancellationToken cancellationToken)
     {
         var normalizedEmail = IdentityLoginService.NormalizeIdentifier(email);
+        var now = timeProvider.GetUtcNow();
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"SELECT pg_advisory_xact_lock(hashtextextended({normalizedEmail}, 0))",
+            cancellationToken);
         var account = await db.UserAccounts
             .SingleOrDefaultAsync(item => item.NormalizedEmail == normalizedEmail, cancellationToken);
         var isNew = account is null;
         if (account is null)
             account = await CreateCustomerAsync(db, email, normalizedEmail, cancellationToken);
-        else if (!account.IsEmailVerified)
-            account.IsEmailVerified = true;
+        else if (!account.IsEmailVerified && account.IsActive && account.MergedIntoAccountId is null)
+        {
+            var restricted = await db.AccountRestrictions.AsNoTracking().AnyAsync(
+                restriction => restriction.UserAccountId == account.Id &&
+                               restriction.RevokedAtUtc == null &&
+                               (restriction.Type == AccountRestrictionType.Ban ||
+                                (restriction.Type == AccountRestrictionType.Suspension &&
+                                 (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now))),
+                cancellationToken);
+            if (!restricted)
+                account.IsEmailVerified = true;
+        }
 
         await db.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);

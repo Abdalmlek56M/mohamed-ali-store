@@ -7,6 +7,8 @@ import type { DashboardData } from "./dashboard-api";
 import { withShares } from "./dashboard-rules";
 import { Empty, Panel } from "./Panel";
 import { StatusBadge } from "@/components/ds/StatusBadge";
+import { usePermissions } from "../use-permissions";
+import { canShowTask } from "./dashboard-rules";
 
 function Bar({ width, tone = "bg-bar" }: { width: number; tone?: string }) {
   return (
@@ -18,12 +20,13 @@ function Bar({ width, tone = "bg-bar" }: { width: number; tone?: string }) {
 
 /** What needs the owner today, each a link to its list with the count. */
 export function TodoPanel({ todo, newRequests }: { todo: DashboardData["todo"]; newRequests: number }) {
+  const { has } = usePermissions();
   const t = useTranslations("admin.dashboard.todo");
   const rows = [
     { key: "newOrders", count: todo.newOrders, href: "/admin/orders?status=New" },
     { key: "awaitingPayment", count: todo.awaitingPayment, href: "/admin/orders?todo=awaitingPayment" },
     { key: "expiredReservations", count: todo.expiredReservations, href: "/admin/orders?todo=expiredReservations" },
-    { key: "pendingReturns", count: todo.pendingReturns, href: "/admin/orders" },
+    { key: "pendingReturns", count: todo.pendingReturns, href: "/admin/returns" },
     { key: "newRequests", count: newRequests, href: "/admin/requests?status=New" },
     { key: "recurringExpensesDue", count: todo.recurringExpensesDue, href: "/admin/expenses" }
   ] as const;
@@ -31,7 +34,7 @@ export function TodoPanel({ todo, newRequests }: { todo: DashboardData["todo"]; 
   return (
     <Panel title={t("title")}>
       <ul className="m-0 list-none p-0">
-        {rows.map((row) => (
+        {rows.filter(row => canShowTask(row.key, has)).map((row) => (
           <li key={row.key} className="border-b border-border/70 last:border-b-0">
             <Link href={row.href} className="flex min-h-[44px] items-center gap-2.5 py-2 text-small text-text transition-colors hover:text-link">
               <span className="flex-1">{t(row.key)}</span>
@@ -98,7 +101,7 @@ export function CategoriesPanel({ rows }: { rows: DashboardData["topCategories"]
             <li key={row.categoryId ?? `none-${index}`} className="flex flex-col gap-1.5 text-small">
               <span className="flex justify-between gap-2">
                 <span className="truncate font-semibold text-text">{row.categoryName ?? t("categories.none")}</span>
-                <span className="whitespace-nowrap font-price text-caption text-text-2">{t("categories.salesMargin", { sales: formatEgp(row.sales, locale), margin: row.marginPercent })}</span>
+                <span className="whitespace-nowrap font-price text-caption text-text-2">{row.marginPercent === null ? formatEgp(row.sales, locale) : t("categories.salesMargin", { sales: formatEgp(row.sales, locale), margin: row.marginPercent })}</span>
               </span>
               <Bar width={row.width} tone="bg-primary" />
             </li>
@@ -131,7 +134,7 @@ export function ConditionPanel({ data }: { data: DashboardData }) {
             <div key={row.condition} className="flex flex-col gap-1 rounded-2xl bg-surface-2/80 p-3.5 ring-1 ring-border/50">
               <span className="text-small font-semibold text-text">{condition ? tCondition(condition) : row.condition}</span>
               <span className="font-price text-h3 font-bold tabular-nums text-text">{formatEgp(row.sales, locale)}</span>
-              <span className="text-caption text-text-3">{t("margin", { percent: row.marginPercent })}</span>
+              {row.marginPercent !== null ? <span className="text-caption text-text-3">{t("margin", { percent: row.marginPercent })}</span> : null}
             </div>
           );
         })}

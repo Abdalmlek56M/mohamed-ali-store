@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   SHARE_NAME_MAX, builderPath, cleanShareName, clearSlot, parseBuilderParams, parsePartsParam, partsOf, partsParam, pickInSlot, quantityCeiling,
-  quotePath, removeCode, setQuantity, sharedBuildUrl, slotHasRoom, unitsIn
+  quotePath, removeCode, resolveBuilderEvaluation, setQuantity, sharedBuildUrl, slotHasRoom, unitsIn
 } from "./builder-state.ts";
 import { MAX_PARTS } from "./slot-limits.ts";
 
@@ -98,9 +98,12 @@ describe("choosing in a slot", () => {
   it("leaves a chosen one-model part alone, quantity included", () => {
     assert.deepEqual(pickInSlot([one("MA-2", 3)], slotOf, "GPU", "MA-2"), [one("MA-2", 3)]);
   });
-  it("keeps the quantity of memory and fans when another model replaces them", () => {
+  it("keeps the quantity of memory and fans when another model replaces them, clamped to available stock when known", () => {
     assert.deepEqual(pickInSlot([one("MA-8", 4)], slotOf, "FAN", "MA-9"), [one("MA-9", 4)]);
+    assert.deepEqual(pickInSlot([one("MA-8", 4)], slotOf, "FAN", "MA-9", 6), [one("MA-9", 4)]);
+    assert.deepEqual(pickInSlot([one("MA-8", 4)], slotOf, "FAN", "MA-9", 2), [one("MA-9", 2)]);
     assert.deepEqual(pickInSlot([one("MA-10", 2)], slotOf, "RAM", "MA-11"), [one("MA-11", 2)]);
+    assert.deepEqual(pickInSlot([one("MA-10", 2)], slotOf, "RAM", "MA-11", 1), [one("MA-11", 1)]);
   });
   it("adds drives one at a time, up to three pieces, and a chosen drive is taken out by choosing it again", () => {
     let parts = pickInSlot([], slotOf, "SSD", "MA-4");
@@ -136,5 +139,31 @@ describe("choosing in a slot", () => {
     const parts = [one("MA-1"), one("MA-2")];
     assert.deepEqual(removeCode(parts, "MA-1"), [one("MA-2")]);
     assert.deepEqual(removeCode(parts, "MA-99"), parts);
+  });
+});
+
+describe("resolveBuilderEvaluation", () => {
+  const empty = { id: "empty" };
+  const loaded = { id: "loaded" };
+
+  it("keeps the last known evaluation visible while an SSE re-check is in flight", () => {
+    const settled = resolveBuilderEvaluation("MA-1,MA-2", 0, { key: "MA-1,MA-2", attempt: 0, evaluation: loaded }, null, empty);
+    assert.deepEqual(settled, { evaluation: loaded, checking: false, checkFailed: false });
+
+    const refreshing = resolveBuilderEvaluation("MA-1,MA-2", 1, { key: "MA-1,MA-2", attempt: 0, evaluation: loaded }, null, empty);
+    assert.deepEqual(refreshing, { evaluation: loaded, checking: true, checkFailed: false });
+  });
+
+  it("returns empty with checking=false when no parts are selected and reports check failure", () => {
+    assert.deepEqual(resolveBuilderEvaluation("", 2, { key: "MA-1", attempt: 1, evaluation: loaded }, null, empty), {
+      evaluation: empty,
+      checking: false,
+      checkFailed: false
+    });
+    assert.deepEqual(resolveBuilderEvaluation("MA-1", 1, { key: "MA-1", attempt: 0, evaluation: loaded }, "MA-1", empty), {
+      evaluation: loaded,
+      checking: false,
+      checkFailed: true
+    });
   });
 });

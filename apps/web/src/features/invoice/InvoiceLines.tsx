@@ -1,7 +1,10 @@
+import { warrantyStatusKey } from "@/features/account/account-labels";
+import { OfferDetails } from "../product/OfferDetails";
 import { getLocale, getTranslations } from "next-intl/server";
 import type { Schemas } from "@mas/api-client";
 import { parseCondition } from "@/lib/condition";
 import { formatAmount, formatDateNumeric, joinValues } from "@/lib/format";
+import { InvoiceSerials } from "./InvoiceSerials";
 import { shapeLines, type InvoiceRow, type UnitFacts } from "./invoice-lines";
 
 const CELL = "border border-border px-2 py-2";
@@ -11,16 +14,16 @@ const MONEY = `${CELL} whitespace-nowrap text-end tabular-nums`;
 const WIDTHS = [36, null, 78, 112, 50, 94, 100];
 
 /** The name, then one quiet line: the part type, and serial number(s). */
-async function ItemCell({ facts }: { facts: UnitFacts }) {
-  const t = await getTranslations("invoice");
+function ItemCell({ facts, offer }: { facts: UnitFacts; offer?: InvoiceRow["offer"] }) {
   return (
     <td className={CELL}>
       <div className="flex flex-col gap-0.5">
         <span dir="auto" className="text-start font-bold [overflow-wrap:anywhere] [unicode-bidi:isolate]">{facts.name}</span>
         <span className="flex flex-wrap gap-x-2.5 text-[11px] text-text-2">
           {facts.category ? <span>{facts.category}</span> : null}
-          {facts.serials.length ? <bdi dir="ltr" className="font-mono [overflow-wrap:anywhere]">{t("serial", { serial: facts.serials.join(", ") })}</bdi> : null}
         </span>
+        {offer ? <OfferDetails line={offer} /> : null}
+        <InvoiceSerials facts={facts} />
       </div>
     </td>
   );
@@ -38,29 +41,35 @@ async function ConditionCell({ conditions }: { conditions: string[] }) {
 
 async function WarrantyCell({ warranties }: { warranties: UnitFacts["warranties"] }) {
   const t = await getTranslations("invoice");
+  const statusLabel = await getTranslations("account.warranties.status");
   return (
-    <td className={`${CELL} text-xs`}>
-      {warranties.length ? warranties.map((warranty, index) => (
+    <td data-warranty={warranties.length ? t("warranty") : ""} className={`${CELL} text-xs`}>
+      {warranties.length ? warranties.map((warranty, index) => {
+        const status = warrantyStatusKey(warranty.status ?? "");
+        return (
         <span key={index} className="flex flex-col">
           {warranty.label ? <span>{warranty.label}</span> : null}
-          {warranty.endsAtUtc ? <span className="text-[11px] text-text-2">{t("until", { date: formatDateNumeric(warranty.endsAtUtc) })}</span> : null}
+          {status ? <strong>{statusLabel(status)}</strong> : null}
+          {warranty.status !== "Void" && warranty.endsAtUtc ? <span className="text-[11px] text-text-2">{t("until", { date: formatDateNumeric(warranty.endsAtUtc) })}</span> : null}
         </span>
-      )) : <span className="text-text-2">—</span>}
+        );
+      }) : <span className="text-text-2">—</span>}
     </td>
   );
 }
 
-function ItemRows({ row, showWarranty }: { showWarranty: boolean; row: Extract<InvoiceRow, { kind: "item" }> }) {
+async function ItemRows({ row, showWarranty }: { showWarranty: boolean; row: Extract<InvoiceRow, { kind: "item" }> }) {
+  const t = await getTranslations("invoice");
   return (
     <tbody className="break-inside-avoid">
       <tr className="align-top">
         <td className={`${CENTER} text-text-2`}>{row.no}</td>
-        <ItemCell facts={row} />
+        <ItemCell facts={row} offer={row.offer} />
         <ConditionCell conditions={row.conditions} />
         {showWarranty ? <WarrantyCell warranties={row.warranties} /> : null}
-        <td className={CENTER}>{row.quantity}</td>
-        <td className={MONEY}>{formatAmount(row.unitPrice)}</td>
-        <td className={`${MONEY} font-bold`}>{formatAmount(row.lineTotal)}</td>
+        <td data-label={t("qty")} className={CENTER}>{row.quantity}</td>
+        <td data-label={t("price")} className={MONEY}>{formatAmount(row.unitPrice)}</td>
+        <td data-label={t("lineTotal")} className={`${MONEY} font-bold`}>{formatAmount(row.lineTotal)}</td>
       </tr>
     </tbody>
   );
@@ -76,6 +85,7 @@ async function BuildRows({ row, showWarranty }: { showWarranty: boolean; row: Ex
         <td className={CENTER}>{row.no}</td>
         <th scope="rowgroup" colSpan={showWarranty ? 6 : 5} className={`${CELL} text-start`}>
           {row.name ? <>{t("build")}: <bdi>{row.name}</bdi></> : t("build")}
+          {row.offer ? <OfferDetails line={row.offer} /> : null}
         </th>
       </tr>
       {row.parts.map((part, index) => (
@@ -84,7 +94,7 @@ async function BuildRows({ row, showWarranty }: { showWarranty: boolean; row: Ex
           <ItemCell facts={part} />
           <ConditionCell conditions={part.conditions} />
           {showWarranty ? <WarrantyCell warranties={part.warranties} /> : null}
-          <td className={CENTER}>{part.quantity}</td>
+          <td data-label={t("qty")} className={CENTER}>{part.quantity}</td>
           {index === 0 ? (
             <td rowSpan={row.parts.length} colSpan={2} className={`${CELL} text-center align-middle text-xs text-text-2`}>{t("inBuild")}</td>
           ) : null}
@@ -93,9 +103,9 @@ async function BuildRows({ row, showWarranty }: { showWarranty: boolean; row: Ex
       <tr className={`${band} break-before-avoid`}>
         <td className={CELL} />
         <th scope="row" colSpan={showWarranty ? 3 : 2} className={`${CELL} text-start`}>{t("buildTotal")}</th>
-        <td className={CENTER}>{row.quantity}</td>
-        <td className={MONEY}>{formatAmount(row.unitPrice)}</td>
-        <td className={MONEY}>{formatAmount(row.lineTotal)}</td>
+        <td data-label={t("qty")} className={CENTER}>{row.quantity}</td>
+        <td data-label={t("price")} className={MONEY}>{formatAmount(row.unitPrice)}</td>
+        <td data-label={t("lineTotal")} className={`${MONEY} font-bold`}>{formatAmount(row.lineTotal)}</td>
       </tr>
     </tbody>
   );

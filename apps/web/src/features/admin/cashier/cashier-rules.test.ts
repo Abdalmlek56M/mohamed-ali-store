@@ -17,6 +17,12 @@ function sample(extra: Partial<CashierOrderLike> = {}): CashierOrderLike {
 }
 
 describe("isPickupWaiting", () => {
+  it("removes refunded orders from handover while cancellation is pending", () => {
+    for (const status of ["New", "Confirmed", "Preparing"]) {
+      assert.equal(isPickupWaiting({ ...sample({ status }), paymentStatus: "Refunded" }), false);
+    }
+  });
+
   it("matches New, Confirmed, and Preparing pickup orders only", () => {
     assert.equal(isPickupWaiting(sample({ fulfillmentMethod: "Pickup", status: "New" })), true);
     assert.equal(isPickupWaiting(sample({ fulfillmentMethod: "Pickup", status: "Confirmed" })), true);

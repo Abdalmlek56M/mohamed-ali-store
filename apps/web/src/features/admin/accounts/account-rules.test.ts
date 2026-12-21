@@ -6,10 +6,10 @@ import {
 
 describe("money accounts", () => {
   it("builds the request from the form, trimming the name and reading numbers safely", () => {
-    const request = accountRequest({ ...emptyAccountForm, name: " درج الفرع ", openingBalance: "250.5", sortOrder: "2.9" }, null);
+    const request = accountRequest({ ...emptyAccountForm, name: " درج الفرع ", openingBalance: "250.5", sortOrder: "2" }, null);
     assert.deepEqual([request.name, request.openingBalance, request.sortOrder, request.rowVersion], ["درج الفرع", 250.5, 2, null]);
     assert.equal(accountRequest({ ...emptyAccountForm, openingBalance: "" }, 3).openingBalance, 0);
-    assert.equal(accountRequest({ ...emptyAccountForm, openingBalance: "abc" }, 3).rowVersion, 3);
+    assert.equal(accountRequest({ ...emptyAccountForm, openingBalance: "19.90" }, 3).rowVersion, 3);
   });
 
   it("fills the form from an account and needs a name", () => {
@@ -17,6 +17,9 @@ describe("money accounts", () => {
     assert.deepEqual([form.kind, form.openingBalance, form.isActive], ["Wallet", "10", false]);
     assert.equal(accountFormValid(emptyAccountForm), false);
     assert.equal(accountFormValid({ ...emptyAccountForm, name: "x" }), true);
+    assert.equal(accountFormValid({ ...emptyAccountForm, name: "x", openingBalance: "abc" }), false);
+    assert.equal(accountFormValid({ ...emptyAccountForm, name: "x", openingBalance: "-1" }), false);
+    assert.equal(accountFormValid({ ...emptyAccountForm, name: "x", sortOrder: "2.9" }), false);
   });
 
   it("adds up only the accounts in use", () => {
@@ -33,6 +36,9 @@ describe("transfers between accounts", () => {
     assert.equal(transferValid({ ...form, from: "" }), false);
     assert.equal(transferValid({ ...form, amount: "0" }), false);
     assert.equal(transferValid({ ...form, amount: "10.555" }), false);
+    assert.equal(transferValid({ ...form, amount: "19.90" }), true);
+    assert.equal(transferValid({ ...form, amount: ".01" }), true);
+    assert.equal(transferValid({ ...form, amount: "1e2" }), false);
     assert.equal(transferValid({ ...form, amount: "" }), false);
     assert.equal(transferValid({ ...form, date: "" }), false);
   });
@@ -44,6 +50,8 @@ describe("transfers between accounts", () => {
 
   it("names what produced a movement, and any other source as other", () => {
     assert.equal(movementSourceKey("TransferOut"), "TransferOut");
+    assert.equal(movementSourceKey("CommissionPayout"), "CommissionPayout");
+    assert.equal(movementSourceKey("CommissionRecovery"), "CommissionRecovery");
     assert.equal(movementSourceKey("Sale"), "Sale");
     assert.equal(movementSourceKey("Something"), "other");
   });

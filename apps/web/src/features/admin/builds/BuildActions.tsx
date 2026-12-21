@@ -24,14 +24,14 @@ export function BuildActions({ canEdit, ...action }: BuildActionProps & { canEdi
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 items-stretch gap-2 sm:flex sm:flex-wrap sm:items-center max-sm:[&>*]:min-w-0 max-sm:[&>*]:px-2 max-sm:[&>*]:py-2 max-sm:[&>*]:text-small max-sm:[&>*]:whitespace-normal max-sm:[&>*]:text-center max-sm:[&>:only-child]:col-span-2">
         {build.status === "Published" ? (
           <Link href={`/builds/${build.code}`} target="_blank" className={buttonClass()}><EyeIcon size={buttonIconSize()} />{t("preview")}</Link>
         ) : null}
         {canEdit && canPublish(build) ? <Button variant="primary" icon={UploadIcon} loading={submit.busy} onClick={() => void go("publish")}>{t("publish")}</Button> : null}
         {canEdit && canUnpublish(build) ? <Button icon={UndoIcon} loading={submit.busy} onClick={() => void go("unpublish")}>{t("unpublish")}</Button> : null}
         {canEdit ? <Button icon={ClipboardIcon} onClick={() => setCopying(true)}>{t("copies")}</Button> : null}
-        {canEdit && canDisassemble(build) ? <Button variant="danger" icon={UnlinkIcon} disabled={submit.busy} onClick={() => setConfirming(true)}>{t("disassemble")}</Button> : null}
+        {canEdit && canDisassemble(build) ? <Button variant="dangerGhost" icon={UnlinkIcon} disabled={submit.busy} onClick={() => setConfirming(true)}>{t("disassemble")}</Button> : null}
       </div>
       <FormMessage message={formMessage(submit.errors)} />
       <ConfirmDialog

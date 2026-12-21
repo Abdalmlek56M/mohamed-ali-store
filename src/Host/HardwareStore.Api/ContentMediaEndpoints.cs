@@ -30,7 +30,6 @@ public static class ContentMediaEndpoints
         HttpContext context,
         ContentMediaService media,
         CatalogMediaOptions options,
-        MediaWatermarkSource watermarks,
         CancellationToken cancellationToken)
     {
         var actorId = context.RequireUserId();
@@ -39,8 +38,7 @@ public static class ContentMediaEndpoints
             upload,
             ReadMetadata(form),
             actorId,
-            await watermarks.ForArticlesAsync(cancellationToken),
-            cancellationToken));
+            cancellationToken: cancellationToken));
     }
 
     private static async Task<Ok<ContentMediaAssetView>> UpdateAsync(
@@ -55,7 +53,6 @@ public static class ContentMediaEndpoints
         HttpContext context,
         ContentMediaService media,
         CatalogMediaOptions options,
-        MediaWatermarkSource watermarks,
         CancellationToken cancellationToken,
         long rowVersion = 0)
     {
@@ -64,8 +61,7 @@ public static class ContentMediaEndpoints
             id,
             upload,
             rowVersion,
-            await watermarks.ForArticlesAsync(cancellationToken),
-            cancellationToken));
+            cancellationToken: cancellationToken));
     }
 
     private static async Task<NoContent> DeleteAsync(

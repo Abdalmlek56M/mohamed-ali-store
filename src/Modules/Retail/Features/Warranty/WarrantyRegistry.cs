@@ -23,10 +23,13 @@ internal static class WarrantyRegistry
         {
             if (existing.Contains((item.Id, component.UnitId))) continue;
             var unit = units[component.UnitId];
+            var effectiveSerial = component.SerialSnapshotCapturedAtUtc is not null
+                ? component.SerialNumberSnapshot
+                : unit.SerialNumber;
             db.Warranties.Add(new Warranty
             {
                 Id = Guid.CreateVersion7(), OrderId = order.Id, OrderItemId = item.Id, UnitId = unit.Id, StockItemId = unit.StockItemId,
-                Code = unit.StockItem.Code, Name = unit.Name, Condition = unit.Condition, SerialNumber = unit.SerialNumber,
+                Code = unit.StockItem.Code, Name = unit.Name, Condition = unit.Condition, SerialNumber = effectiveSerial,
                 BuildCode = item.AssemblyId is Guid buildId ? buildCodes[buildId] : null, Label = component.WarrantyLabel!, Months = component.WarrantyMonths,
                 StartsAtUtc = now, EndsAtUtc = WarrantyRules.EndsAt(now, component.WarrantyMonths),
                 PhoneNumber = order.PhoneNumber, UserAccountId = order.UserAccountId, CreatedAtUtc = now

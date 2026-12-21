@@ -9,7 +9,7 @@ import { cx, ICON_STROKE } from "@/components/ds/variants";
 import { fillTemplate, NEW_TAB, whatsAppUrl } from "@/lib/contact";
 import { formatEgp } from "@/lib/format";
 import { partsSummaryText, type Evaluation } from "./builder-summary";
-import { compatibilityStatus, type CompatibilityStatus } from "./builder-view-rules";
+import { buildStatus, shouldHideMobileBuildBar, type CompatibilityStatus } from "./builder-view-rules";
 import { useAddAll } from "./use-add-all";
 
 interface MobileBuildBarProps {
@@ -54,7 +54,7 @@ export function MobileBuildBar({
   const addAll = useAddAll(evaluation);
   const [footerInView, setFooterInView] = useState(false);
   const canOrder = evaluation.canOrder && !checking;
-  const status = compatibilityStatus(evaluation);
+  const status = buildStatus(evaluation);
   const filled = new Set(evaluation.parts.map((part) => part.slot)).size;
 
   const waMessage = [
@@ -69,9 +69,23 @@ export function MobileBuildBar({
   useEffect(() => {
     const footer = document.getElementById("site-footer");
     if (!footer) return;
-    const observer = new IntersectionObserver(([entry]) => setFooterInView(Boolean(entry?.isIntersecting)));
+    let intersecting = false;
+    const sync = () => {
+      const top = footer.getBoundingClientRect().top;
+      setFooterInView(shouldHideMobileBuildBar(intersecting, window.scrollY, top, window.innerHeight));
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      intersecting = Boolean(entry?.isIntersecting);
+      sync();
+    });
     observer.observe(footer);
-    return () => observer.disconnect();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
   }, []);
 
   if (checkFailed || checking) {

@@ -8,8 +8,8 @@ export interface ProductData {
   name: string;
   url: string;
   images: string[];
-  /** The price of the item bought alone, as the cards show it. */
-  price: number;
+  /** No independent offer for a part available only with another purchase. */
+  price: number | null;
   available: boolean;
   /** Omitted for builds (they can mix new and used parts). */
   condition?: "New" | "Used";
@@ -38,7 +38,7 @@ function returnPolicy(url: string): JsonLd {
 }
 
 export function productJsonLd(data: ProductData): JsonLd {
-  return {
+  const product: JsonLd = {
     "@context": CONTEXT,
     "@type": "Product",
     name: data.name,
@@ -47,7 +47,11 @@ export function productJsonLd(data: ProductData): JsonLd {
     ...(data.images.length > 0 ? { image: data.images } : {}),
     ...(data.sku ? { sku: data.sku } : {}),
     ...(data.category ? { category: data.category } : {}),
-    ...(data.brand ? { brand: { "@type": "Brand", name: data.brand } } : {}),
+    ...(data.brand ? { brand: { "@type": "Brand", name: data.brand } } : {})
+  };
+  if (data.price === null) return product;
+  return {
+    ...product,
     offers: {
       "@type": "Offer",
       url: data.url,

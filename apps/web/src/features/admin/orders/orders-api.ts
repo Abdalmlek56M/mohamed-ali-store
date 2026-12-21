@@ -1,4 +1,4 @@
-import { unwrap, type Schemas } from "@mas/api-client";
+import { ApiError, unwrap, type Schemas } from "@mas/api-client";
 import { browserApi } from "@/lib/api/browser";
 import { required } from "@/lib/api/required";
 
@@ -13,25 +13,47 @@ const path = (id: string) => ({ params: { path: { id } } });
 export const fetchOrders = (status: string) =>
   required(unwrap(api().GET("/api/v1/admin/retail/orders", { params: { query: { status: status || undefined } } })));
 
-export const fetchOrder = (id: string) => required(unwrap(api().GET("/api/v1/admin/retail/orders/{id}", path(id))));
+export const fetchOrder = (id: string, signal?: AbortSignal) =>
+  required(unwrap(api().GET("/api/v1/admin/retail/orders/{id}", { ...path(id), signal, cache: "no-store" })));
 
-export const setOrderStatus = (id: string, status: string, notes: string | null, rowVersion: number) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/status", { ...path(id), body: { status, notes, rowVersion } })));
+export const isSerialConflict = (error: unknown): error is ApiError =>
+  error instanceof ApiError && error.status === 409 && error.problem.code === "SERIAL_REASON_REQUIRED";
+
+export type SerialExceptions = NonNullable<Schemas["OrderStatusRequest"]["missingSerialReasons"]>;
+
+export const setOrderStatus = (id: string, status: string, notes: string | null, rowVersion: number, reasons?: SerialExceptions) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/status", {
+    ...path(id), body: { status, notes, rowVersion, ...(status === "Delivered" && reasons?.length ? { missingSerialReasons: reasons } : {}) }
+  })));
 
 export const completeOrder = (id: string, notes: string | null, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/complete", { ...path(id), body: { notes, rowVersion } })));
 
-export const addOrderPayment = (id: string, method: string, amount: number, note: string | null, rowVersion: number, moneyAccountId: string | null) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/payments", { ...path(id), body: { method, amount, note, rowVersion, moneyAccountId } })));
+export type OrderPaymentBody = Schemas["OrderPaymentRequest"];
+
+export type PickupCashAccount = Schemas["CashAccountOptionView"];
+export const fetchPickupCashAccounts = () =>
+  required(unwrap(api().GET("/api/v1/admin/retail/orders/pickup-cash-accounts", { cache: "no-store" })));
+
+export type RefundAttempt = Schemas["PreDeliveryRefundRequest"] & { reason: string; idempotencyKey: string };
+
+export const refundBeforeDelivery = (id: string, body: RefundAttempt, headers: Record<string, string>) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/pre-delivery-refund", { ...path(id), headers, body })));
+
+export const addOrderPayment = (id: string, body: OrderPaymentBody & { idempotencyKey: string }) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/payments", { ...path(id), body })));
 
 export const setPaymentStatus = (id: string, paymentStatus: string, notes: string | null, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/payment", { ...path(id), body: { paymentStatus, notes, rowVersion } })));
 
-export const waivePayment = (id: string, reason: string, rowVersion: number) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/payment/waive", { ...path(id), body: { reason, rowVersion } })));
+export const waivePayment = (id: string, reason: string, rowVersion: number, headers: Record<string, string>) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/payment/waive", { ...path(id), headers, body: { reason, rowVersion } })));
 
-export const waiveDeposit = (id: string, reason: string, rowVersion: number) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/deposit/waive", { ...path(id), body: { reason, rowVersion } })));
+export const waiveDeposit = (id: string, reason: string, rowVersion: number, headers: Record<string, string>) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/orders/{id}/deposit/waive", { ...path(id), headers, body: { reason, rowVersion } })));
+
+export const updateOrderContact = (id: string, body: Schemas["OrderCustomerContactUpdateRequest"]) =>
+  required(unwrap(api().PUT("/api/v1/admin/retail/orders/{id}/customer-contact", { ...path(id), body })));
 
 export const setShipping = (id: string, courierName: string | null, waybillNumber: string | null, rowVersion: number) =>
   required(unwrap(api().PUT("/api/v1/admin/retail/orders/{id}/shipping", { ...path(id), body: { courierName, waybillNumber, rowVersion } })));

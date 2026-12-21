@@ -32,11 +32,11 @@ export const saveStaffNote = (id: string, note: string) =>
 export const signOutStaff = (id: string) =>
   unwrap(api().POST("/api/v1/admin/identity/users/{id}/sign-out-all", { params: { path: { id } } }));
 
-export const createUser = (body: NewStaffUser) =>
-  required(unwrap(api().POST("/api/v1/admin/identity/users", { body })));
+export const createUser = (body: NewStaffUser, headers: Headers) =>
+  required(unwrap(api().POST("/api/v1/admin/identity/users", { body, headers })));
 
-export const updateUser = (id: string, body: { fullName: string; phoneNumber: string | null; isActive: boolean }) =>
-  required(unwrap(api().PATCH("/api/v1/admin/identity/users/{id}", { params: { path: { id } }, body })));
+export const updateUser = (id: string, body: { fullName: string; phoneNumber: string | null; isActive: boolean }, headers: Headers) =>
+  required(unwrap(api().PATCH("/api/v1/admin/identity/users/{id}", { params: { path: { id } }, body, headers })));
 
 export const assignRoles = (id: string, roleIds: string[], headers: Headers) =>
   required(unwrap(api().PUT("/api/v1/admin/identity/users/{id}/roles", { params: { path: { id } }, body: { roleIds }, headers })));

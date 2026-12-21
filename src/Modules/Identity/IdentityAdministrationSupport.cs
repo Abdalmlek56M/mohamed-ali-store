@@ -23,8 +23,17 @@ public sealed class IdentityAdministrationSupport(
         Guid actorUserId,
         CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow();
         var data = await db.UserAccounts.AsNoTracking()
-            .Where(account => account.Id == actorUserId && account.IsActive)
+            .Where(account => account.Id == actorUserId &&
+                              account.IsActive &&
+                              account.MergedIntoAccountId == null &&
+                              !db.AccountRestrictions.Any(restriction =>
+                                  restriction.UserAccountId == account.Id &&
+                                  restriction.RevokedAtUtc == null &&
+                                  (restriction.Type == AccountRestrictionType.Ban ||
+                                   (restriction.Type == AccountRestrictionType.Suspension &&
+                                    (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now)))))
             .Select(account => new
             {
                 RoleCodes = account.UserRoles.Select(userRole => userRole.Role.Code).ToList(),
@@ -77,18 +86,51 @@ public sealed class IdentityAdministrationSupport(
             cancellationToken);
     }
 
-    public static async Task EnsureAdministrativeAccessAsync(
+    public Task<bool> HasActiveRestrictionAsync(
+        IdentityDbContext db,
+        Guid accountId,
+        CancellationToken cancellationToken)
+    {
+        var now = timeProvider.GetUtcNow();
+        return db.AccountRestrictions.AsNoTracking().AnyAsync(
+            restriction => restriction.UserAccountId == accountId &&
+                           restriction.RevokedAtUtc == null &&
+                           (restriction.Type == AccountRestrictionType.Ban ||
+                            (restriction.Type == AccountRestrictionType.Suspension &&
+                             (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now))),
+            cancellationToken);
+    }
+
+    public async Task EnsureAdministrativeAccessAsync(
         IdentityDbContext db,
         CancellationToken cancellationToken)
     {
+        var now = timeProvider.GetUtcNow();
         var activeOwners = await db.UserRoles.CountAsync(
-            userRole => userRole.Role.Code == "Owner" && userRole.UserAccount.IsActive,
+            userRole => userRole.Role.Code == "Owner" &&
+                        userRole.UserAccount.IsActive &&
+                        userRole.UserAccount.IsEmailVerified &&
+                        userRole.UserAccount.MergedIntoAccountId == null &&
+                        !db.AccountRestrictions.Any(restriction =>
+                            restriction.UserAccountId == userRole.UserAccountId &&
+                            restriction.RevokedAtUtc == null &&
+                            (restriction.Type == AccountRestrictionType.Ban ||
+                             (restriction.Type == AccountRestrictionType.Suspension &&
+                              (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now)))),
             cancellationToken);
         if (activeOwners == 0)
             throw new IdentityException(409, "The last active Owner cannot be removed or deactivated.");
 
         var activeManagers = await db.UserAccounts.CountAsync(
             account => account.IsActive &&
+                       account.IsEmailVerified &&
+                       account.MergedIntoAccountId == null &&
+                       !db.AccountRestrictions.Any(restriction =>
+                           restriction.UserAccountId == account.Id &&
+                           restriction.RevokedAtUtc == null &&
+                           (restriction.Type == AccountRestrictionType.Ban ||
+                            (restriction.Type == AccountRestrictionType.Suspension &&
+                             (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now)))) &&
                        account.UserRoles.Any(userRole =>
                            userRole.Role.RolePermissions.Any(permission =>
                                permission.PermissionCode == "System.ManageUsers")),
@@ -97,7 +139,7 @@ public sealed class IdentityAdministrationSupport(
             throw new IdentityException(409, "At least one active user must retain System.ManageUsers.");
     }
 
-    public static async Task EnsureNotLastOwnerAsync(
+    public async Task EnsureNotLastOwnerAsync(
         IdentityDbContext db,
         Guid accountId,
         CancellationToken cancellationToken)
@@ -108,10 +150,19 @@ public sealed class IdentityAdministrationSupport(
         if (!isOwner)
             return;
 
+        var now = timeProvider.GetUtcNow();
         var otherActiveOwners = await db.UserRoles.CountAsync(
             item => item.Role.Code == "Owner" &&
                     item.UserAccountId != accountId &&
-                    item.UserAccount.IsActive,
+                    item.UserAccount.IsActive &&
+                    item.UserAccount.IsEmailVerified &&
+                    item.UserAccount.MergedIntoAccountId == null &&
+                    !db.AccountRestrictions.Any(restriction =>
+                        restriction.UserAccountId == item.UserAccountId &&
+                        restriction.RevokedAtUtc == null &&
+                        (restriction.Type == AccountRestrictionType.Ban ||
+                         (restriction.Type == AccountRestrictionType.Suspension &&
+                          (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now)))),
             cancellationToken);
         if (otherActiveOwners == 0)
             throw new IdentityException(409, "The last active Owner cannot be removed or deactivated.");

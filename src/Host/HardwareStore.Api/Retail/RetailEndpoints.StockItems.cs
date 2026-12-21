@@ -37,7 +37,7 @@ public static partial class RetailEndpoints
         var update = new StockItemUpdate(request.ModelName, request.CategoryId, request.BrandId, request.ProductId, request.Price,
             request.WithBoardExtra, request.AloneExtra, label, months, request.HasBox, request.IsHidden, request.InternalNote,
             await categorySpecs.CheckValuesAsync(request.CategoryId, request.Specs ?? [], ct), request.RowVersion, request.PriceOptions, request.ExcludedFromStockValue,
-            request.Description, request.DescriptionEn, request.PublishAtUtc, request.UnpublishAtUtc, request.MaxDisplayedCount);
+            request.Description, request.DescriptionEn, request.PublishAtUtc, request.UnpublishAtUtc, request.MaxDisplayedCount, request.PriceLabels);
         return TypedResults.Ok(await items.UpdateAsync(id, update, context.HasPermission("Inventory.ViewCosts"),
             context.HasPermission("Inventory.ViewSerials"), ct));
     }
@@ -62,7 +62,15 @@ public static partial class RetailEndpoints
         var stored = await storage.SaveImageAsync(id, Guid.CreateVersion7(), upload, await watermarks.ForPhotosAsync(ct), ct);
         var cleanAlt = string.IsNullOrWhiteSpace(altText) ? null : altText.Trim()[..Math.Min(altText.Trim().Length, 240)];
         var photo = new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey, cleanAlt, stored.ContentHash, stored.Width, stored.Height, isRealConditionPhoto);
-        return TypedResults.Ok(await items.AddPhotoAsync(id, photo, ct));
+        try
+        {
+            return TypedResults.Ok(await items.AddPhotoAsync(id, photo, ct));
+        }
+        catch
+        {
+            await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
+            throw;
+        }
     }
 
     private static async Task<Ok<IReadOnlyList<StockItemPhoto>>> ReorderStockItemPhotosAsync(Guid id, PhotoOrderRequest request, StockItemAdminService items, CancellationToken ct) =>
@@ -72,10 +80,10 @@ public static partial class RetailEndpoints
         TypedResults.Ok(await items.UpdatePhotoMetaAsync(id, request.StorageKey, request.AltText, request.IsRealConditionPhoto, ct));
 
     private static async Task<NoContent> RemoveStockItemPhotoAsync(Guid id, string storageKey, StockItemAdminService items,
-        ICatalogMediaStorage storage, CancellationToken ct)
+        ICatalogMediaStorage storage, CatalogMediaMaintenanceService maintenance, CancellationToken ct)
     {
         var photo = await items.RemovePhotoAsync(id, storageKey, ct);
-        await storage.DeleteAsync(photo.StorageKey, ct);
+        await MediaReferenceDeletion.DeleteUnreferencedPhotoFilesAsync(photo, storage, maintenance, ct);
         return TypedResults.NoContent();
     }
 
@@ -104,13 +112,15 @@ public static partial class RetailEndpoints
         var result = await items.ListAsync(
             new StoreItemQuery(search, categoryIds, condition, inStock, minPrice, maxPrice, sort, page, pageSize,
                 SpecFilters(context.Request.Query), brandId), ct, includeScheduled: canPreview,
-            unfilteredCountsCache: canPreview ? null : readCache.GetUnfilteredConditionCountsAsync);
+            unfilteredCountsCache: canPreview ? null : readCache.GetUnfilteredConditionCountsAsync,
+            availableCountsCache: canPreview ? null : readCache.GetAvailableConditionCountsAsync);
         var activeOffers = canPreview ? await offers.GetActiveOfferMapAsync(ct) : await readCache.GetActiveOffersAsync(offers, ct);
         if (activeOffers.ByStockItemCode.Count == 0) return TypedResults.Ok(result);
         var enriched = result.Items.Select(card =>
         {
             var match = activeOffers.FindStockItemByCode(card.Code);
-            return match is not null && match.OfferPrice < card.Prices.Alone
+            var referencePrice = ShownReferencePrice(card.Prices, card.PriceOptions);
+            return match is not null && match.OfferPrice < referencePrice
                 ? card with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc }
                 : card;
         }).ToList();
@@ -143,16 +153,17 @@ public static partial class RetailEndpoints
             .ToArray();
         if (requested.Length == 0) return TypedResults.Ok<IReadOnlyList<StoreItemCard>>([]);
 
-        var cards = await items.GetCardsAsync(requested, ct);
-        var byCode = cards.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
         var canPreview = context.HasPermission("Storefront.PreviewMaintenance");
+        var cards = await items.GetCardsAsync(requested, ct, includeScheduled: canPreview);
+        var byCode = cards.ToDictionary(c => c.Code, StringComparer.OrdinalIgnoreCase);
         var activeOffers = canPreview ? await offers.GetActiveOfferMapAsync(ct) : await readCache.GetActiveOffersAsync(offers, ct);
         var ordered = new List<StoreItemCard>(cards.Count);
         foreach (var wanted in requested)
         {
             if (!byCode.TryGetValue(wanted, out var card)) continue;
             var match = activeOffers.FindStockItemByCode(card.Code);
-            ordered.Add(match is not null && match.OfferPrice < card.Prices.Alone
+            var referencePrice = ShownReferencePrice(card.Prices, card.PriceOptions);
+            ordered.Add(match is not null && match.OfferPrice < referencePrice
                 ? card with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc }
                 : card);
         }
@@ -165,9 +176,21 @@ public static partial class RetailEndpoints
         var detail = await items.GetAsync(key, ct, includeScheduled: canPreview);
         var activeOffers = canPreview ? await offers.GetActiveOfferMapAsync(ct) : await readCache.GetActiveOffersAsync(offers, ct);
         var match = activeOffers.FindStockItemByCode(detail.Code);
-        if (match is not null && match.OfferPrice < detail.Prices.Alone)
+        var referencePrice = ShownReferencePrice(detail.Prices, detail.PriceOptions);
+        if (match is not null && match.OfferPrice < referencePrice)
             detail = detail with { OfferPrice = match.OfferPrice, OfferEndsAtUtc = match.EndsAtUtc };
         return TypedResults.Ok(detail);
+    }
+
+    private static decimal ShownReferencePrice(StockItemPrices prices, IReadOnlyList<string>? offeredOptions)
+    {
+        var primary = offeredOptions is { Count: > 0 } ? offeredOptions[0] : OrderPriceOption.Alone;
+        return primary switch
+        {
+            OrderPriceOption.WithBoard => prices.WithBoard,
+            OrderPriceOption.InBuild => prices.InBuild,
+            _ => prices.Alone
+        };
     }
 }
 
@@ -175,6 +198,7 @@ public sealed record StockItemUpdateRequest(string? ModelName, Guid? CategoryId,
     decimal? AloneExtra, string? WarrantyLabel, bool HasBox, bool IsHidden, string? InternalNote,
     Dictionary<string, string>? Specs, long RowVersion, ItemPriceOptions? PriceOptions = null,
     bool ExcludedFromStockValue = false, string? Description = null, string? DescriptionEn = null,
-    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null, int? MaxDisplayedCount = null);
+    DateTimeOffset? PublishAtUtc = null, DateTimeOffset? UnpublishAtUtc = null, int? MaxDisplayedCount = null,
+    PriceTierLabels? PriceLabels = null);
 public sealed record StockVisibilityResult(int Updated);
 public sealed record PhotoMetaRequest(string StorageKey, string? AltText = null, bool? IsRealConditionPhoto = null);

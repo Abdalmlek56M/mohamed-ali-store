@@ -128,6 +128,36 @@ public sealed class FavouritesAndNotificationsTests(OwnerBootstrapPostgreSqlFixt
     }
 
     [Fact]
+    public async Task Concurrent_adds_and_guest_merges_share_the_same_favourite_limit()
+    {
+        var service = (await fixture.CreateDatabaseAsync()).CreateFavouriteService();
+        var account = Guid.NewGuid();
+        await service.MergeAsync(account, Enumerable.Range(1, FavouriteRules.Max - 1).Select(Code));
+
+        await Task.WhenAll(Enumerable.Range(500, 16).Select(async number =>
+        {
+            if (number % 2 == 0)
+            {
+                await service.MergeAsync(account, [Code(number)]);
+                return;
+            }
+            try
+            {
+                await service.AddAsync(account, Code(number));
+            }
+            catch (StorefrontException error)
+            {
+                Assert.Equal(409, error.StatusCode);
+            }
+        }));
+
+        var codes = await service.ListCodesAsync(account);
+        Assert.Equal(FavouriteRules.Max, codes.Count);
+        Assert.Single(codes, code => string.CompareOrdinal(code, Code(500)) >= 0);
+        Assert.All(Enumerable.Range(1, FavouriteRules.Max - 1), number => Assert.Contains(Code(number), codes));
+    }
+
+    [Fact]
     public async Task Merging_two_accounts_moves_favourites_and_notifications_to_the_one_kept_and_is_safe_to_repeat()
     {
         var database = await fixture.CreateDatabaseAsync();
@@ -175,6 +205,39 @@ public sealed class FavouritesAndNotificationsTests(OwnerBootstrapPostgreSqlFixt
         var afterAll = await notifications.ListAsync(mine);
         Assert.Equal((0, 2), (afterAll.UnreadCount, afterAll.Items.Count));
         Assert.Equal(1, (await notifications.ListAsync(other)).UnreadCount);
+    }
+
+    [Fact]
+    public async Task Identity_notifications_are_private_and_marking_a_foreign_id_read_has_no_effect()
+    {
+        const string path = "/api/v1/notifications";
+        await using var env = await Env.StartAsync(fixture);
+        var (firstClient, firstId) = await env.SignedInAsync("first-notification-owner");
+        var (secondClient, secondId) = await env.SignedInAsync("second-notification-owner");
+        using var first = firstClient;
+        using var second = secondClient;
+        using (var scope = env.Factory.Services.CreateScope())
+        {
+            var notifications = scope.ServiceProvider.GetRequiredService<NotificationService>();
+            await notifications.PublishAsync(firstId, "ReviewModeration", "notifications.reviewPublished");
+            await notifications.PublishAsync(secondId, "ReviewModeration", "notifications.reviewHidden");
+        }
+
+        using var response = await first.GetAsync(path);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.True(response.Headers.CacheControl?.NoStore == true);
+        var firstPage = (await response.Content.ReadFromJsonAsync<NotificationPage>())!;
+        Assert.Equal("notifications.reviewPublished", Assert.Single(firstPage.Items).TitleKey);
+        Assert.Equal(1, firstPage.UnreadCount);
+        var secondPage = (await second.GetFromJsonAsync<NotificationPage>(path))!;
+        var foreign = Assert.Single(secondPage.Items);
+
+        using var foreignRead = await TestSignIn.SendJsonAsync(first, HttpMethod.Post, $"{path}/{foreign.Id}/read", null);
+        Assert.Equal(HttpStatusCode.NoContent, foreignRead.StatusCode);
+        using var clear = await TestSignIn.SendJsonAsync(first, HttpMethod.Post, $"{path}/read-all", null);
+        Assert.Equal(HttpStatusCode.NoContent, clear.StatusCode);
+        Assert.Equal(0, (await first.GetFromJsonAsync<NotificationPage>(path))!.UnreadCount);
+        Assert.Equal(1, (await second.GetFromJsonAsync<NotificationPage>(path))!.UnreadCount);
     }
 
     [Fact]

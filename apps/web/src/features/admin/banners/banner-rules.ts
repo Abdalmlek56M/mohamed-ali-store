@@ -74,8 +74,12 @@ export function clampFocal(value: number): number {
 }
 
 /** A designed upload fills its slot. Text-only builder campaigns can use the store's own part illustration. */
-export function bannerVisual(href?: string | null, artwork?: string) {
-  if (artwork) return { imageSrc: artwork, isArtwork: true };
+export function bannerVisual(href?: string | null, artwork?: string, mobile?: string) {
+  if (artwork || mobile) return {
+    ...(artwork ? { imageSrc: artwork } : {}),
+    ...(mobile ? { mobileImageSrc: mobile } : {}),
+    isArtwork: true
+  };
   return href === "/builder" ? { imageSrc: "/images/categories/motherboard-v2.png" } : {};
 }
 
@@ -105,7 +109,7 @@ export function bannerScheduleState(
   if (!banner.isActive) return "inactive";
   const nowMs = now.getTime();
   if (banner.startsAtUtc && Date.parse(banner.startsAtUtc) > nowMs) return "scheduled";
-  if (banner.endsAtUtc && Date.parse(banner.endsAtUtc) < nowMs) return "expired";
+  if (banner.endsAtUtc && Date.parse(banner.endsAtUtc) <= nowMs) return "expired";
   return "live";
 }
 
@@ -127,26 +131,19 @@ export function isoToCairoDateTimeLocal(iso: string | null | undefined): string 
   return `${get("year")}-${get("month")}-${get("day")}T${get("hour")}:${get("minute")}`;
 }
 
-/** Converts a Cairo `YYYY-MM-DDTHH:mm` input string back into a UTC ISO string (handles Egypt DST accurately). */
+/** A local clock value can map to zero or two instants when Cairo changes its offset.
+ * Never convert either case into an open-ended campaign or silently pick an hour. */
 export function cairoDateTimeLocalToIso(local: string): string | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(local.trim());
-  if (!match) return null;
-  const [, y, m, d, h, min] = match;
-  const utcGuess = Date.UTC(Number(y), Number(m) - 1, Number(d), Number(h), Number(min), 0);
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Africa/Cairo",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23"
-  }).formatToParts(new Date(utcGuess));
-  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
-  const cairoAtGuess = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
-  const offsetMs = cairoAtGuess - utcGuess;
-  return new Date(utcGuess - offsetMs).toISOString();
+  const value = local.trim();
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const guess = Date.parse(value + ":00Z");
+  if (!Number.isFinite(guess)) return null;
+  const day = 86_400_000;
+  const offsets = new Set([guess - day, guess + day].map(time =>
+    Date.parse(isoToCairoDateTimeLocal(new Date(time).toISOString()) + ":00Z") - time));
+  const matches = [...offsets].map(offset => new Date(guess - offset).toISOString())
+    .filter(iso => isoToCairoDateTimeLocal(iso) === value);
+  return matches.length === 1 ? matches[0]! : null;
 }
 
 export interface BannerFormState {
@@ -192,7 +189,7 @@ export function emptyBannerForm(nextOrder = 0): BannerFormState {
     focalY: 50,
     mobileFocalX: 50,
     mobileFocalY: 50,
-    displayMode: "cover",
+    displayMode: "contain",
     overlayStrength: "auto"
   };
 }
@@ -251,6 +248,7 @@ export function formToBannerInput(form: BannerFormState): StoreBannerInput {
 }
 
 export function bannerFormValid(form: BannerFormState): boolean {
+  if ((form.startsAt && !cairoDateTimeLocalToIso(form.startsAt)) || (form.endsAt && !cairoDateTimeLocalToIso(form.endsAt))) return false;
   if (!form.titleAr.trim() || !form.titleEn.trim()) return false;
   if (form.linkType !== "none" && !form.linkTarget.trim()) return false;
   if (form.startsAt && form.endsAt && form.endsAt <= form.startsAt) return false;

@@ -23,7 +23,7 @@ export function StoreInfoForm({ view, onSaved, onStale }: SectionProps) {
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label={t("name")} name="name" value={form.name} onChange={(name) => set({ name })} error={submit.errors.fields.name} required />
-        <TextField label={t("domain")} name="domain" value={form.domain} onChange={(domain) => set({ domain })} ltr placeholder="mohamedalistore.com" error={submit.errors.fields.domain} />
+        <TextField label={t("domain")} name="domain" value={form.domain} onChange={(domain) => set({ domain })} ltr placeholder="example.com" error={submit.errors.fields.domain} />
         <TextField label={t("email")} name="email" type="email" value={form.email} onChange={(email) => set({ email })} ltr error={submit.errors.fields.email} />
         <TextField label={t("whatsAppHours")} name="whatsAppHours" value={form.whatsAppHours} onChange={(whatsAppHours) => set({ whatsAppHours })} />
       </div>

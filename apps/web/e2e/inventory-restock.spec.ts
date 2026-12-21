@@ -1,0 +1,67 @@
+import { expect, test } from "@playwright/test";
+import { ar } from "./support/copy";
+import { receiveNewPart } from "./support/purchase";
+
+test("manual quantity, duplicate paste, serial search and paging on a phone", async ({ page }) => {
+  test.setTimeout(90000);
+  const { code } = await receiveNewPart(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/ar/admin/inventory?q=" + code);
+  await page.getByRole("link", { name: code, exact: true }).first().click();
+  const { detail, units } = ar.admin.inventory;
+  const nav = page.getByRole("navigation", { name: units.sections });
+  for (const [name, id] of [[units.photos, "photos"], [units.details, "details"], [units.showUnits, "units"]] as const) {
+    await nav.getByRole("link", { name }).click();
+    await expect(page.locator("#stock-" + id)).toBeInViewport();
+  }
+  const t = detail.restock;
+  const dialog = page.getByRole("dialog");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button(detail.actions.restock).click();
+  const qty = dialog.getByLabel(t.quantity, { exact: true });
+  const save = button(t.confirm);
+  await qty.fill("١٠٠١");
+  await expect(save).toBeDisabled();
+  await qty.fill("١٠");
+  await button(t.increase).click();
+  await expect(qty).toHaveValue("11");
+  await button(t.decrease).click();
+  const cost = dialog.getByLabel(t.unitCost, { exact: true });
+  await cost.fill("١٠٫٢٥");
+  const field = dialog.getByLabel(t.serialLabel, { exact: true });
+  const paste = (list: string[]) => field.evaluate((node, rows) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData("text/plain", rows.join("\n") + "\n");
+    node.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  }, list);
+  const serials = Array.from({ length: 11 }, (_, i) => "QA" + code + "X" + i);
+  await paste([serials[0]!, serials[0]!.toLowerCase()]);
+  await expect(dialog.getByRole("alert")).toBeVisible();
+  await expect(save).toBeDisabled();
+  await paste(serials.slice(0, 10));
+  await expect(save).toBeEnabled();
+  await paste(serials.slice(-1));
+  await expect(qty).toHaveValue("10");
+  await expect(save).toBeDisabled();
+  await button(t.increase).click();
+  expect(await dialog.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  const response = page.waitForResponse(r => r.url().endsWith("/restock") && r.request().method() === "POST");
+  await save.click();
+  const posted = await response;
+  expect(posted.ok()).toBeTruthy();
+  expect(posted.request().postDataJSON()).toMatchObject({ quantity: 11, unitCost: 10.25, serialNumbers: serials });
+  expect((await posted.json()).availableCount).toBe(12);
+  await expect(dialog).not.toBeVisible();
+  const search = page.getByRole("searchbox", { name: units.search });
+  await expect(search).toBeVisible();
+  await button(ar.admin.kit.pager.next).click();
+  await expect(page.locator('[aria-current="page"]').filter({ hasText: /^2$/ })).toBeVisible();
+  await search.fill(serials[10]!.toLowerCase());
+  await expect(page.getByText(serials[10]!, { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(button(units.sticker)).toHaveCount(1);
+  await search.fill("no-match");
+  await expect(page.getByText(units.noMatch).first()).toBeVisible();
+  await search.clear();
+  await expect(button(units.sticker)).toHaveCount(10);
+  expect(await page.locator("html").evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+});

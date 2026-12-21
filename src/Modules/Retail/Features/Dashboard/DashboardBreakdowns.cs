@@ -21,37 +21,8 @@ internal static class DashboardBreakdowns
         TimeZoneInfo zone, CancellationToken cancellationToken)
     {
         var (fromUtc, toUtc) = BusinessDay.Range(from, to, zone);
-        var candidates = await db.Orders.AsNoTracking()
-            .Where(order => order.Status == OrderStatus.Completed &&
-                (order.Events.Any(e => (e.EventType == BusinessReportRules.CompletedEventType || e.EventType == BusinessReportRules.DeliveredEventType)
-                    && e.CreatedAtUtc >= fromUtc && e.CreatedAtUtc < toUtc) ||
-                 (!order.Events.Any(e => e.EventType == BusinessReportRules.CompletedEventType || e.EventType == BusinessReportRules.DeliveredEventType)
-                    && order.CreatedAtUtc >= fromUtc && order.CreatedAtUtc < toUtc)))
-            .Select(order => new
-            {
-                order.Id,
-                order.CreatedAtUtc,
-                CompletedAt = order.Events
-                    .Where(e => e.EventType == BusinessReportRules.CompletedEventType)
-                    .OrderByDescending(e => e.CreatedAtUtc)
-                    .Select(e => (DateTimeOffset?)e.CreatedAtUtc)
-                    .FirstOrDefault(),
-                DeliveredAt = order.Events
-                    .Where(e => e.EventType == BusinessReportRules.DeliveredEventType)
-                    .OrderByDescending(e => e.CreatedAtUtc)
-                    .Select(e => (DateTimeOffset?)e.CreatedAtUtc)
-                    .FirstOrDefault()
-            })
-            .ToListAsync(cancellationToken);
-
-        var result = new Dictionary<Guid, DateTimeOffset>(candidates.Count);
-        foreach (var row in candidates)
-        {
-            var businessTime = row.CompletedAt ?? row.DeliveredAt ?? row.CreatedAtUtc;
-            if (businessTime >= fromUtc && businessTime < toUtc)
-                result[row.Id] = businessTime;
-        }
-        return result;
+        return await BusinessReportService.CompletedOrderDates(db, fromUtc, toUtc)
+            .ToDictionaryAsync(order => order.Id, order => order.BusinessTimeUtc, cancellationToken);
     }
 
     public static IQueryable<StoreOrder> CompletedOrders(RetailDbContext db, IReadOnlyCollection<Guid> orderIds) =>
@@ -61,7 +32,12 @@ internal static class DashboardBreakdowns
         Expression<Func<StoreOrder, string?>> key, CancellationToken cancellationToken)
     {
         var rows = await orders.GroupBy(key)
-            .Select(group => new { Label = group.Key, Orders = group.Count(), Sales = group.Sum(order => order.Total) })
+            .Select(group => new
+            {
+                Label = group.Key,
+                Orders = group.Count(),
+                Sales = group.Sum(order => order.PaymentStatus == PaymentStatus.Waived ? 0m : order.Total)
+            })
             .ToListAsync(cancellationToken);
         return rows.GroupBy(row => string.IsNullOrWhiteSpace(row.Label) ? Unknown : row.Label.Trim())
             .Select(group => new DashboardSourceRow(group.Key, group.Sum(row => row.Orders), decimal.Round(group.Sum(row => row.Sales), 2)))
@@ -72,10 +48,13 @@ internal static class DashboardBreakdowns
     public static async Task<(IReadOnlyList<DashboardCategoryRow> Categories, IReadOnlyList<DashboardConditionRow> Conditions, decimal? DaysToSellUsed)>
         ByComponentAsync(RetailDbContext db, IQueryable<StoreOrder> orders, IReadOnlyDictionary<Guid, DateTimeOffset> orderTimes, CancellationToken cancellationToken)
     {
-        var rows = await (from component in orders.SelectMany(order => order.Items).SelectMany(item => item.Components)
+        var rows = await (from order in orders
+                          from item in order.Items
+                          from component in item.Components
                           join unit in db.Units on component.UnitId equals unit.Id
-                          select new ComponentRow(unit.StockItem.CategoryId, unit.Condition, component.RevenueAmount - component.DiscountAmount,
-                              component.CostAmount, unit.ReceivedAtUtc, component.OrderItem.OrderId)).ToListAsync(cancellationToken);
+                          select new ComponentRow(unit.StockItem.CategoryId, unit.Condition,
+                              order.PaymentStatus == PaymentStatus.Waived ? 0m : component.RevenueAmount - component.DiscountAmount,
+                              component.CostAmount, unit.ReceivedAtUtc, order.Id)).ToListAsync(cancellationToken);
         var categories = rows.GroupBy(row => row.CategoryId).Select(group => CategoryRow(group.Key, group.ToList()))
             .OrderByDescending(row => row.Sales).Take(TopCategoryCount).ToList();
         var conditions = rows.GroupBy(row => row.Condition).Select(group => ConditionRow(group.Key, group.ToList()))
@@ -88,9 +67,13 @@ internal static class DashboardBreakdowns
     /// <summary>Whole builds, builds sold part by part, and single items (key 0 = single, 1 = whole build, 2 = split parts).</summary>
     public static async Task<DashboardBuildSales> BuildSalesAsync(IQueryable<StoreOrder> orders, CancellationToken cancellationToken)
     {
-        var rows = await orders.SelectMany(order => order.Items)
-            .GroupBy(item => item.AssemblyId == null ? 0 : item.UnitId == null ? 1 : 2)
-            .Select(group => new { Kind = group.Key, Count = group.Count(), Sales = group.Sum(item => item.LineTotal) })
+        var rows = await orders.SelectMany(order => order.Items, (order, item) => new
+            {
+                Kind = item.AssemblyId == null ? 0 : item.UnitId == null ? 1 : 2,
+                Sales = order.PaymentStatus == PaymentStatus.Waived ? 0m : item.LineTotal - item.DiscountAmount
+            })
+            .GroupBy(item => item.Kind)
+            .Select(group => new { Kind = group.Key, Count = group.Count(), Sales = group.Sum(item => item.Sales) })
             .ToListAsync(cancellationToken);
         var full = rows.FirstOrDefault(row => row.Kind == 1);
         var split = rows.FirstOrDefault(row => row.Kind == 2);

@@ -78,7 +78,7 @@ public sealed class BackupService(
             throw new BackupException(409, "A backup or restore check is already running.");
         try
         {
-            var (passed, result, error) = await DrillAsync(archive, cancellationToken);
+            var (passed, result, error) = await DrillAsync(archive, run, cancellationToken);
             await store.RecordVerificationAsync(id, timeProvider.GetUtcNow(), passed, result?.Tables, result?.Rows, error, cancellationToken);
             await audit.VerifiedAsync(id, passed, result?.Tables, result?.Rows, error, actorId, cancellationToken);
             return (await store.FindAsync(id, cancellationToken))!;
@@ -128,13 +128,14 @@ public sealed class BackupService(
             throw new BackupException(409, "Backups are off: no backup destination is configured on the server.");
     }
 
-    private async Task<(bool Passed, DrillResult? Result, string? Error)> DrillAsync(string archivePath, CancellationToken cancellationToken)
+    private async Task<(bool Passed, DrillResult? Result, string? Error)> DrillAsync(string archivePath, BackupRun run, CancellationToken cancellationToken)
     {
         var workDirectory = Directory.CreateTempSubdirectory("mas-restore-").FullName;
         try
         {
-            var (manifest, hashMatches) = await BackupArchive.ExtractDumpAsync(archivePath, Path.Combine(workDirectory, BackupArchive.DumpEntry), cancellationToken);
-            if (!hashMatches)
+            var (manifest, hashMatches) = await BackupArchive.ExtractDumpAsync(archivePath, Path.Combine(workDirectory, BackupArchive.DumpEntry),
+                run.ArchiveSha256, cancellationToken);
+            if (!hashMatches || !string.Equals(manifest.DatabaseDumpSha256, run.Sha256, StringComparison.OrdinalIgnoreCase))
                 return (false, null, "The dump does not match the SHA-256 in the manifest.");
             var result = await drill.RunAsync(Path.Combine(workDirectory, BackupArchive.DumpEntry), cancellationToken);
             return result.Tables > 0
@@ -156,6 +157,8 @@ public sealed class BackupService(
     {
         var started = timeProvider.GetUtcNow();
         var fileName = BackupRules.FileName(started);
+        if (destinations.Find(fileName) is not null)
+            fileName = BackupRules.DistinctFileName(started);
         var workDirectory = Directory.CreateTempSubdirectory("mas-backup-").FullName;
         try
         {
@@ -165,10 +168,13 @@ public sealed class BackupService(
             var manifest = await BackupArchive.WriteAsync(zipPath, dumpPath, media.RootPath, started,
                 typeof(BackupService).Assembly.GetName().Version?.ToString() ?? "unknown", await DatabaseSizeAsync(cancellationToken),
                 await DatabaseMigrator.AppliedMigrationsAsync(options.ConnectionString, cancellationToken), cancellationToken);
-            var written = await destinations.PublishAsync(zipPath, fileName, cancellationToken);
+            var archiveHash = await BackupArchive.HashFileAsync(zipPath, cancellationToken);
+            var written = await destinations.PublishAsync(zipPath, fileName, archiveHash, cancellationToken);
             var complete = written == options.Destinations.Count;
-            return Record(trigger, started, complete, fileName, new FileInfo(zipPath).Length, manifest.DatabaseDumpSha256, written,
+            var run = Record(trigger, started, complete, fileName, new FileInfo(zipPath).Length, manifest.DatabaseDumpSha256, written,
                 complete ? null : $"Only {written} of {options.Destinations.Count} destinations were written.");
+            run.ArchiveSha256 = archiveHash;
+            return run;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

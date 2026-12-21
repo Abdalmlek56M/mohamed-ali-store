@@ -1,5 +1,6 @@
 "use client";
 
+import { beforeCoupon } from "@/features/product/offer-rules";
 import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDateTime, formatEgp, joinValues, listSeparator } from "@/lib/format";
@@ -101,7 +102,7 @@ export function OrderMoney({ order }: { order: Order }) {
     const key = methodKey(value);
     return key ? t(`methods.${key}`) : value;
   };
-  const itemsSubtotal = order.couponDiscount > 0 && order.subtotal + order.deliveryFee === order.total ? order.subtotal + order.couponDiscount : order.subtotal;
+  const itemsSubtotal = beforeCoupon(order);
   const rows: { label: string; amount: number; strong: boolean; minus?: boolean; orange?: boolean; always?: boolean }[] = [
     { label: t("detail.money.subtotal"), amount: itemsSubtotal, strong: false, always: true },
     { label: t("detail.money.couponDiscount", { code: order.couponCode ?? "" }), amount: order.couponDiscount, strong: false, minus: true },

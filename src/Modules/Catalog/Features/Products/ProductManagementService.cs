@@ -1,4 +1,5 @@
 using HardwareStore.Common.Domain;
+using HardwareStore.Common.Domain.Paging;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Catalog;
@@ -45,6 +46,65 @@ public sealed class ProductManagementService(
                     .ToList(),
                 product.Images.Where(image => image.IsPrimary).Select(image => image.ThumbnailStorageKey).FirstOrDefault()))
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<PagedResult<ProductSummaryView>> GetProductsPageAsync(
+        string? search,
+        Guid? categoryId,
+        Guid? brandId,
+        CatalogProductStatus? status,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        if (status is not null && !Enum.IsDefined(status.Value))
+            throw new CatalogValidationException("status", "Status must be Draft or Published.");
+        (page, pageSize) = PageRequest.Of(page, pageSize);
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var query = db.Products.AsNoTracking().AsQueryable();
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim();
+            if (term.Length > 160)
+                throw new CatalogValidationException("search", "Search text must not exceed 160 characters.");
+            var pattern = LikePattern.Contains(term);
+            query = query.Where(product =>
+                EF.Functions.ILike(product.Name, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(product.Slug, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(product.Sku, pattern, LikePattern.Escape) ||
+                (product.Barcode != null && EF.Functions.ILike(product.Barcode, pattern, LikePattern.Escape)));
+        }
+        if (categoryId is not null)
+            query = query.Where(product => product.CategoryId == categoryId.Value);
+        if (brandId is not null)
+            query = query.Where(product => product.BrandId == brandId.Value);
+        if (status is not null)
+            query = query.Where(product => product.Status == status.Value);
+
+        var total = await query.CountAsync(cancellationToken);
+        var items = await query
+            .OrderByDescending(product => product.UpdatedAtUtc).ThenBy(product => product.Name)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Select(product => new ProductSummaryView(
+                product.Id, product.Name, product.Slug, product.Sku,
+                product.BasePrice,
+                product.Status,
+                product.Condition,
+                product.Category.Name, product.Category.Slug,
+                product.Brand != null ? product.Brand.Name : null,
+                product.Specifications
+                    .OrderBy(specification => specification.SortOrder)
+                    .ThenBy(specification => specification.Name)
+                    .Take(3)
+                    .Select(specification => new ProductSpecificationSummaryView(
+                        specification.GroupName,
+                        specification.Name,
+                        specification.Value))
+                    .ToList(),
+                product.Images.Where(image => image.IsPrimary).Select(image => image.ThumbnailStorageKey).FirstOrDefault()))
+            .ToListAsync(cancellationToken);
+        return new PagedResult<ProductSummaryView>(items, page, pageSize, total);
     }
 
     public async Task<ProductDetailView> GetProductAsync(Guid id, CancellationToken cancellationToken = default)
@@ -136,6 +196,8 @@ public sealed class ProductManagementService(
         int rowVersion,
         CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(status))
+            throw new CatalogValidationException("status", "Status must be Draft or Published.");
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var product = await db.Products.Include(item => item.Category).Include(item => item.Brand)
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
@@ -149,7 +211,14 @@ public sealed class ProductManagementService(
         product.Status = status;
         product.RowVersion++;
         product.UpdatedAtUtc = UtcNow();
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
         return await ProductDetailQuery.LoadAsync(db, product.Id, cancellationToken);
     }
 
@@ -164,6 +233,10 @@ public sealed class ProductManagementService(
         CatalogValidation.Optional(input.ShortDescription, "shortDescription", 600);
         CatalogValidation.Optional(input.Description, "description", 8000);
         CatalogValidation.NonNegativeMoney(input.BasePrice, "basePrice");
+        if (!Enum.IsDefined(input.Status))
+            throw new CatalogValidationException("status", "Status must be Draft or Published.");
+        if (!Enum.IsDefined(input.Condition))
+            throw new CatalogValidationException("condition", "Condition must be New or Used.");
         if (input.CategoryId == Guid.Empty)
             throw new CatalogValidationException("categoryId", "Category is required.");
 

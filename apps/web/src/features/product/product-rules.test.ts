@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { previousTotal, productStock, purchaseFeatures, purchaseMode, showsQuantity, showsStickyBar, wrapIndex } from "./product-rules.ts";
+import { galleryStep, previousTotal, productStock, purchaseFeatures, purchaseMode, showsQuantity, showsStickyBar, wrapIndex } from "./product-rules.ts";
 
 describe("product page rules", () => {
   it("reads the stock line from the count and the condition", () => {
@@ -48,4 +48,13 @@ describe("product page rules", () => {
     assert.equal(showsStickyBar({ isIntersecting: false, top: 900 }), false);
     assert.equal(showsStickyBar({ isIntersecting: false, top: -40 }), true);
   });
+});
+
+it("advances gallery photos in the reading direction and ignores page scrolls", () => {
+  assert.equal(galleryStep(60, 10, true), 1);
+  assert.equal(galleryStep(-60, 10, true), -1);
+  assert.equal(galleryStep(-60, 10, false), 1);
+  assert.equal(galleryStep(60, 10, false), -1);
+  assert.equal(galleryStep(60, 120, true), 0);
+  assert.equal(galleryStep(30, 0, false), 0);
 });

@@ -23,11 +23,8 @@ function pickLabel(
   ar: string | null | undefined,
   en: string | null | undefined
 ): string | null {
-  const isAr = locale === "ar";
-  const primary = (isAr ? ar : en)?.trim();
-  if (primary) return primary;
-  const fallback = (isAr ? en : ar)?.trim();
-  return fallback || null;
+  const value = locale === "ar" ? ar : en;
+  return typeof value === "string" ? value.trim() || null : null;
 }
 
 /**
@@ -96,4 +93,12 @@ export function priceOf(prices: Prices, option: PriceOption): number {
 /** The price a card, a menu entry or the page headline shows: that of the default offered option. */
 export function cardPrice(item: { prices: Prices; priceOptions?: readonly string[] | null }): number {
   return priceOf(item.prices, defaultOption(offeredOptions(item.priceOptions)));
+}
+
+/** Read the server-resolved label for this language only. Labels never change the tier sent to the API. */
+export function tierText(labels: PriceLabels | null | undefined, option: string, locale: string): string | null {
+  if (!labels) return null;
+  if (option === "WithBoard") return pickLabel(locale, labels.withBoardAr, labels.withBoardEn);
+  if (option === "InBuild") return pickLabel(locale, labels.inBuildAr, labels.inBuildEn);
+  return option === "Alone" ? pickLabel(locale, labels.aloneAr, labels.aloneEn) : null;
 }

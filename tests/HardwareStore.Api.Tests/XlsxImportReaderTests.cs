@@ -70,6 +70,27 @@ public sealed class XlsxImportReaderTests
     }
 
     [Fact]
+    public void Sheet_relationship_targets_normalize_xl_prefix_dot_and_backslashes_and_reject_traversal()
+    {
+        var workbook = $"<workbook xmlns=\"{Main}\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\">" +
+                       "<sheets><sheet name=\"Data\" sheetId=\"1\" r:id=\"rId1\"/></sheets></workbook>";
+        foreach (var target in new[] { "xl/worksheets/data.xml", "/xl/worksheets/data.xml", "./worksheets/data.xml", "worksheets\\data.xml" })
+        {
+            var rels = $"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                       $"<Relationship Id=\"rId1\" Type=\"worksheet\" Target=\"{target}\"/></Relationships>";
+            var rows = XlsxImportReader.ReadFirstSheet(Package(
+                ("xl/workbook.xml", workbook), ("xl/_rels/workbook.xml.rels", rels),
+                Sheet("<row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>ok</t></is></c></row>", "xl/worksheets/data.xml")));
+            Assert.Equal(["ok"], Assert.Single(rows));
+        }
+
+        var badRels = "<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\">" +
+                      "<Relationship Id=\"rId1\" Type=\"worksheet\" Target=\"../../etc/passwd\"/></Relationships>";
+        Assert.Throws<XlsxReadException>(() => XlsxImportReader.ReadFirstSheet(Package(
+            ("xl/workbook.xml", workbook), ("xl/_rels/workbook.xml.rels", badRels))));
+    }
+
+    [Fact]
     public void A_zip_that_is_not_a_workbook_is_a_clean_error()
     {
         Assert.Throws<XlsxReadException>(() => XlsxImportReader.ReadFirstSheet(Encoding.UTF8.GetBytes("not a zip at all")));

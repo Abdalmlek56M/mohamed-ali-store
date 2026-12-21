@@ -2,6 +2,11 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   canCancel,
+  canRefundBeforeDelivery,
+  netCollected,
+  nextStatus,
+  orderEventKey,
+  refundIssue,
   hasInvoice,
   hasShipping,
   holdsReservation,
@@ -15,8 +20,35 @@ const statusOnly = (status: string) => ({ status }) as never;
 const withFulfillment = (status: string, fulfillmentMethod: string) => ({ status, fulfillmentMethod }) as never;
 
 describe("what an order allows by its status", () => {
+  it("requires a refund before cancellation and never offers one for delivered or finished orders", () => {
+    const paid = { paidAmount: 1800.42, refundedAmount: 200.39 };
+    assert.deepEqual(ORDER_STATUSES.filter(status => canRefundBeforeDelivery({ ...paid, status })),
+      ["New", "Confirmed", "Preparing", "Shipped"]);
+    for (const status of ORDER_STATUSES) assert.equal(canCancel({ ...paid, status }), false);
+    assert.equal(netCollected({ ...paid, status: "Confirmed" }), 1600.03);
+    assert.equal(netCollected({ ...paid, refundedAmount: 2000, status: "Confirmed" }), 0);
+  });
+
+  it("only offers cancellation after a full refund and labels the ledger event separately", () => {
+    for (const status of ["New", "Confirmed", "Preparing", "Shipped"]) {
+      const order = { status, fulfillmentMethod: "Delivery", paidAmount: 500, refundedAmount: 500, paymentStatus: "Refunded" };
+      assert.equal(nextStatus(order), null);
+      assert.equal(canCancel(order), true);
+      assert.equal(canRefundBeforeDelivery(order), false);
+    }
+    assert.deepEqual(orderEventKey({ eventType: "Payment:PreDeliveryRefund", notes: "500" }), { key: "preDeliveryRefund" });
+  });
+
+  it("distinguishes a declined disbursement from an order that needs refreshing", () => {
+    assert.equal(refundIssue("INSUFFICIENT_ACCOUNT_BALANCE"), "insufficient");
+    assert.equal(refundIssue("IDEMPOTENCY_KEY_CONFLICT"), "conflict");
+    assert.equal(refundIssue("NO_REFUNDABLE_BALANCE"), "noBalance");
+    assert.equal(refundIssue("POST_DELIVERY_USE_RETURNS"), "returns");
+    assert.equal(refundIssue(undefined), "changed");
+  });
+
   it("lets staff cancel until the order is completed or cancelled", () => {
-    const open = ORDER_STATUSES.filter((status) => canCancel(statusOnly(status)));
+    const open = ORDER_STATUSES.filter((status) => canCancel({ status, paidAmount: 0, refundedAmount: 0 }));
     assert.deepEqual(open, ["New", "Confirmed", "Preparing", "Shipped", "Delivered"]);
   });
 

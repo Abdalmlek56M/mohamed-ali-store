@@ -71,7 +71,7 @@ export default async function SharedBuildPage({ params }: Props) {
       <div className="flex flex-col items-start gap-6 lg:flex-row">
         <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
           {evaluation.missingCodes.length > 0 ? <Alert tone="warning">{t("missing")}</Alert> : null}
-          <SharedBuildParts parts={evaluation.parts} slotNames={slotNames} warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)} />
+          <SharedBuildParts priceOption={evaluation.priceOption} parts={evaluation.parts} slotNames={slotNames} warrantyVisible={isCustomerWarrantyVisible(storefront.warrantyEnabled)} />
           {build.isOwner ? (
             <section aria-labelledby="shared-build-visibility" className="flex flex-col gap-3 rounded-md border border-border bg-surface p-4">
               <h2 id="shared-build-visibility" className="font-display text-h4 text-text">

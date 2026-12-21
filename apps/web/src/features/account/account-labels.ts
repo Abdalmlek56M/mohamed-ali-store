@@ -34,10 +34,11 @@ export function invoiceKindKey(kind: string): InvoiceKindKey | null {
   return known(["Build", "Parts"] as const, kind);
 }
 
-export type PaymentMethodKey = "CashOnDelivery" | "InstaPay" | "Wallet";
+const PAYMENT_METHODS = ["Cash", "CashOnDelivery", "InstaPay", "Wallet", "BankTransfer", "Split"] as const;
+export type PaymentMethodKey = typeof PAYMENT_METHODS[number];
 
 export function paymentMethodKey(method: string): PaymentMethodKey | null {
-  return known(["CashOnDelivery", "InstaPay", "Wallet"] as const, method);
+  return known(PAYMENT_METHODS, method);
 }
 
 /** The invoice link token for a warranty: matched by invoice number, else by the order it belongs to. */

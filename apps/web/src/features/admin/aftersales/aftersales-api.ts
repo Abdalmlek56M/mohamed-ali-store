@@ -46,26 +46,23 @@ export const lookupReturnUnits = (q: string) =>
 export const createManualReturn = (body: ManualReturnRequest) =>
   required(unwrap(api().POST("/api/v1/admin/retail/returns/manual", { body })));
 
-export const inspectReturn = (id: string, condition: string, notes: string | null, rowVersion: number, refundAccountId: string | null) =>
-  required(unwrap(api().POST("/api/v1/admin/retail/returns/{id}/inspect", { ...path(id), body: { condition, notes, rowVersion, refundAccountId } })));
+export const inspectReturn = (id: string, body: Schemas["ReturnInspectRequest"], headers: Record<string, string>) =>
+  required(unwrap(api().POST("/api/v1/admin/retail/returns/{id}/inspect", { ...path(id), body, headers })));
 
 export const rejectReturn = (id: string, notes: string | null, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/retail/returns/{id}/reject", { ...path(id), body: { notes, rowVersion } })));
 
-export const fetchSupplierReturns = (sellerId?: string, category?: string) =>
-  required(
-    unwrap(
-      api().GET("/api/v1/admin/retail/supplier-returns", {
-        params: { query: { ...(sellerId ? { sellerId } : {}), ...(category ? { category } : {}) } }
-      })
-    )
-  );
+export const fetchSupplierReturnPage = (query: {
+  sellerId?: string; category?: string; settlement?: string; page: number; pageSize: number;
+}, signal: AbortSignal) => required(unwrap(api().GET("/api/v1/admin/retail/supplier-returns/paged", {
+  signal, params: { query }
+})));
 
-export const fetchSupplierReturnUnits = (purchaseId?: string, q?: string) =>
+export const fetchSupplierReturnUnits = (sellerId: string, purchaseId?: string, q?: string) =>
   required(
     unwrap(
       api().GET("/api/v1/admin/retail/supplier-returns/units", {
-        params: { query: { ...(purchaseId ? { purchaseId } : {}), ...(q ? { q } : {}) } }
+        params: { query: { sellerId, ...(purchaseId ? { purchaseId } : {}), ...(q ? { q } : {}) } }
       })
     )
   );

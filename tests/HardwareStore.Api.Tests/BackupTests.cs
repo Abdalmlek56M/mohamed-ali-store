@@ -112,6 +112,30 @@ public sealed class BackupTests(OwnerBootstrapPostgreSqlFixture fixture) : IClas
     }
 
     [Fact]
+    public async Task Changing_only_a_photo_fails_the_drill_even_when_the_dump_and_manifest_are_intact()
+    {
+        using var environment = new BackupTestEnvironment();
+        await File.WriteAllTextAsync(Path.Combine(environment.MediaRoot, "logo.webp"), "image-original");
+        var database = await fixture.CreateDatabaseAsync();
+        await AdminApiFactory.StaffAsync(database, Owner, OwnerPermissions);
+        await using var factory = environment.CreateFactory(fixture, database);
+        using var owner = await AdminApiFactory.SignedInAsync(factory, Owner);
+        var run = await RunNowAsync(owner);
+        using (var archive = ZipFile.Open(Path.Combine(environment.Local, run.FileName!), ZipArchiveMode.Update))
+        {
+            archive.GetEntry("media/logo.webp")!.Delete();
+            await using var replacement = archive.CreateEntry("media/logo.webp").Open();
+            await replacement.WriteAsync("image-replaced"u8.ToArray());
+        }
+
+        using var response = await TestSignIn.PostJsonAsync(owner, $"{Backups}/{run.Id}/verify", new { });
+        var verified = (await response.Content.ReadFromJsonAsync<BackupRun>())!;
+        Assert.False(verified.VerifyPassed);
+        Assert.Contains("SHA-256", verified.VerifyError);
+        Assert.Equal(0, await RestoreCheckDatabasesAsync(database));
+    }
+
+    [Fact]
     public async Task A_tampered_archive_fails_the_drill_and_the_failure_is_recorded()
     {
         using var environment = new BackupTestEnvironment();

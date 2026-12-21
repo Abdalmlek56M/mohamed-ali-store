@@ -2,6 +2,11 @@
 const DEFAULT_LOCALE = "en";
 const DEV_ORIGIN = "http://localhost:3100";
 
+/** The default URL stays English even when the store only indexes its Arabic pages. */
+export function indexableLocales(locales: readonly string[], englishEnabled: boolean): readonly string[] {
+  return englishEnabled ? locales : locales.filter(locale => locale !== "en");
+}
+
 /** The public origin from `NEXT_PUBLIC_SITE_URL` (production: https://mohamedalistore.com), without a trailing slash. */
 export function siteOrigin(raw: string | undefined = process.env.NEXT_PUBLIC_SITE_URL): string {
   return (raw?.trim() || DEV_ORIGIN).replace(/\/+$/, "");

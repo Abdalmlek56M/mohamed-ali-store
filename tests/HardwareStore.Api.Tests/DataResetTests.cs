@@ -56,6 +56,10 @@ public sealed class DataResetTests(OwnerBootstrapPostgreSqlFixture fixture) : IC
         await SeedBusinessAsync(database, factory.Services);
         var before = await CountsAsync(database, BusinessTables);
         var good = new { sections = new[] { "business" }, confirm = "RESET" };
+        Assert.Equal(HttpStatusCode.Forbidden, (await manager.GetAsync(Reset + "/dependencies")).StatusCode);
+        using var links = await owner.GetAsync(Reset + "/dependencies");
+        Assert.True(links.Headers.CacheControl?.NoStore);
+        Assert.True((await links.Content.ReadFromJsonAsync<ResetDependencies>())!.OrderFinance);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await ResetAsync(owner, factory, Owner, good, withCode: false)).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await ResetAsync(manager, factory, Manager, good)).StatusCode);
@@ -66,6 +70,39 @@ public sealed class DataResetTests(OwnerBootstrapPostgreSqlFixture fixture) : IC
 
         Assert.Equal(before, await CountsAsync(database, BusinessTables));
         Assert.All(before.Values, count => Assert.True(count > 0));
+        Assert.Empty(Directory.GetFiles(environment.Local));
+    }
+
+    [Fact]
+    public async Task Partial_reset_with_money_or_a_retained_supplier_stops_before_backup_and_deletion()
+    {
+        using var environment = new BackupTestEnvironment();
+        var database = await fixture.CreateDatabaseAsync();
+        await AdminApiFactory.StaffAsync(database, Owner, "System.ManageBackups", "System.ResetData");
+        await using var factory = environment.CreateFactory(fixture, database);
+        using var owner = await AdminApiFactory.SignedInAsync(factory, Owner);
+        await SeedBusinessAsync(database, factory.Services);
+        var customer = await CustomerAdminTests.CustomerAsync(database, "customer-supplier");
+        await using var identity = database.CreateIdentityContext();
+        var person = await identity.UserAccounts.Where(a => a.Id == customer).Select(a => a.PersonId).SingleAsync();
+        await using var purchasing = database.CreatePurchasingContext();
+        purchasing.Sellers.Add(new HardwareStore.Modules.Purchasing.Seller
+        {
+            Id = Guid.NewGuid(), Name = "Customer Supplier", Kind = "Company", Phone = "01055554666",
+            PersonId = person, CreatedAtUtc = TimeProvider.System.GetUtcNow(), UpdatedAtUtc = TimeProvider.System.GetUtcNow()
+        });
+        await purchasing.SaveChangesAsync();
+        var before = await CountsAsync(database, BusinessTables);
+        var links = await owner.GetFromJsonAsync<ResetDependencies>(Reset + "/dependencies");
+        Assert.True(links!.CustomerSupplier);
+        Assert.True(links.OrderFinance);
+        foreach (var sections in new[] { new[] { "orders" }, new[] { "finance" }, new[] { "orders", "finance", "customers" } })
+        {
+            using var response = await ResetAsync(owner, factory, Owner, new { sections, confirm = "RESET" });
+            Assert.Equal(HttpStatusCode.Conflict, response.StatusCode);
+        }
+        Assert.Equal(before, await CountsAsync(database, BusinessTables));
+        Assert.True(await identity.UserAccounts.AnyAsync(a => a.Id == customer));
         Assert.Empty(Directory.GetFiles(environment.Local));
     }
 
@@ -120,12 +157,15 @@ public sealed class DataResetTests(OwnerBootstrapPostgreSqlFixture fixture) : IC
         var customerId = await CustomerAdminTests.CustomerAsync(database, "kept-customer");
         var keptBefore = await CountsAsync(database, KeptTables);
         var articlesBefore = await SqlCounts.CountAsync(database, "content_articles");
+        var counters = await SqlCounts.CountAsync(database, "invoice_counters");
+        Assert.True(counters > 0);
 
         var response = await ResetAsync(owner, factory, Owner, new { sections = new[] { "business" }, confirm = "RESET" });
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var result = (await response.Content.ReadFromJsonAsync<ResetResult>())!;
         Assert.Equal(["orders", "stock", "finance"], result.Sections);
+        Assert.Equal(counters, await SqlCounts.CountAsync(database, "invoice_counters"));
         Assert.True(result.RowsDeleted > 0);
         Assert.All(await CountsAsync(database, BusinessTables), pair => Assert.Equal(0, pair.Value));
         Assert.Equal(keptBefore, await CountsAsync(database, KeptTables));
@@ -176,5 +216,34 @@ public sealed class DataResetTests(OwnerBootstrapPostgreSqlFixture fixture) : IC
         var kept = await audit.SecurityAuditEvents.AsNoTracking().SingleAsync(item => item.EventType == "Test.CustomerEvent");
         Assert.Null(kept.ActorUserAccountId);
         Assert.Null(kept.SubjectUserAccountId);
+    }
+
+    [Fact]
+    public async Task Resetting_orders_alone_keeps_supplier_returns_while_resetting_stock_clears_them()
+    {
+        using var environment = new BackupTestEnvironment();
+        var database = await fixture.CreateDatabaseAsync();
+        await AdminApiFactory.StaffAsync(database, Owner, "System.ManageBackups", "System.ResetData");
+        await using var factory = environment.CreateFactory(fixture, database);
+        using var owner = await AdminApiFactory.SignedInAsync(factory, Owner);
+        using (var scope = factory.Services.CreateScope())
+        {
+            var sellers = scope.ServiceProvider.GetRequiredService<HardwareStore.Modules.Purchasing.SellerService>();
+            var coordinator = scope.ServiceProvider.GetRequiredService<SupplierReturnCoordinator>();
+            var seller = await sellers.CreateAsync(new HardwareStore.Modules.Purchasing.SellerRequest("Company", "Reset Supplier", "01055554444", null, null, null, null, null));
+            await coordinator.CreateAsync(new HardwareStore.Modules.Retail.SupplierReturnCreateRequest(
+                seller.Id, null, null, null, "RMA GPU", null, HardwareStore.Modules.Retail.ReturnCategory.Warranty,
+                HardwareStore.Modules.Retail.SupplierReturnSettlement.CreditNote, 500m, null, "Reset scope test", null), Guid.NewGuid());
+        }
+        Assert.Equal(1, await SqlCounts.CountAsync(database, "supplier_returns"));
+
+        var ordersOnly = await ResetAsync(owner, factory, Owner, new { sections = new[] { "orders" }, confirm = "RESET" });
+        Assert.Equal(HttpStatusCode.OK, ordersOnly.StatusCode);
+        Assert.Equal(1, await SqlCounts.CountAsync(database, "supplier_returns"));
+
+        var withStock = await ResetAsync(owner, factory, Owner, new { sections = new[] { "orders", "stock" }, confirm = "RESET" });
+        Assert.Equal(HttpStatusCode.OK, withStock.StatusCode);
+        Assert.Equal(0, await SqlCounts.CountAsync(database, "supplier_returns"));
+        Assert.Equal(2, Directory.GetFiles(environment.Local, "*.zip").Length);
     }
 }

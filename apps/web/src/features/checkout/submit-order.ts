@@ -14,6 +14,8 @@ export type OrderOutcome =
   | { status: "gone"; detail?: string }
   /** 401: guest checkout is off and nobody is signed in. */
   | { status: "signIn" }
+  | { status: "review" }
+  | { status: "attemptConflict" }
   | { status: "failed" };
 
 /** Sends the order and says what happened; it never throws. */
@@ -24,6 +26,9 @@ export async function submitOrder(request: Schemas["CheckoutRequest"]): Promise<
     if (!(error instanceof ApiError)) return { status: "failed" };
     const detail = error.problem.detail ?? error.problem.title ?? undefined;
     if (error.status === 401) return { status: "signIn" };
+    const code = "code" in error.problem ? error.problem.code : undefined;
+    if (error.status === 409 && code === "IDEMPOTENCY_KEY_CONFLICT") return { status: "attemptConflict" };
+    if (code === "PRICE_CHANGED" || code === "BUNDLE_CONDITION_LOST" || code === "WITH_BOARD_CONDITION_LOST") return { status: "review" };
     if (error.status === 409) return { status: "gone", detail };
     if (error.status === 400 || error.status === 422) {
       return badRequestOutcome(error.fieldErrors, detail);

@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND_NAME } from "@/lib/seo/brand";
 import { Clock, Globe, KeyRound, MapPin, MessageCircle, Phone, ShieldAlert, Wrench } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
@@ -256,7 +257,7 @@ function MaintenanceScreen({
 
       {/* Discreet footer with Staff/Tester Sign-In */}
       <footer className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-5 py-6 text-caption text-[#6B84A3]">
-        <span>© {new Date().getFullYear()} Mohamed Ali Computer Store</span>
+        <span>© {new Date().getFullYear()} {BRAND_NAME}</span>
         <Link
           href="/login"
           className="inline-flex items-center gap-1.5 rounded-sm px-2 py-1 text-caption font-medium text-[#9DB0C8] transition-colors hover:text-white"

@@ -1,9 +1,11 @@
 "use client";
 
-import { Ban, Check, Eye, Plus, Printer } from "lucide-react";
+import { Ban, Check, Eye, ListFilter, MoreHorizontal, PackageCheck, PackagePlus, Plus, Printer, X } from "lucide-react";
+import { Dialog } from "@/components/ds/Dialog";
+import { IconButton } from "@/components/ds/IconButton";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { useCallback, useMemo, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { Button } from "@/components/ds/Button";
 import { useLoad, type Load } from "@/lib/hooks/use-load";
 import { fetchCategories } from "../categories/categories-api";
@@ -31,11 +33,13 @@ const FILTERS = { q: "", category: "", condition: "", stock: "", hidden: "", pag
 /** ADM-Inventory: the stock list with filters and bulk hide/show, and each row opens the item page. */
 export function Inventory() {
   const t = useTranslations("admin.inventory");
-  const locale = useLocale();
-  const isAr = locale === "ar";
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [scan, setScan] = useState<{ code: string; revision: number } | null>(null);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const toast = useToast();
   const { has } = usePermissions();
   const { values, set } = useUrlFilters(FILTERS);
+  const activeFilters = [values.category, values.condition, values.stock, values.hidden].filter(Boolean).length;
   const page = pageNumber(values.page);
   const partnerSource = usePartners(has("Finance.ViewReports"));
   const partners = loadedPartners(partnerSource);
@@ -118,62 +122,87 @@ export function Inventory() {
     { value: "false", label: t(`filters.${key}.no`) }
   ];
 
+  const tools = (
+    <>
+      {has("Catalog.ManageProducts") ? (
+        <Button href="/admin/builds?new=1" variant="outline" size="sm" iconStart={Plus}>{t("newBuild")}</Button>
+      ) : null}
+      <Button variant="outline" size="sm" iconStart={Printer} onClick={() => { setToolsOpen(false); setStickerOpen(true); }}>
+        {t("printSticker")}
+      </Button>
+      <ReportPrintBar dataset="stock-items" pdfTitle={t("title")} />
+    </>
+  );
   return (
     <>
-      <PageHeader
-        title={t("title")}
-        actions={
-          <>
-            <ReportPrintBar
-              dataset="stock-items"
-              pdfTitle={t("title")}
-            />
-            <Button variant="outline" size="sm" iconStart={Printer} onClick={() => setStickerOpen(true)}>
-              {isAr ? "طباعة استيكر" : "Print Sticker"}
-            </Button>
-            {has("Purchasing.CreateOrder") ? (
-              <Button href="/admin/purchases/new" variant="outline" size="sm" iconStart={Plus}>
-                {t("newPurchase")}
-              </Button>
-            ) : null}
-            {has("Catalog.ManageProducts") ? (
-              <Button href="/admin/builds?new=1" variant="primary" size="sm" iconStart={Plus}>
-                {t("newBuild")}
-              </Button>
-            ) : null}
-          </>
-        }
-      />
-      {has("Catalog.ManageProducts") ? <InventoryBuilds /> : null}
-      <FilterBar>
-        <div className="flex items-end gap-1.5">
-          <SearchBox label={t("search")} value={values.q} onChange={(q) => set({ q })} />
-          <BarcodeScanButton onScan={(code) => set({ q: code })} className="mb-0.5 shrink-0" />
+      <PageHeader title={t("title")} actions={(
+        <>
+          {has("Inventory.StockAdjust") && (
+            <Button href="/admin/stock-review" variant="outline" iconStart={PackageCheck}>{t("stockReview.title")}</Button>
+          )}
+          {has("Purchasing.CreateOrder") ? (
+            <Button href="/admin/purchases/new" variant="primary" iconStart={PackagePlus}>{t("newPurchase")}</Button>
+          ) : null}
+          <div className="hidden flex-wrap items-center gap-2 lg:flex">{tools}</div>
+          <div className="lg:hidden">
+            <IconButton icon={MoreHorizontal} variant="outline" label={t("tools")} aria-haspopup="dialog"
+              className="size-11" onClick={() => setToolsOpen(true)} />
+          </div>
+        </>
+      )} />
+      <Dialog open={toolsOpen} title={t("tools")} onClose={() => setToolsOpen(false)}>
+        <div className="flex flex-col gap-3">{tools}</div>
+      </Dialog>
+      <div className="flex flex-col gap-3 rounded-2xl bg-surface p-3 shadow-xs ring-1 ring-border/70">
+        <div className="flex min-w-0 items-center gap-2">
+          <SearchBox fill key={scan?.revision} label={t("search")} value={scan?.code ?? values.q}
+            onChange={(q) => { setScan((current) => current && { ...current, code: q }); set({ q }); }} />
+          <BarcodeScanButton onScan={(code) => {
+            setScan((current) => ({ code, revision: (current?.revision ?? 0) + 1 }));
+            set({ q: code });
+          }} className="min-h-11 shrink-0" />
+          <div className="lg:hidden">
+            <IconButton icon={ListFilter} label={t("filterTools")} variant={filtersOpen || activeFilters ? "primary" : "outline"}
+              aria-expanded={filtersOpen} aria-controls="stock-filters" className="size-11" count={activeFilters}
+              onClick={() => setFiltersOpen((open) => !open)} />
+          </div>
         </div>
-        <FilterSelect label={t("filters.category")} value={values.category} onChange={(category) => set({ category })} options={[{ value: "", label: t("filters.allCategories") }, ...categoryOptions]} />
-        <FilterSelect
-          label={t("filters.condition")}
-          value={values.condition}
-          onChange={(condition) => set({ condition })}
-          options={[{ value: "", label: t("filters.allConditions") }, { value: "New", label: t("filters.new") }, { value: "Used", label: t("filters.used") }]}
-        />
-        <FilterSelect label={t("filters.stock.label")} value={values.stock} onChange={(stock) => set({ stock })} options={triOptions("stock")} />
-        <FilterSelect label={t("filters.hidden.label")} value={values.hidden} onChange={(hidden) => set({ hidden })} options={triOptions("hidden")} />
-      </FilterBar>
+        <div id="stock-filters" className={filtersOpen ? "block" : "hidden lg:block"}>
+          <FilterBar>
+            <FilterSelect label={t("filters.category")} value={values.category} onChange={(category) => set({ category })} options={[{ value: "", label: t("filters.allCategories") }, ...categoryOptions]} />
+            <FilterSelect
+              label={t("filters.condition")}
+              value={values.condition}
+              onChange={(condition) => set({ condition })}
+              options={[{ value: "", label: t("filters.allConditions") }, { value: "New", label: t("filters.new") }, { value: "Used", label: t("filters.used") }]}
+            />
+            <FilterSelect label={t("filters.stock.label")} value={values.stock} onChange={(stock) => set({ stock })} options={triOptions("stock")} />
+            <FilterSelect label={t("filters.hidden.label")} value={values.hidden} onChange={(hidden) => set({ hidden })} options={triOptions("hidden")} />
+          </FilterBar>
+        </div>
+        {activeFilters > 0 && (
+          <Button size="sm" variant="ghost" iconStart={X} className="self-start"
+            onClick={() => set({ category: "", condition: "", stock: "", hidden: "", page: "" })}>{t("clearFilters")}</Button>
+        )}
+      </div>
+      {has("Catalog.ManageProducts") ? <InventoryBuilds /> : null}
       {has("Inventory.StockAdjust") ? (
         <div className="flex flex-wrap items-center gap-2 text-small">
-          <Button variant="outline" size="sm" iconStart={Check} disabled={items.length === 0} onClick={() => setSelected(new Set(items.map((item) => item.id)))}>
+          {picked.length < items.length && <Button variant="outline" size="sm" iconStart={Check} disabled={busy}
+            onClick={() => setSelected(new Set(items.map((item) => item.id)))}>
             {t("bulk.selectAll")}
-          </Button>
+          </Button>}
+          {picked.length > 0 && <IconButton icon={X} label={t("clearSelection")} className="size-11" disabled={busy}
+            onClick={() => setSelected(new Set())} />}
           <span aria-live="polite" className="font-semibold text-text">
             {t("bulk.picked", { count: picked.length })}
           </span>
-          <Button variant="outline" size="sm" iconStart={Ban} loading={busy} disabled={picked.length === 0} onClick={() => void setHidden(true)}>
+          {picked.length > 0 && <Button variant="outline" size="sm" iconStart={Ban} loading={busy} onClick={() => void setHidden(true)}>
             {t("bulk.hide")}
-          </Button>
-          <Button variant="outline" size="sm" iconStart={Eye} loading={busy} disabled={picked.length === 0} onClick={() => void setHidden(false)}>
+          </Button>}
+          {picked.length > 0 && <Button variant="outline" size="sm" iconStart={Eye} loading={busy} onClick={() => void setHidden(false)}>
             {t("bulk.show")}
-          </Button>
+          </Button>}
         </div>
       ) : null}
       {partnerSource?.state.status === "error" ? <PartnersFailed onRetry={partnerSource.reload} /> : null}

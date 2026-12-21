@@ -1,4 +1,5 @@
 /** Tree walking and form mapping for the categories screen. Pure, so it is tested. Messages live under `admin.categories`. */
+import { normalizeSlug, validSlug } from "../kit/taxonomy-rules.ts";
 import { inOrder } from "../kit/reorder-rules.ts";
 import type { Category, CategoryInput, SpecDefinition } from "./categories-api";
 
@@ -187,7 +188,7 @@ export function categoryForm(category: Category): CategoryForm {
 }
 
 export function categoryFormValid(form: CategoryForm): boolean {
-  return form.name.trim() !== "" && form.slug.trim() !== "" && (form.priceAlone || form.priceWithBoard || form.priceInBuild);
+  return form.name.trim() !== "" && validSlug(form.slug) && (form.priceAlone || form.priceWithBoard || form.priceInBuild);
 }
 
 /** The API body; the image key is carried over so saving the text never removes the picture. */
@@ -205,7 +206,7 @@ export function toCategoryInput(form: CategoryForm, category: Category | null): 
   return {
     name: form.name.trim(),
     nameEn: form.nameEn.trim() === "" ? null : form.nameEn.trim(),
-    slug: form.slug.trim(),
+    slug: normalizeSlug(form.slug),
     parentId: form.parentId === "" ? null : form.parentId,
     description: form.description.trim() === "" ? null : form.description.trim(),
     iconStorageKey: category?.iconStorageKey ?? null,
@@ -299,4 +300,14 @@ export function moveSpec(rows: readonly SpecRow[], id: string, step: -1 | 1): Sp
   const moved = [...rows];
   [moved[from], moved[to]] = [moved[to]!, moved[from]!];
   return moved;
+}
+
+/** The image endpoint returns a flat record. Keep descendants and leave a stale draft guarded by its old version. */
+export function applyCategoryImage(tree: Category[], saved: Category): Category[] {
+  return tree.map((node) => {
+    if (node.id !== saved.id) return node.children.length ? { ...node, children: applyCategoryImage(node.children, saved) } : node;
+    const same = JSON.stringify(categoryForm(node)) === JSON.stringify(categoryForm(saved))
+      && JSON.stringify(node.specs) === JSON.stringify(saved.specs);
+    return { ...node, iconStorageKey: saved.iconStorageKey, rowVersion: same ? saved.rowVersion : node.rowVersion };
+  });
 }

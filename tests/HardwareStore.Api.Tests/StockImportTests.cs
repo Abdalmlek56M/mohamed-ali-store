@@ -176,9 +176,71 @@ public sealed class StockImportTests(OwnerBootstrapPostgreSqlFixture fixture) : 
         using var second = await UploadAsync(env.Client, file, dryRun: false);
 
         Assert.Equal(HttpStatusCode.Conflict, second.StatusCode);
-        Assert.Equal("تم استيراد هذا الملف من قبل.", (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
+        Assert.Equal("This file has already been imported.", (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
+
+        using var arabicContent = new MultipartFormDataContent();
+        var part = new ByteArrayContent(file);
+        part.Headers.ContentType = new MediaTypeHeaderValue("application/octet-stream");
+        arabicContent.Add(part, "file", "stock.xlsx");
+        using var arabicReq = new HttpRequestMessage(HttpMethod.Post, Url + "?dryRun=false") { Content = arabicContent };
+        arabicReq.Headers.Add("X-CSRF-TOKEN", await TestSignIn.CsrfAsync(env.Client));
+        arabicReq.Headers.AcceptLanguage.ParseAdd("ar");
+        using var arabicResp = await env.Client.SendAsync(arabicReq);
+        Assert.Equal(HttpStatusCode.Conflict, arabicResp.StatusCode);
+        Assert.Equal("تم استيراد هذا الملف من قبل.", (await arabicResp.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("title").GetString());
         Assert.Single(await env.ItemsAsync());
         Assert.Equal(1, await env.ImportRecordsAsync());
+    }
+
+    [Fact]
+    public async Task Duplicate_serials_in_file_or_existing_stock_and_inactive_taxonomy_are_rejected()
+    {
+        await using var env = await StartAsync("Purchasing.ReceiveGoods");
+        using (var scope = env.Factory.Services.CreateScope())
+        {
+            var taxonomy = scope.ServiceProvider.GetRequiredService<TaxonomyService>();
+            await taxonomy.SaveCategoryAsync(null, new CategoryInput("Inactive Cat", "inactive-cat", null, null, null, 2, false, null, "INACT"));
+            await taxonomy.SaveBrandAsync(null, new BrandInput("Inactive Brand", "inactive-brand", null, null, null, false, null, null));
+        }
+
+        // Duplicate serial inside sheet (case-insensitive)
+        var dupInSheet = Workbook(
+            Row("GPU", "RTX 3060", "جديد", "1", "8000", "9500", serial: "SN-DUP-1"),
+            Row("GPU", "RTX 3070", "جديد", "1", "9000", "11000", serial: "sn-dup-1"));
+        var dryDup = await ResultAsync(await UploadAsync(env.Client, dupInSheet, dryRun: true));
+        Assert.Equal((1, 1), (dryDup.ValidRows, dryDup.ErrorRows));
+        Assert.Equal(HttpStatusCode.BadRequest, (await UploadAsync(env.Client, dupInSheet, dryRun: false)).StatusCode);
+
+        // Serial > 64 chars rejected
+        var tooLongSerial = Workbook(Row("GPU", "RTX 3060", "جديد", "1", "8000", "9500", serial: new string('S', 65)));
+        var dryLong = await ResultAsync(await UploadAsync(env.Client, tooLongSerial, dryRun: true));
+        Assert.Equal(1, dryLong.ErrorRows);
+
+        // Inactive category and inactive brand rejected
+        IReadOnlyList<ExportCell> RowWithBrand(string cat, string brand) =>
+            [.. new[] { cat, "RTX 3060", "جديد", "1", "8000", "9500", "", "", "", "", "", "", "", brand }.Select(ExportCell.Text)];
+        var inactiveFile = Workbook(RowWithBrand("INACT", ""), RowWithBrand("GPU", "inactive-brand"));
+        var dryInactive = await ResultAsync(await UploadAsync(env.Client, inactiveFile, dryRun: true));
+        Assert.Equal((0, 2), (dryInactive.ValidRows, dryInactive.ErrorRows));
+
+        // Existing serial in DB flagged in DryRun and rejected 409 on Import
+        var first = Workbook(Row("GPU", "RTX 4060", "جديد", "1", "10000", "12000", serial: "SN-EXIST-1"));
+        Assert.True((await ResultAsync(await UploadAsync(env.Client, first, dryRun: false))).Imported);
+
+        var secondWithSameSerial = Workbook(Row("GPU", "RTX 4060 Ti", "جديد", "1", "11000", "13000", serial: "sn-exist-1"));
+        var dryExist = await ResultAsync(await UploadAsync(env.Client, secondWithSameSerial, dryRun: true));
+        Assert.Equal(1, dryExist.ErrorRows);
+        Assert.Equal(HttpStatusCode.Conflict, (await UploadAsync(env.Client, secondWithSameSerial, dryRun: false)).StatusCode);
+
+        // Concurrent upload of the exact same new file: 1 succeeds, 1 gets 409 (never 500)
+        var concurrent = Workbook(Row("RAM", "DDR5 32GB", "جديد", "1", "3000", "4000", serial: "SN-CONC-1"));
+        var results = await Task.WhenAll(
+            UploadAsync(env.Client, concurrent, dryRun: false),
+            UploadAsync(env.Client, concurrent, dryRun: false));
+        Assert.Contains(results, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Contains(results, r => r.StatusCode == HttpStatusCode.Conflict);
+        Assert.DoesNotContain(results, r => (int)r.StatusCode >= 500);
+        foreach (var r in results) r.Dispose();
     }
 
     [Fact]

@@ -1,8 +1,10 @@
 "use client";
 
+import { BRAND_STICKER, BRAND_STICKER_SHORT } from "@/lib/seo/brand";
+import Image from "next/image";
 import { Plus, Printer, Trash2, Wand2 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { Button } from "@/components/ds/Button";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
@@ -10,6 +12,8 @@ import { encodeCode128Auto, generateStoreSerialCode } from "@/lib/barcode-code12
 import { normalizeScannedSerial } from "@/lib/serial-scanner-rules";
 import { Dialog } from "../kit/Dialog";
 import {
+  sealSvg,
+  canPrintStickers,
   buildQrSvgData,
   buildStickerPrintHtml,
   expandStickers,
@@ -87,8 +91,13 @@ function StickerPreview({
   const encoded = useMemo(() => (codeType === "code128" ? encodeCode128Auto(serial) : null), [serial, codeType]);
   const qrData = useMemo(() => (codeType === "qr" ? buildQrSvgData(serial) : null), [serial, codeType]);
   const spec = STICKER_SIZES[sizeKey];
-  const header = sizeKey === "small" ? "MAS" : "MOHAMED ALI STORE";
+  const header = sizeKey === "small" ? BRAND_STICKER_SHORT : BRAND_STICKER;
   const meta = spec.showModelLine ? [code, modelName].filter(Boolean).join(" · ").slice(0, 32) : "";
+
+  if (sizeKey === "seal") {
+    return <Image unoptimized src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(sealSvg(serial))}`} width={225} height={120}
+      className="h-auto max-w-full rounded-xl shadow-xs" alt={serial.slice(-6)} />;
+  }
 
   if (codeType === "qr") {
     return (
@@ -158,13 +167,12 @@ function StickerPreview({
 
 /**
  * Online Serial Sticker Generator & Printer:
- * - Two compact physical sizes tailored for GPU backplates / warranty screw seals (`25×15 mm`) & parts (`40×20 mm`).
+ * - 15×8 mm visual screw seal plus 25×15 and 40×20 mm scannable inventory labels.
  * - Supports both Thermal Barcode Roll Printers and standard A4 Adhesive Sticker Sheets.
  * - Accepts manual/scanned serials OR 1-click auto-generated store codes (`MA-xxxx-01` / `MAS-YYMMDD-XXXX`).
  */
 export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelName, onClose }: SerialStickerDialogProps) {
-  const locale = useLocale();
-  const isAr = locale === "ar";
+  const t = useTranslations("admin.inventory.stickers");
   const [sizeKey, setSizeKey] = useState<StickerSizeKey>("small");
   const [codeType, setCodeType] = useState<StickerCodeType>("qr");
   const [media, setMedia] = useState<StickerMediaKey>("thermal");
@@ -183,8 +191,11 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
     ];
   });
 
-  const expanded = useMemo(() => expandStickers(rows), [rows]);
-  const preview = expanded[0] ?? { serial: rows[0]?.serial || "MA-0001-01", code: defaultCode, modelName: defaultModelName };
+  const fromStock = !!initialEntries?.length;
+  const missing = fromStock && rows.some(row => !row.serial.trim());
+  const valid = canPrintStickers(rows, sizeKey);
+  const expanded = useMemo(() => valid ? expandStickers(rows, sizeKey) : [], [rows, sizeKey, valid]);
+  const preview = expanded[0];
 
   function updateRow(id: string, patch: Partial<RowState>) {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, ...patch } : row)));
@@ -213,43 +224,43 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
   }
 
   function handlePrint() {
-    if (expanded.length === 0) return;
+    if (!valid) return;
     const html = buildStickerPrintHtml(expanded, sizeKey, media, codeType);
-    printHtmlDocument(html);
+    if (html) printHtmlDocument(html);
   }
 
   return (
     <Dialog
+      wide
       open
       onClose={onClose}
-      title={isAr ? "توليد وطباعة استيكر السيريال" : "Generate & Print Serial Stickers"}
+      title={t("title")}
     >
       <div className="flex flex-col gap-4">
         {/* Size & Print Media Selectors */}
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="flex flex-col gap-1.5">
-            <span className="text-caption font-semibold text-text-2">
-              {isAr ? "مقاس الاستيكر" : "Sticker Size"}
+            <span className="text-small font-bold text-text">
+              {t("size")}
             </span>
             <div className="grid grid-cols-2 gap-2">
-              {(["small", "standard"] as const).map((key) => {
+              {(["small", "standard", "seal"] as const).map((key) => {
                 const active = sizeKey === key;
                 return (
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => handleSizeChange(key)}
                     className={cx(
-                      "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+                      "flex flex-col items-start gap-0.5 last:col-span-2 rounded-xl border px-3 py-2 text-start transition-colors duration-150 motion-reduce:transition-none",
                       active
                         ? "border-primary bg-primary-soft/75 text-link shadow-xs"
                         : "border-border bg-surface text-text-2 hover:bg-surface-2"
                     )}
                   >
                     <span className="text-small font-bold">
-                      {key === "small"
-                        ? isAr ? "صغير (مسامير/فيجا)" : "Small (GPU Screw)"
-                        : isAr ? "متوسط (قطعة/علبة)" : "Standard (Part/Box)"}
+                      {t(key)}
                     </span>
                     <span dir="ltr" className="font-price text-[11px] opacity-80">
                       {STICKER_SIZES[key].widthMm} × {STICKER_SIZES[key].heightMm} mm
@@ -261,8 +272,8 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-caption font-semibold text-text-2">
-              {isAr ? "نوع الورق / الطابعة" : "Printer / Paper Mode"}
+            <span className="text-small font-bold text-text">
+              {t("media")}
             </span>
             <div className="grid grid-cols-2 gap-2">
               {(["thermal", "a4"] as const).map((key) => {
@@ -271,9 +282,10 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                   <button
                     key={key}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setMedia(key)}
                     className={cx(
-                      "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+                      "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-colors duration-150 motion-reduce:transition-none",
                       active
                         ? "border-primary bg-primary-soft/75 text-link shadow-xs"
                         : "border-border bg-surface text-text-2 hover:bg-surface-2"
@@ -281,13 +293,13 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                   >
                     <span className="text-small font-bold">
                       {key === "thermal"
-                        ? isAr ? "رول حراري" : "Thermal Roll"
-                        : isAr ? "ورق استيكر A4" : "A4 Sticker Sheet"}
+                        ? t("roll")
+                        : t("sheet")}
                     </span>
                     <span className="text-[11px] opacity-80">
                       {key === "thermal"
-                        ? isAr ? "استيكر بكل ورقة" : "1 label per page"
-                        : isAr ? "شبكة جاهزة للقص" : "Grid with cut guides"}
+                        ? t("single")
+                        : t("grid")}
                     </span>
                   </button>
                 );
@@ -296,10 +308,12 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
           </div>
         </div>
 
-        {/* Code Format Selector (QR vs 1D Code 128) */}
+        {sizeKey === "seal" ? (
+          <p className="m-0 rounded-xl bg-primary-soft p-3 text-small leading-relaxed text-text">{t("sealHint")}</p>
+        ) : (
         <div className="flex flex-col gap-1.5">
-          <span className="text-caption font-semibold text-text-2">
-            {isAr ? "نوع الكود على الاستيكر" : "Barcode Format"}
+          <span className="text-small font-bold text-text">
+            {t("format")}
           </span>
           <div className="grid grid-cols-2 gap-2">
             {(["qr", "code128"] as const).map((kind) => {
@@ -308,9 +322,10 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                 <button
                   key={kind}
                   type="button"
+                  aria-pressed={active}
                   onClick={() => setCodeType(kind)}
                   className={cx(
-                    "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-all duration-150",
+                    "flex flex-col items-start gap-0.5 rounded-xl border px-3 py-2 text-start transition-colors duration-150 motion-reduce:transition-none",
                     active
                       ? "border-primary bg-primary-soft/75 text-link shadow-xs"
                       : "border-border bg-surface text-text-2 hover:bg-surface-2"
@@ -318,13 +333,13 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                 >
                   <span className="text-small font-bold">
                     {kind === "qr"
-                      ? isAr ? "QR سريع (ممتاز للموبايل والمسامير)" : "Fast QR (Best for Phone & GPU Seal)"
-                      : isAr ? "باركود خطي Code 128 (لليزر والموبايل)" : "1D Code 128 (Laser Gun & Phone)"}
+                      ? t("qr")
+                      : t("linear")}
                   </span>
                   <span className="text-[11px] opacity-80">
                     {kind === "qr"
-                      ? isAr ? "يلقط في 0.05 ثانية حتى بالمقاس الصغير" : "Instant lock even on tiny 25×15mm seals"
-                      : isAr ? "مناسب لأجهزة الليزر 1D والعلب" : "Works with every 1D USB/BT laser gun"}
+                      ? t("qrHint")
+                      : t("linearHint")}
                   </span>
                 </button>
               );
@@ -332,36 +347,39 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
           </div>
         </div>
 
+        )}
         {/* Live Barcode Sticker Preview */}
         <div className="flex flex-col items-center gap-2 rounded-2xl border border-border bg-surface-2/80 p-4">
           <span className="text-caption font-medium text-text-3">
-            {isAr ? "معاينة الاستيكر (أبيض وأسود نقي لقراءة السكانر فوراً)" : "Live Sticker Preview (Pure B&W for instant scanner read)"}
+            {t("preview")}
           </span>
-          <StickerPreview
+          {preview ? <StickerPreview
             serial={preview.serial}
             code={preview.code}
             modelName={preview.modelName}
             sizeKey={sizeKey}
             codeType={codeType}
-          />
+          /> : <span role="alert" className="text-small text-danger">{t(missing ? "noSerial" : sizeKey === "seal" ? "invalidSeal" : "invalid")}</span>}
+          {sizeKey === "seal" && <span className="text-center text-caption text-text-2">{t("sealRef")}</span>}
+          {!fromStock && <span className="text-center text-caption text-text-2">{t("unsaved")}</span>}
         </div>
 
         {/* Editable / Scannable Serial Rows */}
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="text-caption font-semibold text-text-2">
-              {isAr ? `السيريالات المطلوب طباعتها (${expanded.length} استيكر)` : `Serials to Print (${expanded.length} stickers)`}
+            <span className="text-small font-bold text-text">
+              {t("serials", { count: expanded.length })}
             </span>
-            <div className="flex items-center gap-1.5">
+            {!fromStock && <div className="flex items-center gap-1.5">
               <BarcodeScanButton
                 continuous
                 onScan={(code) => addRow(code)}
-                label={isAr ? "مسح وإضافة سيريال" : "Scan & add serial"}
+                label={t("scan")}
               />
               <Button type="button" variant="outline" size="sm" iconStart={Plus} onClick={() => addRow()}>
-                {isAr ? "إضافة سطر" : "Add row"}
+                {t("add")}
               </Button>
-            </div>
+            </div>}
           </div>
 
           <ul className="m-0 flex max-h-56 list-none flex-col gap-2 overflow-y-auto p-0 pe-1">
@@ -371,22 +389,23 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                 <input
                   type="text"
                   dir="ltr"
+                  readOnly={fromStock}
                   value={row.serial}
                   onChange={(e) => updateRow(row.id, { serial: normalizeScannedSerial(e.target.value) })}
-                  placeholder="MA-0042-01"
-                  aria-label={isAr ? `السيريال رقم ${idx + 1}` : `Serial ${idx + 1}`}
-                  className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-bg px-2.5 font-mono text-small text-text focus:border-primary focus:outline-none"
+                  placeholder={fromStock ? "—" : "MA-0042-01"}
+                  aria-label={t("row", { index: idx + 1 })}
+                  className="h-11 min-w-28 flex-1 rounded-lg border border-border bg-bg px-2.5 font-mono text-small text-text focus:border-primary focus:outline-none"
                 />
-                <button
+                {!fromStock && <button
                   type="button"
-                  title={isAr ? "توليد سيريال تلقائي" : "Auto-generate code"}
-                  aria-label={isAr ? "توليد سيريال تلقائي" : "Auto-generate code"}
+                  title={t("generate")}
+                  aria-label={t("generate")}
                   onClick={() => updateRow(row.id, { serial: generateStoreSerialCode(row.code ?? defaultCode, idx + 1) })}
-                  className="inline-flex h-9 items-center gap-1 rounded-lg border border-border bg-surface-2 px-2 text-caption font-semibold text-text-2 transition-colors hover:border-primary hover:text-link"
+                  className="inline-flex h-11 items-center gap-1 rounded-lg border border-border bg-surface-2 px-2 text-small font-bold text-text transition-colors hover:border-primary hover:text-link"
                 >
                   <Wand2 className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
-                  <span className="hidden sm:inline">{isAr ? "تلقائي" : "Auto"}</span>
-                </button>
+                  <span className="hidden sm:inline">{t("auto")}</span>
+                </button>}
                 <input
                   type="number"
                   min={1}
@@ -394,16 +413,16 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
                   dir="ltr"
                   value={row.copies}
                   onChange={(e) => updateRow(row.id, { copies: Math.max(1, Math.min(100, Number(e.target.value) || 1)) })}
-                  aria-label={isAr ? "عدد النسخ" : "Copies"}
-                  title={isAr ? "عدد النسخ" : "Copies"}
-                  className="h-9 w-14 rounded-lg border border-border bg-bg px-2 text-center font-price text-small text-text focus:border-primary focus:outline-none"
+                  aria-label={t("copies")}
+                  title={t("copies")}
+                  className="h-11 w-14 rounded-lg border border-border bg-bg px-2 text-center font-price text-small text-text focus:border-primary focus:outline-none"
                 />
                 {rows.length > 1 ? (
                   <button
                     type="button"
                     onClick={() => removeRow(row.id)}
-                    aria-label={isAr ? "حذف السطر" : "Remove row"}
-                    className="inline-flex size-9 items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-danger-soft hover:text-danger"
+                    aria-label={t("remove")}
+                    className="inline-flex size-11 items-center justify-center rounded-lg text-text-3 transition-colors hover:bg-danger-soft hover:text-danger"
                   >
                     <Trash2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
                   </button>
@@ -415,16 +434,16 @@ export function SerialStickerDialog({ initialEntries, defaultCode, defaultModelN
 
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-3">
           <Button type="button" variant="ghost" onClick={onClose}>
-            {isAr ? "إغلاق" : "Close"}
+            {t("close")}
           </Button>
           <Button
             type="button"
             variant="primary"
             iconStart={Printer}
-            disabled={expanded.length === 0}
+            disabled={!valid}
             onClick={handlePrint}
           >
-            {isAr ? `طباعة (${expanded.length} استيكر)` : `Print (${expanded.length})`}
+            {t("print", { count: expanded.length })}
           </Button>
         </div>
       </div>

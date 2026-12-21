@@ -82,26 +82,19 @@ public static class AuditEndpoints
         context.Response.Headers.CacheControl = "no-store";
         if (outcome is not null && outcome is not ("Succeeded" or "Failed" or "Rejected" or "Recorded"))
             throw new ApiProblemException(StatusCodes.Status400BadRequest, "Unsupported audit outcome filter.");
-        try
-        {
-            var result = await service.QueryAsync(
-                new SecurityAuditQuery(
-                    fromUtc,
-                    toUtc,
-                    eventType,
-                    outcome,
-                    actorUserAccountId,
-                    subjectUserAccountId,
-                    correlationId,
-                    search,
-                    page,
-                    pageSize),
-                cancellationToken);
-            return TypedResults.Ok(result);
-        }
-        catch (ArgumentException exception)
-        {
-            throw new ApiProblemException(StatusCodes.Status400BadRequest, exception.Message);
-        }
+        var result = await service.QueryAsync(
+            new SecurityAuditQuery(
+                fromUtc,
+                toUtc,
+                eventType,
+                outcome,
+                actorUserAccountId,
+                subjectUserAccountId,
+                correlationId,
+                search,
+                page,
+                pageSize),
+            cancellationToken);
+        return TypedResults.Ok(result);
     }
 }

@@ -1,3 +1,5 @@
+import { Spinner } from "@/components/ds/Spinner";
+import { ACTION_BASE } from "@/components/ds/variants";
 import type { ButtonHTMLAttributes, ComponentType, ReactNode } from "react";
 
 /**
@@ -12,11 +14,7 @@ export type ButtonVariant = "primary" | "secondary" | "danger" | "dangerGhost" |
 export type ButtonSize = "md" | "sm";
 export type ButtonIcon = ComponentType<{ size?: number }>;
 
-const BASE =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl font-semibold select-none " +
-  "transition-all duration-200 ease-standard active:scale-[0.98] " +
-  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus " +
-  "disabled:cursor-not-allowed aria-disabled:pointer-events-none";
+const BASE = ACTION_BASE + " disabled:cursor-not-allowed aria-disabled:pointer-events-none";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-primary text-on-primary shadow-2xs hover:bg-primary-hover disabled:bg-surface-3 disabled:text-text-3 disabled:shadow-none",
@@ -28,7 +26,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 
 const SIZES: Record<ButtonSize, { label: string; square: string; icon: number }> = {
   md: { label: "min-h-[44px] md:min-h-0 md:h-10 px-4 text-body", square: "size-11 md:size-10", icon: 18 },
-  sm: { label: "min-h-[40px] md:min-h-0 md:h-8 px-3 text-small", square: "size-10 md:size-8", icon: 16 }
+  sm: { label: "min-h-[44px] md:min-h-0 md:h-8 px-3 text-small", square: "size-11 md:size-8", icon: 16 }
 };
 
 /** The classes of a button-looking control (for a `Link`, a file `label` or a `summary`). */
@@ -38,15 +36,6 @@ export function buttonClass({ variant = "secondary", size = "md", iconOnly = fal
 
 /** The icon size that matches a button size, for links built with `buttonClass`. */
 export const buttonIconSize = (size: ButtonSize = "md") => SIZES[size].icon;
-
-function Spinner({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true" className="shrink-0 animate-spin motion-reduce:animate-none">
-      <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.25" strokeWidth="3" />
-      <path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 type NativeButton = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">;
 
@@ -70,7 +59,7 @@ export function Button({ variant = "secondary", size = "md", icon: Icon, loading
       className={`${buttonClass({ variant, size })}${className ? ` ${className}` : ""}`}
       {...rest}
     >
-      {loading ? <Spinner size={iconSize} /> : Icon ? <Icon size={iconSize} /> : null}
+      {loading ? <Spinner decorative size={size} /> : Icon ? <Icon size={iconSize} /> : null}
       <span>{children}</span>
     </button>
   );
@@ -98,7 +87,7 @@ export function IconButton({ icon: Icon, label, variant = "ghost", size = "md", 
       className={`${buttonClass({ variant, size, iconOnly: true })}${className ? ` ${className}` : ""}`}
       {...rest}
     >
-      {loading ? <Spinner size={iconSize} /> : <Icon size={iconSize} />}
+      {loading ? <Spinner decorative size={size} /> : <Icon size={iconSize} />}
     </button>
   );
 }

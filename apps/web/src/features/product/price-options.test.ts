@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { cardPrice, defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, resolvePriceLabels } from "./price-options.ts";
+import { tierText, cardPrice, defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, resolvePriceLabels } from "./price-options.ts";
 
 const prices = { inBuild: 80, withBoard: 90, alone: 100 };
 const all = offeredOptions(["Alone", "WithBoard", "InBuild"]);
@@ -81,4 +81,12 @@ describe("resolvePriceLabels", () => {
       { Alone: "القطعة وحدها", WithBoard: "مع باور سبلاي", InBuild: "مع تجميعة كاملة" }
     );
   });
+});
+
+it("never borrows another language or renders invalid labels from browser storage", () => {
+  const labels = { withBoardAr: "  مع اللوحة  ", aloneEn: "Standalone" };
+  assert.equal(tierText(labels, "WithBoard", "ar"), "مع اللوحة");
+  assert.equal(tierText(labels, "WithBoard", "en"), null);
+  assert.equal(tierText(labels, "Unknown", "ar"), null);
+  assert.equal(tierText({ aloneEn: 2 as unknown as string }, "Alone", "en"), null);
 });

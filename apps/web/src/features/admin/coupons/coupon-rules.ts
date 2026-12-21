@@ -38,6 +38,7 @@ export interface CouponForm {
   minOrderTotal: string;
   maxUses: string;
   oncePerCustomer: boolean;
+  allowWithOffers: boolean;
   startDate: string;
   endDate: string;
   isActive: boolean;
@@ -45,7 +46,7 @@ export interface CouponForm {
 
 export const EMPTY_COUPON_FORM: CouponForm = {
   code: "", sourceName: "", kind: "Percent", value: "", maxDiscount: "", minOrderTotal: "", maxUses: "",
-  oncePerCustomer: true, startDate: "", endDate: "", isActive: true
+  oncePerCustomer: true, allowWithOffers: false, startDate: "", endDate: "", isActive: true
 };
 
 const text = (value: number | null) => (value === null ? "" : String(value));
@@ -60,6 +61,7 @@ export function couponForm(coupon: Coupon): CouponForm {
     minOrderTotal: text(coupon.minOrderTotal),
     maxUses: text(coupon.maxUses),
     oncePerCustomer: coupon.oncePerCustomer,
+    allowWithOffers: coupon.allowWithOffers ?? false,
     startDate: coupon.startsAtUtc ? cairoDate(coupon.startsAtUtc) : "",
     endDate: coupon.endsAtUtc ? cairoDate(coupon.endsAtUtc) : "",
     isActive: coupon.isActive
@@ -79,6 +81,7 @@ export function toCouponInput(form: CouponForm, rowVersion: number): CouponInput
     minOrderTotal: number(form.minOrderTotal),
     maxUses: number(form.maxUses),
     oncePerCustomer: form.oncePerCustomer,
+    allowWithOffers: form.allowWithOffers,
     startsAtUtc: form.startDate === "" ? null : cairoDayStartUtc(form.startDate),
     endsAtUtc: form.endDate === "" ? null : cairoDayEndUtc(form.endDate),
     isActive: form.isActive,

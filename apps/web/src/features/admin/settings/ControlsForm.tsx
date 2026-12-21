@@ -25,8 +25,8 @@ export function ControlsForm({ view, onSaved, onStale }: SectionProps) {
   const { form, set, dirty, reset } = useSectionDraft(controlsForm(view.controls));
   const [risks, setRisks] = useState<Risk[]>([]);
 
-  function saveSection(rowVersion: number) {
-    return saveControls(controlsValue(form), rowVersion);
+  function saveSection(rowVersion: number, headers: Record<string, string>) {
+    return saveControls(controlsValue(form), rowVersion, headers);
   }
 
   function submitForm() {

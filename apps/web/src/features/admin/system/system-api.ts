@@ -42,6 +42,7 @@ const EXPORT_PATHS = {
   orders: "/api/v1/admin/system/export/orders",
   "stock-items": "/api/v1/admin/system/export/stock-items",
   expenses: "/api/v1/admin/system/export/expenses",
+  "business-report": "/api/v1/admin/system/export/business-report",
   purchases: "/api/v1/admin/system/export/purchases",
   "money-movements": "/api/v1/admin/system/export/money-movements",
   returns: "/api/v1/admin/system/export/returns",
@@ -64,6 +65,9 @@ export const downloadExport = (query: ExportQuery & { format: ExportFormat }, he
 /** The dataset as CSV text, for the printable PDF table. */
 export const fetchExportCsv = (query: ExportQuery, headers: Headers) =>
   required(unwrap(api().GET(EXPORT_PATHS[query.dataset], { params: exportParams(query, "csv"), headers, parseAs: "text" })));
+
+export const fetchResetDependencies = () =>
+  required(unwrap(api().GET("/api/v1/admin/system/reset/dependencies")));
 
 export const resetData = (sections: readonly ResetSection[], confirm: string, headers: Headers) =>
   required(unwrap(api().POST("/api/v1/admin/system/reset", { body: { sections: [...sections], confirm }, headers })));

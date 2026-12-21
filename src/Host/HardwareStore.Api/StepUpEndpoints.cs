@@ -8,7 +8,7 @@ public static class StepUpEndpoints
     {
         endpoints.MapPost("/api/v1/identity/step-up/request", RequestAsync)
             .RequireAuthorization()
-            .RequireRateLimiting(IdentityRateLimitPolicies.EmailCodeRequest);
+            .RequireRateLimiting(IdentityRateLimitPolicies.StepUpRequest);
         return endpoints;
     }
 
@@ -34,7 +34,13 @@ public static class StepUpEndpoints
         IdentityHttp.NoStore(context);
         var accountId = context.RequireUserId();
         var ticket = await stepUp.RequestAsync(accountId, cancellationToken, OrderEmails.RequestLanguage(context));
-        return TypedResults.Accepted((string?)null, EmailCodeTicketView.From(ticket, timeProvider));
+        var view = EmailCodeTicketView.From(ticket, timeProvider);
+        if (!ticket.Issued)
+        {
+            throw new ApiProblemException(429, "Please wait before requesting another confirmation code.",
+                extensions: new Dictionary<string, object?> { ["retryAfterSeconds"] = view.ResendAfterSeconds });
+        }
+        return TypedResults.Accepted((string?)null, view);
     }
 }
 

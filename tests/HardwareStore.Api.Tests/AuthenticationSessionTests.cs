@@ -224,6 +224,35 @@ public sealed class PostgreSqlIdentitySessionManagementTests(PostgreSqlIdentityF
         Assert.True(remaining[0].IsCurrent);
     }
 
+    [Fact]
+    public async Task ListAsync_excludes_sessions_invalidated_by_rbac_revision_or_authorization_version_change()
+    {
+        var accountId = await CreateAccountAsync();
+        var first = await CreateSessionAsync(accountId, "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0");
+        var service = CreateService();
+        Assert.Single(await service.ListAsync(accountId, first.RawKey));
+
+        // Bumping RbacRevision invalidates sessions in DatabaseTicketStore and must hide them in ListAsync.
+        await using (var db = fixture.CreateContext())
+        {
+            var state = await db.AuthorizationStates.SingleAsync();
+            state.RbacRevision++;
+            await db.SaveChangesAsync();
+        }
+        Assert.Empty(await service.ListAsync(accountId, first.RawKey));
+
+        // A new session at the current RbacRevision appears until AuthorizationVersion increments.
+        var second = await CreateSessionAsync(accountId, "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0");
+        Assert.Single(await service.ListAsync(accountId, second.RawKey));
+        await using (var db = fixture.CreateContext())
+        {
+            var account = await db.UserAccounts.SingleAsync(a => a.Id == accountId);
+            account.AuthorizationVersion++;
+            await db.SaveChangesAsync();
+        }
+        Assert.Empty(await service.ListAsync(accountId, second.RawKey));
+    }
+
     private IdentitySessionService CreateService()
     {
         var options = new DbContextOptionsBuilder<IdentityDbContext>()
@@ -266,6 +295,9 @@ public sealed class PostgreSqlIdentitySessionManagementTests(PostgreSqlIdentityF
     {
         var rawKey = Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
         var now = DateTimeOffset.UtcNow;
+        await using var db = fixture.CreateContext();
+        var authVersion = await db.UserAccounts.Where(a => a.Id == accountId).Select(a => a.AuthorizationVersion).SingleAsync();
+        var rbacRevision = await db.AuthorizationStates.Where(s => s.Id == 1).Select(s => s.RbacRevision).SingleAsync();
         var session = new AuthSession
         {
             SessionKeyHash = SHA256.HashData(Microsoft.AspNetCore.WebUtilities.WebEncoders.Base64UrlDecode(rawKey)),
@@ -278,11 +310,10 @@ public sealed class PostgreSqlIdentitySessionManagementTests(PostgreSqlIdentityF
             IdleExpiresAtUtc = now.AddDays(1),
             AbsoluteExpiresAtUtc = now.AddDays(2),
             IdleTimeoutSeconds = 3600,
-            AuthorizationVersion = 0,
-            RbacRevision = 0,
+            AuthorizationVersion = authVersion,
+            RbacRevision = rbacRevision,
             RowVersion = 1
         };
-        await using var db = fixture.CreateContext();
         db.AuthSessions.Add(session);
         await db.SaveChangesAsync();
         return (session.PublicId, rawKey);
@@ -318,6 +349,14 @@ public sealed class PostgreSqlSecurityAuditTests(PostgreSqlIdentityFixture fixtu
             await connection.OpenAsync();
             await using var command = connection.CreateCommand();
             command.CommandText = "DELETE FROM security_audit_events";
+            var exception = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => command.ExecuteNonQueryAsync());
+            Assert.Equal("42501", exception.SqlState);
+        }
+        await using (var connection = new Npgsql.NpgsqlConnection(fixture.RuntimeConnectionString))
+        {
+            await connection.OpenAsync();
+            await using var command = connection.CreateCommand();
+            command.CommandText = "TRUNCATE TABLE security_audit_events";
             var exception = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => command.ExecuteNonQueryAsync());
             Assert.Equal("42501", exception.SqlState);
         }

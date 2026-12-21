@@ -1,12 +1,17 @@
 using HardwareStore.Modules.Purchasing;
 using HardwareStore.Modules.Storefront;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 /// <summary>
 /// Turns an accepted sell / trade-in request into a seller and a draft purchase. It spans two modules
 /// (Storefront request, Purchasing seller and purchase), so it lives in Host per architecture decision 11.
 /// </summary>
-public sealed class RequestPurchaseConversion(RequestFollowUpService followUp, SellerService sellers, PurchaseService purchases)
+public sealed class RequestPurchaseConversion(RequestFollowUpService followUp, SellerService sellers, PurchaseService purchases,
+    ILogger<RequestPurchaseConversion>? logger = null)
 {
+    private readonly ILogger<RequestPurchaseConversion> _logger = logger ?? NullLogger<RequestPurchaseConversion>.Instance;
+
     public async Task<CustomerRequestView> ConvertAsync(Guid requestId, long rowVersion, Guid actorId, CancellationToken cancellationToken)
     {
         var request = await followUp.EnsureConvertibleAsync(requestId, rowVersion, cancellationToken);
@@ -18,7 +23,8 @@ public sealed class RequestPurchaseConversion(RequestFollowUpService followUp, S
         }
         catch
         {
-            await purchases.CancelAsync(purchase.Id, purchase.RowVersion, CancellationToken.None);
+            try { await purchases.CancelAsync(purchase.Id, purchase.RowVersion, CancellationToken.None); }
+            catch (Exception ex) { _logger.LogCritical(ex, "Compensation failed: could not cancel draft purchase {PurchaseId} after request {RequestId} conversion failed.", purchase.Id, requestId); }
             throw;
         }
     }

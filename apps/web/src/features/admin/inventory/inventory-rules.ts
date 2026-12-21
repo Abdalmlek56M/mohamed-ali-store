@@ -18,7 +18,7 @@ export const countTooFewPhotos = (items: readonly Pick<StockItem, "photos">[]): 
 const AVAILABLE = "Available";
 const IN_ASSEMBLY = "InAssembly";
 
-const UNIT_STATUSES = ["Available", "InAssembly", "Sold", "PendingInspection", "Scrapped", "Returned"] as const;
+const UNIT_STATUSES = ["Available", "InAssembly", "Sold", "PendingInspection", "AwaitingStockReview", "Scrapped", "Returned"] as const;
 
 /** The message key of a unit status; a status this screen does not know reads as "other". */
 export function unitStatusKey(status: string): (typeof UNIT_STATUSES)[number] | "other" {
@@ -137,6 +137,7 @@ export interface StockItemForm {
   aloneExtra: string;
   /** The owner chose how this item is sold online; off = it follows its category. */
   ownModes: boolean;
+  labels: NonNullable<StockItem["priceLabels"]>;
   /** The item's own ways to sell it (used only when `ownModes`). */
   modes: OfferedPrices;
   warrantyLabel: string;
@@ -164,6 +165,7 @@ export function toItemForm(item: StockItem): StockItemForm {
     withBoardExtra: extraToFinalPriceText(item.price, item.withBoardExtra),
     aloneExtra: extraToFinalPriceText(item.price, item.aloneExtra),
     ownModes: item.priceOptions != null,
+    labels: { ...item.priceLabels },
     modes: item.priceOptions ? { ...item.priceOptions } : { alone: true, withBoard: true, inBuild: true },
     warrantyLabel: item.warrantyLabel ?? "",
     hasBox: item.hasBox,
@@ -226,6 +228,7 @@ export function toUpdateRequest(form: StockItemForm, item: StockItem): StockItem
     price: parseAmount(form.price) ?? 0,
     withBoardExtra: finalPriceToExtra(form.price, form.withBoardExtra),
     aloneExtra: finalPriceToExtra(form.price, form.aloneExtra),
+    priceLabels: priceLabelInput(form.labels),
     priceOptions: form.ownModes ? { ...form.modes } : null,
     warrantyLabel: form.warrantyLabel.trim() || null,
     hasBox: form.hasBox,
@@ -273,4 +276,16 @@ export function restockInput(quantityText: string, costText: string): { quantity
   if (!/^\d+$/.test(quantity) || !/^\d+(\.\d{1,2})?$/.test(cost)) return null;
   const count = Number(quantity);
   return count >= 1 && count <= MAX_RESTOCK_QUANTITY ? { quantity: count, unitCost: Number(cost) } : null;
+}
+
+export const LABEL_FIELDS = ["aloneAr", "aloneEn", "withBoardAr", "withBoardEn", "inBuildAr", "inBuildEn"] as const;
+
+/** Persist only explicit overrides. Inherited placeholders must never become a frozen copy. */
+export function priceLabelInput(labels: StockItemForm["labels"]) {
+  const result: StockItemForm["labels"] = {};
+  for (const field of LABEL_FIELDS) {
+    const value = labels[field]?.trim();
+    if (value) result[field] = value;
+  }
+  return Object.keys(result).length ? result : null;
 }

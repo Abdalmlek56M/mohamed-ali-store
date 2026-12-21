@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, ImageOff, ShoppingCart, X } from "lucide-react";
-import Image from "next/image";
+import { ProductPhoto } from "@/components/ds/ProductPhoto";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { unwrap, type Schemas } from "@mas/api-client";
@@ -130,7 +130,7 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
           <div className="relative flex h-52 w-full items-center justify-center overflow-hidden rounded-2xl bg-photo p-3 ring-1 ring-border/60 sm:h-72">
             {activePhoto ? (
               <span className="relative block size-full overflow-hidden rounded-xl">
-                <Image src={activePhoto.full} alt={card.name} fill sizes="(min-width: 768px) 360px, 92vw" className="object-contain p-1" />
+                <ProductPhoto src={activePhoto.full} fallbackSrc={activePhoto.thumb} alt={card.name} fill sizes="(min-width: 768px) 360px, 92vw" className="object-contain p-1" />
               </span>
             ) : (
               <ImageOff className="size-12 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -149,7 +149,7 @@ export function ProductQuickViewModal({ open, model, onClose, onAddToCart }: Pro
                       index === selectedPhoto ? "border-2 border-primary ring-2 ring-primary/15" : "border border-border hover:border-border-strong"
                     )}
                   >
-                    <Image src={photo.thumb} alt="" fill sizes="56px" className="object-contain p-1" />
+                    <ProductPhoto src={photo.thumb} alt="" fill sizes="56px" className="object-contain p-1" />
                   </button>
                 </li>
               ))}

@@ -13,7 +13,7 @@ public sealed record ExpenseTypeView(Guid Id, string Name, bool IsActive, int So
 public sealed record RecurringExpenseRequest(string? Category, decimal Amount, int DayOfMonth, Guid? MoneyAccountId = null,
     string? Note = null, bool IsActive = true, DateOnly? StartMonth = null, long? RowVersion = null);
 public sealed record RecurringExpenseView(Guid Id, string Category, decimal Amount, int DayOfMonth, Guid? MoneyAccountId, string? Note,
-    bool IsActive, DateOnly StartMonth, DateOnly? LastPostedMonth, DateTimeOffset CreatedAtUtc, long RowVersion);
+    bool IsActive, DateOnly StartMonth, DateOnly? LastPostedMonth, DateTimeOffset CreatedAtUtc, long RowVersion, bool PayrollManaged = false);
 /// <summary>Result of posting the due recurring expenses: how many were posted and how many templates are stuck (e.g. balance too low).</summary>
 public sealed record RecurringPostResult(int Posted, int Blocked);
 public sealed record ExpenseTypeTotal(string Type, decimal Amount, int Count);

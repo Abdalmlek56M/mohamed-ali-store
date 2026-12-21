@@ -18,30 +18,36 @@ public sealed class DashboardComposer(DashboardService dashboard, TaxonomyServic
         var names = await InvoiceDocuments.CategoryNamesAsync(taxonomy, cancellationToken);
         var named = view with
         {
+            Current = includeCosts ? view.Current : view.Current with { NetProfit = null },
+            Previous = includeCosts ? view.Previous : view.Previous with { NetProfit = null },
+            Changes = includeCosts ? view.Changes : view.Changes with { NetProfit = null },
+            Days = includeCosts ? view.Days : view.Days.Select(day => day with { NetItemProfit = null }).ToList(),
             Snapshot = view.Snapshot with
             {
-                StockValueAtCost = includeCosts ? view.Snapshot.StockValueAtCost : 0m,
-                CashAvailable = includeVaults ? view.Snapshot.CashAvailable : 0m,
+                StockValueAtCost = includeCosts ? view.Snapshot.StockValueAtCost : null,
+                PartnerDues = includeCosts ? view.Snapshot.PartnerDues : null,
+                CashAvailable = includeVaults ? view.Snapshot.CashAvailable : null,
                 Accounts = includeVaults ? view.Snapshot.Accounts : []
             },
             TopCategories = view.TopCategories
                 .Select(row => row with
                 {
                     CategoryName = row.CategoryId is Guid id && names.TryGetValue(id, out var name) ? name : null,
-                    Cost = includeCosts ? row.Cost : 0m,
-                    Margin = includeCosts ? row.Margin : 0m,
-                    MarginPercent = includeCosts ? row.MarginPercent : 0m
+                    Cost = includeCosts ? row.Cost : null,
+                    Margin = includeCosts ? row.Margin : null,
+                    MarginPercent = includeCosts ? row.MarginPercent : null
                 }).ToList(),
             NewVsUsed = includeCosts
                 ? view.NewVsUsed
-                : view.NewVsUsed.Select(row => row with { Cost = 0m, Margin = 0m, MarginPercent = 0m }).ToList(),
+                : view.NewVsUsed.Select(row => row with { Cost = null, Margin = null, MarginPercent = null }).ToList(),
             StockAging = includeCosts
                 ? view.StockAging
                 : view.StockAging with
                 {
-                    CostTotal = 0m,
-                    Oldest = view.StockAging.Oldest.Select(u => u with { Cost = 0m }).ToList()
-                }
+                    CostTotal = null,
+                    Oldest = view.StockAging.Oldest.Select(u => u with { Cost = null }).ToList()
+                },
+            PartnerProfitsThisMonth = includeCosts ? view.PartnerProfitsThisMonth : null
         };
         if (!includeRequests)
             return new AdminDashboardView(named, 0, []);

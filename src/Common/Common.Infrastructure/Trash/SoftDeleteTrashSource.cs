@@ -27,8 +27,8 @@ public abstract class SoftDeleteTrashSource<TContext, TEntity>(IDbContextFactory
 
     protected virtual Task AfterRestoreAsync(TEntity item, CancellationToken cancellationToken) => Task.CompletedTask;
 
-    /// <summary>Runs before the row is removed (for example deletes files). Child rows are removed by the database.</summary>
-    protected virtual Task BeforePurgeAsync(TEntity item, CancellationToken cancellationToken) => Task.CompletedTask;
+    /// <summary>Only delete physical files once the database has committed the purge.</summary>
+    protected virtual Task AfterPurgeAsync(TEntity item, CancellationToken cancellationToken) => Task.CompletedTask;
 
     public async Task<IReadOnlyList<TrashItem>> ListAsync(CancellationToken cancellationToken = default)
     {
@@ -48,26 +48,53 @@ public abstract class SoftDeleteTrashSource<TContext, TEntity>(IDbContextFactory
         await AfterRestoreAsync(item, cancellationToken);
     }
 
-    public async Task PurgeAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task PurgeAsync(Guid id, CancellationToken cancellationToken = default, Func<Guid, Task>? onCommitted = null)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, cancellationToken);
         var item = await Trashed(db).SingleOrDefaultAsync(row => row.Id == id, cancellationToken) ?? throw NotFound();
-        await RemoveAsync(db, item, cancellationToken);
-    }
-
-    public async Task<IReadOnlyList<Guid>> PurgeExpiredAsync(DateTimeOffset before, CancellationToken cancellationToken = default)
-    {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var expired = await Trashed(db).Where(item => item.DeletedAtUtc < before).ToListAsync(cancellationToken);
-        foreach (var item in expired) await RemoveAsync(db, item, cancellationToken);
-        return expired.Select(item => item.Id).ToList();
-    }
-
-    private async Task RemoveAsync(TContext db, TEntity item, CancellationToken cancellationToken)
-    {
-        await BeforePurgeAsync(item, cancellationToken);
         Set(db).Remove(item);
         await db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        if (onCommitted is not null) await onCommitted(id);
+        await AfterPurgeAsync(item, CancellationToken.None);
+    }
+
+    public async Task<IReadOnlyList<Guid>> PurgeExpiredAsync(DateTimeOffset before, CancellationToken cancellationToken = default,
+        Func<Guid, Task>? onCommitted = null)
+    {
+        const int batchSize = 100;
+        var ids = new List<Guid>();
+        var errors = new List<Exception>();
+        while (true)
+        {
+            var batch = await DeleteBatchAsync(before, batchSize, cancellationToken);
+            foreach (var item in batch)
+            {
+                ids.Add(item.Id);
+                try
+                {
+                    if (onCommitted is not null) await onCommitted(item.Id);
+                    await AfterPurgeAsync(item, CancellationToken.None);
+                }
+                catch (Exception error) { errors.Add(error); }
+            }
+            if (errors.Count != 0) throw new AggregateException("Trash post-commit work failed.", errors);
+            if (batch.Count < batchSize) return ids;
+        }
+    }
+
+    private async Task<List<TEntity>> DeleteBatchAsync(DateTimeOffset before, int size, CancellationToken ct)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, ct);
+        var batch = await Trashed(db).Where(item => item.DeletedAtUtc < before)
+            .OrderBy(item => item.DeletedAtUtc).ThenBy(item => item.Id).Take(size).ToListAsync(ct);
+        if (batch.Count == 0) return batch;
+        Set(db).RemoveRange(batch);
+        await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
+        return batch;
     }
 
     private IQueryable<TEntity> Trashed(TContext db) =>

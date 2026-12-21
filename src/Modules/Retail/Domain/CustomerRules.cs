@@ -14,15 +14,16 @@ public static class CustomerOwnership
 
     public static Expression<Func<StoreOrder, bool>> OrdersOf(IReadOnlyCollection<Guid> accountIds, IReadOnlyCollection<string> phoneKeys) =>
         order => (order.UserAccountId != null && accountIds.Contains(order.UserAccountId.Value)) ||
-                 (order.UserAccountId == null && phoneKeys.Contains(order.PhoneNumber));
+                 (order.UserAccountId == null && order.PosSupplierPersonId == null && phoneKeys.Contains(order.PhoneNumber));
 
     public static Expression<Func<Warranty, bool>> WarrantiesOf(Guid accountId, string? phoneKey) =>
         warranty => warranty.UserAccountId == accountId ||
                     (phoneKey != null && warranty.UserAccountId == null && warranty.PhoneNumber == phoneKey);
 
     /// <summary>Same rule as <see cref="OrdersOf"/> for one record already loaded.</summary>
-    public static bool Owns(Guid accountId, string? phoneKey, Guid? recordAccountId, string recordPhone) =>
-        recordAccountId == accountId || (recordAccountId is null && phoneKey is not null && recordPhone == phoneKey);
+    public static bool Owns(Guid accountId, string? phoneKey, Guid? recordAccountId, string recordPhone, Guid? posSupplierPersonId = null) =>
+        recordAccountId == accountId ||
+        (recordAccountId is null && posSupplierPersonId is null && phoneKey is not null && recordPhone == phoneKey);
 }
 
 /// <summary>The order facts the customer statistics need.</summary>

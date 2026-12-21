@@ -16,20 +16,28 @@ export const RESET_CONFIRM = "RESET";
 /** What the owner may type in the last dialog: the Arabic word or "reset" in any letter case. */
 export const RESET_WORDS = ["تصفير", "reset"] as const;
 
-const NEEDS_ORDERS: readonly ResetSection[] = ["stock", "customers"];
+export interface ResetLinks {
+  orderFinance: boolean;
+  stockFinance: boolean;
+  customerSupplier: boolean;
+}
 
-/**
- * Ticks or unticks a granular reset section:
- * stock and customers depend on orders (orders & warranties reference stock units and customers),
- * so ticking either automatically ticks orders, and unticking orders automatically unticks both.
- * Audit logs are permanently protected and never appear in RESET_SECTIONS.
- */
+/** The owner explicitly opts into every section. Dependencies never expand a deletion. */
 export function toggleResetSection(selected: readonly ResetSection[], section: ResetSection): ResetSection[] {
-  if (selected.includes(section)) {
-    return selected.filter((entry) => entry !== section && !(section === "orders" && NEEDS_ORDERS.includes(entry)));
-  }
-  const next = [...selected, section];
-  return NEEDS_ORDERS.includes(section) && !next.includes("orders") ? [...next, "orders"] : next;
+  return selected.includes(section) ? selected.filter(entry => entry !== section) : [...selected, section];
+}
+
+export function resetWarnings(selected: readonly ResetSection[], links: ResetLinks) {
+  const orders = selected.includes("orders");
+  const stock = selected.includes("stock");
+  const customers = selected.includes("customers");
+  const finance = selected.includes("finance");
+  const warnings: ("ordersDependencyNote" | "orderFinance" | "stockFinance" | "customerSupplier")[] = [];
+  if ((customers || stock) && !orders) warnings.push("ordersDependencyNote");
+  if (links.orderFinance && orders !== finance) warnings.push("orderFinance");
+  if (links.stockFinance && stock !== finance) warnings.push("stockFinance");
+  if (links.customerSupplier && customers && !stock) warnings.push("customerSupplier");
+  return warnings;
 }
 
 /** The reset runs only for a real choice and a typed "تصفير" or "reset" (spaces around it and letter case do not matter). */
@@ -42,6 +50,7 @@ export const EXPORT_DATASETS = [
   { name: "orders", permission: "Sales.ViewOrders" },
   { name: "stock-items", permission: "Inventory.View" },
   { name: "expenses", permission: "Finance.ViewReports" },
+  { name: "business-report", permission: "Finance.ViewReports" },
   { name: "purchases", permission: "Purchasing.View" },
   { name: "money-movements", permission: "Finance.ViewVaults" },
   { name: "returns", permission: "Sales.ViewOrders" },
@@ -59,8 +68,12 @@ export const EXPORT_CHOICES = ["xlsx", "pdf", "csv", "xml"] as const;
 export type ExportChoice = (typeof EXPORT_CHOICES)[number];
 
 /** The datasets this person may export. */
+export function canExportBusinessReport(has: (permission: string) => boolean): boolean {
+  return has("Finance.ViewReports") && has("Inventory.ViewCosts");
+}
+
 export function exportableDatasets(has: (permission: string) => boolean): ExportDataset[] {
-  return EXPORT_DATASETS.filter((dataset) => has(dataset.permission)).map((dataset) => dataset.name);
+  return EXPORT_DATASETS.filter((dataset) => (dataset.name === "business-report" ? canExportBusinessReport(has) : has(dataset.permission))).map((dataset) => dataset.name);
 }
 
 /** `mas-<dataset>-<from>-<to>.<ext>`; an empty date (the server's last-30-days default) is left out. */

@@ -19,16 +19,16 @@ export function InvoiceHeader({ storeName, title, kindLabel, bw = false }: { sto
           : "flex items-center justify-between gap-6 border-b-4 border-primary bg-bar px-8 py-5 text-on-bar [print-color-adjust:exact] print:border-b-2 print:border-text print:bg-surface print:text-text print:px-0 print:py-4"
       }
     >
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 items-center gap-3">
         {bw ? (
-          <BrandLogo size="sm" mono />
+          <BrandLogo size="lg" showName={false} mono />
         ) : (
           <>
-            <span className="print:hidden"><BrandLogo size="sm" /></span>
-            <span className="hidden print:inline-flex"><BrandLogo size="sm" mono /></span>
+            <span className="print:hidden"><BrandLogo size="lg" showName={false} /></span>
+            <span className="hidden print:inline-flex"><BrandLogo size="lg" showName={false} mono /></span>
           </>
         )}
-        <span className="text-caption opacity-80 print:opacity-100">{storeName}</span>
+        <span dir="auto" className="font-display text-h3 font-bold leading-tight [overflow-wrap:anywhere]">{storeName}</span>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1 text-end">
         <span className="text-[28px] leading-tight font-bold">{title}</span>

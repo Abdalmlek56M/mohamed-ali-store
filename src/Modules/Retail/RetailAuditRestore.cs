@@ -10,13 +10,14 @@ internal static class RetailAuditRestore
         .AddAuditRestoreTarget<RetailDbContext, StockItem>(
             nameof(StockItem.ModelName), nameof(StockItem.ModelKey), nameof(StockItem.Price), nameof(StockItem.WithBoardExtra),
             nameof(StockItem.AloneExtra), nameof(StockItem.OffersAlone), nameof(StockItem.OffersWithBoard), nameof(StockItem.OffersInBuild),
+            nameof(StockItem.PriceLabels),
             nameof(StockItem.WarrantyLabel), nameof(StockItem.WarrantyMonths), nameof(StockItem.HasBox), nameof(StockItem.ExcludedFromStockValue),
-            nameof(StockItem.IsHidden), nameof(StockItem.InternalNote), nameof(StockItem.Specs), nameof(StockItem.Description),
-            nameof(StockItem.DescriptionEn))
+            nameof(StockItem.IsHidden), nameof(StockItem.MaxDisplayedCount), nameof(StockItem.PublishAtUtc), nameof(StockItem.UnpublishAtUtc),
+            nameof(StockItem.InternalNote), nameof(StockItem.Specs), nameof(StockItem.Description), nameof(StockItem.DescriptionEn))
         .AddAuditRestoreTarget<RetailDbContext, Assembly>(
             nameof(Assembly.Name), nameof(Assembly.PublicTitleAr), nameof(Assembly.PublicTitleEn), nameof(Assembly.SalePrice), nameof(Assembly.Usage),
             nameof(Assembly.SellMode), nameof(Assembly.WarrantyLabel), nameof(Assembly.WarrantyMonths), nameof(Assembly.SuitableForAr),
-            nameof(Assembly.SuitableForEn))
+            nameof(Assembly.SuitableForEn), nameof(Assembly.PublishAtUtc), nameof(Assembly.UnpublishAtUtc))
         .AddAuditRestoreTarget<RetailDbContext, ExpenseType>(nameof(ExpenseType.Name), nameof(ExpenseType.IsActive), nameof(ExpenseType.SortOrder))
         .AddAuditRestoreTarget<RetailDbContext, Partner>(
             ValidatePartnerRestoreAsync,

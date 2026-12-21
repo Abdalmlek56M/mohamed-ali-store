@@ -3,6 +3,7 @@ using HardwareStore.Common.Domain.Paging;
 using HardwareStore.Modules.Catalog;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HardwareStore.Modules.Storefront;
 
@@ -39,6 +40,7 @@ public sealed class ContentArticleService(
         var items = await rows
             .OrderByDescending(article => article.PublishedAtUtc)
             .ThenBy(article => article.SortOrder)
+            .ThenBy(article => article.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -102,6 +104,7 @@ public sealed class ContentArticleService(
         var total = await rows.CountAsync(cancellationToken);
         var items = await rows
             .OrderByDescending(article => article.UpdatedAtUtc)
+            .ThenBy(article => article.Id)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
             .ToListAsync(cancellationToken);
@@ -162,7 +165,7 @@ public sealed class ContentArticleService(
         };
         db.ContentArticles.Add(article);
         AddRevision(db, article, actorId, "Created", now);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveWithSlugAsync(db, cancellationToken);
         await SyncUsageAsync(article, cancellationToken);
         return Map(article, now);
     }
@@ -173,11 +176,11 @@ public sealed class ContentArticleService(
         Guid actorId,
         CancellationToken cancellationToken = default)
     {
-        var normalized = ArticleNormalization.Normalize(input, requireContent: false);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var article = await FindAsync(db, id, cancellationToken);
         if (article.RowVersion != input.RowVersion)
             throw new StorefrontException(409, "The article was changed by another user.");
+        var normalized = ArticleNormalization.Normalize(input, requireContent: article.Status == ContentStatus.Published);
         if (await db.ContentArticles.AnyAsync(
                 other => other.Slug == normalized.Slug && other.Id != id, cancellationToken))
             throw new StorefrontException(409, "An article with this slug already exists.");
@@ -200,9 +203,25 @@ public sealed class ContentArticleService(
         article.UpdatedAtUtc = Now();
         article.RowVersion++;
         AddRevision(db, article, actorId, "Saved", article.UpdatedAtUtc);
-        await db.SaveChangesAsync(cancellationToken);
+        await SaveWithSlugAsync(db, cancellationToken);
         await SyncUsageAsync(article, cancellationToken);
         return Map(article, article.UpdatedAtUtc);
+    }
+
+    private static async Task SaveWithSlugAsync(StorefrontDbContext db, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException
+        {
+            SqlState: PostgresErrorCodes.UniqueViolation,
+            ConstraintName: "ux_content_articles_slug"
+        })
+        {
+            throw new StorefrontException(409, "An article with this slug already exists.");
+        }
     }
 
     public async Task<ArticleView> PublishAsync(
@@ -252,6 +271,7 @@ public sealed class ContentArticleService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var article = await FindAsync(db, id, cancellationToken);
         TrashRules.MoveToTrash(article, actorId, Now());
+        article.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
         await ClearUsageAsync(id, cancellationToken);
     }

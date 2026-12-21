@@ -199,7 +199,7 @@ public sealed class PartnerPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         var plain = await retail.CreateAsync("Plain", 20m, basis: PartnerBasis.WholeShop);
         var sharing = await retail.CreateAsync("Sharing", 30m, lossSharing: true, basis: PartnerBasis.WholeShop);
         var item = await retail.ReceiveItemAsync(Line("Loss", 200m, 150m));
-        await SellAsync(retail, (item, 150m));
+        await retail.CompletedSaleAsync(RetailMoney.PaidSale(item, 150m) with { Confirm = true });
         clock.Advance(TimeSpan.FromDays(20));
 
         var closed = await retail.MonthClose.CloseMonthAsync(new PartnerMonthCloseRequest(2026, 9), RetailSales.BusinessZone);

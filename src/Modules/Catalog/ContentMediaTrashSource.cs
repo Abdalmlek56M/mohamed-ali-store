@@ -4,8 +4,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Catalog;
 
-/// <summary>Trashed media-library assets. Purging also deletes the image files (full, thumbnail and original).</summary>
-public sealed class ContentMediaTrashSource(IDbContextFactory<CatalogDbContext> contextFactory, ICatalogMediaStorage storage)
+/// <summary>Trashed media-library assets. Purging also deletes unreferenced image files (full, thumbnail and original).</summary>
+public sealed class ContentMediaTrashSource(
+    IDbContextFactory<CatalogDbContext> contextFactory,
+    ICatalogMediaStorage storage,
+    CatalogMediaMaintenanceService maintenance)
     : SoftDeleteTrashSource<CatalogDbContext, ContentMediaAsset>(contextFactory)
 {
     public const string TrashKind = "media-asset";
@@ -18,6 +21,27 @@ public sealed class ContentMediaTrashSource(IDbContextFactory<CatalogDbContext> 
 
     protected override AppException NotFound() => new ContentMediaNotFoundException();
 
-    protected override Task BeforePurgeAsync(ContentMediaAsset item, CancellationToken cancellationToken) =>
-        storage.DeleteAsync(item.StorageKey, cancellationToken);
+    protected override async Task AfterPurgeAsync(ContentMediaAsset item, CancellationToken cancellationToken)
+    {
+        var keys = new[] { item.StorageKey, item.ThumbnailStorageKey, item.OriginalStorageKey }
+            .Where(key => !string.IsNullOrWhiteSpace(key))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+        var referenced = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var key in keys)
+        {
+            if (await maintenance.HasLiveReferenceAsync(key, cancellationToken))
+                referenced.Add(key);
+        }
+        if (referenced.Count == 0)
+        {
+            await storage.DeleteAsync(item.StorageKey, cancellationToken);
+            return;
+        }
+        foreach (var key in keys)
+        {
+            if (!referenced.Contains(key))
+                await storage.DeleteStorageKeyAsync(key, cancellationToken);
+        }
+    }
 }

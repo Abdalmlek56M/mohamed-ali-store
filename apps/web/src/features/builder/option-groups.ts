@@ -1,3 +1,4 @@
+import { effectivePrice } from "../product/offer-rules.ts";
 import type { Schemas } from "@mas/api-client";
 import { parseCondition, type Condition } from "../../lib/condition.ts";
 
@@ -7,10 +8,15 @@ type Option = Schemas["BuilderOptionView"];
 export type ChoiceBlock = "unavailable" | "incompatible" | "full";
 
 export interface Choice {
+  tier?: "InBuild" | "Alone";
+  priceLabels?: Schemas["PriceTierLabels"] | null;
   code: string;
   condition: Condition;
   /** The price the visitor sees for this choice (in-build or alone, as the build will be priced). */
   price: number;
+  previousPrice?: number;
+  /** Available units in stock when provided by the API (used to clamp multi-quantity slot replacements). */
+  available?: number;
   warrantyLabel: string | null;
   selected: boolean;
   block: ChoiceBlock | null;
@@ -37,12 +43,17 @@ export interface SpecFilterChip {
 function toChoice(option: Option, selectedCodes: ReadonlySet<string>, inBuildPrice: boolean, slotFull: boolean): Choice | null {
   const condition = parseCondition(option.item.condition);
   if (!condition) return null;
+  const base = inBuildPrice ? option.item.prices.inBuild : option.item.prices.alone;
+  const price = effectivePrice(base, option.item.offerPrice);
   const selected = selectedCodes.has(option.item.code);
-  const block: ChoiceBlock | null = selected ? null : slotFull ? "full" : !option.isAvailable ? "unavailable" : !option.isCompatible ? "incompatible" : null;
+  const block: ChoiceBlock | null = !option.isAvailable ? "unavailable" : !option.isCompatible ? "incompatible" : !selected && slotFull ? "full" : null;
   return {
+    ...(option.item.priceLabels ? { priceLabels: option.item.priceLabels, tier: inBuildPrice ? "InBuild" as const : "Alone" as const } : {}),
     code: option.item.code,
     condition,
-    price: inBuildPrice ? option.item.prices.inBuild : option.item.prices.alone,
+    price,
+    ...(price < base ? { previousPrice: base } : {}),
+    available: option.item.available,
     warrantyLabel: option.item.warrantyLabel,
     selected,
     block,
@@ -138,14 +149,9 @@ export function matchesSpecFilter(group: OptionGroup, active: { specKey: string;
   return group.specs[active.specKey]?.trim() === active.value;
 }
 
-/** True when a model group has at least one pickable (or already selected) choice. */
-export function isGroupCompatible(group: OptionGroup): boolean {
-  const hasSelected = Boolean(group.new?.selected || group.used?.selected);
-  if (hasSelected) return true;
-  return Boolean(
-    (group.new && group.new.block !== "incompatible") ||
-    (group.used && group.used.block !== "incompatible")
-  );
+/** Filter individual conditions too. A selected item can become incompatible after another pick. */
+function compatibleChoice(choice: Choice | null) {
+  return choice?.block === "incompatible" || choice?.block === "unavailable" ? null : choice;
 }
 
 /** Splits loaded option groups into compatible/shown vs hidden incompatible count when compatible-only mode is active. */
@@ -153,8 +159,10 @@ export function filterCompatibleGroups(
   groups: readonly OptionGroup[],
   compatibleOnly: boolean
 ): { visible: OptionGroup[]; hiddenIncompatible: number } {
-  const compatible = groups.filter(isGroupCompatible);
-  const hiddenIncompatible = groups.length - compatible.length;
   if (!compatibleOnly) return { visible: [...groups], hiddenIncompatible: 0 };
+  const compatible = groups.map((group) => ({
+    ...group, new: compatibleChoice(group.new), used: compatibleChoice(group.used)
+  })).filter((group) => group.new || group.used);
+  const hiddenIncompatible = groups.length - compatible.length;
   return { visible: compatible, hiddenIncompatible };
 }

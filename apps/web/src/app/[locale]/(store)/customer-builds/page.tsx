@@ -6,6 +6,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Alert } from "@/components/ds/Alert";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { Button } from "@/components/ds/Button";
+import { PAGE_ICON, PAGE_SURFACE, cx } from "@/components/ds/variants";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { Pagination } from "@/components/ds/Pagination";
 import { CommunityBuildCard } from "@/features/community/CommunityBuildCard";
@@ -45,14 +46,19 @@ export default async function CustomerBuildsPage({ params, searchParams }: Props
   return (
     <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-6 px-4 py-8 sm:px-6 lg:px-8">
       <Breadcrumbs items={[{ label: tNav("home"), href: "/" }, { label: t("title") }]} />
-      <header className="flex flex-wrap items-end justify-between gap-4">
+      <header className={cx(PAGE_SURFACE, "flex flex-wrap items-center justify-between gap-4 p-4 sm:p-6")}>
         <div className="flex flex-col gap-2">
-          <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+          <h1 className="flex items-center gap-3 font-display text-h1 font-bold text-text">
+            <span className={PAGE_ICON}><Cpu className="size-6" aria-hidden="true" /></span>
+            {t("title")}
+          </h1>
           <p className="text-body text-text-2">{t("subtitle")}</p>
         </div>
-        <Button href="/builder" variant="primary" iconStart={Cpu}>
-          {t("startOwn")}
-        </Button>
+        {result?.items.length !== 0 ? (
+          <Button href="/builder" variant="primary" iconStart={Cpu}>
+            {t("startOwn")}
+          </Button>
+        ) : null}
       </header>
 
       {result === null ? (
@@ -64,7 +70,7 @@ export default async function CustomerBuildsPage({ params, searchParams }: Props
             title={t("empty.title")}
             description={t("empty.body")}
             action={
-              <Button href="/builder" variant="primary">
+              <Button href="/builder" variant="primary" iconStart={Cpu}>
                 {t("startOwn")}
               </Button>
             }

@@ -119,6 +119,7 @@ public sealed class GoogleSignInTests(OwnerBootstrapPostgreSqlFixture fixture)
         using var linked = await TestSignIn.PostJsonAsync(owner, Methods + "/google",
             new { idToken = Token("sub-mine", "mine@gmail.test") }, await StepUpHeaderAsync(owner, host, "mine@example.test"));
         Assert.Equal(HttpStatusCode.OK, linked.StatusCode);
+        Assert.Equal("no-store", linked.Headers.CacheControl?.ToString());
         Assert.Equal("mine@gmail.test", (await linked.Content.ReadFromJsonAsync<MethodsPayload>())!.GoogleEmail);
 
         using var owner2 = host.NewClient();
@@ -188,6 +189,127 @@ public sealed class GoogleSignInTests(OwnerBootstrapPostgreSqlFixture fixture)
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
     }
 
+    [Fact]
+    public async Task Deactivated_or_restricted_account_cannot_link_or_verify_via_first_google_sign_in()
+    {
+        await using var host = await StartAsync();
+        var ownerId = (await host.Database.CreateService().BootstrapAsync(
+            new FirstOwnerBootstrapRequest("mas-owner", "owner@example.test", "Mohamed Ali Owner"))).UserAccountId;
+        var deactivatedId = await EmailCodeSignInTests.CreateAccountAsync(
+            host.Database, "Inactive.User@Example.test", verified: false, active: false, roleCode: "Customer");
+        var restrictedId = await EmailCodeSignInTests.CreateAccountAsync(
+            host.Database, "Banned.User@Example.test", verified: false, active: true, roleCode: "Customer");
+
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            var restrictions = scope.ServiceProvider.GetRequiredService<AccountRestrictionService>();
+            await restrictions.ApplyAsync(restrictedId, ownerId,
+                new RestrictionRequest("Ban", "Policy violation test reason", null));
+        }
+
+        using var client = host.NewClient();
+        using var inactiveResponse = await SignInAsync(client, Token("sub-inactive", "inactive.user@example.test"));
+        Assert.Equal(HttpStatusCode.Unauthorized, inactiveResponse.StatusCode);
+
+        using var restrictedResponse = await SignInAsync(client, Token("sub-banned", "banned.user@example.test"));
+        Assert.Equal(HttpStatusCode.Unauthorized, restrictedResponse.StatusCode);
+
+        await using var db = host.Database.CreateIdentityContext();
+        Assert.False(await db.ExternalLogins.AnyAsync(link => link.UserAccountId == deactivatedId));
+        Assert.False(await db.ExternalLogins.AnyAsync(link => link.UserAccountId == restrictedId));
+        Assert.False((await db.UserAccounts.SingleAsync(a => a.Id == deactivatedId)).IsEmailVerified);
+        Assert.False((await db.UserAccounts.SingleAsync(a => a.Id == restrictedId)).IsEmailVerified);
+    }
+
+    [Fact]
+    public async Task Manager_cannot_unlink_owner_google_and_second_google_link_returns_409_and_audit_failure_rolls_back()
+    {
+        await using var host = await StartAsync();
+        var ownerId = (await host.Database.CreateService().BootstrapAsync(
+            new FirstOwnerBootstrapRequest("mas-owner", "owner@example.test", "Mohamed Ali Owner"))).UserAccountId;
+        await EmailCodeSignInTests.CreateAccountAsync(host.Database, "manager@example.test", verified: true, active: true,
+            roleCode: "UserManager", "System.ManageUsers");
+
+        using var ownerClient = host.NewClient();
+        (await SignInAsync(ownerClient, Token("sub-owner", "owner@example.test"))).Dispose();
+
+        // Second different Google link on the same account returns 409.
+        using var secondLink = await TestSignIn.PostJsonAsync(ownerClient, Methods + "/google",
+            new { idToken = Token("sub-owner-2", "owner2@gmail.test") }, await StepUpHeaderAsync(ownerClient, host, "owner@example.test"));
+        Assert.Equal(HttpStatusCode.Conflict, secondLink.StatusCode);
+
+        // Manager cannot unlink Owner's Google link (403).
+        using var managerClient = host.NewClient();
+        await TestSignIn.SignInAsync(managerClient, host.Factory.Services, "manager@example.test");
+        using var denied = await TestSignIn.SendJsonAsync(managerClient, HttpMethod.Delete,
+            $"/api/v1/admin/identity/users/{ownerId}/google", null,
+            await StepUpHeaderAsync(managerClient, host, "manager@example.test"));
+        Assert.Equal(HttpStatusCode.Forbidden, denied.StatusCode);
+
+        // If audit writing fails during UnlinkAsync, the ExternalLogin row must NOT be deleted (atomic transaction).
+        var throwingAudit = new FailingTransactionAuditWriter();
+        using var scope = host.Factory.Services.CreateScope();
+        var failingGoogle = new GoogleSignInService(
+            scope.ServiceProvider.GetRequiredService<IDbContextFactory<HardwareStore.Modules.Identity.Persistence.IdentityDbContext>>(),
+            scope.ServiceProvider.GetRequiredService<IGoogleIdTokenValidator>(),
+            scope.ServiceProvider.GetRequiredService<IdentityAccountProvisioner>(),
+            scope.ServiceProvider.GetRequiredService<IdentityLoginService>(),
+            scope.ServiceProvider.GetRequiredService<IdentityAdministrationSupport>(),
+            throwingAudit,
+            TimeProvider.System);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => failingGoogle.UnlinkAsync(ownerId, ownerId));
+        await using var db = host.Database.CreateIdentityContext();
+        Assert.True(await db.ExternalLogins.AnyAsync(link => link.UserAccountId == ownerId));
+    }
+
+    [Fact]
+    public async Task Concurrent_first_time_provisioning_creates_single_account_and_skips_verifying_inactive_or_restricted()
+    {
+        await using var host = await StartAsync();
+        var ownerId = (await host.Database.CreateService().BootstrapAsync(
+            new FirstOwnerBootstrapRequest("mas-owner", "owner@example.test", "Mohamed Ali Owner"))).UserAccountId;
+        using var provScope = host.Factory.Services.CreateScope();
+        var provisioner = provScope.ServiceProvider.GetRequiredService<IdentityAccountProvisioner>();
+
+        // Concurrent provisioning of the exact same brand-new email must produce one account with zero 23505 crashes.
+        async Task<ProvisionedAccount> ProvisionAsync()
+        {
+            await using var db = host.Database.CreateIdentityContext();
+            return await provisioner.FindOrCreateVerifiedAsync(db, "race.buyer@example.test", CancellationToken.None);
+        }
+
+        var provisioned = await Task.WhenAll(ProvisionAsync(), ProvisionAsync());
+        Assert.Equal(provisioned[0].AccountId, provisioned[1].AccountId);
+        Assert.Single(provisioned, p => p.IsNew);
+
+        // Inactive or restricted account must NOT be marked IsEmailVerified = true.
+        var inactiveId = await EmailCodeSignInTests.CreateAccountAsync(host.Database, "inactive.prov@example.test", verified: false, active: false, roleCode: "Customer");
+        var restrictedId = await EmailCodeSignInTests.CreateAccountAsync(host.Database, "restricted.prov@example.test", verified: false, active: true, roleCode: "Customer");
+        using (var scope = host.Factory.Services.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<AccountRestrictionService>()
+                .ApplyAsync(restrictedId, ownerId, new RestrictionRequest("Ban", "Restricted before provisioning", null));
+        }
+
+        await using (var db1 = host.Database.CreateIdentityContext())
+            await provisioner.FindOrCreateVerifiedAsync(db1, "inactive.prov@example.test", CancellationToken.None);
+        await using (var db2 = host.Database.CreateIdentityContext())
+            await provisioner.FindOrCreateVerifiedAsync(db2, "restricted.prov@example.test", CancellationToken.None);
+
+        await using var checkDb = host.Database.CreateIdentityContext();
+        Assert.False((await checkDb.UserAccounts.SingleAsync(a => a.Id == inactiveId)).IsEmailVerified);
+        Assert.False((await checkDb.UserAccounts.SingleAsync(a => a.Id == restrictedId)).IsEmailVerified);
+    }
+
+    private sealed class FailingTransactionAuditWriter : HardwareStore.Modules.Auditing.ISecurityAuditTransactionWriter
+    {
+        public Task WriteAsync(HardwareStore.Modules.Auditing.SecurityAuditEntry entry, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Simulated audit failure.");
+        public Task WriteAsync(HardwareStore.Modules.Auditing.SecurityAuditEntry entry, System.Data.Common.DbConnection connection,
+            System.Data.Common.DbTransaction transaction, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Simulated transactional audit failure.");
+    }
+
     private async Task<GoogleHost> StartAsync()
     {
         var database = await fixture.CreateDatabaseAsync();
@@ -242,4 +364,20 @@ public sealed class GoogleSignInTests(OwnerBootstrapPostgreSqlFixture fixture)
 
     private sealed record SignInPayload(bool IsNewAccount);
     private sealed record MethodsPayload(string Email, bool EmailCode, string? GoogleEmail);
+}
+
+public sealed class GoogleIdTokenValidatorTests
+{
+    [Fact]
+    public async Task Unconfigured_validator_returns_404_and_empty_or_oversized_token_returns_401()
+    {
+        var disabled = new GoogleIdTokenValidator(new GoogleSignInOptions(null));
+        var notConfigured = await Assert.ThrowsAsync<IdentityException>(() => disabled.ValidateAsync("any", CancellationToken.None));
+        Assert.Equal(404, notConfigured.StatusCode);
+
+        var enabled = new GoogleIdTokenValidator(new GoogleSignInOptions("client-id.apps.googleusercontent.com"));
+        Assert.Equal(401, (await Assert.ThrowsAsync<IdentityException>(() => enabled.ValidateAsync(null, CancellationToken.None))).StatusCode);
+        Assert.Equal(401, (await Assert.ThrowsAsync<IdentityException>(() => enabled.ValidateAsync("   ", CancellationToken.None))).StatusCode);
+        Assert.Equal(401, (await Assert.ThrowsAsync<IdentityException>(() => enabled.ValidateAsync(new string('a', 8193), CancellationToken.None))).StatusCode);
+    }
 }

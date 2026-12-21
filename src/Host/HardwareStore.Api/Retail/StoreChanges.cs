@@ -12,6 +12,9 @@ public sealed class StoreChanges
     }
 
     private readonly object _gate = new();
+    private TaskCompletionSource _scheduleChanged = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    // Capture BEFORE reading the schedule. A write during the queries completes this same task.
+    internal Task ScheduleChanged => Volatile.Read(ref _scheduleChanged).Task;
     private Snapshot _current = new(Key(), Key(), Key(), Key());
     private static string Key() => Guid.NewGuid().ToString("N");
     private Snapshot Current => Volatile.Read(ref _current);
@@ -35,12 +38,22 @@ public sealed class StoreChanges
                 areas.HasFlag(Area.Orders) ? Key() : previous.Orders,
                 areas.HasFlag(Area.Settings) ? Key() : previous.Settings));
             previous.Changed.TrySetResult();
+            if ((areas & (Area.Catalog | Area.Content)) != 0)
+            {
+                var signal = _scheduleChanged;
+                Volatile.Write(ref _scheduleChanged, new(TaskCreationOptions.RunContinuationsAsynchronously));
+                signal.TrySetResult();
+            }
         }
     }
 
     public static Area Affected(PathString path)
     {
         const string retail = "/api/v1/admin/retail/";
+        if (path.StartsWithSegments("/api/v1/admin/system/reset"))
+            return Area.Catalog | Area.Content | Area.Orders | Area.Settings;
+        if (path.StartsWithSegments("/api/v1/admin/system/trash"))
+            return Area.Catalog | Area.Content;
         if (path.StartsWithSegments("/api/v1/admin/content/offers")) return Area.Catalog | Area.Content;
         if (path.StartsWithSegments("/api/v1/admin/content")) return Area.Content;
         if (path.StartsWithSegments("/api/v1/admin/catalog")) return Area.Catalog | Area.Settings;
@@ -68,9 +81,9 @@ public sealed class StoreChanges
     private static bool AffectsCatalogSettings(PathString section) =>
         section.StartsWithSegments("/payment") ||
         section.StartsWithSegments("/sales") ||
-        section.StartsWithSegments("/store-control") ||
+        section.StartsWithSegments("/controls") ||
         section.StartsWithSegments("/shipping") ||
-        section.StartsWithSegments("/languages") ||
+        section.StartsWithSegments("/language") ||
         section.StartsWithSegments("/warranty-options");
 
     public async IAsyncEnumerable<string> Listen(bool staff, [EnumeratorCancellation] CancellationToken cancellationToken)

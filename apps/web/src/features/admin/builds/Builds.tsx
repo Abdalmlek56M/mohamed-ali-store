@@ -39,7 +39,7 @@ export function Builds() {
       key: "code",
       header: t("columns.code"),
       cell: (build) => (
-        <Link href={`/admin/builds/${build.id}`} dir="ltr" className="whitespace-nowrap font-price text-small font-bold text-text hover:text-link hover:underline">
+        <Link href={`/admin/builds/${build.id}`} dir="ltr" className="whitespace-nowrap font-price text-small font-bold text-link hover:text-primary-hover focus-visible:outline-2 focus-visible:outline-focus">
           {build.code}
         </Link>
       )

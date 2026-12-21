@@ -16,7 +16,8 @@ import { fillTemplate, whatsAppUrl } from "@/lib/contact";
 import { formatAmount, formatEgp } from "@/lib/format";
 import { PurchaseAction } from "./PurchaseAction";
 import { useStickyBar } from "./use-sticky-bar";
-import { defaultOption, isBuildOnly, offeredOptions, priceChoices, priceOf, resolvePriceLabels, type Prices } from "./price-options";
+import { defaultOption, isBuildOnly, offeredOptions, priceChoices, resolvePriceLabels, type Prices } from "./price-options";
+import { unitQuote } from "./comparison-rules";
 import type { PriceLabels } from "@/lib/categories";
 import { previousTotal, purchaseMode, showsQuantity } from "./product-rules";
 
@@ -31,6 +32,7 @@ export interface PurchaseItem {
   prices: Prices;
   /** The sale prices the category offers, in order; the buyer sees and buys only these. */
   priceOptions: readonly string[];
+  priceLabels?: PriceLabels | null;
   offerPrice?: number | null;
   offerEndsAtUtc?: string | null;
 }
@@ -57,16 +59,15 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   const [option, setOption] = useState<PriceOption>(() => defaultOption(offered));
   const [quantity, setQuantity] = useState(1);
   const { mainAction, showBar } = useStickyBar();
-  const tierLabels = resolvePriceLabels(locale, categoryPriceLabels, storePriceLabels, {
+  const tierLabels = resolvePriceLabels(locale, item.priceLabels ?? categoryPriceLabels, storePriceLabels, {
     Alone: t("price.alone"),
     WithBoard: t("price.withBoard"),
     InBuild: t("price.inBuild")
   });
 
   const choices = priceChoices(item.prices, offered);
-  const rawUnitPrice = priceOf(item.prices, option);
-  const hasOffer = item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < rawUnitPrice;
-  const unitPrice = hasOffer ? item.offerPrice! : rawUnitPrice;
+  const { price: unitPrice, previousPrice } = unitQuote(item, option);
+  const hasOffer = previousPrice !== undefined;
   const soldOut = item.available <= 0;
   const buildOnly = isBuildOnly(offered);
   const mode = purchaseMode(soldOut, buildOnly);
@@ -74,7 +75,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   const count = clampQuantity({ condition: item.condition, maxQuantity }, quantity);
   const line = itemLine(item, option, unitPrice, count);
   const currency = td("currency");
-  const prevTotal = hasOffer ? rawUnitPrice * count : previousTotal(item.prices.alone, unitPrice, count);
+  const prevTotal = hasOffer ? previousPrice * count : previousTotal(item.prices.alone, unitPrice, count);
 
   const message =
     fillTemplate(whatsApp.template, { item: item.modelName, code: item.code, price: formatEgp(unitPrice, locale), link: pageUrl }) ||
@@ -82,7 +83,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
   const whatsAppHref = whatsApp.number ? whatsAppUrl(whatsApp.number, message) : null;
 
   return (
-    <div className="mas-product-detail flex flex-col gap-4" data-mas-price={unitPrice} data-mas-stock={soldOut ? "out" : "in"}>
+    <div className="mas-product-detail flex flex-col gap-4" data-mas-price={unitPrice} data-selected-option={option} data-mas-stock={soldOut ? "out" : "in"}>
       <div className="flex flex-col gap-1">
         {hasOffer ? (
           <div className="mb-1 flex flex-wrap items-center gap-2">
@@ -96,15 +97,19 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
         ) : null}
         {count > 1 ? <span className="text-small text-text-3">{t("price.total")}</span> : null}
         <span className="mas-price-final" data-mas-final-price={unitPrice * count}>
-          <AnimatedPrice amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
+          <AnimatedPrice productAmount amount={unitPrice * count} previousAmount={prevTotal} size="xl" showSaving soldOut={soldOut} />
         </span>
       </div>
 
+      {choices.length === 0 && (option !== "Alone" || item.priceLabels) ? (
+        <p className="break-words text-small text-text-2">{tierLabels[option]}</p>
+      ) : null}
       {choices.length > 0 ? (
         <fieldset className="m-0 flex flex-col gap-2.5 rounded-md border border-border/60 bg-surface-2/70 p-4">
           <legend className="mb-1 text-h4 font-bold text-text">{t("price.legend")}</legend>
           {choices.map((choice) => {
-            const saving = item.prices.alone - choice.price;
+            const shown = unitQuote(item, choice.option).price;
+            const saving = item.prices.alone - shown;
             return (
               <ChoiceTile
                 key={choice.option}
@@ -117,7 +122,7 @@ export function PurchaseBox({ item, whatsApp, pageUrl, locale, categoryPriceLabe
                 trailing={
                   <span className="flex flex-col items-end gap-1">
                     <span className="font-price tabular-nums">
-                      <bdi>{formatAmount(choice.price)}</bdi> <span className="font-sans text-caption">{currency}</span>
+                      <bdi>{formatAmount(shown)}</bdi> <span className="font-sans text-caption">{currency}</span>
                     </span>
                     {saving > 0 ? <Badge tone="success">{t("price.save", { amount: `${formatAmount(saving)} ${currency}` })}</Badge> : null}
                   </span>

@@ -29,13 +29,17 @@ public sealed class TaxonomyImageService(
         {
             await db.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            await mediaStorage.DeleteStorageKeyAsync(category.IconStorageKey, CancellationToken.None);
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
         catch
         {
             await mediaStorage.DeleteStorageKeyAsync(category.IconStorageKey, CancellationToken.None);
             throw;
         }
-        if (!string.IsNullOrWhiteSpace(previous))
-            await mediaStorage.DeleteStorageKeyAsync(previous, CancellationToken.None);
+        await DeleteUnusedCategoryIconAsync(db, previous, category.IconStorageKey);
         return category.ToView(await CategoryHierarchy.IsEffectivelyActiveAsync(db, category.Id, cancellationToken));
     }
 
@@ -51,9 +55,15 @@ public sealed class TaxonomyImageService(
         category.IconStorageKey = null;
         category.RowVersion++;
         category.UpdatedAtUtc = UtcNow();
-        await db.SaveChangesAsync(cancellationToken);
-        if (!string.IsNullOrWhiteSpace(previous))
-            await mediaStorage.DeleteStorageKeyAsync(previous, CancellationToken.None);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
+        await DeleteUnusedCategoryIconAsync(db, previous, currentKey: null);
         return category.ToView(await CategoryHierarchy.IsEffectivelyActiveAsync(db, category.Id, cancellationToken));
     }
 
@@ -75,13 +85,17 @@ public sealed class TaxonomyImageService(
         {
             await db.SaveChangesAsync(cancellationToken);
         }
+        catch (DbUpdateConcurrencyException)
+        {
+            await mediaStorage.DeleteStorageKeyAsync(brand.LogoStorageKey, CancellationToken.None);
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
         catch
         {
             await mediaStorage.DeleteStorageKeyAsync(brand.LogoStorageKey, CancellationToken.None);
             throw;
         }
-        if (!string.IsNullOrWhiteSpace(previous))
-            await mediaStorage.DeleteStorageKeyAsync(previous, CancellationToken.None);
+        await DeleteUnusedBrandLogoAsync(db, previous, brand.LogoStorageKey);
         return brand.ToView();
     }
 
@@ -96,10 +110,38 @@ public sealed class TaxonomyImageService(
         brand.LogoStorageKey = null;
         brand.RowVersion++;
         brand.UpdatedAtUtc = UtcNow();
-        await db.SaveChangesAsync(cancellationToken);
-        if (!string.IsNullOrWhiteSpace(previous))
-            await mediaStorage.DeleteStorageKeyAsync(previous, CancellationToken.None);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
+        await DeleteUnusedBrandLogoAsync(db, previous, currentKey: null);
         return brand.ToView();
+    }
+
+    private async Task DeleteUnusedCategoryIconAsync(CatalogDbContext db, string? previous, string? currentKey)
+    {
+        if (string.IsNullOrWhiteSpace(previous) ||
+            string.Equals(previous, currentKey, StringComparison.Ordinal) ||
+            !previous.StartsWith("categories/", StringComparison.OrdinalIgnoreCase))
+            return;
+        if (await db.Categories.AsNoTracking().AnyAsync(c => c.IconStorageKey == previous, CancellationToken.None))
+            return;
+        await mediaStorage.DeleteStorageKeyAsync(previous, CancellationToken.None);
+    }
+
+    private async Task DeleteUnusedBrandLogoAsync(CatalogDbContext db, string? previous, string? currentKey)
+    {
+        if (string.IsNullOrWhiteSpace(previous) ||
+            string.Equals(previous, currentKey, StringComparison.Ordinal) ||
+            !previous.StartsWith("brands/", StringComparison.OrdinalIgnoreCase))
+            return;
+        if (await db.Brands.AsNoTracking().AnyAsync(b => b.LogoStorageKey == previous, CancellationToken.None))
+            return;
+        await mediaStorage.DeleteStorageKeyAsync(previous, CancellationToken.None);
     }
 
     private DateTimeOffset UtcNow() => timeProvider.GetUtcNow().ToUniversalTime();

@@ -15,6 +15,7 @@ type ShareProps = Omit<ComponentProps<typeof ShareDialog>, "open" | "onClose" | 
 
 interface SummaryActionsProps extends ShareProps {
   evaluation: Evaluation;
+  onAdded?: () => void;
   parts: readonly PartInput[];
   /** Waiting for the check of the latest change: nothing can be ordered or shared yet. */
   checking: boolean;
@@ -27,7 +28,7 @@ interface SummaryActionsProps extends ShareProps {
 }
 
 /** Add everything to the cart, get a quote, save and share the build (while the store allows it), send it on WhatsApp, and the "this does not reserve parts" note. */
-export function SummaryActions({ evaluation, parts, checking, slotNames, whatsApp, sharingEnabled, fallbackLink, ...share }: SummaryActionsProps) {
+export function SummaryActions({ evaluation, onAdded, parts, checking, slotNames, whatsApp, sharingEnabled, fallbackLink, ...share }: SummaryActionsProps) {
   const t = useTranslations("builder.actions");
   const tc = useTranslations("ds");
   const locale = useLocale();
@@ -46,7 +47,7 @@ export function SummaryActions({ evaluation, parts, checking, slotNames, whatsAp
         size="lg"
         iconStart={ShoppingCart}
         disabled={!canOrder}
-        onClick={addAll}
+        onClick={() => { addAll(); onAdded?.(); }}
         fullWidth
       >
         {t("addAll")}
@@ -60,7 +61,7 @@ export function SummaryActions({ evaluation, parts, checking, slotNames, whatsAp
           {t("share")}
         </Button>
       ) : null}
-      {whatsApp.number ? (
+      {whatsApp.number && !checking ? (
         <Button href={whatsAppUrl(whatsApp.number, message)} {...NEW_TAB} variant="whatsapp" iconStart={MessageCircle} disabled={!hasParts} fullWidth>
           {t("whatsApp")}
         </Button>

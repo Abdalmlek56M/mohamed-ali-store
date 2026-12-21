@@ -42,7 +42,29 @@ public static class OrderRules
     {
         var categories = inBuildCategoryIds.OfType<Guid>().ToList();
         if (rule is null || !categories.Any(rule.CpuCategoryIds.Contains) || !categories.Any(rule.BoardCategoryIds.Contains))
-            throw new RetailException(400, "The in-build price needs a processor and a motherboard in the same build.");
+            throw new RetailException(400, "The in-build price needs a processor and a motherboard in the same build.",
+                extensions: new Dictionary<string, object?> { ["code"] = "BUNDLE_CONDITION_LOST" });
+    }
+
+    /// <summary>
+    /// P05-DEC-05: Online, every unit priced with <see cref="OrderPriceOption.WithBoard"/> requires an actual qualifying
+    /// motherboard in the same order at a strict 1:1 ratio.
+    /// </summary>
+    public static void EnsureWithBoardPrice(int withBoardUnits, int qualifyingBoardUnits, BuildPriceRule? rule)
+    {
+        if (withBoardUnits <= 0) return;
+        if (rule is null || rule.BoardCategoryIds.Count == 0 || qualifyingBoardUnits < withBoardUnits)
+        {
+            throw new RetailException(
+                400,
+                "The with-board price requires one qualifying motherboard in the same order for each item using it.",
+                extensions: new Dictionary<string, object?>
+                {
+                    ["code"] = "WITH_BOARD_CONDITION_LOST",
+                    ["requiredBoards"] = withBoardUnits,
+                    ["availableBoards"] = qualifyingBoardUnits
+                });
+        }
     }
 
     public static string Required(string? value, int maxLength, string label)
@@ -69,8 +91,10 @@ public static class OrderRules
     public static string? TryPhone(string? value)
     {
         var digits = new string((value ?? string.Empty).Where(char.IsAsciiDigit).ToArray());
-        if (digits.Length == 14 && digits.StartsWith("00201", StringComparison.Ordinal)) digits = digits[3..];
-        if (digits.Length == 12 && digits.StartsWith("201", StringComparison.Ordinal)) digits = "0" + digits[2..];
+        if (digits.Length == 15 && digits.StartsWith("002001", StringComparison.Ordinal)) digits = digits[4..];
+        else if (digits.Length == 14 && digits.StartsWith("00201", StringComparison.Ordinal)) digits = digits[3..];
+        else if (digits.Length == 13 && digits.StartsWith("2001", StringComparison.Ordinal)) digits = digits[2..];
+        else if (digits.Length == 12 && digits.StartsWith("201", StringComparison.Ordinal)) digits = "0" + digits[2..];
         return digits.Length is < 8 or > 15 ? null : digits;
     }
 
@@ -78,18 +102,38 @@ public static class OrderRules
     /// The separate WhatsApp number of a customer whose phone is not on WhatsApp: null when the phone is (nothing else is needed)
     /// or none was given; 400 when one was given and is not a valid number.
     /// </summary>
-    public static string? WhatsAppNumber(OrderCustomer? customer)
+    public static string? WhatsAppNumber(OrderCustomer? customer) =>
+        WhatsAppNumber(customer?.PhoneHasWhatsApp == true, customer?.WhatsAppNumber);
+
+    public static string? WhatsAppNumber(bool phoneHasWhatsApp, string? whatsAppNumber)
     {
-        if (customer?.PhoneHasWhatsApp == true || string.IsNullOrWhiteSpace(customer?.WhatsAppNumber)) return null;
-        return TryPhone(customer.WhatsAppNumber) ?? throw new RetailException(400, "Enter a valid WhatsApp number.");
+        if (phoneHasWhatsApp || string.IsNullOrWhiteSpace(whatsAppNumber)) return null;
+        return TryPhone(whatsAppNumber) ?? throw new RetailException(400, "Enter a valid WhatsApp number.");
     }
 
     public static string? Email(string? value)
     {
         var email = Optional(value, 256, "Email")?.ToLowerInvariant();
-        if (email is not null && (email.Contains(' ') || email.IndexOf('@') is < 1 || email.EndsWith('@')))
+        if (email is null) return null;
+        if (email.Any(char.IsControl)
+            || email.Contains(' ')
+            || !System.Net.Mail.MailAddress.TryCreate(email, out var parsed)
+            || !string.Equals(parsed.Address, email, StringComparison.Ordinal)
+            || parsed.Host.IndexOf('.') is < 1
+            || parsed.Host.StartsWith('.')
+            || parsed.Host.EndsWith('.')
+            || parsed.Host.Contains("..", StringComparison.Ordinal))
             throw new RetailException(400, "Enter a valid email address.");
         return email;
+    }
+
+    public static string? OptionalIdempotencyKey(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var clean = value.Trim();
+        if (clean.Length > 128) throw new RetailException(400, "Idempotency key must be at most 128 characters.");
+        if (clean.Any(char.IsControl)) throw new RetailException(400, "Idempotency key contains unsupported control characters.");
+        return clean;
     }
 
     /// <summary>The normalised email, or null when none was given or it is not valid (see <see cref="Email"/>).</summary>
@@ -155,6 +199,17 @@ public static class OrderRules
     /// <summary>Stock is held for the order only while it waits to leave the store.</summary>
     public static bool HoldsReservation(string status) => status is OrderStatus.Confirmed or OrderStatus.Preparing;
 
+    /// <summary>Open-order customer contact & delivery address details may be corrected only before shipping or delivery (P06-DEC-01).</summary>
+    public static bool CanEditCustomerContact(StoreOrder order) =>
+        order.Status is OrderStatus.New or OrderStatus.Confirmed or OrderStatus.Preparing;
+
+    public static void EnsureCanEditCustomerContact(StoreOrder order)
+    {
+        if (!CanEditCustomerContact(order))
+            throw new RetailException(409, "Customer contact and address can only be edited before shipping or delivery.",
+                extensions: new Dictionary<string, object?> { ["code"] = "ORDER_CONTACT_EDIT_LOCKED" });
+    }
+
     public static void ValidateReservationHours(int hours)
     {
         if (hours is < 1 or > MaxReservationHours)
@@ -168,20 +223,43 @@ public static class OrderRules
             throw new RetailException(409, "This customer is on the blacklist: confirm the order only after full prepayment.");
     }
 
+    /// <summary>Remaining net collected balance on the order (never negative).</summary>
+    public static decimal NetPaid(StoreOrder order) => Math.Max(0m, decimal.Round(order.PaidAmount - order.RefundedAmount, 2));
+
     /// <summary>An order with net paid money cannot be cancelled until the paid balance is refunded.</summary>
     public static void EnsureCanCancel(StoreOrder order)
     {
-        var netPaid = decimal.Round(order.PaidAmount - order.RefundedAmount, 2);
+        var netPaid = NetPaid(order);
         if (netPaid > 0m)
             throw new RetailException(409, $"This order has {netPaid:0.##} paid that must be refunded before cancelling.");
     }
 
-    public static decimal Remaining(StoreOrder order) =>
-        order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Waived ? 0m : Math.Max(0m, order.Total - order.PaidAmount);
+    /// <summary>Pre-delivery full net-collected refund is allowed only before delivery and while net collected balance is positive (P06-DEC-02).</summary>
+    public static void EnsureCanPreDeliveryRefund(StoreOrder order)
+    {
+        if (order.Status is OrderStatus.Delivered or OrderStatus.Completed)
+            throw new RetailException(409, "Pre-delivery refunds are only available before delivery. Use the returns workflow after delivery.",
+                extensions: new Dictionary<string, object?> { ["code"] = "POST_DELIVERY_USE_RETURNS" });
+        if (order.Status == OrderStatus.Cancelled)
+            throw new RetailException(409, "A cancelled order cannot be refunded.");
+        if (NetPaid(order) <= 0m)
+            throw new RetailException(409, "There is no remaining paid balance to refund on this order.",
+                extensions: new Dictionary<string, object?> { ["code"] = "NO_REFUNDABLE_BALANCE" });
+    }
 
-    /// <summary>What the customer still owes before the order is prepared (shipping and deposit); zero once paid or waived.</summary>
+    /// <summary>Once an order's payment is refunded, it cannot progress forward and may only be cancelled.</summary>
+    public static void EnsureStatusMoveAllowedForPayment(StoreOrder order, string next)
+    {
+        if (order.PaymentStatus == PaymentStatus.Refunded && next != OrderStatus.Cancelled)
+            throw new RetailException(409, "A refunded order can only be cancelled.");
+    }
+
+    public static decimal Remaining(StoreOrder order) =>
+        order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Waived or PaymentStatus.Refunded ? 0m : Math.Max(0m, order.Total - order.PaidAmount);
+
+    /// <summary>What the customer still owes before the order is prepared (shipping and deposit); zero once paid, waived, or refunded.</summary>
     public static decimal UpfrontDue(StoreOrder order) =>
-        order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Waived ? 0m : Math.Max(0m, order.UpfrontAmount - order.PaidAmount);
+        order.PaymentStatus is PaymentStatus.Paid or PaymentStatus.Waived or PaymentStatus.Refunded ? 0m : Math.Max(0m, order.UpfrontAmount - order.PaidAmount);
 
     /// <summary>A deposit can be waived while the order is open, has one, and none of it has been paid yet.</summary>
     public static bool CanWaiveDeposit(StoreOrder order) =>
@@ -193,6 +271,25 @@ public static class OrderRules
     {
         if (!CanWaiveDeposit(order))
             throw new RetailException(409, "This order has no deposit that can still be waived.");
+    }
+
+    /// <summary>
+    /// Full payment waiver drops the order's collectible price and is allowed only on an open order with zero collected payment
+    /// (P06-DEC-03). Once any payment is collected (e.g. 500 on a 2000 order), waiver is refused and the remaining balance stays due.
+    /// </summary>
+    public static void EnsurePaymentWaivable(StoreOrder order)
+    {
+        if (order.Status is OrderStatus.Completed or OrderStatus.Cancelled)
+            throw new RetailException(409, "A closed order cannot change payment.");
+        if (order.PaymentStatus == PaymentStatus.Paid)
+            throw new RetailException(409, "A paid order cannot be waived.");
+        if (order.PaymentStatus == PaymentStatus.Waived)
+            throw new RetailException(409, "Payment was waived for this order.");
+        if (order.PaymentStatus == PaymentStatus.Refunded)
+            throw new RetailException(409, "A refunded order cannot be waived.");
+        if (order.PaidAmount > 0m || order.Payments.Count > 0)
+            throw new RetailException(409, "Payment cannot be waived after any payment has been collected.",
+                extensions: new Dictionary<string, object?> { ["code"] = "PAYMENT_ALREADY_COLLECTED" });
     }
 
     public static void EnsureUpfrontPaid(StoreOrder order)

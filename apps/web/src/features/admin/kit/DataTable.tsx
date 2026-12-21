@@ -30,6 +30,11 @@ export interface Column<T> {
   width?: string;
   /** On a phone this value takes the whole card width (long names). */
   phoneFull?: boolean;
+  /** Mobile card layout independent of desktop column order and saved column keys. */
+  phoneSlot?: "title" | "actions";
+  phoneOmit?: (row: T) => boolean;
+  /** An action already available through the card's leading button. */
+  phoneDuplicateOf?: string;
   /** The row's buttons: they stay in view at the end edge when a wide table scrolls sideways. */
   pinned?: boolean;
 }
@@ -224,7 +229,7 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
         ) : null}
       </div>
 
-      <div role="group" aria-label={t("table.viewTable")} className="hidden rounded-xl border border-border/80 bg-surface p-0.5 shadow-2xs md:inline-flex">
+      <div role="group" aria-label={t("table.viewTable")} className="hidden rounded-xl border border-border/80 bg-surface p-0.5 shadow-2xs @min-[44rem]/list:inline-flex">
         <button
           type="button"
           aria-pressed={prefs.view === "table"}
@@ -254,10 +259,11 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   ) : null;
 
   const selectCol = activeColumns.find((col) => col.key === "select");
-  const primaryCol = activeColumns.find((col) => col.key !== "select" && !col.pinned && !STATUS_KEYS.has(col.key)) ?? activeColumns[0];
-  const statusCol = activeColumns.find((col) => col !== primaryCol && !col.pinned && STATUS_KEYS.has(col.key));
-  const pinnedCols = activeColumns.filter((col) => col.pinned);
-  const restCols = activeColumns.filter((col) => col !== selectCol && col !== primaryCol && col !== statusCol && !col.pinned);
+  const pinnedCols = activeColumns.filter((col) => col.pinned || col.phoneSlot === "actions");
+  const fields = activeColumns.filter((col) => col !== selectCol && !pinnedCols.includes(col));
+  const primaryCol = fields.find((col) => col.phoneSlot === "title") ?? fields.find((col) => !STATUS_KEYS.has(col.key)) ?? fields[0];
+  const statusCol = fields.find((col) => col !== primaryCol && STATUS_KEYS.has(col.key));
+  const restCols = fields.filter((col) => col !== primaryCol && col !== statusCol);
 
   const cardsView = (gridClass: string) => {
     if (state.status === "loading") {
@@ -307,12 +313,12 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
                 : ""
             }flex flex-col overflow-hidden rounded-2xl bg-surface shadow-xs ring-1 ring-border/70 transition-[box-shadow,transform,border-color] duration-200 ease-standard`}
           >
-            {primaryCol ? (
+            {primaryCol || selectCol ? (
               <div className="flex items-start justify-between gap-3 border-b border-border/70 bg-surface-2/65 px-4 py-3">
                 <div className="flex min-w-0 flex-1 items-start gap-2.5">
                   {selectCol ? <div className="shrink-0 pt-0.5">{selectCol.cell(row)}</div> : null}
                   <div className="min-w-0 flex-1 break-words text-body font-bold text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
-                    {primaryCol.cell(row)}
+                    {primaryCol?.cell(row)}
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
@@ -325,30 +331,34 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
             ) : null}
 
             {restCols.length > 0 ? (
-              <dl className="m-0 grid flex-1 grid-cols-2 gap-x-4 gap-y-3 p-4">
-                {restCols.map((column) => (
-                  <div
-                    key={column.key}
-                    className={`flex min-w-0 flex-col items-start gap-1 empty:hidden${isWideMobileColumn(column) ? " col-span-2" : ""}`}
-                  >
-                    {header(column) ? (
-                      <dt className="text-[11px] font-semibold tracking-wide text-text-3">{header(column)}</dt>
-                    ) : null}
-                    <dd className="m-0 w-full min-w-0 break-words text-small font-medium text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
-                      {column.cell(row)}
-                    </dd>
-                  </div>
-                ))}
+              <dl className="m-0 grid flex-1 grid-cols-2 gap-x-4 gap-y-3 p-4 empty:hidden">
+                {restCols.map((column) => {
+                  if (column.phoneOmit?.(row)) return null;
+                  const value = column.cell(row);
+                  if (value == null || value === "" || typeof value === "boolean") return null;
+                  const label = header(column);
+                  return (
+                    <div
+                      key={column.key}
+                      className={`flex min-w-0 flex-col items-start gap-1${isWideMobileColumn(column) ? " col-span-2" : ""}`}
+                    >
+                      {label ? <dt className="text-caption font-semibold text-text-2">{label}</dt> : null}
+                      <dd className="m-0 w-full min-w-0 break-words text-small font-medium text-text [overflow-wrap:anywhere] [&>*]:max-w-full">
+                        {value}
+                      </dd>
+                    </div>
+                  );
+                })}
               </dl>
             ) : null}
 
             {pinnedCols.length > 0 ? (
-              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-surface-2/45 px-4 py-2.5">
-                {pinnedCols.map((column) => (
-                  <div key={column.key} className="flex flex-wrap items-center gap-2">
-                    {column.cell(row)}
-                  </div>
-                ))}
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/70 bg-surface-2/45 px-4 py-2.5 empty:hidden">
+                {pinnedCols.map((column) => {
+                  if (column.phoneDuplicateOf && column.phoneDuplicateOf === primaryCol?.key) return null;
+                  const value = column.cell(row);
+                  return value == null ? null : <div key={column.key} className="flex min-w-0 flex-wrap items-center gap-2">{value}</div>;
+                })}
               </div>
             ) : null}
           </li>
@@ -360,9 +370,9 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   // Desktop cards view mode (when user selects Cards view from the toolbar)
   if (showTools && prefs.view === "cards") {
     return (
-      <div>
+      <div className="@container/list min-w-0">
         {toolbar}
-        {cardsView("grid-cols-1 md:grid-cols-2 xl:grid-cols-3")}
+        {cardsView("grid-cols-1 @min-[44rem]/list:grid-cols-2 @min-[68rem]/list:grid-cols-3")}
       </div>
     );
   }
@@ -422,12 +432,11 @@ export function DataTable<T>({ label, columns, state, onRetry, rowKey, empty, so
   }
 
   return (
-    <div>
+    <div className="@container/list min-w-0">
       {toolbar}
-      {/* Mobile (< md): clean 2026 structured entity cards with header, zero-collision grid, and tinted action footer */}
-      <div className="md:hidden">{cardsView("grid-cols-1")}</div>
-      {/* Desktop (>= md): full sortable data table */}
-      <div className="hidden overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 md:block">
+      {/* A split editor can leave a narrow list even on a large screen. */}
+      <div className="@min-[44rem]/list:hidden">{cardsView("grid-cols-1")}</div>
+      <div className="hidden overflow-x-auto rounded-2xl bg-surface shadow-xs ring-1 ring-border/60 @min-[44rem]/list:block">
         <table aria-label={label} aria-busy={state.status === "loading"} className={`data-table w-full border-collapse text-small ${fixed ? "table-fixed" : ""}`}>
           {fixed ? (
             <colgroup>

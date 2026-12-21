@@ -4,12 +4,18 @@ export const STORE_AREAS: StoreArea[] = ["catalog", "content", "settings", "orde
 export const MIN_STORE_REFRESH_MS = 1500;
 export const RETURN_REFETCH_MS = 15_000;
 
-/** The first message establishes a baseline. Heartbeats and duplicate events do no work. */
-export function changedAreas(previous: string | null, next: string): StoreArea[] {
-  if (!previous || previous === next) return [];
+/** A public revision has an empty final field. Never let an incomplete event replace the last good revision. */
+export function validStoreRevision(value: string): boolean {
+  const fields = value.split(".");
+  return fields.length === STORE_AREAS.length && fields.slice(0, 3).every(field => field.trim().length > 0);
+}
+
+/** Only a healthy first connection can establish a baseline without checking for missed changes. */
+export function changedAreas(previous: string | null, next: string, missedBaseline = false): StoreArea[] {
+  if (previous === next || !validStoreRevision(next)) return [];
+  if (!previous) return missedBaseline ? [...STORE_AREAS] : [];
   const before = previous.split(".");
   const after = next.split(".");
-  if (after.length !== STORE_AREAS.length) return [];
   return STORE_AREAS.filter((_, i) => before[i] !== after[i]);
 }
 

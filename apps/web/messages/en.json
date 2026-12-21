@@ -112,13 +112,18 @@
     "refresh": "Refresh",
     "ordersFailed": "Could not load orders right now.",
     "tabsLabel": "Cashier workspace",
+    "shortTabs": {
+      "pos": "Sale",
+      "pickup": "Pickup",
+      "lookup": "Lookup"
+    },
     "tabs": {
       "pos": "POS Sale",
       "pickup": "Pickup Hand-over",
       "lookup": "Order Lookup"
     },
     "pickup": {
-      "title": "Pickup orders waiting for hand-over",
+      "title": "Awaiting pickup",
       "empty": "No pickup orders waiting right now.",
       "handOver": "Hand Over",
       "previewAndHandOver": "Preview & Hand Over",
@@ -126,7 +131,8 @@
       "confirmBody": "Mark order {reference} for {customer} as delivered?",
       "confirmAction": "Confirm Hand-over",
       "handedOver": "Order {reference} marked as delivered.",
-      "failed": "Could not update the order status."
+      "failed": "Could not update the order status.",
+      "confirmForReview": "Confirm order and review units"
     },
     "preview": {
       "title": "Order Details",
@@ -140,7 +146,7 @@
     },
     "lookup": {
       "label": "Search orders",
-      "placeholder": "Order reference, customer name or phone...",
+      "placeholder": "Order no., name or phone",
       "empty": "No matching orders found.",
       "reference": "Order",
       "customer": "Customer",
@@ -504,7 +510,12 @@
       "intro": "Hi Mohamed Ali, I'd like to order:",
       "total": "Total"
     },
-    "updatedNotice": "Some item prices or available quantities were updated to match current store stock."
+    "updatedNotice": "Some item prices or available quantities were updated to match current store stock.",
+    "bundleLost": "Bundle pricing no longer applies. Review your items and prices before confirming.",
+    "quantityReduced": "Quantity reduced from {original} to {quantity} based on availability.",
+    "bundleRemoved": "Items sold only in a qualifying build were removed because the build no longer qualifies.",
+    "boardLost": "Each eligible item needs its own motherboard. Extra units were repriced at the standalone rate.",
+    "boardRemoved": "Items sold only with a motherboard were removed where there were too few qualifying boards. Each unit needs one board."
   },
   "usage": {
     "Gaming": "Gaming",
@@ -762,7 +773,8 @@
       "subtitle": "Click any component to choose or swap it.",
       "tapToPick": "Tap to choose",
       "collapse": "Collapse map",
-      "expand": "Expand map"
+      "expand": "Expand map",
+      "selectedCount": "{count} of {total} slots"
     },
     "slots": {
       "empty": "Not chosen yet",
@@ -785,7 +797,7 @@
         "priceAsc": "Price: low to high",
         "priceDesc": "Price: high to low"
       },
-      "hint": "Shows the parts that fit what you've chosen and are in stock now.",
+      "hint": "Filter by condition or include incompatible parts.",
       "hintSeveral": "You can add up to {max} parts here. Select a chosen part again to remove it.",
       "search": "Search by model",
       "failed": "We can't load the parts right now. Please try again.",
@@ -798,7 +810,10 @@
       "chosen": "Selected",
       "compatibleOnly": "Compatible only",
       "hiddenIncompatible": "{count} incompatible option(s) hidden to match your selected parts.",
-      "showAll": "Show all"
+      "showAll": "Show all",
+      "specFilters": "Filter by specifications",
+      "retry": "Retry",
+      "budgetGap": "The lowest eligible option shown puts your build {amount} over budget."
     },
     "issues": {
       "conflict": "Conflict",
@@ -806,7 +821,8 @@
       "specMismatch": "{slot} and {other} don't match on {spec}.",
       "overLimit": "{slot} is over the limit {other} supports ({spec}).",
       "generic": "There is a problem with the compatibility of {slot}.",
-      "fixSlot": "Swap {slot}"
+      "fixSlot": "Swap {slot}",
+      "requiresBuild": "This part requires a build with a processor and motherboard."
     },
     "part": {
       "quantity": "Qty",
@@ -823,7 +839,7 @@
       "checkFailed": "We can't check compatibility right now. Please try again in a moment.",
       "compatibility": "Compatibility",
       "status": {
-        "ok": "All parts fit",
+        "ok": "No known conflicts",
         "warning": "Has a notice",
         "conflict": "Has a conflict",
         "none": "No parts yet"
@@ -870,6 +886,7 @@
       "loading": "Preparing the quote",
       "unavailable": "This build can't be ordered right now, so we can't make a quote for it.",
       "failed": "We can't prepare the quote right now. Please try again in a moment.",
+      "changed": "Prices or availability changed. Review the parts before creating a new quote.",
       "backToBuilder": "Edit in the Builder",
       "print": "Print / Save as PDF",
       "copyPng": "Copy PNG",
@@ -877,24 +894,30 @@
       "downloadPng": "Save PNG",
       "total": "Total",
       "label": "My build",
-      "pricedOn": "Prices as of {date}",
+      "pricedOn": "Priced on {date} (Cairo time)",
       "cta": "Build yours on the website",
       "document": "Price quote",
       "item": "Item",
       "quantity": "Qty",
       "price": "Price",
-      "validity": "Prices as of the pricing date."
+      "validity": "Prices and availability are confirmed at purchase. This quote neither reserves stock nor locks prices."
     },
     "power": {
-      "label": "Estimated power",
+      "label": "Recorded load",
       "unit": "W",
       "meter": "Estimated power against the power supply",
-      "ok": "The power supply is enough.",
-      "near": "The margin is tight. A power supply of {watts} W or more is better.",
+      "ok": "The recorded load fits this supply.",
+      "near": "Check headroom and GPU requirements. Aim for {watts} W or more.",
       "over": "The power supply is not enough. Choose one of {watts} W or more.",
-      "noSupply": "Choose a power supply of {watts} W or more.",
+      "noSupply": "Estimated PSU from {watts} W. Check the other components too.",
       "unknown": "Choose parts to see the estimated power.",
-      "choosePsu": "Choose PSU ({watts} W+)"
+      "choosePsu": "Choose PSU ({watts} W+)",
+      "reference": "Reference system with this GPU · {watts} W. Check the exact model.",
+      "loadOnly": "No power recommendation is available for this graphics card. Check the model requirements before choosing a PSU.",
+      "viewSupplies": "Browse power supplies",
+      "missingCapacity": "The selected power supply has no listed wattage. Check its rating or choose one with a known output.",
+      "nearLoad": "The recorded load is close to the power supply’s rating. Check the available headroom.",
+      "overLoad": "The recorded load exceeds the power supply’s rating. Choose a higher output."
     },
     "visibility": {
       "title": "Who can see this build?",
@@ -918,6 +941,24 @@
         "rejected": "The store did not approve it for display"
       },
       "failed": "We could not save your choice. Please try again."
+    },
+    "workspace": {
+      "map": "Map",
+      "list": "Parts list",
+      "budget": "Budget in EGP",
+      "remaining": "{amount} left",
+      "over": "{amount} over budget",
+      "next": "Choose {slot}",
+      "missing": "Empty slots",
+      "cheaper": "{amount} less per unit",
+      "higher": "{amount} more per unit",
+      "same": "Same unit price",
+      "view": "Build view",
+      "budgetToggle": "Budget",
+      "reviewSlot": "Review {slot}",
+      "suggested": "Lowest qualifying price shown",
+      "projected": "Estimated total {amount}",
+      "invalidBudget": "Enter a positive budget in EGP, e.g. 25,000."
     }
   },
   "services": {
@@ -1147,7 +1188,10 @@
     "problems": {
       "gone": "An item in your order is no longer available. Review the cart and continue.",
       "signIn": "Sign in to complete your order.",
-      "failed": "The order could not be sent. Please try again shortly."
+      "failed": "The order could not be sent. Please try again shortly.",
+      "unconfirmed": "No confirmation received. Retry on this page without changing the details to check the same order.",
+      "attemptConflict": "These details differ from a previous submission. Check the earlier order before placing a new one.",
+      "review": "Your cart or discount changed. Review the total and confirm again."
     },
     "errors": {
       "name": "Please enter your name.",
@@ -1158,6 +1202,7 @@
       "usageNote": "Please describe how you will use it.",
       "paymentMethod": "Please choose a payment method.",
       "terms": "You must accept the terms to continue.",
+      "email": "Enter a valid email address or leave it blank.",
       "emailConfirm": "The email and its confirmation do not match.",
       "whatsAppNumber": "Please enter a valid Egyptian WhatsApp number, such as 01xxxxxxxxx."
     },
@@ -1203,7 +1248,24 @@
       "methods": {
         "CashOnDelivery": "Cash on delivery",
         "InstaPay": "InstaPay",
-        "Wallet": "E-wallet"
+        "Wallet": "E-wallet",
+        "BankTransfer": "Bank transfer",
+        "Cash": "Cash",
+        "Split": "Split payment"
+      },
+      "receipt": {
+        "instructions": "Payment instructions and terms",
+        "copied": "Copied",
+        "copy": "Copy",
+        "whatsapp": "You can also send the receipt via WhatsApp",
+        "message": "New order transfer receipt",
+        "attach": "Attach transfer receipt",
+        "hint": "Add a clear image so the store can review the transfer with your order.",
+        "replace": "Change image",
+        "choose": "Choose receipt image",
+        "formats": "JPG · PNG · WebP",
+        "size": "{size} KB",
+        "remove": "Remove"
       }
     },
     "extras": {
@@ -1235,11 +1297,18 @@
       "apply": "Apply",
       "applied": "Coupon applied",
       "remove": "Remove code {code}",
-      "failed": "The code could not be checked now. Please try again shortly."
+      "failed": "The code could not be checked now. Please try again shortly.",
+      "checking": "Checking your discount…",
+      "finishPhone": "Complete the phone number to recheck your discount.",
+      "changed": "Your order amount changed. Review the new total before continuing.",
+      "accept": "I reviewed the new total",
+      "without": "Continue without this coupon",
+      "rechecked": "Coupon reapplied for the new phone number"
     },
     "fieldNames": {
       "name": "Name",
       "phone": "Phone number",
+      "email": "Email",
       "emailConfirm": "Email confirmation",
       "governorate": "Governorate",
       "area": "Area",
@@ -1249,7 +1318,11 @@
       "terms": "Terms acceptance",
       "whatsAppNumber": "WhatsApp number"
     },
-    "updatedNotice": "Some item prices or available quantities were updated to match current store stock."
+    "updatedNotice": "Some item prices or available quantities were updated to match current store stock.",
+    "bundleLost": "Bundle pricing no longer applies. Review your items and prices before confirming.",
+    "bundleRemoved": "Items sold only in a qualifying build were removed because the build no longer qualifies.",
+    "boardLost": "Each eligible item needs its own motherboard. Extra units were repriced at the standalone rate.",
+    "boardRemoved": "Items sold only with a motherboard were removed where there were too few qualifying boards. Each unit needs one board."
   },
   "orderSuccess": {
     "pageTitle": "Order Received",
@@ -1277,7 +1350,14 @@
       "ship": "We will send the tracking number; you can follow it from the Track Order button.",
       "pickupTitle": "Pickup",
       "pickup": "We will agree on a pickup time with you."
-    }
+    },
+    "receiptFailed": "Your order was placed. We could not confirm the receipt upload. Open Track order to check and retry if needed. Do not place the order again.",
+    "receiptSent": "Transfer receipt attached for review",
+    "dateLabel": "Date",
+    "paymentLabel": "Payment and fulfillment",
+    "quantityLabel": "Qty {count}",
+    "deliveryAddress": "Delivery address",
+    "myOrdersLabel": "My orders"
   },
   "tracking": {
     "title": "Order tracking",
@@ -1542,6 +1622,8 @@
       "cancel": "Cancel",
       "errors": {
         "send": "We could not send the code. Try again.",
+        "limited": "No new code was sent. Please wait before requesting another one.",
+        "denied": "This action is not permitted. Check the permissions for your role.",
         "wrong": "The code is wrong or expired. Try again.",
         "failed": "The change was not made. Try again."
       },
@@ -1661,20 +1743,20 @@
     "title": "Your parts warranty",
     "subtitle": "Check the warranty status of any part you bought from Mohamed Ali.",
     "label": "Item code or serial number",
-    "placeholder": "For example: MA-0154 or SN-...",
+    "placeholder": "Sticker code or serial number",
     "submit": "Search",
     "accountNote": "To see all your warranties, sign in and open “<link>My warranties</link>” in your account.",
     "resultsFor": "Results for {query}",
     "empty": "We found no warranty for that. Check the code or serial number and try again, or message us on WhatsApp.",
     "rateLimited": "Please wait a moment and try again.",
-    "badQuery": "Enter the item code printed on the Mohamed Ali sticker (e.g. MA-0154) or the serial number. To see all your warranties, sign in to your account.",
+    "badQuery": "Enter the code on the store sticker or the item’s serial number.",
     "failed": "Something went wrong while searching. Please try again shortly.",
     "stickerNote": "The warranty needs an intact Mohamed Ali sticker on the part.",
     "helpTitle": "Need help with a warranty?",
     "helpLink": "Contact us on WhatsApp",
     "helpMessage": "Hi Mohamed Ali, I have a question about the warranty.",
     "policy": "Full warranty policy",
-    "hint": "Enter the code printed on the Mohamed Ali sticker (for example MA-0154) or the serial number to see the warranty status."
+    "hint": "Find the code on the store sticker or the serial number on the part or its box."
   },
   "invoice": {
     "title": "Invoice",
@@ -1712,7 +1794,7 @@
     "remaining": "Remaining",
     "refunded": "Refunded",
     "void": "VOID",
-    "qrNote": "Scan the code to see the item warranty.",
+    "qrNote": "Scan to check the warranty using the item code or serial number.",
     "electronic": "This is an electronic invoice issued by the store; it needs no signature or stamp.",
     "print": "Print / save PDF",
     "email": "Email",
@@ -1728,7 +1810,16 @@
     "pieces": "Items: {count}",
     "terms": "Invoice terms",
     "pageOf": "Page {page} of {pages}",
-    "toolbar": "Invoice {number}"
+    "toolbar": "Invoice {number}",
+    "paper": "Print format",
+    "sheet": "A4",
+    "roll80": "80 mm receipt",
+    "roll58": "58 mm receipt",
+    "rollHelp": "Select {size} mm paper in printer settings and disable headers and footers. Print to preview the receipt.",
+    "serialLabel": "Serial number",
+    "missingSerial": "Not recorded",
+    "serialAt": "Serial #{index}",
+    "hiddenSerial": "Restricted"
   },
   "policies": {
     "title": "Policies",
@@ -1831,7 +1922,9 @@
           "CapitalWithdrawal": "Capital withdrawal",
           "TransferIn": "Transfer in",
           "TransferOut": "Transfer out",
-          "other": "Other movement"
+          "other": "Other movement",
+          "CommissionPayout": "Commission payout",
+          "CommissionRecovery": "Commission recovery"
         }
       }
     },
@@ -1902,11 +1995,14 @@
       "groups": {
         "home": "Home",
         "sales": "Sales",
-        "stock": "Stock",
-        "money": "Money",
-        "customers": "Customers",
-        "content": "Content",
-        "system": "System"
+        "stock": "Products & stock",
+        "money": "Finance",
+        "customers": "Customers & warranty",
+        "content": "Online store",
+        "system": "Settings & system",
+        "purchasing": "Purchasing",
+        "marketing": "Marketing",
+        "team": "Staff"
       },
       "areas": {
         "dashboard": "Overview",
@@ -1916,6 +2012,7 @@
         "offers": "Offers",
         "coupons": "Coupons",
         "inventory": "Inventory",
+        "stockReview": "Returned stock review",
         "builds": "Builds",
         "purchases": "Purchases",
         "suppliers": "Suppliers",
@@ -1939,7 +2036,14 @@
         "stocktake": "Stocktake",
         "banners": "Banners",
         "payroll": "Payroll & Salaries",
-        "customizer": "Storefront customizer"
+        "customizer": "Storefront customizer",
+        "commissions": "Commissions"
+      },
+      "shortcuts": {
+        "pin": "Pin page",
+        "unpin": "Unpin page",
+        "pinned": "Pinned",
+        "recent": "Recent pages"
       }
     },
     "kit": {
@@ -2112,6 +2216,7 @@
         "empty": "Nobody is waiting for a part."
       },
       "aging": {
+        "count": "· {count} parts",
         "title": "Parts sitting in stock",
         "summary": "· {count} parts at {cost}",
         "all": "View all",
@@ -2222,11 +2327,15 @@
         "failed": "We could not load the order.",
         "retry": "Try again",
         "trailLabel": "Order steps",
+        "priceConflict": "Could not confirm. Available units do not qualify for the price recorded on this order.",
+        "priceConflictHelp": "The order price is unchanged. Retry when an eligible unit is available, or contact the customer before cancelling.",
+        "reviewItems": "Review affected items",
         "cancelled": "This order was cancelled and its pieces went back to stock.",
         "blacklistWarning": "This customer is blacklisted. The order is confirmed only after full upfront payment.",
         "reservationExpired": "The hold has ended. Extend it or cancel the order.",
         "items": {
           "title": "Items",
+          "priceReview": "Price review required",
           "name": "Item",
           "code": "Code",
           "quantity": "Qty",
@@ -2328,7 +2437,7 @@
           "Shipped": "Mark as shipped",
           "Delivered": "Mark as delivered"
         },
-        "noteLabel": "Note (optional)",
+        "noteLabel": "Order status note (optional)",
         "statusDone": "Status updated",
         "blocks": {
           "blacklist": "Blacklisted customer: the order is confirmed only after full payment.",
@@ -2376,6 +2485,19 @@
       },
       "payment": {
         "title": "Payment",
+        "receipt": {
+          "title": "Transfer receipt",
+          "expand": "Enlarge transfer receipt",
+          "uploaded": "Uploaded {date}",
+          "note": "Review note",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "pending": "Pending review",
+          "approve": "Approve receipt",
+          "reject": "Reject receipt",
+          "approvedDone": "Transfer receipt approved.",
+          "rejectedDone": "Transfer receipt rejected."
+        },
         "record": {
           "title": "Record a payment",
           "method": "Method",
@@ -2392,12 +2514,17 @@
             "BankTransfer": "Bank transfer"
           },
           "account": "Account",
+          "pickup": "Collect pickup cash",
+          "chooseCash": "Choose a cash drawer",
+          "cashUnavailable": "No active drawer. Check with a manager before taking cash.",
+          "cashFailed": "Could not load cash drawers.",
           "defaultAccount": "Default account",
           "review": "Review payment",
           "confirm": "Confirm payment",
           "back": "Back",
           "cancel": "Cancel",
           "confirmLine": "Record a payment of {amount} {method} on order {reference}",
+          "unconfirmed": "No confirmation received. Confirm here again for the same payment, or check the payment history before recording another.",
           "adverbs": {
             "Cash": "in cash",
             "InstaPay": "by InstaPay",
@@ -2416,7 +2543,7 @@
         "waiveDeposit": {
           "button": "No deposit",
           "title": "Waive the deposit on this order?",
-          "body": "The deposit ({amount} EGP) is dropped; shipping stays due when it applies.",
+          "body": "Waive the deposit requirement ({amount} EGP) before preparation. The full price and any shipping charges remain due.",
           "reason": "Reason (at least 5 characters)",
           "confirm": "Waive deposit",
           "done": "The deposit was waived."
@@ -2424,12 +2551,13 @@
         "waive": {
           "button": "Waive payment",
           "title": "Waive the payment?",
-          "body": "The order will be delivered and completed without taking its money.",
+          "body": "This waives the full order payment. Delivery and completion remain separate steps.",
           "reason": "Reason (at least 5 characters)",
           "confirm": "Waive",
           "done": "Payment waived"
         },
-        "waiversTitle": "Exceptional waivers"
+        "collected": "A payment was already recorded. Payment cannot be waived. Review the remaining balance.",
+        "waiversTitle": "Owner waivers"
       },
       "blacklist": {
         "title": "Blacklist",
@@ -2443,6 +2571,55 @@
         "removed": "Removed from the blacklist",
         "removeFailed": "We could not remove it. Try again.",
         "unnamed": "Customer"
+      },
+      "refund": {
+        "title": "Refund before delivery",
+        "start": "Refund collected balance",
+        "before": "Refund the collected balance before cancelling this order.",
+        "amount": "Amount to refund",
+        "account": "Refund account",
+        "choose": "Choose an active account",
+        "permission": "Refunds require both disbursement and vault access. Ask an administrator for permission to view vaults.",
+        "load": "Could not load accounts. Reload the order.",
+        "empty": "No active refund account is available.",
+        "reason": "Refund reason",
+        "hint": "Use 5–500 characters. The full balance will leave the selected account. Cancel the order separately.",
+        "confirm": "Confirm with a code",
+        "history": "Pre-delivery refund",
+        "done": "Refund recorded. The order can now be cancelled.",
+        "cancelOnly": "Refunded. Cancel the order from More to close it.",
+        "cancelPending": "Refunded. An order approver must now cancel this order.",
+        "shipped": "After cancellation the units await inspection. Receive them from the carrier and inspect them in Returns before restocking.",
+        "inspection": "Order cancelled. The units await inspection in Returns.",
+        "retry": "Retry with a new code",
+        "unknown": "Refund not confirmed. Retry with the same details before issuing another refund.",
+        "insufficient": "Insufficient funds. Choose another account or replenish this one.",
+        "returns": "Already delivered. Issue the refund through Returns.",
+        "noBalance": "No refundable balance remains. Reload the order.",
+        "changed": "The order or account changed. Reload and check the amount.",
+        "conflict": "The details differ from the earlier attempt. Check refund history before continuing.",
+        "denied": "You do not have permission to issue this refund.",
+        "reload": "Reload order"
+      },
+      "contactEdit": {
+        "title": "Edit order contact",
+        "scope": "Changes apply to this order only. The customer account stays unchanged.",
+        "region": "To change the governorate, cancel and recreate the order to recalculate shipping.",
+        "email": "Email (optional)",
+        "note": "Reason for the change (optional)",
+        "noteHint": "This note appears in order history. Leave contact details out of it.",
+        "save": "Save changes",
+        "saved": "Order contact updated.",
+        "invalidPhone": "Enter 8 to 15 digits.",
+        "locked": "Shipping has started or this order has closed. Contact editing is locked.",
+        "changed": "The order changed. Reload it before editing again.",
+        "blocked": "These details match a blocked entry. Review the phone number and address.",
+        "coupon": "The coupon limit has been reached. No changes were saved.",
+        "used": "This number has already used the coupon. No changes were saved.",
+        "invalid": "Check the contact and delivery details and try again.",
+        "denied": "You no longer have permission to edit this order.",
+        "failed": "Could not confirm the update. Review the order before retrying.",
+        "reload": "Reload order"
       },
       "statusCard": {
         "title": "Order status"
@@ -2466,13 +2643,15 @@
       "board": {
         "empty": "No orders",
         "more": "+{count} more (use search or the list view)"
-      }
+      },
+      "exportOptions": "Export",
+      "allStatuses": "All statuses"
     },
     "requests": {
-      "title": "Sell, upgrade and support requests",
+      "title": "Customer requests",
       "tabsLabel": "Request type",
       "newCount": "{count} new",
-      "search": "Search by code, name or phone",
+      "search": "Request reference, name or phone",
       "statusLabel": "Status",
       "columns": {
         "request": "Request",
@@ -2514,6 +2693,7 @@
         "heading": "{type} request",
         "request": "Item / request",
         "itemCode": "Item code",
+        "relatedReference": "Related reference",
         "condition": "Wanted condition",
         "ownedFor": "Owned for",
         "partType": "Part type",
@@ -2639,6 +2819,27 @@
       "viewAs": "See it as the customer",
       "viewAsTitle": "Their account view",
       "viewAsNote": "Read only — changes made here are not saved.",
+      "merge": {
+        "title": "Merge duplicate account",
+        "intro": "Find the duplicate customer account, then check which account will stay open.",
+        "target": "Account to keep",
+        "source": "Account to close",
+        "choose": "Choose the duplicate account",
+        "search": "Name, email, phone or customer code",
+        "loading": "Searching customer accounts",
+        "searchFailed": "Could not search for customer accounts.",
+        "empty": "No other customer accounts match this search.",
+        "consequences": "The duplicate account will be closed and signed out. Its linked customer records will move to the account you keep. Supplier transactions and balances stay separate.",
+        "acknowledge": "I checked both accounts and agree to close the duplicate.",
+        "change": "Choose another account",
+        "continue": "Continue to email verification",
+        "saved": "Customer accounts merged.",
+        "errors": {
+          "supplierSource": "Keep the account linked to the supplier and merge the other account into it. If both are linked to suppliers, review both records first.",
+          "activeRestriction": "The duplicate account is banned or suspended. Wait for the restriction to expire or ask an authorized administrator to review it.",
+          "failed": "Could not confirm the merge. Check both accounts before trying again."
+        }
+      },
       "tabs": {
         "orders": "Orders ({count})",
         "warranties": "Warranties ({count})",
@@ -2852,7 +3053,8 @@
           "accessories": "Accessories"
         }
       },
-      "edit": "Edit {name}"
+      "edit": "Edit {name}",
+      "slugHint": "Use letters a–z and numbers, with a single hyphen between words. Up to 160 characters."
     },
     "policies": {
       "title": "Policies",
@@ -3017,7 +3219,32 @@
         "invalid": "Above base",
         "remove": "Remove",
         "add": "Add",
-        "empty": "Add at least one product."
+        "empty": "Add at least one product.",
+        "kinds": {
+          "StockItem": "Stock item",
+          "Assembly": "Ready build",
+          "Product": "Product"
+        },
+        "sources": {
+          "StockItem": "Stock",
+          "Assembly": "Builds",
+          "Product": "Catalog"
+        },
+        "mode": "Discount type",
+        "percent": "Percent (%)",
+        "amountOff": "Amount off (EGP)",
+        "fixed": "Fixed price",
+        "value": "Value or price",
+        "bulk": "Bulk discount",
+        "bulkMode": "Bulk discount type",
+        "applyAll": "Apply to all",
+        "allPicked": "No more eligible items on this page.",
+        "loading": "Searching…",
+        "failed": "Could not load items.",
+        "retry": "Try again",
+        "addNamed": "Add {name}",
+        "chooseSource": "Offer item source",
+        "noAccess": "You do not have permission to view product sources."
       },
       "actions": {
         "publish": "Publish",
@@ -3028,7 +3255,40 @@
         "cancel": "Cancel the offer",
         "cancelled": "Cancelled",
         "cancelBody": "A cancelled offer cannot be edited or published again.",
-        "failed": "That didn't work. Try again."
+        "failed": "That didn't work. Try again.",
+        "approvalRequired": "The owner must review and approve the below-cost impact before publishing."
+      },
+      "schedule": "Schedule in Cairo time",
+      "startTime": "Start time",
+      "endTime": "End time",
+      "duration": "Duration",
+      "hours": "{count}h",
+      "days": "{count}d",
+      "openEnd": "No end date",
+      "saveDraft": "Save draft",
+      "publishNow": "Save and publish",
+      "loss": {
+        "title": "Below-cost impact",
+        "preview": "Preview impact",
+        "approved": "Previous approval reason",
+        "failed": "Could not load impact. Try again.",
+        "stale": "This offer or its cost scope changed. Preview again before approving.",
+        "done": "Approved for the reviewed scope. You can now publish.",
+        "none": "No items are below cost in this preview.",
+        "units": "Affected units",
+        "risk": "Maximum potential loss",
+        "reviewChanged": "The offer or available units changed. Review the updated cost and loss, then approve again with a new verification code before publishing.",
+        "partner": "Some units are partner-financed. The system will charge the full promotional loss to the store. If you agreed to share it with a partner, review that agreement before approving. It cannot be recorded here.",
+        "price": "Offer price {sale} against a maximum cost of {cost}",
+        "item": "{units} of {total} units affected, up to {loss} loss",
+        "funded": "Partner-financed units {count}",
+        "scope": "Approval covers only the units, prices and dates shown. New stock and extra discounts are excluded. Publish separately.",
+        "reason": "Reason for approval (at least 5 characters)",
+        "approve": "Verify and approve loss",
+        "saveFirst": "Save changes before previewing or publishing.",
+        "draft": "Allow a below-cost draft",
+        "hint": "Set an end date and save the draft to review the loss before publishing.",
+        "invalidates": "Saving changes cancels the previous approval."
       }
     },
     "expenses": {
@@ -3122,6 +3382,7 @@
         "editTitle": "Edit the type"
       },
       "recurring": {
+        "payrollManaged": "Managed in Payroll",
         "title": "Fixed expenses",
         "hint": "Rent and subscriptions; posted by themselves on their day every month.",
         "category": "Type",
@@ -3250,13 +3511,19 @@
     "pos": {
       "title": "New sale",
       "recent": "Recent sales",
+      "retrySale": {
+        "title": "The sale result is unknown",
+        "body": "The connection ended before the sale result arrived. Retry the original request to recover the result.",
+        "action": "Retry sale request",
+        "confirm": "Send the original sale request again with the same items and payments?"
+      },
       "picker": {
-        "title": "What are you selling?",
+        "title": "Products",
         "kinds": {
           "item": "Item",
           "build": "Build"
         },
-        "search": "Search by code or name",
+        "search": "Name or code",
         "empty": "No results.",
         "failed": "Could not load the list.",
         "retry": "Try again",
@@ -3270,12 +3537,14 @@
           "InBuild": "In a build"
         },
         "buildPrice": "Build price",
-        "scanHint": "Scan barcode / serial or search by code or name"
+        "scanHint": "Search by code or name, or scan",
+        "allPrices": "All price types",
+        "inCart": "In cart · {count}"
       },
       "cart": {
         "title": "Cart",
         "empty": "Nothing in the cart yet. Add an item or a build.",
-        "note": "The sale price is always typed at the time of sale. A price below cost shows a warning.",
+        "note": "Eligible offers apply automatically to items and whole builds. Enter a price to override it or clear the field to restore automatic pricing.",
         "columns": {
           "item": "Item",
           "condition": "Type",
@@ -3297,7 +3566,10 @@
         },
         "splitHint": "Pick the parts being sold; the rest return to stock by themselves.",
         "wholeHint": "The whole build at one price.",
-        "build": "Build"
+        "build": "Build",
+        "automatic": "Automatic price",
+        "manual": "Manual price",
+        "offer": "Offer price"
       },
       "customer": {
         "title": "Customer details",
@@ -3320,13 +3592,27 @@
         "orders": "{count, plural, one {# order} other {# orders}}",
         "failed": "Could not search right now.",
         "blacklisted": "Blacklisted customer",
-        "blacklistedHint": "Confirm the sale only after it is paid in full."
+        "blacklistedHint": "Confirm the sale only after it is paid in full.",
+        "supplier": {
+          "open": "Sell to a supplier",
+          "query": "Supplier name or phone",
+          "search": "Find supplier",
+          "finding": "Searching for suppliers…",
+          "failed": "Could not search for suppliers. Try again.",
+          "empty": "No linked supplier matches.",
+          "results": "Linked suppliers found",
+          "pick": "Use as buyer",
+          "pickNamed": "Use {name}, {phone}, as the buyer",
+          "selected": "Supplier selected as buyer",
+          "remove": "Remove supplier"
+        }
       },
       "fulfillment": {
         "title": "Handover",
         "deliveryFee": "Delivery fee",
         "deliveryFeeHint": "Leave empty to use the fee from the shipping settings.",
-        "noRates": "The governorate list is not available right now. Reload the page."
+        "noRates": "The governorate list is not available right now. Reload the page.",
+        "extras": "Notes and additional details"
       },
       "payments": {
         "title": "Payment",
@@ -3335,7 +3621,7 @@
         "amount": "Amount",
         "add": "Add a payment method",
         "remove": "Remove payment method",
-        "fill": "Fill the rest",
+        "fill": "Fill balance",
         "summary": "Payment summary",
         "discount": "Discount",
         "total": "To pay",
@@ -3362,9 +3648,16 @@
         "empty": "Add something to the cart to see the summary.",
         "calculating": "Calculating…",
         "previewFailed": "Could not update the summary: {message}",
+        "internal": "Profit breakdown",
         "couponLabel": "Coupon (optional)",
         "couponDiscount": "Coupon discount ({code})",
-        "blacklisted": "This customer is blacklisted: confirm the sale only after it is paid in full."
+        "blacklisted": "This customer is blacklisted: confirm the sale only after it is paid in full.",
+        "serialWarning": "Some units may have no serial number. Check the labels before confirming the sale and verify the assigned units at handover.",
+        "offers": "Offer savings",
+        "manualDiscount": "Additional discount",
+        "reviewPrice": "The amount changed. Review the total and payments before confirming.",
+        "acceptPrice": "I reviewed the new total",
+        "phoneChecked": "Coupon rechecked for the updated phone number."
       },
       "errors": {
         "lines": "Add at least one item or build.",
@@ -3394,7 +3687,8 @@
         "newSale": "New sale",
         "deliver": "Hand over and print the invoice",
         "delivered": "Handed over; the invoice is ready",
-        "savedToast": "Sale recorded"
+        "savedToast": "Sale recorded",
+        "resumeDelivery": "Resume handover"
       },
       "shortcuts": {
         "title": "Keyboard shortcuts",
@@ -3404,9 +3698,20 @@
           "confirm": "Confirm the sale",
           "savePending": "Save as a pending order",
           "help": "Show this list",
-          "fillCash": "Fill remaining in cash"
+          "fillCash": "Fill remaining balance"
         },
         "scanHint": "Type or scan an item code, then press Enter to add the item at once."
+      },
+      "mobile": {
+        "backItems": "Back to products",
+        "backDetails": "Edit cart and details",
+        "details": "Cart and customer",
+        "payment": "Review payment",
+        "count": "Units {count}",
+        "openCart": "View cart",
+        "review": "Payment",
+        "unavailable": "Pricing unavailable",
+        "updating": "Updating price…"
       }
     },
     "inventory": {
@@ -3419,6 +3724,45 @@
       "search": "Search by code or model",
       "none": "—",
       "pickRow": "Select {code}",
+      "tools": "Inventory tools",
+      "printSticker": "Print label or seal",
+      "stickers": {
+        "title": "Print labels and seals",
+        "size": "Label size",
+        "small": "Small parts",
+        "standard": "Parts and boxes",
+        "media": "Paper type",
+        "roll": "Thermal roll",
+        "sheet": "A4 label sheet",
+        "single": "One label per page",
+        "grid": "Grid with cut guides",
+        "format": "Code type",
+        "qr": "QR code",
+        "linear": "Code 128",
+        "qrHint": "Phone or QR scanner",
+        "linearHint": "Linear barcode scanner",
+        "preview": "Label preview",
+        "serials": "Serial numbers · Labels {count}",
+        "scan": "Scan and add serial number",
+        "add": "Add row",
+        "row": "Serial number {index}",
+        "generate": "Generate serial number",
+        "auto": "Generate",
+        "copies": "Copies",
+        "remove": "Remove row",
+        "close": "Close",
+        "print": "Print ({count})",
+        "seal": "Screw seal",
+        "sealHint": "Center the mark on the screw and keep the reference on the plate. Use tamper-evident stock and print at actual size (100%).",
+        "sealRef": "Only the last 6 characters are shown for visual matching. The seal alone cannot verify warranty coverage.",
+        "invalid": "Check all serials before printing. Use 1–48 printable ASCII characters and up to 200 labels per batch.",
+        "unsaved": "Printing does not save serials to inventory. Match the reference to the recorded serial before applying the seal.",
+        "noSerial": "Some units have no recorded serial. Save their serials in inventory first or remove them from the print list.",
+        "invalidSeal": "Check all serials before printing. Use 1–64 printable ASCII characters and up to 200 labels per batch."
+      },
+      "filterTools": "Filter inventory",
+      "clearFilters": "Clear filters",
+      "clearSelection": "Clear selection",
       "newPurchase": "Buy and receive",
       "newBuild": "New build",
       "hidden": "Hidden",
@@ -3515,7 +3859,28 @@
           "source": "Supplier (optional)",
           "confirm": "Add to stock",
           "cancel": "Cancel",
-          "done": "{count} pieces added to stock."
+          "done": "{count} pieces added to stock.",
+          "minimumQuantity": "Enter at least {count} units or remove extra serials.",
+          "batchCost": "Batch cost",
+          "inventoryOnly": "This updates stock only. Use Purchases to record the supplier invoice and balance.",
+          "decrease": "Decrease quantity",
+          "increase": "Increase quantity",
+          "dismiss": "Continue without the rejected entries",
+          "costInvalid": "Enter a non-negative cost with up to two decimal places.",
+          "availableAfter": "Expected available after adding",
+          "countMode": "Count follows scans. Edit it to set a fixed quantity.",
+          "fixedMode": "Fixed quantity. Clear the count to resume automatic counting.",
+          "scanCount": "Serial numbers • {count} of {total}",
+          "camera": "Scan continuously with camera",
+          "serialLabel": "Serial number",
+          "serialPlaceholder": "Scan one or paste a list",
+          "add": "Add",
+          "pendingSerial": "Add or clear the typed serial before saving.",
+          "duplicate": "Duplicate at position {position}. No serials from the last batch were added.",
+          "invalidSerial": "Check serial {position}. Use up to 64 characters.",
+          "batchLimit": "Up to {position} units per batch.",
+          "withoutSerial": "Units to add without a serial — {count}",
+          "remove": "Remove serial {serial}"
         },
         "actions": {
           "restock": "Restock",
@@ -3583,7 +3948,27 @@
         },
         "advancedTitle": "Advanced & Scheduling",
         "advancedHint": "Descriptions, custom pricing modes, publish schedule, and internal notes.",
-        "pricingTitle": "Pricing & Warranty"
+        "pricingTitle": "Pricing & Warranty",
+        "tiers": {
+          "title": "Price labels",
+          "help": "Applies to every unit of this item. Leave a field blank to inherit its label. Labels do not change purchase conditions.",
+          "independent": "This item overrides its category. Clear the override to follow the category again.",
+          "follows": "Selling options follow the category.",
+          "pending": "New category labels appear after saving",
+          "custom": "Custom item labels",
+          "category": "Category labels",
+          "store": "Store labels",
+          "default": "Default labels",
+          "inherited": "Inherited labels",
+          "reset": "Restore inherited labels",
+          "fallback": "Inherited label",
+          "aloneAr": "Standalone in Arabic",
+          "aloneEn": "Standalone in English",
+          "withBoardAr": "With motherboard in Arabic",
+          "withBoardEn": "With motherboard in English",
+          "inBuildAr": "In a build in Arabic",
+          "inBuildEn": "In a build in English"
+        }
       },
       "photos": {
         "makeMain": "Make this the main photo",
@@ -3636,6 +4021,37 @@
         "zoomIn": "Zoom in",
         "zoomOut": "Zoom out"
       },
+      "stockReview": {
+        "title": "Returned stock review",
+        "intro": "These units are held out of the store and point of sale until reviewed.",
+        "source": "Original item",
+        "condition": "Inspection result",
+        "inspected": "Inspected on",
+        "empty": "No returned units are awaiting stock review.",
+        "action": "Review for resale",
+        "dialogTitle": "Return this unit to sale",
+        "listingHint": "Create a separate used item for this unit. It will be available at the point of sale and hidden from the online store.",
+        "template": "Item to copy",
+        "chooseTemplate": "Choose an item",
+        "originalOption": "{model} ({code}) · Set a new price",
+        "usedOption": "{model} ({code}) · Used item",
+        "price": "Selling price (EGP)",
+        "priceHint": "Enter a positive price with up to two decimal places.",
+        "listedPrice": "Confirm the current selling price",
+        "separatePriceHint": "To set a different price, select the original item.",
+        "invalidListedPrice": "Choose the original item and enter a valid price.",
+        "confirmListedPrice": "Confirm price and create",
+        "loading": "Loading items to copy",
+        "optionsFailed": "The items to copy could not be loaded.",
+        "stale": "This return or the selected item changed. Refresh the details and review them again.",
+        "refresh": "Refresh details",
+        "confirm": "Create used item",
+        "cancel": "Cancel",
+        "toast": "The unit is available for sale.",
+        "done": "Used item {code} created",
+        "doneHint": "The item is available at the point of sale. It is hidden from the online store.",
+        "viewListing": "Open used item"
+      },
       "units": {
         "title": "{count, plural, one {# unit} other {# units}}",
         "none": "—",
@@ -3653,6 +4069,7 @@
           "InAssembly": "In a build",
           "Sold": "Sold",
           "PendingInspection": "Pending inspection",
+          "AwaitingStockReview": "Awaiting stock review",
           "Scrapped": "Scrapped",
           "Returned": "Returned",
           "other": "Unknown"
@@ -3667,8 +4084,18 @@
         "excludeFromStockValue": "Leave out of the stock value",
         "countInStockValue": "Count in the stock value",
         "stockValueDone": "The unit's stock value setting was updated.",
+        "editSerial": "Record or edit serial number",
+        "sticker": "Print unit label",
+        "printAll": "Print all labels",
+        "search": "Search by serial number",
+        "noMatch": "No matching unit.",
+        "showUnits": "Units",
+        "sections": "Item sections",
+        "details": "Details",
+        "photos": "Photos",
         "stockValueFailed": "The unit could not be updated.",
-        "received": "Received {date}"
+        "received": "Received {date}",
+        "printMatches": "Print matching units ({count})"
       },
       "specs": {
         "title": "Specs",
@@ -3783,7 +4210,56 @@
         "owed": "Remaining",
         "lastPurchase": "Last purchase"
       },
-      "returnToSupplier": "Return to supplier"
+      "returnToSupplier": "Return to supplier",
+      "activity": "Supplier activity",
+      "activityTabs": {
+        "purchases": "Purchases",
+        "returns": "Returns"
+      },
+      "historyReturn": {
+        "title": "Supplier returns",
+        "empty": "No returns for this supplier.",
+        "amount": "Settlement amount",
+        "settlement": "Settlement method",
+        "all": "All settlements",
+        "noMatches": "No matching entries in the displayed history.",
+        "purchase": "Purchase invoice",
+        "unlinked": "No linked invoice",
+        "short": {
+          "RefundToAccount": "Account refund",
+          "DeductFromOwed": "Deducted from balance",
+          "CreditNote": "Credit note"
+        },
+        "matches": "Matching returns · {count}",
+        "totals": "Totals across all matching returns"
+      },
+      "person": {
+        "title": "Person record",
+        "linked": "Person linked",
+        "unlinked": "No linked person",
+        "review": "Review matches",
+        "manage": "Manage link",
+        "intro": "Check the name and phone before linking. Sales and purchases remain separate. No login is created.",
+        "single": "Phone number matches. Verify the person before choosing.",
+        "multiple": "Several people share this number. Review each record.",
+        "name": "Name match only. Check the phone number.",
+        "none": "No suggested matches.",
+        "create": "Create a separate person record",
+        "link": "Confirm link",
+        "unlink": "Unlink person",
+        "unlinkBody": "Disconnect this supplier from the person record and keep all financial records and history.",
+        "cancel": "Back",
+        "confirm": "Confirm unlink",
+        "stale": "The supplier changed. Refresh the details before continuing.",
+        "reload": "Refresh details",
+        "loading": "Checking matches…",
+        "failed": "Could not load person records.",
+        "inactive": "Inactive",
+        "done": "Supplier link updated.",
+        "customer": "Customer",
+        "employee": "Employee",
+        "supplier": "Supplier"
+      }
     },
     "purchases": {
       "sellerPayment": {
@@ -3800,11 +4276,33 @@
         "methods": {
           "Cash": "cash",
           "InstaPay": "InstaPay",
-          "Wallet": "e-wallet"
+          "Wallet": "e-wallet",
+          "BankTransfer": "Bank transfer"
         },
         "cancel": "Cancel",
         "confirm": "Confirm payment",
-        "done": "The seller payment was recorded."
+        "done": "The seller payment was recorded.",
+        "postsOnPayment": "Confirming payment also posts this bill.",
+        "needsPosting": "The bill must be posted before you can pay the supplier.",
+        "account": "Disbursement account",
+        "defaultAccount": "Default account for this method",
+        "accountLoading": "Loading accounts…",
+        "accountMissing": "Saved account currently unavailable",
+        "accountError": "Could not load accounts",
+        "retry": "Retry",
+        "reference": "Payment reference (optional)",
+        "history": "Payment history",
+        "advance": "Advance",
+        "posted": "Bill posted",
+        "pending": "Awaiting posting",
+        "post": "Post bill",
+        "postBody": "Post this bill without paying the supplier.",
+        "postedDone": "Bill posted.",
+        "unknown": "Other method",
+        "invalid": "Enter a positive amount up to the balance, with at most two decimals.",
+        "failed": "Could not record the transaction. Check the bill before trying again.",
+        "insufficient": "Insufficient funds in the payment account. Choose another account or check its balance before retrying.",
+        "creditApplied": "Supplier credit applied"
       },
       "title": "Buy and receive",
       "new": "New purchase",
@@ -3832,7 +4330,9 @@
         "Draft": "Draft",
         "Received": "Received",
         "Cancelled": "Cancelled",
-        "other": "Other status"
+        "other": "Other status",
+        "PartiallyReceived": "Partially received",
+        "RemainderCancelled": "Remainder cancelled"
       },
       "kinds": {
         "Parts": "Parts",
@@ -3904,7 +4404,7 @@
           "category": "category",
           "model": "model",
           "condition": "condition",
-          "quantity": "quantity",
+          "quantity": "quantity (a whole number from 1 to 1000)",
           "unitCost": "purchase price",
           "price": "price",
           "fullPcParts": "a whole PC needs at least two parts",
@@ -3916,7 +4416,8 @@
           "withBoardExtra": "with-board extra (invalid number)",
           "aloneExtra": "alone extra (invalid number)",
           "partnerPercent": "partner share (invalid number)",
-          "overpaid": "paid more than the purchase total"
+          "overpaid": "paid more than the purchase total",
+          "serial": "serial for a single unit (up to 64 characters)"
         }
       },
       "lines": {
@@ -3951,7 +4452,41 @@
         "dropPhotos": "Without the photos",
         "serialRepeated": "This serial number is also on another line.",
         "margin": "Profit margin",
-        "marginPercent": "{percent}%"
+        "marginPercent": "{percent}%",
+        "batchEditor": {
+          "title": "Bulk serial entry",
+          "description": "Enter the shared details once. Scan each serial or paste one serial per line. You can adjust the box and warranty for each unit.",
+          "boxDefaults": "Default Box State (applies to all)",
+          "defaultBoxLabel": "Default box state",
+          "withBox": "With Box",
+          "withoutBox": "No Box",
+          "count": "Scanned Serials ({count} units)",
+          "camera": "Continuous camera scan",
+          "autoCode": "Auto code",
+          "placeholder": "Scan or paste serial numbers",
+          "add": "Add",
+          "unitBox": "Box state for {serial}",
+          "box": "Box",
+          "none": "None",
+          "unitWarranty": "Unit warranty",
+          "noWarranty": "No warranty",
+          "remove": "Remove {serial}",
+          "empty": "Scan the first serial to start...",
+          "total": "{count} units · Total {total}",
+          "ready": "{count} units ready",
+          "cancel": "Cancel",
+          "commit": "Add {count} Units to Purchase",
+          "serialInput": "Serial number",
+          "duplicates": "Skipped duplicate serial numbers ({count, number}).",
+          "length": "Keep each serial within {max, number} characters and try again.",
+          "capacity": "A purchase can have up to {max, number} lines. Reduce the batch and try again.",
+          "format": "Paste one serial number per line in a single column."
+        },
+        "openBatch": "Scan or paste a batch",
+        "serialHint": "Use batch entry to scan several units in a row.",
+        "quantityLock": "A serial identifies one unit. Clear it to change the quantity.",
+        "quantityError": "Enter a whole number from 1 to 1000.",
+        "lineLimit": "This invoice has reached its 100-line limit."
       },
       "payment": {
         "payFromCash": "Take the paid amount from the cash accounts",
@@ -3966,7 +4501,8 @@
           "InstaPay": "InstaPay",
           "Wallet": "E-wallet",
           "TradeIn": "Trade-in",
-          "CashAndTradeIn": "Cash + trade-in"
+          "CashAndTradeIn": "Cash + trade-in",
+          "BankTransfer": "Bank transfer"
         },
         "paid": "Paid",
         "tradeInValue": "Trade-in value",
@@ -3988,7 +4524,8 @@
         "receiveTitle": "Receive the purchase?",
         "receiveBody": "MA codes will be created and the parts added to stock; the purchase cannot be edited afterwards.",
         "cancelTitle": "Cancel the purchase?",
-        "cancelBody": "The draft will be cancelled and nothing will be added to stock."
+        "cancelBody": "The draft will be cancelled and nothing will be added to stock.",
+        "needsDisburse": "Receiving this purchase includes a payout. A staff member with payment permission must complete it."
       },
       "received": {
         "title": "{count, plural, one {One item was added to stock} other {# items were added to stock}}",
@@ -4004,7 +4541,67 @@
         "englishName": "Write the brand name in English.",
         "createFailed": "The brand could not be added. Try again."
       },
-      "required": "Required"
+      "required": "Required",
+      "restricted": "Your permissions allow a summary of the items. Hidden fields cannot be edited.",
+      "steps": {
+        "label": "Purchase steps",
+        "seller": "Seller",
+        "kind": "Intake type",
+        "items": "Items ({count})",
+        "payment": "Payment and receipt"
+      },
+      "batch": {
+        "pick": "Receive a batch",
+        "remaining": "Receive all remaining",
+        "submit": "Confirm receipt · {count} units",
+        "hint": "Enter only the quantities arriving now. Leave other items blank.",
+        "quantity": "Quantity received now",
+        "serials": "Serial numbers, one per line (optional)",
+        "invalidQuantity": "Use a whole number up to the remaining quantity.",
+        "invalidSerials": "Use at most one serial per unit, up to 64 characters each.",
+        "duplicateSerial": "Duplicate serial in this batch.",
+        "left": "Remaining {count}",
+        "received": "Received {count}",
+        "cancelled": "Cancelled {count}",
+        "saveFirst": "Save changes before selecting batch quantities.",
+        "stop": "Cancel remainder",
+        "stopBody": "Close the order without receiving the remaining items. Prior receipts and payments will be kept.",
+        "stopped": "Remainder cancelled.",
+        "excess": "The payment and trade-in exceed the value received. Settle the difference first.",
+        "history": "Receipt history",
+        "number": "Batch {number}",
+        "receivedTotal": "Value received",
+        "cancelledTotal": "Value cancelled",
+        "first": "The advance and trade-in apply once on the first receipt.",
+        "single": "A purchase kept as a complete build must be received in one batch.",
+        "back": "Back",
+        "failed": "Could not receive the batch. Check quantities and bill status.",
+        "original": "Original order value"
+      },
+      "credit": {
+        "title": "Supplier credit",
+        "open": "Use supplier credit",
+        "available": "Available",
+        "used": "Used",
+        "issued": "Issued",
+        "reversed": "Reversed",
+        "history": "Credit activity",
+        "amount": "Credit amount",
+        "apply": "Apply credit",
+        "loading": "Loading credit…",
+        "error": "Could not load credit. Check the supplier and try again.",
+        "retry": "Retry",
+        "empty": "No credit is available.",
+        "limit": "Up to {limit}. No money leaves the account.",
+        "invalid": "Enter a positive amount up to the limit with at most two decimals.",
+        "after": "Balance due after credit: {amount}",
+        "done": "Supplier credit applied.",
+        "stale": "The available credit changed. Review the amount before retrying.",
+        "Issued": "Issued",
+        "Applied": "Applied",
+        "Reversed": "Reversed",
+        "other": "Other"
+      }
     },
     "builds": {
       "title": "Builds",
@@ -4096,7 +4693,9 @@
           "DisplayOnly": {
             "label": "Display only from available stock",
             "hint": "Shows the build using available stock models without locking units. Stock is deducted only when an order is confirmed."
-          }
+          },
+          "unpublishFirst": "Unpublish this build before switching to reserved stock.",
+          "removeUnitsFirst": "Remove the reserved units before switching to display only."
         }
       },
       "summary": {
@@ -4421,7 +5020,7 @@
         "changes": "Changes",
         "security": "Sign-in & security"
       },
-      "close": "Close",
+      "close": "Back",
       "empty": "No records in this period.",
       "none": "—",
       "failed": "We couldn't load the log.",
@@ -4455,7 +5054,8 @@
         "masked": "Hidden",
         "linked": "Linked record",
         "linkedChanged": "Changed to another record",
-        "empty": "Empty"
+        "empty": "Empty",
+        "structured": "Structured data"
       },
       "filters": {
         "module": "Module",
@@ -5075,8 +5675,32 @@
         "expandAll": "Expand all",
         "collapseAll": "Collapse all",
         "allActors": "All staff",
-        "searchLabel": "Search changes, records, or staff",
+        "searchLabel": "Search activity on this page",
         "moreFields": "+{count} more"
+      },
+      "story": {
+        "edit": "<who>{actor}</who> changed {field} for <what>{subject}</what> from <old>{before}</old> to <now>{after}</now>.",
+        "add": "<who>{actor}</who> set {field} for <what>{subject}</what> to <now>{after}</now>.",
+        "remove": "<who>{actor}</who> cleared {field} for <what>{subject}</what>. It was <old>{before}</old>.",
+        "Created": "<who>{actor}</who> added <what>{subject}</what>.",
+        "Updated": "<who>{actor}</who> updated <what>{subject}</what>.",
+        "Deleted": "<who>{actor}</who> deleted <what>{subject}</what>.",
+        "SoftDeleted": "<who>{actor}</who> moved <what>{subject}</what> to trash.",
+        "Restored": "<who>{actor}</who> restored <what>{subject}</what> from trash.",
+        "ValuesRestored": "<who>{actor}</who> restored earlier values for <what>{subject}</what>.",
+        "other": "<who>{actor}</who> acted on <what>{subject}</what>.",
+        "record": "a record in {entity}",
+        "current": "Showing the current item name",
+        "more": "{count} more",
+        "details": "Change details ({count})",
+        "fields": "Changed fields include {fields}.",
+        "technical": "Session details",
+        "item": "the stock item",
+        "product": "the product",
+        "price": "<who>{actor}</who> changed the price of <what>{subject}</what> from <old>{before}</old> to <now>{after}</now>.",
+        "compare": "Text before and after the edit",
+        "from": "From",
+        "to": "to"
       }
     },
     "users": {
@@ -5137,7 +5761,17 @@
         "save": "Save roles",
         "stepUpNote": "Changing roles needs the confirmation code sent to your email.",
         "emptyTitle": "Remove every role",
-        "emptyBody": "The user will have no permissions and cannot work in the admin."
+        "emptyBody": "The user will have no permissions and cannot work in the admin.",
+        "total": "Selected permissions ({count})",
+        "added": "Adding {count}",
+        "removed": "Removing {count}",
+        "grant": "Will be added",
+        "revoke": "Will be removed",
+        "inspect": "Review permissions and changes",
+        "inactive": "This account is inactive. Assigning roles does not activate it.",
+        "restricted": "You cannot grant this role.",
+        "cannotEdit": "Your permissions do not allow you to change these roles.",
+        "incomplete": "Some roles are missing. Reload before editing."
       },
       "restrictions": {
         "title": "Suspension and ban",
@@ -5186,7 +5820,11 @@
         "created": "Role created",
         "saved": "Permissions saved",
         "failed": "Could not load the permissions.",
-        "retry": "Try again"
+        "retry": "Try again",
+        "codeHint": "For example, Sales.Team",
+        "codeFormat": "Use English letters, digits 0–9, dots, hyphens or underscores.",
+        "codeTaken": "This code is already in use. Choose another.",
+        "codeReserved": "This code is reserved for a built-in role. Choose another."
       },
       "permissions": {
         "selectGroup": "Select all",
@@ -5252,10 +5890,12 @@
             "CompleteOrder": "Mark orders completed",
             "CreatePOS": "Sell at the counter",
             "FulfillStorePickup": "Hand over pickup orders",
+            "CollectPickupCash": "Collect cash for pickup orders",
             "LogCommunication": "Log customer contact",
             "OverrideMinimumPrice": "Change prices beyond the discount limit",
             "ProcessReturn": "Process returns",
             "ViewCustomerContact": "See customer phone and address",
+            "SelectPosSupplier": "Select a supplier as a POS buyer",
             "ViewOrders": "View orders"
           },
           "System": {
@@ -5278,7 +5918,8 @@
       "builtInRoles": {
         "Owner": "Owner",
         "Customer": "Customer",
-        "Tester": "Tester"
+        "Tester": "Tester",
+        "Cashier": "Cashier"
       },
       "controls": {
         "title": "Account controls",
@@ -5426,6 +6067,7 @@
         "from": "From",
         "to": "To",
         "datasets": {
+          "business-report": "Business report",
           "orders": "Orders and sales",
           "stock-items": "Stock",
           "expenses": "Expenses",
@@ -5459,6 +6101,22 @@
           "yes": "Yes",
           "no": "No",
           "columns": {
+            "from": "From",
+            "to": "To",
+            "grossSales": "Gross sales",
+            "discounts": "Discounts",
+            "refunds": "Refunds",
+            "costOfGoods": "Cost of goods",
+            "itemDirectExpenses": "Item direct expenses",
+            "additionalDirectExpenses": "Additional direct expenses",
+            "netItemProfit": "Net item profit",
+            "generalOverhead": "General overhead",
+            "storeNetResult": "Store net result",
+            "partnerAccrued": "Partner accrued",
+            "partnerPaid": "Partner paid",
+            "partnerRecoverable": "Partner recoverable",
+            "completedOrders": "Completed orders",
+            "returns": "Returns",
             "reference": "Order",
             "created": "Date",
             "channel": "Channel",
@@ -5567,9 +6225,14 @@
         "confirm": "Confirm",
         "back": "Back",
         "typeTitle": "Reset for sure?",
-        "typeBody": "The items below will be deleted for good. A backup is taken first, then we will ask for a code sent to your email.",
+        "typeBody": "The items below will be permanently deleted. After you confirm the email code, the system takes a backup before deleting anything.",
         "auditProtectedNote": "Activity logs and security audit logs are permanently protected and can never be reset or deleted.",
-        "ordersDependencyNote": "Resetting stock or customers also selects Orders, because orders and warranties reference stock units and customer accounts."
+        "checking": "Checking data links…",
+        "checkFailed": "Could not check data links. Close this dialog and try again.",
+        "ordersDependencyNote": "Stock and Customers each require Orders because orders and warranties reference units and accounts.",
+        "orderFinance": "Orders have financial records. Select Orders and Finance together or leave both unchecked.",
+        "stockFinance": "Stock has financial records or commissions. Review Stock and Finance together before continuing.",
+        "customerSupplier": "A customer is also a supplier. You cannot delete the customer while keeping the supplier. Review Customers and Stock."
       }
     },
     "settings": {
@@ -5594,7 +6257,6 @@
         "payment": "Payment & deposit",
         "controls": "Store controls",
         "whatsapp-templates": "WhatsApp messages",
-        "reviews": "Reviews",
         "language": "Language",
         "invoice": "Invoice",
         "lead-sources": "Lead sources",
@@ -5793,13 +6455,6 @@
         "backInStock": "Back in stock",
         "placeholders": "Allowed variables: {list} — filled automatically."
       },
-      "reviews": {
-        "title": "Reviews",
-        "hint": "Reviews show after approval.",
-        "enabled": "Reviews are on",
-        "minimum": "Reviews before stars show",
-        "minimumHint": "Stars appear on a product only after this many reviews."
-      },
       "language": {
         "title": "Language",
         "hint": "The default language and whether English is available.",
@@ -5872,11 +6527,17 @@
           "inBuildArPlaceholder": "e.g. داخل تجميعة كاملة",
           "inBuildEn": "In-build price (English)",
           "inBuildEnPlaceholder": "e.g. Inside a full build"
-        }
+        },
+        "serialRule": "Handover without a serial number",
+        "serialRuleHint": "Both options warn staff before confirming a sale. Once saved, this choice also applies to open orders at handover.",
+        "serialWarn": "Warn only",
+        "serialWarnHint": "Staff can proceed with handover or record why the serial number is missing.",
+        "serialRequire": "Require before handover",
+        "serialRequireHint": "For every unnumbered unit, inventory staff must add the serial number or staff must record a reason."
       },
       "watermark": {
         "title": "Watermark",
-        "hint": "Applied automatically to item, build and article photos.",
+        "hint": "Applies only to product, stock and build photos. Article images and banners stay unmarked.",
         "enabled": "Watermark is on",
         "position": "Position",
         "positions": {
@@ -5888,13 +6549,12 @@
         },
         "opacity": "Opacity %",
         "size": "Size % of the image width",
-        "articles": "Article photos too",
         "fallback": "If no watermark logo is uploaded, the store logo is used.",
         "oldImagesTitle": "Older photos",
-        "oldImagesHint": "The original is kept without the mark, so you can apply this setting to every old photo. Save the setting first if you changed it.",
+        "oldImagesHint": "Save changes first. Reprocessing uses the saved original of each photo.",
         "reapply": "Apply to older photos",
         "reapplyTitle": "Reprocess every photo?",
-        "reapplyBody": "Every item, build and article photo is reprocessed with the current watermark. It runs in the background and may take a while.",
+        "reapplyBody": "Catalog, stock, build and article photos will be processed according to the saved settings. This runs in the background and may take a while.",
         "reapplyStarted": "Photo processing started.",
         "reapplyFailed": "We couldn't start photo processing.",
         "preview": {
@@ -5985,7 +6645,7 @@
         "slug": "Link",
         "active": "Shown in the store"
       },
-      "slugHint": "Lowercase English letters, numbers and dashes. It appears in the brand filter link.",
+      "slugHint": "Use letters a–z and numbers, with a single hyphen between words. Up to 160 characters.",
       "save": "Save brand",
       "saved": "Brand saved",
       "drag": "Drag to reorder",
@@ -6069,7 +6729,8 @@
         "oncePerCustomer": "Once per customer",
         "startDate": "From (optional)",
         "endDate": "To (optional)",
-        "isActive": "Running"
+        "isActive": "Running",
+        "allowWithOffers": "Allow this coupon to combine with offers"
       },
       "errors": {
         "code": "The code must be 3 to 30 letters, digits or dashes, and not used before.",
@@ -6207,7 +6868,7 @@
       "inspect": {
         "action": "Inspect",
         "title": "Inspect the returned unit",
-        "refund": "Refund: {amount}",
+        "refund": "Refund amount",
         "condition": "Condition after inspection",
         "conditions": {
           "New": "New",
@@ -6216,12 +6877,20 @@
           "Scrap": "Scrap"
         },
         "stockHint": "The unit goes back to stock in this condition.",
+        "reviewHint": "Units originally sold as new must go through stock review before resale in this condition.",
         "scrapHint": "The unit is scrapped and does not return to stock.",
         "account": "Pay the refund from",
-        "defaultAccount": "Default (Cash)",
+        "chooseAccount": "Choose an active account",
+        "verificationHint": "A fresh email verification code is required to pay the refund.",
+        "financeRequired": "Inspection with a refund requires access to view accounts and make disbursements.",
+        "loadingAccounts": "Loading refund accounts",
+        "accountsFailed": "The refund accounts could not be loaded.",
+        "retryAccounts": "Retry",
+        "noActiveAccounts": "An active account is required to pay the refund.",
         "notes": "Notes (optional)",
         "cancel": "Cancel",
         "confirm": "Confirm and refund",
+        "confirmWithoutRefund": "Confirm inspection",
         "done": "Return inspected"
       },
       "reject": {
@@ -6261,7 +6930,7 @@
       "settlements": {
         "RefundToAccount": "Refund to account",
         "DeductFromOwed": "Deduct from balance owed",
-        "CreditNote": "Exchange / credit note"
+        "CreditNote": "Credit note"
       },
       "manual": {
         "openAction": "Manual return",
@@ -6299,15 +6968,23 @@
         "category": "Classification",
         "settlement": "Financial settlement",
         "amount": "Return amount",
-        "amountInvalid": "Enter a valid return amount.",
+        "amountInvalid": "Enter a positive amount with up to two decimal places.",
         "refundAccount": "Account receiving refund",
         "defaultAccount": "Default cash account",
         "reason": "Return reason",
         "notes": "Notes (optional)",
         "cancel": "Cancel",
         "confirm": "Record supplier return",
-        "done": "Supplier return recorded."
-      }
+        "done": "Supplier return recorded.",
+        "sellerSearch": "Search suppliers by name or phone",
+        "loading": "Searching…",
+        "sellerError": "Could not load suppliers.",
+        "retry": "Try again",
+        "refine": "Showing the first 50 matches. Narrow the search by name or phone.",
+        "noSellers": "No matching suppliers.",
+        "unitError": "Could not search for the unit. Try again."
+      },
+      "unknownSettlement": "Unknown settlement"
     },
     "reports": {
       "printPdf": "Print / PDF",
@@ -6327,7 +7004,12 @@
       "printApprovedBy": "Approved by",
       "progressLabel": "{matched} of {expected} units verified ({pct}%)",
       "scanLabel": "Scan barcode or enter item code / serial",
-      "scanHint": "Supports USB barcode scanners (press Enter after each scan).",
+      "scanHint": "Press Enter after scanning or type the code manually.",
+      "reportTools": "Print and export",
+      "duplicateScan": "Already scanned in this session.",
+      "matchedScan": "Item matched.",
+      "extraScan": "Extra item recorded. Check discrepancies.",
+      "unknownScan": "Code not recognized. Check the scan log.",
       "scanAction": "Record scan",
       "scanFailed": "Could not record scan.",
       "actionFailed": "Could not update stocktake session.",
@@ -6395,9 +7077,13 @@
       "cancelConfirm": {
         "title": "Cancel this stocktake",
         "body": "Closes this session without finalizing counts."
-      }
+      },
+      "scanTooLong": "Stocktake codes can contain up to 128 characters. Scan the complete code."
     },
     "banners": {
+      "safeArea": "Keep text and logos away from the edges. Set the focal point for cropping or use Contain to show the entire image. Check the phone preview before activating.",
+      "cairoSchedule": "Schedule in Cairo time",
+      "invalidTime": "Choose a valid, unambiguous time in Cairo. Check the clock change.",
       "title": "Banners",
       "new": "New banner",
       "editTitle": "Edit banner",
@@ -6528,8 +7214,12 @@
         },
         "zoom": "Zoom",
         "cancel": "Cancel",
-        "applyAndUpload": "Apply & upload"
-      }
+        "applyAndUpload": "Apply to preview",
+        "failed": "Could not process the image. Try a different file or keep the original."
+      },
+      "stagedHint": "Preview only. Save the banner to apply these changes.",
+      "liveArtworkHint": "This banner is active. On save, visitors will see text and images update in sequence.",
+      "partialSave": "Some changes were saved. Review the images and save again to finish."
     },
     "payroll": {
       "title": "Staff Payroll & Salaries",
@@ -6574,9 +7264,10 @@
         "payDay": "Pay day of month (1-28)",
         "hiredAt": "Hire date",
         "defaultAccount": "Default payout account",
-        "defaultCash": "Default Cash account",
+        "chooseAccount": "Choose an active account",
         "autoPost": "Auto-post monthly to Fixed Expenses",
-        "autoPostHint": "Keeps a recurring monthly expense in sync so this salary posts automatically on its pay day.",
+        "autoPostHint": "Posts the current month's salary from the selected account once its pay day is reached. Review and pay earlier months manually.",
+        "autoPostPermission": "Automatic posting requires permission to manage expenses, disburse funds and view money accounts.",
         "active": "Active on payroll",
         "notes": "HR notes",
         "cancel": "Cancel",
@@ -6588,13 +7279,15 @@
         "hint": "Records a salary expense under Salaries and deducts the net payout from the chosen account.",
         "month": "Payroll month",
         "account": "Pay from account",
-        "defaultCash": "Default Cash account",
+        "chooseAccount": "Choose an active account",
         "base": "Base salary",
         "bonus": "Bonus",
         "deduction": "Deduction",
         "netTotal": "Net payout",
         "note": "Note",
-        "notePlaceholder": "Optional note (e.g. performance bonus)",
+        "noteRequired": "Enter a reason when you add a bonus or deduction.",
+        "retryHistory": "Retry loading salary payments",
+        "alreadyPaid": "Salary has already been paid for this month.",
         "cancel": "Cancel",
         "submit": "Confirm & pay",
         "paid": "Salary disbursed and logged in expenses"
@@ -6614,6 +7307,33 @@
       }
     },
     "customizer": {
+      "showPreview": "Preview saved page",
+      "editPage": "Back to editing",
+      "rows": {
+        "swap": "Swap with {banner}",
+        "title": "Banner rows",
+        "manage": "Manage banners",
+        "hint": "Arrange promo strips here, including inactive artwork. Only live banners appear in the store. Unassigned strips follow these rows using the column settings above.",
+        "simulate": "Preview mobile order",
+        "row": "Row {number}",
+        "remove": "Remove row and release banners",
+        "shape": "Row layout",
+        "full": "Full width",
+        "equal": "Two equal halves",
+        "wideFirst": "Two thirds then one third",
+        "wideLast": "One third then two thirds",
+        "thirds": "Three equal parts",
+        "slot": "Banner {number}",
+        "detach": "Return to automatic placement",
+        "choose": "Choose another banner",
+        "missing": "Banner unavailable · replace or remove",
+        "reverse": "Reverse on mobile",
+        "add": "Add row",
+        "empty": "Create a promo strip under Banners to start a row.",
+        "assigned": "No more rows available. Existing banners stay in place."
+      },
+      "campaigns": "Banners",
+      "campaignsHint": "Banner changes and schedules are saved separately from the page draft. Keep a banner inactive to preview it before it goes live.",
       "title": "Storefront customizer",
       "status": {
         "live": "Published",
@@ -6806,6 +7526,216 @@
         "published": "Storefront layout v{version} published live.",
         "rolledBack": "Rolled back to v{version}."
       }
+    },
+    "media": {
+      "title": "Media library",
+      "new": "Add image",
+      "edit": "Image details",
+      "search": "Search titles, alt text or tags",
+      "loading": "Loading…",
+      "scope": "Content images are saved without a watermark. You can use a copy when creating a banner.",
+      "pickBanner": "Choose from library",
+      "copyHint": "Select an image to crop a separate copy. Editing or removing the copy leaves the original intact.",
+      "copying": "Preparing image",
+      "copyFailed": "Could not prepare this image. Try again or choose a different image.",
+      "empty": "Add an image to start your content library.",
+      "noResults": "No matching images.",
+      "first": "First page",
+      "failed": "Could not complete the request. Check your details and try again.",
+      "retry": "Try again",
+      "required": "Enter a title and alt text in at least one language.",
+      "conflict": "The image or its references changed. Copy your edits, then return to the library and reopen the image.",
+      "fileError": "Choose a valid JPG, PNG or WebP image up to 12 MB.",
+      "saved": "Image saved.",
+      "back": "Library",
+      "replace": "Confirm replacement",
+      "save": "Save",
+      "pick": "Choose image",
+      "pickReplace": "Choose replacement",
+      "undo": "Clear selection",
+      "replaceHint": "Preview only. Review where this image is used before confirming.",
+      "saveFirst": "Save your text before replacing the image.",
+      "fileHint": "JPG, PNG or WebP up to 12 MB",
+      "usages": "Where it’s used",
+      "published": "Published",
+      "draft": "Draft",
+      "unused": "No recorded uses.",
+      "titleAr": "Arabic title",
+      "titleEn": "English title",
+      "altAr": "Arabic alt text",
+      "altEn": "English alt text",
+      "captionAr": "Arabic caption",
+      "captionEn": "English caption",
+      "tags": "Tags",
+      "tagHint": "Up to 10 comma-separated tags, 32 characters each.",
+      "plain": "Use plain text without angle brackets.",
+      "trash": "Move to trash",
+      "inUse": "Published content uses this image. It cannot be moved to trash.",
+      "trashTitle": "Move this image to trash?",
+      "discardTitle": "Discard unsaved changes?",
+      "discard": "Discard changes"
+    },
+    "commissions": {
+      "title": "Commissions",
+      "people": "Beneficiaries",
+      "newPerson": "Add beneficiary",
+      "editPerson": "Edit beneficiary",
+      "name": "Beneficiary name",
+      "kind": "Type",
+      "Broker": "Broker",
+      "Employee": "Employee",
+      "phone": "Phone (optional)",
+      "notes": "Notes (optional)",
+      "active": "Active",
+      "inactive": "Inactive",
+      "includeInactive": "Show inactive",
+      "personHint": "This record does not create a login or change payroll.",
+      "search": "Search by name or phone",
+      "empty": "No beneficiaries yet.",
+      "noMatch": "No matching beneficiaries.",
+      "select": "Select a beneficiary to view agreements and payments.",
+      "loading": "Loading…",
+      "error": "Could not load the records.",
+      "retry": "Try again",
+      "save": "Save",
+      "saved": "Saved.",
+      "back": "Back",
+      "cancel": "Cancel",
+      "close": "Close",
+      "statement": "Statement",
+      "agreements": "Agreements",
+      "payments": "Payouts",
+      "entries": "Activity",
+      "noEntries": "No activity for this selection.",
+      "noAgreements": "No agreements recorded.",
+      "purchase": "Open purchase",
+      "agreement": "Agreement",
+      "unit": "Unit",
+      "status": "Status",
+      "from": "From",
+      "to": "To",
+      "filters": "Filter",
+      "clear": "Clear filters",
+      "apply": "Show results",
+      "all": "All",
+      "badDates": "End date must follow or match the start date.",
+      "accrued": "Gross earnings",
+      "paid": "Paid",
+      "due": "Outstanding",
+      "shownBalance": "Balance of displayed entries",
+      "reviewTitle": "Return after payout",
+      "reversed": "Reversed",
+      "review": "{amount} remains to be collected manually.",
+      "recovered": "Collected",
+      "recoverable": "Remaining to collect",
+      "recover": "Record commission recovery",
+      "confirmRecovery": "Verify and record collection",
+      "retryRecovery": "Retry collection",
+      "recoveryAccount": "Deposit account",
+      "recoveryNote": "Note (optional)",
+      "recoveryAmountInvalid": "Enter a positive amount up to the amount remaining, with at most two decimal places.",
+      "recoveryAccountError": "Could not load the deposit accounts.",
+      "recoveryNoAccounts": "No active accounts",
+      "recoveryReceived": "I received this amount from the beneficiary into the selected account.",
+      "recoveryDone": "Commission recovery recorded.",
+      "recoveryUncertain": "The collection could not be confirmed. Retry this same operation to check its result.",
+      "recoveryConflict": "The collection could not be recorded. Close and review the refreshed statement and account before retrying.",
+      "Accrued": "Due",
+      "Paid": "Paid",
+      "Reversed": "Reversed",
+      "ReversedAfterPayoutReview": "Owner review",
+      "Accrual": "Earning",
+      "Reversal": "Reversal",
+      "Active": "Active",
+      "Cancelled": "Cancelled",
+      "limited": "Totals are incomplete. Refresh the statement before paying.",
+      "filtered": "Showing filtered entries. Clear filters to pay from the full balance.",
+      "dateOnly": "Payouts are filtered by date only.",
+      "basis": "Calculation",
+      "PurchaseNetPercent": "Percentage of purchase cost",
+      "PurchaseProfitPercent": "Percentage of positive profit",
+      "SaleFixedAmount": "Fixed sale amount",
+      "SaleNetPercent": "Percentage of net sale",
+      "other": "Other",
+      "rate": "Percentage (%)",
+      "amount": "Amount (EGP)",
+      "method": "Payment method",
+      "pay": "Pay commission",
+      "reference": "Reference (optional)",
+      "confirmPay": "Confirm payout",
+      "paidDone": "Payout recorded.",
+      "reviewPay": "Review payout",
+      "balanceAfter": "Remaining after payment",
+      "fifo": "Payment covers the oldest outstanding earnings first.",
+      "invalidAmount": "Enter an amount within the outstanding balance with up to two decimals.",
+      "more": "Show more",
+      "choose": "Choose…",
+      "onReceipt": "Earned on receipt of each unit, even before the supplier is paid.",
+      "resaleAction": "Resale commission for unit {unit}",
+      "resaleTitle": "Resale commission",
+      "resaleScope": "A new fixed amount for this unit only. Review the beneficiary and amount before confirming.",
+      "resaleUnavailable": "We could not confirm this unit is available. Check its stock status before adding an agreement.",
+      "resaleChanged": "The unit or its agreements changed. Reopen the preview before confirming.",
+      "unitTotal": "Total direct agreements on this unit",
+      "onFixedSale": "Commission is earned per unit once the sale is complete and paid in full. The agreement does not renew automatically if a returned unit is resold.",
+      "future": "This records the agreement only. Percentage commissions on net sales or profit are not yet calculated.",
+      "cancelAgreement": "Cancel agreement",
+      "cancelHint": "Stop future earnings for this agreement. Existing entries and payouts stay on the statement.",
+      "itemCommissions": "Item commissions",
+      "line": "Purchase line",
+      "add": "Add agreement",
+      "pickPerson": "Beneficiary",
+      "unsaved": "Save the changes before choosing a purchase line.",
+      "locked": "An active commission protects this line. Keep its model, product, category, condition, quantity and cost unchanged. You can still edit the selling price or notes.",
+      "invalidRate": "Enter a percentage above 0 and up to 100 with up to two decimal places.",
+      "invalidValue": "Enter a positive amount with up to two decimals.",
+      "preview": "Preview agreement",
+      "estimated": "Estimated per unit",
+      "total": "Total commitment per unit",
+      "proposed": "Proposed",
+      "existing": "Existing",
+      "confirm": "Confirm agreement",
+      "same": "There is a matching agreement. Confirm only if this is a separate obligation.",
+      "conditions": "Applies to each of the {count} units still to receive. A payout is a separate action.",
+      "priceHint": "Estimate uses the listed sale price before discounts and direct expenses.",
+      "hidden": "Financial details are hidden.",
+      "changed": "The purchase or its agreements changed. Reload and review before confirming.",
+      "unknownResult": "Confirmation did not arrive. Retry the same request or close and check the list.",
+      "reopen": "Reload",
+      "lineMissing": "Original line no longer listed",
+      "listHint": "Create agreements inside a saved purchase, before receipt.",
+      "debit": "Payout account",
+      "edit": "Edit",
+      "conflict": "Payout not accepted. Refresh the statement and check the balance.",
+      "uncertain": "The payout result is unknown. Retry the same request or close to check the statement.",
+      "lineLabel": "Line {index} · {model} × {count}",
+      "keyConflict": "This request was already used with different details. Refresh and review the record before starting a new operation.",
+      "paymentsTotal": "Total paid in this period",
+      "paidReversal": "Already paid, for review",
+      "unpaidReversal": "Reversed before payment"
+    },
+    "serialReview": {
+      "title": "Serial numbers before handover",
+      "missing": "Units without a serial number: {count}. Enter each number or explain why it is missing.",
+      "loading": "Checking unit serial numbers…",
+      "failed": "Could not check the units. Retry before handover.",
+      "retry": "Refresh",
+      "restricted": "This account cannot verify serial numbers. Ask inventory staff to check the units before handover.",
+      "serial": "Serial number",
+      "save": "Save serial",
+      "absent": "This unit has no serial number",
+      "reason": "Reason for missing serial",
+      "ask": "Ask inventory staff to enter the serial number if one exists.",
+      "recorded": "Serial number saved.",
+      "saved": "Unit serials reviewed.",
+      "review": "Review serials",
+      "changed": "The units changed. Refresh the order and review serial numbers before handover.",
+      "unit": "Unit {index}",
+      "locked": "Serial changes are unavailable for this order. Check with inventory staff.",
+      "optional": "Units without a serial number: {count}. Record a reason or proceed after review.",
+      "hidden": "Serial recorded · restricted",
+      "needed": "Add a serial number or record a reason for this unit before handover.",
+      "invalid": "Enter a clear reason without control characters."
     }
   },
   "coupon": {
@@ -6817,7 +7747,9 @@
       "BelowMinimum": "The order is below the minimum for this coupon.",
       "UsedUp": "This coupon code has reached its usage limit.",
       "AlreadyUsed": "You have already used this coupon code.",
-      "Other": "This coupon code is not valid."
+      "Other": "This coupon code is not valid.",
+      "NotCombinableWithOffers": "This coupon cannot be combined with the current offer.",
+      "DiscountNotAllowed": "This discount is unavailable for the current cart."
     }
   },
   "sharedBuild": {
@@ -6862,17 +7794,19 @@
     "open": "View the build"
   },
   "feedback": {
-    "title": "Complaints and suggestions",
-    "lead": "Your opinion matters. Send us a complaint or a suggestion and we will reply in writing.",
-    "label": "Complaints and suggestions form",
+    "title": "Report an issue or share feedback",
+    "lead": "Choose a message type. You’ll get a reference number after you send it.",
+    "label": "Report an issue, complain or make a suggestion",
     "kind": "Type of message",
     "kinds": {
       "Complaint": "Complaint",
-      "Suggestion": "Suggestion"
+      "Suggestion": "Suggestion",
+      "Support": "Website issue"
     },
     "kindNotes": {
-      "Complaint": "A problem you had with us",
-      "Suggestion": "An idea to improve our service"
+      "Complaint": "An issue with an order or service",
+      "Suggestion": "An idea to improve our service",
+      "Support": "An error or a step that won’t finish"
     },
     "name": "Name",
     "phone": "Mobile number",
@@ -6891,15 +7825,17 @@
       "failed": "We could not send your message right now. Please try again in a moment."
     },
     "sent": {
-      "title": "We received your message",
-      "Complaint": "Your complaint reached us",
-      "Suggestion": "Your suggestion reached us",
-      "code": "Reference:",
+      "Complaint": "We received your complaint",
+      "Suggestion": "We received your suggestion",
+      "code": "Follow-up reference",
       "replyInAccount": "We will reply in writing, and the reply will appear in your account under “My own requests”.",
-      "replyByPhone": "We will contact you on the mobile number you entered. Sign in to find our reply in your account.",
+      "replyByPhone": "Keep the reference number. Our team can contact you on the number you provided.",
       "open": "Open my own requests",
-      "signIn": "Sign in"
-    }
+      "Support": "We received your report"
+    },
+    "supportHint": "Include the page and the step that failed in at least 10 characters. Leave out sign-in codes and payment details.",
+    "notice": "We’ve just launched. Something not working? Tell us",
+    "dismiss": "Dismiss feedback notice"
   },
   "documentImage": {
     "zoom": "Enlarge document",
@@ -6966,7 +7902,7 @@
       "contactWhatsApp": "Contact on WhatsApp",
       "faq": "FAQ",
       "services": "Shop Services",
-      "feedback": "Complaints and Feedback",
+      "feedback": "Report an issue or share feedback",
       "warranty": "Warranty Lookup",
       "contact": "Contact"
     },
@@ -7068,5 +8004,100 @@
       "body": "Check back soon or browse our full catalog of new and used PC parts.",
       "browse": "Browse All Products"
     }
+  },
+  "trackingReceipt": {
+    "title": "Transfer receipt",
+    "approved": "Receipt approved",
+    "rejected": "Receipt rejected",
+    "retry": "Attach a clearer picture of the transfer receipt.",
+    "pending": "Receipt under review",
+    "hint": "If you paid by InstaPay, mobile wallet or bank transfer, attach a picture of the receipt for review.",
+    "failed": "Could not upload the receipt. Check the image and try again.",
+    "uploading": "Uploading…",
+    "replace": "Replace receipt",
+    "upload": "Upload receipt"
+  },
+  "fullScreenScanner": {
+    "ocrSerial": "OCR Serial",
+    "ocrPart": "OCR Part No",
+    "ocrText": "OCR Text",
+    "serialBarcode": "Exact Serial Barcode",
+    "partNumber": "Part No",
+    "barcode": "Barcode",
+    "candidatesFound": "Found {count} codes — tap the Serial No:",
+    "bridgeFailed": "Could not start phone link — make sure you are signed in as staff.",
+    "checkingText": "Checking barcode & printed text...",
+    "unclearSerial": "No clear serial read — center only the code inside the scan box.",
+    "decodingBarcode": "Decoding barcode...",
+    "readingPhotoText": "No barcode found — reading printed text (OCR)...",
+    "unclearPhoto": "No barcode or serial found — move closer with good lighting.",
+    "photoFailed": "Could not read photo, try again.",
+    "dialogLabel": "Barcode & Serial Scanner",
+    "close": "Close",
+    "title": "Serial & Barcode Scanner",
+    "liveActive": "Live auto-scan active",
+    "zoomCamera": "Toggle camera zoom",
+    "toggleFlash": "Toggle flashlight",
+    "muteBeep": "Mute beep",
+    "enableBeep": "Enable beep",
+    "alignBarcode": "Align barcode bars along the red line",
+    "permissionBlocked": "Camera permission is blocked",
+    "permissionSettings": "Tap the lock icon next to the address bar.",
+    "permissionAllow": "Switch Camera to Allow — it will open automatically.",
+    "cameraStarting": "Starting camera...",
+    "cameraBusy": "Camera is busy in another app.",
+    "noCamera": "No camera found. Upload a photo or enter the code manually.",
+    "insecureCamera": "Live camera requires HTTPS.",
+    "unavailableCamera": "Camera unavailable. Upload a photo or enter the code manually.",
+    "retry": "Retry",
+    "pairPhone": "Pair Phone as Live PC Scanner",
+    "pairDetails": "The pairing link expires after 15 minutes. No sign-in is required on the phone.",
+    "creatingLink": "Creating secure link...",
+    "backToCamera": "Back to camera",
+    "phoneConnected": "Phone connected! Scan barcodes to send them here instantly",
+    "scanPairingQr": "Scan this QR with any phone camera to start scanning",
+    "manualTitle": "Enter serial number",
+    "manualHelp": "Any USB/Bluetooth laser scanner types right into this field with automatic Arabic keyboard layout recovery.",
+    "manualPlaceholder": "Serial number",
+    "apply": "Apply",
+    "editSerial": "Edit serial...",
+    "useCode": "Use",
+    "clear": "Clear",
+    "scanned": "Scanned ({count}):",
+    "camera": "Camera",
+    "busy": "Busy...",
+    "snapPhoto": "Photo",
+    "textOcr": "Read text",
+    "phoneQr": "Phone QR",
+    "laserOrType": "Manual",
+    "done": "Done",
+    "eanUpc": "EAN / UPC",
+    "pairQrAlt": "Phone scanner pairing QR code",
+    "zoomValue": "{zoom}×",
+    "bridgeExpired": "This pairing has ended. Create a new QR code and pair your phone again.",
+    "bridgeRetry": "Reconnecting to the scanner. Wait before scanning another item.",
+    "bridgeLost": "Could not reconnect. Check the last code received before starting a new session.",
+    "newPair": "Create new QR code",
+    "scanLabel": "Scan barcode or serial number",
+    "scanButton": "Scan"
+  },
+  "remoteScanner": {
+    "checking": "Connecting to computer…",
+    "expiredTitle": "Scanning session expired",
+    "expired": "The pairing expired or was closed. Open a new pairing code on the computer.",
+    "fullTitle": "Session is full",
+    "full": "The session reached 200 scans. The last code was not sent. Open a new session on the computer and scan it again.",
+    "invalidTitle": "Code not accepted",
+    "invalid": "The code was not sent. Scan a valid code of up to 64 characters.",
+    "offlineTitle": "Connection unconfirmed",
+    "offline": "Check the last scan on the computer before retrying to avoid sending it twice.",
+    "sent": "Sent to computer · {code}",
+    "count": "Connected · {count} sent",
+    "connected": "Connected to computer. Scan a barcode to send it.",
+    "retry": "Reconnect"
+  },
+  "offerDetails": {
+    "perUnit": "Offer per unit",
+    "badge": "Offer"
   }
 }

@@ -7,16 +7,11 @@ using HardwareStore.Modules.Storefront;
 /// </summary>
 public sealed class MediaWatermarkSource(StoreSettingsService settings, ICatalogMediaStorage storage)
 {
-    public Task<ImageWatermark?> ForPhotosAsync(CancellationToken cancellationToken) => LoadAsync(articles: false, cancellationToken);
-
-    /// <summary>Articles are watermarked only when the owner asked for it (<c>ApplyToArticles</c>).</summary>
-    public Task<ImageWatermark?> ForArticlesAsync(CancellationToken cancellationToken) => LoadAsync(articles: true, cancellationToken);
-
-    private async Task<ImageWatermark?> LoadAsync(bool articles, CancellationToken cancellationToken)
+    public async Task<ImageWatermark?> ForPhotosAsync(CancellationToken cancellationToken)
     {
         var view = await settings.GetAdminAsync(cancellationToken);
         var watermark = view.Watermark;
-        if (!watermark.Enabled || (articles && !watermark.ApplyToArticles)) return null;
+        if (!watermark.Enabled) return null;
         var key = view.Logos.WatermarkSourceKey;
         if (key is null || !storage.Exists(key)) return null;
         await using var stream = storage.OpenRead(key);

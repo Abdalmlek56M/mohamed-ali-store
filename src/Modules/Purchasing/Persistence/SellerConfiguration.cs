@@ -20,6 +20,10 @@ internal sealed class SellerConfiguration : IEntityTypeConfiguration<Seller>
         e.Property(x => x.Area).HasColumnName("area").HasMaxLength(SellerRules.MaxAreaLength);
         e.Property(x => x.Source).HasColumnName("source").HasMaxLength(SellerRules.MaxSourceLength);
         e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(SellerRules.MaxNotesLength);
+        e.Property(x => x.PersonId).HasColumnName("person_id");
+        e.Property(x => x.PersonLinkedAtUtc).HasColumnName("person_linked_at_utc").HasColumnType("timestamp with time zone");
+        e.Property(x => x.PersonLinkedByUserAccountId).HasColumnName("person_linked_by_user_account_id");
+        e.HasIndex(x => x.PersonId).IsUnique().HasDatabaseName("ux_sellers_person").HasFilter("person_id IS NOT NULL");
         e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();

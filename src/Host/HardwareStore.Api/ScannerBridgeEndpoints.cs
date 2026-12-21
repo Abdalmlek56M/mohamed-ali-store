@@ -77,13 +77,19 @@ public static class ScannerBridgeEndpoints
         return status is null ? TypedResults.NotFound() : TypedResults.Ok(status);
     }
 
-    private static Results<Ok<ScannerPushResult>, NotFound, BadRequest> PushMobileCodeAsync(
+    private static Results<Ok<ScannerPushResult>, NotFound, BadRequest, Conflict> PushMobileCodeAsync(
         string token, ScannerPushRequest request, HttpContext context, ScannerBridgeService bridge)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (string.IsNullOrWhiteSpace(request.Code) || request.Code.Trim().Length > 64)
             return TypedResults.BadRequest();
-        var result = bridge.PushCode(token, request.Code);
-        return result is null ? TypedResults.NotFound() : TypedResults.Ok(result);
+        var outcome = bridge.PushCode(token, request.Code);
+        return outcome.Status switch
+        {
+            ScannerPushStatus.Ok => TypedResults.Ok(outcome.Result!),
+            ScannerPushStatus.InvalidCode => TypedResults.BadRequest(),
+            ScannerPushStatus.CapacityReached => TypedResults.Conflict(),
+            _ => TypedResults.NotFound()
+        };
     }
 }

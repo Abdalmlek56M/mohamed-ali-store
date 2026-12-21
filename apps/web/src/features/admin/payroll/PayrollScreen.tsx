@@ -29,6 +29,8 @@ import {
   type StaffPayrollRosterRow
 } from "./payroll-api";
 import {
+  canDisbursePayroll,
+  canPaySalary,
   computeNetPay,
   currentMonthKey,
   monthKeyToDateOnly,
@@ -73,13 +75,14 @@ export function PayrollScreen() {
   const { has } = usePermissions();
   const canManage = has("Finance.ManageExpenses");
   const canViewVaults = has("Finance.ViewVaults");
+  const canDisburse = canDisbursePayroll(has);
   const [today] = useState(() => cairoToday(new Date()));
   const thisMonth = useMemo(() => currentMonthKey(today), [today]);
 
   const load = useCallback(async () => {
     const [roster, accounts] = await Promise.all([
       fetchPayrollRoster(),
-      canViewVaults ? fetchMoneyAccounts().catch(() => []) : Promise.resolve([])
+      canViewVaults ? fetchMoneyAccounts() : Promise.resolve([])
     ]);
     return { roster, accounts };
   }, [canViewVaults]);
@@ -156,10 +159,10 @@ export function PayrollScreen() {
       key: "thisMonth",
       header: t("columns.thisMonth"),
       cell: (row) => {
-        if (!row.salary || !row.salary.isActive || row.salary.baseMonthlySalary <= 0) {
+        if (!row.isActive || !row.salary || !row.salary.isActive || row.salary.baseMonthlySalary <= 0) {
           return <Badge tone="neutral">{t("status.unset")}</Badge>;
         }
-        const paid = Boolean(row.salary.lastPaidMonth && row.salary.lastPaidMonth >= expectedDate);
+        const paid = row.salary.lastPaidMonth === expectedDate;
         return paid
           ? <Badge tone="success">{t("status.paid")}</Badge>
           : <Badge tone="warning">{t("status.due")}</Badge>;
@@ -186,9 +189,11 @@ export function PayrollScreen() {
               <Button size="sm" variant="secondary" iconStart={Pencil} onClick={() => setEditing(row)}>
                 {t("actions.configure")}
               </Button>
-              <Button size="sm" variant="primary" iconStart={Banknote} onClick={() => setPaying(row)}>
-                {t("actions.pay")}
-              </Button>
+              {canDisburse && canPaySalary(row) ? (
+                <Button size="sm" variant="primary" iconStart={Banknote} onClick={() => setPaying(row)}>
+                  {t("actions.pay")}
+                </Button>
+              ) : null}
             </>
           ) : null}
           <Button size="sm" variant="ghost" iconStart={History} onClick={() => setHistoryOf(row)}>
@@ -220,22 +225,22 @@ export function PayrollScreen() {
         empty={t("empty")}
       />
 
-      {editing ? (
+      {editing && canManage ? (
         <EditSalaryDialog
           row={editing}
           accounts={accounts}
           canSeeVaults={canViewVaults}
+          canDisburse={canDisburse}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); reload(); }}
         />
       ) : null}
 
-      {paying ? (
+      {paying && canDisburse ? (
         <PaySalaryDialog
           row={paying}
           monthKey={thisMonth}
           accounts={accounts}
-          canSeeVaults={canViewVaults}
           onClose={() => setPaying(null)}
           onPaid={() => { setPaying(null); reload(); }}
         />
@@ -255,12 +260,14 @@ function EditSalaryDialog({
   row,
   accounts,
   canSeeVaults,
+  canDisburse,
   onClose,
   onSaved
 }: {
   row: StaffPayrollRosterRow;
   accounts: readonly MoneyAccount[];
   canSeeVaults: boolean;
+  canDisburse: boolean;
   onClose: () => void;
   onSaved: () => void;
 }) {
@@ -268,12 +275,15 @@ function EditSalaryDialog({
   const submit = useSubmit();
   const [form, setForm] = useState<SalaryFormState>(() => toSalaryForm(row.salary));
   const set = (patch: Partial<SalaryFormState>) => setForm((c) => ({ ...c, ...patch }));
-  const valid = salaryFormValid(form);
+  const valid = salaryFormValid(form) && (!form.autoPostMonthly || (
+    canDisburse && accounts.some((account) => account.id === form.defaultMoneyAccountId && account.isActive)
+  ));
 
   async function save() {
     if (!valid) return;
-    await submit.run(async () => {
-      await upsertStaffSalary(row.userAccountId, toSalaryBody(form));
+    const body = toSalaryBody(form);
+    await submit.run(async (headers) => {
+      await upsertStaffSalary(row.userAccountId, body, headers);
       onSaved();
     }, t("saved"));
   }
@@ -294,7 +304,9 @@ function EditSalaryDialog({
               name="defaultMoneyAccountId"
               value={form.defaultMoneyAccountId}
               onChange={(defaultMoneyAccountId) => set({ defaultMoneyAccountId })}
-              options={[{ value: "", label: t("defaultCash") }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
+              options={[{ value: "", label: t("chooseAccount") }, ...accounts.filter((account) => account.isActive || account.id === form.defaultMoneyAccountId).map((account) => ({
+                value: account.id, label: account.name, disabled: !account.isActive
+              }))]}
             />
           ) : null}
         </div>
@@ -302,6 +314,7 @@ function EditSalaryDialog({
           <input
             type="checkbox"
             checked={form.autoPostMonthly}
+            disabled={!canDisburse && !form.autoPostMonthly}
             onChange={(e) => set({ autoPostMonthly: e.target.checked })}
             className="mt-0.5 size-4 accent-primary"
           />
@@ -310,7 +323,7 @@ function EditSalaryDialog({
               <CalendarClock className="size-4 text-primary" aria-hidden="true" />
               {t("autoPost")}
             </span>
-            <span className="text-xs text-text-2">{t("autoPostHint")}</span>
+            <span className="text-xs text-text-2">{t(canDisburse ? "autoPostHint" : "autoPostPermission")}</span>
           </span>
         </label>
         <label className="flex cursor-pointer items-center gap-2 text-small">
@@ -334,14 +347,12 @@ function PaySalaryDialog({
   row,
   monthKey,
   accounts,
-  canSeeVaults,
   onClose,
   onPaid
 }: {
   row: StaffPayrollRosterRow;
   monthKey: string;
   accounts: readonly MoneyAccount[];
-  canSeeVaults: boolean;
   onClose: () => void;
   onPaid: () => void;
 }) {
@@ -350,13 +361,19 @@ function PaySalaryDialog({
   const submit = useSubmit();
   const [form, setForm] = useState<PayFormState>(() => toPayForm(row.salary, monthKey));
   const set = (patch: Partial<PayFormState>) => setForm((c) => ({ ...c, ...patch }));
+  const loadPayments = useCallback(() => fetchStaffPayrollPayments(row.userAccountId), [row.userAccountId]);
+  const { state: payments, reload: reloadPayments } = useLoad(loadPayments);
+  const paid = payments.status === "ready" && payments.data.some((entry) => entry.payrollMonth === monthKeyToDateOnly(form.payrollMonth));
+  const hiredAt = row.salary?.hiredAt ?? null;
   const net = computeNetPay(form);
-  const valid = payFormValid(form);
+  const valid = payments.status === "ready" && !paid && payFormValid(form, monthKey, hiredAt)
+    && accounts.some((account) => account.id === form.moneyAccountId && account.isActive);
 
   async function disburse() {
     if (!valid) return;
-    await submit.run(async () => {
-      await payStaffSalary(row.userAccountId, toPayBody(form));
+    const body = toPayBody(form);
+    await submit.run(async (headers) => {
+      await payStaffSalary(row.userAccountId, body, headers);
       onPaid();
     }, t("paid"));
   }
@@ -366,19 +383,20 @@ function PaySalaryDialog({
       <form className="flex flex-col gap-3" onSubmit={(e) => { e.preventDefault(); void disburse(); }}>
         <p className="m-0 text-xs text-text-2">{t("hint")}</p>
         <div className="grid gap-3 sm:grid-cols-2">
-          <TextField label={t("month")} name="payrollMonth" type="month" ltr required value={form.payrollMonth} onChange={(payrollMonth) => set({ payrollMonth })} />
-          {canSeeVaults ? (
+          <TextField label={t("month")} name="payrollMonth" type="month" ltr required min={hiredAt?.slice(0, 7)} max={monthKey}
+            value={form.payrollMonth} onChange={(payrollMonth) => set({ payrollMonth })} />
             <SelectField
               label={t("account")}
               name="moneyAccountId"
               value={form.moneyAccountId}
               onChange={(moneyAccountId) => set({ moneyAccountId })}
-              options={[{ value: "", label: t("defaultCash") }, ...accounts.map((a) => ({ value: a.id, label: a.name }))]}
+              options={[{ value: "", label: t("chooseAccount") }, ...accounts.filter((account) => account.isActive).map((account) => ({
+                value: account.id, label: account.name
+              }))]}
             />
-          ) : null}
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
-          <TextField label={t("base")} name="baseAmount" type="number" min="0" step="0.01" ltr required value={form.baseAmount} onChange={(baseAmount) => set({ baseAmount })} />
+          <TextField label={t("base")} name="baseAmount" type="number" ltr readOnly value={form.baseAmount} onChange={() => undefined} />
           <TextField label={t("bonus")} name="bonusAmount" type="number" min="0" step="0.01" ltr value={form.bonusAmount} onChange={(bonusAmount) => set({ bonusAmount })} />
           <TextField label={t("deduction")} name="deductionAmount" type="number" min="0" step="0.01" ltr value={form.deductionAmount} onChange={(deductionAmount) => set({ deductionAmount })} />
         </div>
@@ -386,7 +404,9 @@ function PaySalaryDialog({
           <span className="text-small font-semibold text-text">{t("netTotal")}</span>
           <b className="font-price text-h3 text-primary">{formatEgp(Math.max(0, net), locale)}</b>
         </div>
-        <TextField label={t("note")} name="note" value={form.note} onChange={(note) => set({ note })} placeholder={t("notePlaceholder")} />
+        <TextField label={t("note")} name="note" value={form.note} onChange={(note) => set({ note })} maxLength={500} hint={t("noteRequired")} />
+        {payments.status === "error" ? <Button variant="ghost" onClick={reloadPayments}>{t("retryHistory")}</Button> : null}
+        {paid ? <FormMessage message={t("alreadyPaid")} /> : null}
         <FormMessage message={submit.errors.general} />
         <div className="flex flex-wrap justify-end gap-2 pt-1">
           <Button variant="ghost" onClick={onClose}>{t("cancel")}</Button>

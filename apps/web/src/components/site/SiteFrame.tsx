@@ -33,8 +33,8 @@ function socialLinks(storefront: StorefrontData, t: Translate): SocialLink[] {
 }
 
 /** Storefront frame: providers, the bars above the page, the footer, the "added to cart" toast. */
-export async function SiteFrame({ children }: { children: ReactNode }) {
-  const [storefront, locale, t, tp, policies] = await Promise.all([
+export async function SiteFrame({ children, previewLayout }: { children: ReactNode; previewLayout?: StorefrontData["layout"] }) {
+  const [published, locale, t, tp, policies] = await Promise.all([
     loadStorefront(),
     getLocale(),
     getTranslations("site"),
@@ -42,6 +42,7 @@ export async function SiteFrame({ children }: { children: ReactNode }) {
     publishedPolicySlugs()
   ]);
 
+  const storefront = previewLayout ? { ...published, layout: previewLayout } : published;
   const phoneLink = findLink(storefront.contactLinks, Platform.Phone);
   const whatsAppDigits = whatsAppNumber(storefront.contactLinks);
   const phone = phoneLink ? { label: displayPhone(phoneLink.value), href: contactHref(phoneLink) } : undefined;

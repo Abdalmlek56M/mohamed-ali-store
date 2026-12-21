@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND_NAME } from "@/lib/seo/brand";
 import { Columns3, FileText, Printer, RotateCw, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -123,6 +124,16 @@ export function ExportPrintSheet({
 
   const computedKpis = useMemo<ReportKpi[]>(() => {
     if (kpis && kpis.length > 0) return kpis;
+    if (dataset === "business-report") {
+      const summary = ["gross sales", "refunds", "net item profit", "store net result"];
+      return summary.flatMap(column => {
+        const total = totals.find(item => item.column === column);
+        if (!total) return [];
+        const result = column === "store net result" || column === "net item profit";
+        const tone: ReportKpi["tone"] = result && total.sum !== 0 ? total.sum > 0 ? "success" : "danger" : "default";
+        return [{ label: names[columnKey(column)] ?? column, value: formatEgp(total.sum, locale), tone }];
+      });
+    }
     const list: ReportKpi[] = [
       {
         label: isAr ? "إجمالي السجلات" : "Total Records",
@@ -140,7 +151,7 @@ export function ExportPrintSheet({
       });
     }
     return list;
-  }, [kpis, isAr, sheet.rows.length, totals, locale, names]);
+  }, [dataset, kpis, isAr, sheet.rows.length, totals, locale, names]);
 
   const reportRef = useMemo(() => {
     const stamp = generatedAtUtc.replace(/\D/g, "").slice(2, 12);
@@ -291,7 +302,7 @@ export function ExportPrintSheet({
               <div className="flex flex-col gap-1.5">
                 <BrandLogo size="sm" />
                 <span className="text-[11px] font-medium tracking-wide text-[#9DB0C8]">
-                  Mohamed Ali Computer Store · {isAr ? "تقرير نظام رسمي" : "Official System Report"}
+                  {BRAND_NAME} · {isAr ? "تقرير نظام رسمي" : "Official System Report"}
                 </span>
               </div>
               <div className="flex flex-col items-end gap-1 text-end">
@@ -459,7 +470,7 @@ export function ExportPrintSheet({
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#E9EDF2] pt-2.5 text-[10px] text-[#66768C]">
-                <span>Mohamed Ali Computer Store — {isAr ? "مستند إلكتروني معتمد من نظام الإدارة" : "Official ERP System Report"}</span>
+                <span>{BRAND_NAME} — {isAr ? "مستند إلكتروني معتمد من نظام الإدارة" : "Official ERP System Report"}</span>
                 <span dir="ltr" className="font-mono">{reportRef}</span>
               </div>
             </footer>

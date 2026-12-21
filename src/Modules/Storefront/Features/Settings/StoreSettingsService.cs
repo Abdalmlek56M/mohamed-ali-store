@@ -21,7 +21,7 @@ public sealed class StoreSettingsService(
     {
         var (row, _) = await LoadAsync(cancellationToken);
         return new StoreSettingsPublicView(row.StoreInfo, row.ContactLinks.Links.Where(link => link.ShowOnSite).ToArray(),
-            row.Shipping, row.Payment, row.Controls.WithResolvedSections(), row.WhatsAppTemplates, row.Reviews, row.Language,
+            row.Shipping, row.Payment, row.Controls.WithResolvedSections(), row.WhatsAppTemplates, EffectiveReviews(row), row.Language,
             row.LeadSources.Sources, row.Logos.StoreLogoKey, row.Sales.ToPriceLabels());
     }
 
@@ -53,6 +53,8 @@ public sealed class StoreSettingsService(
     {
         if (value is null)
             throw new StorefrontException(400, "Settings value is required.");
+        if (!ReviewSettings.AvailableForLaunch && value is ReviewSettings { Enabled: true })
+            throw new StorefrontException(409, "Reviews are not available for this release.");
         var normalized = value.Normalize();
         var change = await ChangeAsync(rowVersion, actorUserId, "Storefront.SettingsUpdated", new { section = T.Key },
             row =>
@@ -122,9 +124,12 @@ public sealed class StoreSettingsService(
         return new StoreLogoChange(AdminView(row, row.RowVersion), previousKey);
     }
 
+    private static ReviewSettings EffectiveReviews(StoreSettings row) =>
+        ReviewSettings.AvailableForLaunch ? row.Reviews : row.Reviews with { Enabled = false };
+
     private static StoreSettingsAdminView AdminView(StoreSettings row, long rowVersion) =>
-        new(row.StoreInfo, row.ContactLinks, row.Shipping, row.Payment, row.Watermark, row.Controls.WithResolvedSections(),
-            row.WhatsAppTemplates, row.Reviews, row.Language, row.Invoice, row.LeadSources, row.WarrantyOptions,
+        new(row.StoreInfo, row.ContactLinks, row.Shipping, row.Payment, row.Watermark with { ApplyToArticles = false }, row.Controls.WithResolvedSections(),
+            row.WhatsAppTemplates, EffectiveReviews(row), row.Language, row.Invoice, row.LeadSources, row.WarrantyOptions,
             row.Sales, row.Logos, row.Backup, rowVersion);
 
     private async Task<(StoreSettings Row, long RowVersion)> LoadAsync(CancellationToken cancellationToken)

@@ -9,7 +9,11 @@ public sealed class StoreOrder
     public Guid Id { get; set; }
     public required string Reference { get; set; }
     public required string TrackingToken { get; set; }
+    public string? CheckoutIdempotencyKey { get; set; }
+    public string? CheckoutRequestHash { get; set; }
     public Guid? UserAccountId { get; set; }
+    public Guid? PosSupplierId { get; set; }
+    public Guid? PosSupplierPersonId { get; set; }
     public string Channel { get; set; } = OrderChannel.Online;
     public required string CustomerName { get; set; }
     /// <summary>Digits only.</summary>
@@ -77,6 +81,7 @@ public sealed class StoreOrder
     public ICollection<OrderItem> Items { get; set; } = new List<OrderItem>();
     public ICollection<OrderEvent> Events { get; set; } = new List<OrderEvent>();
     public ICollection<OrderPayment> Payments { get; set; } = new List<OrderPayment>();
+    public ICollection<OrderPreDeliveryRefund> PreDeliveryRefunds { get; set; } = new List<OrderPreDeliveryRefund>();
 }
 
 /// <summary>Money received for an order (a POS sale can be split over several methods).</summary>
@@ -89,7 +94,21 @@ public sealed class OrderPayment
     public string? Note { get; set; }
     /// <summary>The account the money went into; null for payments recorded before accounts existed.</summary>
     public Guid? MoneyAccountId { get; set; }
+    public string? IdempotencyKey { get; set; }
     public Guid? ActorUserAccountId { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+}
+
+/// <summary>Full remaining net-collected refund disbursed before delivery so a paid open order can be cancelled (P06-DEC-02).</summary>
+public sealed class OrderPreDeliveryRefund
+{
+    public Guid Id { get; set; }
+    public Guid OrderId { get; set; }
+    public Guid MoneyAccountId { get; set; }
+    public decimal Amount { get; set; }
+    public required string Reason { get; set; }
+    public string? IdempotencyKey { get; set; }
+    public Guid ActorUserAccountId { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 }
 
@@ -124,6 +143,18 @@ public sealed class OrderItem
     public decimal UnitPrice { get; set; }
     public decimal LineTotal { get; set; }
     public decimal DiscountAmount { get; set; }
+    /// <summary>Shown unit price at purchase time before any active offer (DEC-02); null for legacy pre-M82 orders.</summary>
+    public decimal? OriginalUnitPrice { get; set; }
+    /// <summary>Effective unit offer price frozen at purchase time after OfferPriceFloor (DEC-02); null when no offer applied or for legacy orders.</summary>
+    public decimal? OfferUnitPrice { get; set; }
+    /// <summary>Total line discount from the frozen offer at purchase time ((OriginalUnitPrice - OfferUnitPrice) * Quantity); null when no offer applied or for legacy orders.</summary>
+    public decimal? OfferDiscountAmount { get; set; }
+    /// <summary>Logical reference to the Storefront offer applied at purchase time (DEC-02); null when no offer applied or for legacy orders.</summary>
+    public Guid? OfferId { get; set; }
+    public string? OfferTitleArSnapshot { get; set; }
+    public string? OfferTitleEnSnapshot { get; set; }
+    /// <summary>UTC timestamp when the offer was applied at purchase time (DEC-02); null when no offer applied or for legacy orders.</summary>
+    public DateTimeOffset? OfferAppliedAtUtc { get; set; }
     public decimal DirectExpenseAmount { get; set; }
     public string? DirectExpenseNote { get; set; }
     public decimal UnitCostSnapshot { get; set; }
@@ -146,6 +177,18 @@ public sealed class OrderItemComponent
     /// <summary>Warranty of this unit as sold (taken when stock was claimed); null label = no warranty.</summary>
     public string? WarrantyLabel { get; set; }
     public int? WarrantyMonths { get; set; }
+    /// <summary>Serial number frozen at invoice issuance (delivery); null when the unit genuinely had no serial. Never fabricated.</summary>
+    public string? SerialNumberSnapshot { get; set; }
+    /// <summary>When <see cref="SerialNumberSnapshot"/> was captured at delivery; null for pre-delivery or legacy pre-snapshot rows.</summary>
+    public DateTimeOffset? SerialSnapshotCapturedAtUtc { get; set; }
+    /// <summary>Frozen unit identity printed on the invoice: code, name, condition, category id and name (jsonb, P08-DEC-02); null on legacy pre-M88 rows.</summary>
+    public string? PartSnapshot { get; set; }
+    /// <summary>When <see cref="PartSnapshot"/> was captured at delivery; null for pre-delivery or legacy pre-M88 rows.</summary>
+    public DateTimeOffset? PartSnapshotCapturedAtUtc { get; set; }
+    /// <summary>Internal staff reason explaining why this unit was delivered without a serial number; never exposed to customers.</summary>
+    public string? MissingSerialReason { get; set; }
+    public Guid? MissingSerialRecordedByUserAccountId { get; set; }
+    public DateTimeOffset? MissingSerialRecordedAtUtc { get; set; }
     public OrderItem OrderItem { get; set; } = null!;
 }
 

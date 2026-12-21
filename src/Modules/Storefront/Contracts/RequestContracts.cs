@@ -6,7 +6,8 @@ public sealed record CustomerRequestSubmission(string? Type, string? Name, strin
     string? ServiceKind, DateOnly? PreferredDate, string? Website, string? Condition = null);
 
 /// <summary>
-/// The code shown to the customer; null when the honeypot was filled (nothing was stored). <paramref name="PhotoUploadToken"/> lets the
+/// The reference the customer can quote to the store. The reference alone grants no access to the request. It is null when the
+/// honeypot was filled (nothing was stored). <paramref name="PhotoUploadToken"/> lets the
 /// customer attach photos for a short time; only request types that accept photos get one.
 /// </summary>
 public sealed record CustomerRequestReceipt(string? Code, string? PhotoUploadToken = null);

@@ -9,7 +9,7 @@ public sealed class RequestFollowUpService(
     TimeProvider timeProvider)
 {
     public Task<CustomerRequestView> SetStatusAsync(Guid id, string? status, long rowVersion, CancellationToken cancellationToken = default) =>
-        UpdateAsync(id, rowVersion, (request, now) =>
+        UpdateAsync(id, rowVersion, (_, request, now) =>
         {
             CustomerRequestRules.EnsureCanSetStatus(request, status);
             CustomerRequestRules.SetStatus(request, status!, now);
@@ -18,7 +18,7 @@ public sealed class RequestFollowUpService(
     /// <summary>Records the offer (a revised offer is allowed after a rejection) and moves the request to Offered.</summary>
     public Task<CustomerRequestView> OfferAsync(Guid id, decimal offerAmount, decimal? expectedResale, long rowVersion,
         CancellationToken cancellationToken = default) =>
-        UpdateAsync(id, rowVersion, (request, now) =>
+        UpdateAsync(id, rowVersion, (_, request, now) =>
         {
             CustomerRequestRules.EnsureCanOffer(request);
             CustomerRequestRules.CheckOfferAmounts(offerAmount, expectedResale);
@@ -28,20 +28,25 @@ public sealed class RequestFollowUpService(
         }, cancellationToken);
 
     public Task<CustomerRequestView> DecideAsync(Guid id, string? decision, long rowVersion, CancellationToken cancellationToken = default) =>
-        UpdateAsync(id, rowVersion, (request, now) =>
+        UpdateAsync(id, rowVersion, (_, request, now) =>
         {
             CustomerRequestRules.EnsureCanDecide(request, decision);
             CustomerRequestRules.SetStatus(request, decision!, now);
         }, cancellationToken);
 
-    /// <summary>Writes the store's answer; the customer reads it in their account (the host adds the bell entry).</summary>
+    /// <summary>Saves the store's answer and the customer account's bell entry together.</summary>
     public Task<CustomerRequestView> ReplyAsync(Guid id, string? reply, long rowVersion, CancellationToken cancellationToken = default) =>
-        UpdateAsync(id, rowVersion, (request, now) => CustomerRequestRules.ApplyReply(request, reply, now), cancellationToken);
+        UpdateAsync(id, rowVersion, (db, request, now) =>
+        {
+            CustomerRequestRules.ApplyReply(request, reply, now);
+            if (request.UserAccountId is { } accountId)
+                CustomerNotificationService.StageRequestReply(db, accountId, request.Code, now);
+        }, cancellationToken);
 
     public Task<CustomerRequestView> SetNoteAsync(Guid id, string? note, long rowVersion, CancellationToken cancellationToken = default)
     {
         var clean = CustomerRequestRules.CheckNote(note);
-        return UpdateAsync(id, rowVersion, (request, _) => request.InternalNote = clean, cancellationToken);
+        return UpdateAsync(id, rowVersion, (_, request, _) => request.InternalNote = clean, cancellationToken);
     }
 
     public async Task<WhatsAppReplyView> WhatsAppReplyAsync(Guid id, CancellationToken cancellationToken = default)
@@ -68,7 +73,7 @@ public sealed class RequestFollowUpService(
 
     /// <summary>The owner sent the WhatsApp message: stamps it and closes the request.</summary>
     public Task<CustomerRequestView> MarkBackInStockSentAsync(Guid id, CancellationToken cancellationToken = default) =>
-        UpdateAsync(id, null, NotifyMeRules.MarkSent, cancellationToken);
+        UpdateAsync(id, null, (_, request, now) => NotifyMeRules.MarkSent(request, now), cancellationToken);
 
     /// <summary>Checks the request can become a purchase (right type, accepted offer, same version) and returns it.</summary>
     public async Task<CustomerRequestView> EnsureConvertibleAsync(Guid id, long rowVersion, CancellationToken cancellationToken = default)
@@ -107,14 +112,14 @@ public sealed class RequestFollowUpService(
         return request.ToView();
     }
 
-    private async Task<CustomerRequestView> UpdateAsync(Guid id, long? rowVersion, Action<CustomerRequest, DateTimeOffset> apply,
+    private async Task<CustomerRequestView> UpdateAsync(Guid id, long? rowVersion, Action<StorefrontDbContext, CustomerRequest, DateTimeOffset> apply,
         CancellationToken cancellationToken)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var request = await db.CustomerRequests.SingleOrDefaultAsync(item => item.Id == id, cancellationToken) ?? throw NotFound();
         if (rowVersion is { } version) EnsureVersion(request, version);
         var now = timeProvider.GetUtcNow().ToUniversalTime();
-        apply(request, now);
+        apply(db, request, now);
         request.UpdatedAtUtc = now;
         request.RowVersion++;
         try

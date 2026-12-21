@@ -8,7 +8,8 @@ public sealed record BuilderPartInput(string? Code, int Quantity = 1)
 
 public sealed record BuilderSlotView(string Slot, string Name, IReadOnlyList<Guid> CategoryIds);
 
-public sealed record BuilderPartView(string Slot, BuilderItemView Item, int Quantity, decimal UnitPrice, decimal LineTotal, bool IsAvailable);
+public sealed record BuilderPartView(string Slot, BuilderItemView Item, int Quantity, decimal UnitPrice, decimal LineTotal, bool IsAvailable,
+    decimal? OriginalUnitPrice = null, decimal? OfferUnitPrice = null, Guid? OfferId = null);
 
 /// <summary>
 /// A checked build. <paramref name="MissingCodes"/> are codes that are no longer published (a saved link keeps working);

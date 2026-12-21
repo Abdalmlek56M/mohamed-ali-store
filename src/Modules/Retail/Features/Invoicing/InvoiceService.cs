@@ -100,27 +100,53 @@ public sealed class InvoiceService(IDbContextFactory<RetailDbContext> contextFac
             .ToDictionary(w => (w.OrderItemId, w.UnitId));
         var buildIds = order.Items.Where(item => item.AssemblyId is not null).Select(item => item.AssemblyId!.Value).Distinct().ToList();
         var buildCodes = await db.Assemblies.AsNoTracking().Where(a => buildIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.Code, cancellationToken);
+        var returnedStock = await db.ReturnedSaleStockAsync(order.Id, cancellationToken);
         var now = timeProvider.GetUtcNow();
-        var lines = order.Items.OrderBy(item => item.Id).Select(item => Line(item, units, warranties, buildCodes, now)).ToList();
+        var lines = order.Items.OrderBy(item => item.Id).Select(item => Line(item, units, warranties, buildCodes, returnedStock, now)).ToList();
         return new InvoiceView(invoice.Number, InvoiceRules.Kind(order), InvoiceRules.Status(order.Status), invoice.IssuedAtUtc, order.Reference,
             order.CustomerName, order.PhoneNumber, OrderMapping.AddressOf(order), order.FulfillmentMethod, order.PaymentMethod, invoice.SellerName,
             lines, lines.Sum(line => line.LineTotal), lines.Sum(line => line.Discount), order.DeliveryFee, order.Total, order.PaidAmount,
-            OrderRules.Remaining(order), order.RefundedAmount, invoice.AccessToken);
+            OrderRules.Remaining(order), order.RefundedAmount, invoice.AccessToken, InvoiceSnapshots.ReadIssuer(invoice.IssuerSnapshot));
     }
 
     private static InvoiceLineView Line(OrderItem item, Dictionary<Guid, InventoryUnit> units, Dictionary<(Guid, Guid), Warranty> warranties,
-        Dictionary<Guid, string> buildCodes, DateTimeOffset now)
+        Dictionary<Guid, string> buildCodes, Dictionary<(Guid, Guid), ReturnedSaleStock> returnedStock, DateTimeOffset now)
     {
         var parts = item.Components.Select(component =>
         {
             var unit = units[component.UnitId];
             warranties.TryGetValue((item.Id, component.UnitId), out var warranty);
-            return new InvoicePartView(unit.StockItem.Code, unit.Name, unit.Condition, unit.SerialNumber, warranty?.Label ?? component.WarrantyLabel,
-                warranty?.EndsAtUtc, warranty is null ? null : WarrantyRules.Status(warranty, now), unit.StockItem.CategoryId, null);
-        }).OrderBy(part => part.Code).ToList();
+            returnedStock.TryGetValue((item.Id, component.UnitId), out var historicStock);
+            // Use the issuance-time snapshot whenever captured; for legacy pre-snapshot invoices, prefer the warranty snapshot before falling back to live unit state (never fabricate a serial).
+            var effectiveSerial = component.SerialSnapshotCapturedAtUtc is not null
+                ? component.SerialNumberSnapshot
+                : (warranty is not null ? warranty.SerialNumber : unit.SerialNumber);
+            var cleanSerial = string.IsNullOrWhiteSpace(effectiveSerial) ? null : effectiveSerial.Trim();
+            var serialState = cleanSerial is not null ? UnitSerialState.Present : UnitSerialState.Missing;
+            // Identity printed at delivery (P08-DEC-02): code, name, condition and catalog category. Legacy rows stay live as before.
+            var part = component.PartSnapshotCapturedAtUtc is not null ? InvoiceSnapshots.ReadPart(component.PartSnapshot) : null;
+            var code = part?.Code ?? historicStock?.Code ?? unit.StockItem.Code;
+            var name = part?.Name ?? historicStock?.Name ?? unit.Name;
+            var condition = part?.Condition ?? historicStock?.Condition ?? unit.Condition;
+            var categoryId = part is not null ? part.CategoryId : (historicStock is null ? unit.StockItem.CategoryId : historicStock.CategoryId);
+            var category = part?.CategoryName;
+            return (ComponentId: component.Id, Part: new InvoicePartView(code, name, condition, cleanSerial,
+                warranty?.Label ?? component.WarrantyLabel, warranty?.EndsAtUtc,
+                warranty is null ? null : WarrantyRules.Status(warranty, now),
+                categoryId, category, serialState, IdentityCaptured: part is not null));
+        })
+        .OrderBy(entry => entry.Part.Code, StringComparer.Ordinal)
+        .ThenBy(entry => entry.ComponentId)
+        .Select(entry => entry.Part)
+        .ToList();
         // A whole build line stores the BLD code as its Code; a part sold alone stores its MA code and points to the build by AssemblyId.
         var buildCode = item.AssemblyId is Guid assemblyId && buildCodes.TryGetValue(assemblyId, out var code) ? code : null;
-        return new InvoiceLineView(item.Code, item.Name, buildCode, item.Quantity, item.UnitPrice, item.LineTotal, item.DiscountAmount, parts);
+        // A draft name may predate allocation. Legacy lines keep their existing order name.
+        var printedName = parts.Count > 0 && parts.All(p => p.IdentityCaptured && p.Code == item.Code)
+            ? parts[0].Name : item.Name;
+        return new InvoiceLineView(item.Code, printedName, buildCode, item.Quantity, item.UnitPrice, item.LineTotal, item.DiscountAmount, parts,
+            item.OriginalUnitPrice, item.OfferUnitPrice, item.OfferDiscountAmount, item.OfferId,
+            item.OfferTitleArSnapshot, item.OfferTitleEnSnapshot, item.OfferAppliedAtUtc);
     }
 
     private static RetailException NotFound() => new(404, "Invoice was not found.");

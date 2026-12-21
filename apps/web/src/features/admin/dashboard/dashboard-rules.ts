@@ -1,5 +1,11 @@
 /** Dashboard period, chart and breakdown math. Dates are Cairo business days as `YYYY-MM-DD`. Pure, so it is tested. */
 export const PERIODS = ["today", "week", "month", "year", "custom"] as const;
+
+export function canShowTask(key: string, has: (permission: string) => boolean): boolean {
+  if (key === "newRequests") return has("Requests.View");
+  if (key === "recurringExpensesDue") return has("Finance.ViewReports");
+  return has("Sales.ViewOrders");
+}
 export type Period = (typeof PERIODS)[number] | "lastMonth";
 
 export function parsePeriod(value: string): Period {
@@ -51,7 +57,7 @@ export function periodRange(period: Period, today: string, custom: { from: strin
 export interface ChartPoint {
   date: string;
   grossSales: number;
-  netItemProfit: number;
+  netItemProfit: number | null;
 }
 
 /** Days summed into weeks of 7, counted back from the last day (the first week may be shorter); each labelled by its first day. */
@@ -64,7 +70,9 @@ export function weeklyPoints(days: readonly ChartPoint[]): ChartPoint[] {
     weeks.unshift({
       date: first.date,
       grossSales: slice.reduce((sum, day) => sum + day.grossSales, 0),
-      netItemProfit: slice.reduce((sum, day) => sum + day.netItemProfit, 0)
+      netItemProfit: slice.some((day) => day.netItemProfit === null)
+        ? null
+        : slice.reduce((sum, day) => sum + (day.netItemProfit ?? 0), 0)
     });
   }
   return weeks;

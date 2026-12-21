@@ -75,6 +75,8 @@ public sealed class TrashTests(OwnerBootstrapPostgreSqlFixture fixture) : IClass
         Assert.Equal(HttpStatusCode.NoContent, (await TestSignIn.PostJsonAsync(client, $"{Trash}/article/{article.Id}/restore", new { })).StatusCode);
 
         Assert.Equal(1, await ItemCountAsync(anonymous, "/api/v1/content/articles"));
+        Assert.Equal(article.RowVersion + 1,
+            (await anonymous.GetFromJsonAsync<ArticleDetailView>("/api/v1/content/articles/to-trash"))!.Article.RowVersion);
         Assert.Empty(await TrashAsync(client));
         Assert.Equal(1, await AuditCountAsync(database, TrashAuditor.DeletedEvent, "article", article.Id));
         Assert.Equal(1, await AuditCountAsync(database, TrashAuditor.RestoredEvent, "article", article.Id));
@@ -118,7 +120,7 @@ public sealed class TrashTests(OwnerBootstrapPostgreSqlFixture fixture) : IClass
         Assert.Empty(await faqs.ListAdminAsync());
         Assert.Equal("faq", Assert.Single(await TrashAsync(client)).Kind);
         Assert.Equal(HttpStatusCode.NoContent, (await TestSignIn.PostJsonAsync(client, $"{Trash}/faq/{faq.Id}/restore", new { })).StatusCode);
-        Assert.Single(await faqs.ListAdminAsync());
+        Assert.Equal(faq.RowVersion + 1, Assert.Single(await faqs.ListAdminAsync()).RowVersion);
         Assert.Equal(1, await AuditCountAsync(database, TrashAuditor.DeletedEvent, "faq", faq.Id));
     }
 

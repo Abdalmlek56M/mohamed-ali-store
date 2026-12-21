@@ -1,3 +1,5 @@
+using System.Data.Common;
+using HardwareStore.Common.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.PcBuilder;
@@ -13,6 +15,8 @@ public sealed class BuildReactionStore(IDbContextFactory<PcBuilderDbContext> con
 {
     public async Task<BuildReactionSummary> AddAsync(string token, Guid userId, BuildReactionKind kind, CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(kind)) throw new PcBuilderException(400, "Reaction kind must be Heart or Like.");
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw SavedBuildStore.NotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var buildId = await ViewableIdAsync(db, token, userId, cancellationToken);
         var mine = db.BuildReactions.Where(reaction => reaction.UserAccountId == userId);
@@ -28,6 +32,8 @@ public sealed class BuildReactionStore(IDbContextFactory<PcBuilderDbContext> con
 
     public async Task<BuildReactionSummary> RemoveAsync(string token, Guid userId, BuildReactionKind kind, CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(kind)) throw new PcBuilderException(400, "Reaction kind must be Heart or Like.");
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw SavedBuildStore.NotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var buildId = await ViewableIdAsync(db, token, userId, cancellationToken);
         await db.BuildReactions.Where(reaction => reaction.SavedBuildId == buildId && reaction.UserAccountId == userId && reaction.Kind == kind)
@@ -44,9 +50,9 @@ public sealed class BuildReactionStore(IDbContextFactory<PcBuilderDbContext> con
     }
 
     /// <summary>Moves a merged account's hearts and likes to the account that was kept (those it already gave are not doubled); safe to run again.</summary>
-    public async Task MoveAsync(Guid sourceId, Guid targetId, CancellationToken cancellationToken = default)
+    public async Task MoveAsync(Guid sourceId, Guid targetId, DbTransaction shared, CancellationToken cancellationToken = default)
     {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await contextFactory.CreateEnlistedAsync(shared, cancellationToken);
         await db.Database.ExecuteSqlInterpolatedAsync(
             $"INSERT INTO saved_build_reactions (saved_build_id, user_account_id, kind, created_at_utc) SELECT saved_build_id, {targetId}, kind, created_at_utc FROM saved_build_reactions WHERE user_account_id = {sourceId} ON CONFLICT DO NOTHING",
             cancellationToken);

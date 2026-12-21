@@ -155,6 +155,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div data-density={density} className="min-h-dvh [--row-py:0.625rem] data-[density=compact]:[--row-py:0.25rem]">
         <DsAdminShell
           nav={navItems}
+          preferenceKey={user.username}
           title={pageTitle}
           brandHref={ADMIN_HOME}
           className="min-h-dvh"

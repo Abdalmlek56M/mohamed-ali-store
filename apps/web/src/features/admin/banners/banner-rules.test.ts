@@ -16,6 +16,10 @@ it("prefers uploaded artwork and only illustrates an explicit builder link", () 
   assert.deepEqual(bannerVisual("/builder", "/banner.webp"), { imageSrc: "/banner.webp", isArtwork: true });
   assert.deepEqual(bannerVisual("/builder"), { imageSrc: "/images/categories/motherboard-v2.png" });
   assert.deepEqual(bannerVisual(null), {});
+  assert.deepEqual(bannerVisual(null, undefined, "/mobile.webp"), { mobileImageSrc: "/mobile.webp", isArtwork: true });
+  assert.deepEqual(bannerVisual(null, "/wide.webp", "/mobile.webp"), {
+    imageSrc: "/wide.webp", mobileImageSrc: "/mobile.webp", isArtwork: true
+  });
   assert.deepEqual(bannerVisual("/offers"), {});
 });
 
@@ -32,6 +36,10 @@ describe("resolveBannerHref", () => {
 });
 
 describe("bannerScheduleState", () => {
+  it("expires at the exact end instant", () => {
+    const end = "2026-12-13T11:00:00Z";
+    assert.equal(bannerScheduleState({ isActive: true, startsAtUtc: null, endsAtUtc: end }, new Date(end)), "expired");
+  });
   const now = new Date("2026-12-13T12:00:00Z");
   it("classifies inactive, scheduled, live, and expired banners", () => {
     assert.equal(bannerScheduleState({ isActive: false, startsAtUtc: null, endsAtUtc: null }, now), "inactive");
@@ -42,6 +50,14 @@ describe("bannerScheduleState", () => {
 });
 
 describe("Cairo datetime round-trip", () => {
+  it("rejects a missing or repeated local hour instead of removing a schedule boundary", () => {
+    const draft = { ...emptyBannerForm(), titleAr: "عرض", titleEn: "Deal" };
+    for (const local of ["2026-04-24T00:30", "2026-10-29T23:30", "2026-02-30T11:00"]) {
+      assert.equal(cairoDateTimeLocalToIso(local), null);
+      assert.equal(bannerFormValid({ ...draft, startsAt: local }), false);
+    }
+    assert.equal(cairoDateTimeLocalToIso("2026-04-24T01:30"), "2026-04-23T22:30:00.000Z");
+  });
   it("converts Cairo local datetime to UTC ISO and back cleanly", () => {
     const iso = cairoDateTimeLocalToIso("2026-12-13T18:30");
     assert.equal(iso, "2026-12-13T16:30:00.000Z");

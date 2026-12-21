@@ -45,18 +45,49 @@ public sealed class BlacklistService(IDbContextFactory<RetailDbContext> contextF
             AddressText = address is null ? null : string.Join("، ", new[] { address.Area, address.Street, address.Building }.Where(part => part is not null)),
             Reason = reason, CreatedByUserAccountId = actorId, CreatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime()
         };
-        db.Blacklist.Add(entry);
-        await db.SaveChangesAsync(cancellationToken);
-        var matchingOrders = await db.Orders.Where(order => order.Status == OrderStatus.New && !order.IsBlacklisted &&
-                ((phone != null && order.PhoneNumber == phone) || (email != null && order.CustomerEmail == email)))
-            .ToListAsync(cancellationToken);
-        foreach (var order in matchingOrders)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            order.IsBlacklisted = true;
-            order.RowVersion++;
-        }
-        if (matchingOrders.Count > 0)
+            db.Blacklist.Add(entry);
             await db.SaveChangesAsync(cancellationToken);
+            var matchAddress = entry.AddressKey is not null;
+            var candidateGov = address?.Governorate;
+            var candidates = await db.Orders.AsNoTracking()
+                .Where(order => order.Status == OrderStatus.New && !order.IsBlacklisted &&
+                    ((phone != null && order.PhoneNumber == phone)
+                    || (email != null && order.CustomerEmail == email)
+                    || (matchAddress && order.Governorate == candidateGov && order.Area != null && order.Street != null)))
+                .Select(order => new { order.Id, order.PhoneNumber, order.CustomerEmail, order.Governorate, order.Area, order.Street, order.Building })
+                .ToListAsync(cancellationToken);
+            var matchingIds = candidates
+                .Where(order => (phone != null && order.PhoneNumber == phone)
+                    || (email != null && order.CustomerEmail == email)
+                    || (matchAddress && OrderRules.AddressKey(order.Governorate, order.Area, order.Street, order.Building) == entry.AddressKey))
+                .Select(order => order.Id)
+                .OrderBy(id => id)
+                .ToList();
+            if (matchingIds.Count > 0)
+            {
+                var ids = matchingIds.ToArray();
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM store_orders WHERE id = ANY({ids}) ORDER BY id FOR UPDATE", cancellationToken);
+                var lockedOrders = await db.Orders
+                    .Where(order => matchingIds.Contains(order.Id) && order.Status == OrderStatus.New && !order.IsBlacklisted)
+                    .ToListAsync(cancellationToken);
+                foreach (var order in lockedOrders)
+                {
+                    if (order.PhoneNumber != phone && (email is null || order.CustomerEmail != email) &&
+                        (!matchAddress || OrderRules.AddressKey(order.Governorate, order.Area, order.Street, order.Building) != entry.AddressKey))
+                        continue;
+                    order.IsBlacklisted = true;
+                    order.RowVersion++;
+                }
+                if (lockedOrders.Count > 0)
+                    await db.SaveChangesAsync(cancellationToken);
+            }
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch { await transaction.RollbackQuietlyAsync(); throw; }
         return new BlacklistView(entry.Id, entry.Name, entry.PhoneNumber, entry.Email, entry.AddressText, entry.Reason, entry.CreatedAtUtc);
     }
 
@@ -72,6 +103,32 @@ public sealed class BlacklistService(IDbContextFactory<RetailDbContext> contextF
 
     internal static Task<bool> MatchesAsync(RetailDbContext db, StoreOrder order, CancellationToken cancellationToken) =>
         AnyMatchAsync(db, order.PhoneNumber, order.CustomerEmail, OrderRules.AddressKey(order.Governorate, order.Area, order.Street, order.Building), cancellationToken);
+
+    // One query for the page. A restored entry or the removal of one of several matches
+    // must be visible before staff choose the next action on a pending order.
+    internal static async Task RefreshPendingAsync(RetailDbContext db, IEnumerable<StoreOrder> orders, CancellationToken ct)
+    {
+        var pending = orders.Where(o => o.Status == OrderStatus.New).Select(o => new
+        {
+            Order = o, Address = OrderRules.AddressKey(o.Governorate, o.Area, o.Street, o.Building)
+        }).ToList();
+        if (pending.Count == 0) return;
+        var phones = pending.Select(row => row.Order.PhoneNumber).Distinct().ToArray();
+        var emails = pending.Select(row => row.Order.CustomerEmail).OfType<string>().Distinct().ToArray();
+        var addresses = pending.Select(row => row.Address).OfType<string>().Distinct().ToArray();
+        var matches = await db.Blacklist.AsNoTracking()
+            .Where(e => (e.PhoneNumber != null && phones.Contains(e.PhoneNumber)) ||
+                        (e.Email != null && emails.Contains(e.Email)) ||
+                        (e.AddressKey != null && addresses.Contains(e.AddressKey)))
+            .Select(e => new { e.PhoneNumber, e.Email, e.AddressKey }).ToListAsync(ct);
+        var blockedPhones = matches.Select(m => m.PhoneNumber).OfType<string>().ToHashSet();
+        var blockedEmails = matches.Select(m => m.Email).OfType<string>().ToHashSet();
+        var blockedAddresses = matches.Select(m => m.AddressKey).OfType<string>().ToHashSet();
+        foreach (var row in pending)
+            row.Order.IsBlacklisted = blockedPhones.Contains(row.Order.PhoneNumber) ||
+                (row.Order.CustomerEmail is string email && blockedEmails.Contains(email)) ||
+                (row.Address is string address && blockedAddresses.Contains(address));
+    }
 
     /// <summary>True when the phone or the email is on the blacklist (the same matching as for an order).</summary>
     public async Task<bool> MatchesContactAsync(string? phone, string? email, CancellationToken cancellationToken = default)

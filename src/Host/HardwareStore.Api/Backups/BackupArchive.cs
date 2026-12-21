@@ -36,14 +36,25 @@ public static class BackupArchive
     }
 
     /// <summary>Extracts <c>database.dump</c> to <paramref name="dumpTarget"/> and returns the manifest plus whether the dump's SHA-256 matches it.</summary>
-    public static async Task<(BackupManifest Manifest, bool HashMatches)> ExtractDumpAsync(string zipPath, string dumpTarget, CancellationToken cancellationToken)
+    public static async Task<(BackupManifest Manifest, bool HashMatches)> ExtractDumpAsync(string zipPath, string dumpTarget,
+        string? expectedArchiveHash, CancellationToken cancellationToken)
     {
-        using var archive = ZipFile.OpenRead(zipPath);
+        await using var stream = new FileStream(zipPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (expectedArchiveHash is not null)
+        {
+            var digest = Convert.ToHexStringLower(await SHA256.HashDataAsync(stream, cancellationToken));
+            if (!string.Equals(digest, expectedArchiveHash, StringComparison.OrdinalIgnoreCase))
+                throw new BackupToolException("The complete archive does not match its recorded SHA-256.");
+            stream.Position = 0;
+        }
+        using var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen: true);
         var manifestEntry = archive.GetEntry(ManifestEntry) ?? throw new BackupToolException("The archive has no manifest.");
         BackupManifest manifest;
         await using (var input = manifestEntry.Open())
             manifest = await JsonSerializer.DeserializeAsync<BackupManifest>(input, Json, cancellationToken)
                 ?? throw new BackupToolException("The archive manifest is empty.");
+        if (archive.Entries.Count(entry => entry.FullName.StartsWith(MediaPrefix, StringComparison.Ordinal)) != manifest.FileCount)
+            throw new BackupToolException("The number of media files does not match the manifest.");
         var dumpEntry = archive.GetEntry(DumpEntry) ?? throw new BackupToolException("The archive has no database dump.");
         await using (var input = dumpEntry.Open())
         await using (var output = new FileStream(dumpTarget, FileMode.Create, FileAccess.Write, FileShare.None))

@@ -29,8 +29,9 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
   const [weekly, setWeekly] = useState(false);
   const points = weekly ? weeklyPoints(days) : days;
 
-  const top = niceMax(Math.max(0, ...points.map((point) => Math.max(point.grossSales, point.netItemProfit))));
-  const bottom = -niceMax(-Math.min(0, ...points.map((point) => point.netItemProfit)));
+  const showProfit = points.some((point) => point.netItemProfit !== null);
+  const top = niceMax(Math.max(0, ...points.map((point) => Math.max(point.grossSales, point.netItemProfit ?? 0))));
+  const bottom = -niceMax(-Math.min(0, ...points.map((point) => point.netItemProfit ?? 0)));
   const range = top - bottom;
   const zero = range > 0 ? (-bottom / range) * 100 : 0;
   const ticks = range === 0 ? [0] : [top, ...(bottom < 0 ? [0, bottom] : [top / 2, 0])];
@@ -54,7 +55,7 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
     <Panel title={t("title")} action={toggle}>
       <div aria-hidden="true" className="flex flex-wrap gap-4 text-xs">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-text-3" />{t("sales")}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-primary" />{t("profit")}</span>
+        {showProfit ? <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[2px] bg-primary" />{t("profit")}</span> : null}
       </div>
 
       <div aria-hidden="true" className="flex gap-2">
@@ -71,12 +72,12 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
             <div className="absolute inset-0 flex">
               {points.map((point) => (
                 <div key={point.date} className="group relative h-full flex-1 px-[1px]">
-                  <span className="absolute start-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-text-3" style={barStyle(point.grossSales, zero, range)} />
-                  <span className="absolute end-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-primary" style={barStyle(point.netItemProfit, zero, range)} />
+                  <span className={`absolute start-[1px] rounded-t-[4px] bg-text-3 ${showProfit ? "w-[calc(50%-2px)]" : "end-[1px]"}`} style={barStyle(point.grossSales, zero, range)} />
+                  {point.netItemProfit !== null ? <span className="absolute end-[1px] w-[calc(50%-2px)] rounded-t-[4px] bg-primary" style={barStyle(point.netItemProfit, zero, range)} /> : null}
                   <div className="pointer-events-none absolute bottom-full start-1/2 z-10 mb-1 hidden -translate-x-1/2 whitespace-nowrap rounded-xl bg-bar px-2.5 py-1.5 text-xs text-on-bar group-hover:block rtl:translate-x-1/2">
                     <b className="block">{shortDate(point.date)}</b>
-                    {t("sales")}: {formatEgp(point.grossSales, locale)}<br />
-                    {t("profit")}: {formatEgp(point.netItemProfit, locale)}
+                    {t("sales")}: {formatEgp(point.grossSales, locale)}
+                    {point.netItemProfit !== null ? <><br />{t("profit")}: {formatEgp(point.netItemProfit, locale)}</> : null}
                   </div>
                 </div>
               ))}
@@ -92,10 +93,10 @@ export function SalesChart({ days }: { days: readonly ChartPoint[] }) {
 
       <table className="sr-only">
         <caption>{t("title")}</caption>
-        <thead><tr><th scope="col">{t("date")}</th><th scope="col">{t("sales")}</th><th scope="col">{t("profit")}</th></tr></thead>
+        <thead><tr><th scope="col">{t("date")}</th><th scope="col">{t("sales")}</th>{showProfit ? <th scope="col">{t("profit")}</th> : null}</tr></thead>
         <tbody>
           {points.map((point) => (
-            <tr key={point.date}><td>{shortDate(point.date)}</td><td>{formatEgp(point.grossSales, locale)}</td><td>{formatEgp(point.netItemProfit, locale)}</td></tr>
+            <tr key={point.date}><td>{shortDate(point.date)}</td><td>{formatEgp(point.grossSales, locale)}</td>{showProfit ? <td>{point.netItemProfit === null ? null : formatEgp(point.netItemProfit, locale)}</td> : null}</tr>
           ))}
         </tbody>
       </table>

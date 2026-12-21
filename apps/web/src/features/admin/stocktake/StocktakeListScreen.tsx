@@ -38,11 +38,11 @@ export function StocktakeListScreen() {
             href={`/admin/stocktake/${row.id}`}
             onClick={(event) => event.stopPropagation()}
             dir="ltr"
-            className="font-mono text-small font-semibold text-link hover:underline"
+            className="w-fit rounded-lg bg-primary-soft px-2 py-1.5 font-mono text-small font-semibold text-link hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-focus"
           >
             {row.code}
           </Link>
-          {row.title ? <span className="text-caption text-text-2">{row.title}</span> : null}
+          {row.title ? <span className="text-small font-medium text-text [overflow-wrap:anywhere]">{row.title}</span> : null}
         </span>
       )
     },

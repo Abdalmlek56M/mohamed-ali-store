@@ -12,13 +12,39 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
 {
     public const string SalaryCategory = "رواتب";
 
+    // Legacy automatic pay was recorded only as an expense. Project the recorded amount,
+    // date and actor without generating another expense or a synthetic vault movement.
+    private static IQueryable<StaffPayrollPayment> PaymentHistory(RetailDbContext db)
+    {
+        var recorded = db.StaffPayrollPayments.AsNoTracking().Select(p => new StaffPayrollPayment
+        {
+            Id = p.Id, UserAccountId = p.UserAccountId, PayrollMonth = p.PayrollMonth,
+            BaseAmount = p.BaseAmount, BonusAmount = p.BonusAmount, DeductionAmount = p.DeductionAmount,
+            NetAmount = p.NetAmount, MoneyAccountId = p.MoneyAccountId, ExpenseId = p.ExpenseId, Note = p.Note,
+            PaidByUserAccountId = p.PaidByUserAccountId, PaidAtUtc = p.PaidAtUtc
+        });
+        var legacy = from expense in db.Expenses.AsNoTracking()
+                     join salary in db.StaffSalaries on expense.RecurringExpenseId equals salary.RecurringExpenseId
+                     where expense.RecurringExpenseId != null &&
+                         !db.StaffPayrollPayments.Any(p => p.ExpenseId == expense.Id)
+                     select new StaffPayrollPayment
+                     {
+                         Id = expense.Id, UserAccountId = salary.UserAccountId,
+                         PayrollMonth = expense.ExpenseDate.AddDays(1 - expense.ExpenseDate.Day),
+                         BaseAmount = expense.Amount, BonusAmount = 0m, DeductionAmount = 0m,
+                         NetAmount = expense.Amount, MoneyAccountId = expense.MoneyAccountId, ExpenseId = expense.Id,
+                         Note = expense.Note, PaidByUserAccountId = expense.CreatedByUserAccountId, PaidAtUtc = expense.CreatedAtUtc
+                     };
+        return recorded.Concat(legacy);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, StaffSalaryView>> ListProfilesAsync(TimeZoneInfo businessZone, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var today = BusinessDay.Today(timeProvider, businessZone);
         var yearStart = new DateOnly(today.Year, 1, 1);
         var salaries = await db.StaffSalaries.AsNoTracking().ToListAsync(cancellationToken);
-        var payments = await db.StaffPayrollPayments.AsNoTracking().ToListAsync(cancellationToken);
+        var payments = await PaymentHistory(db).ToListAsync(cancellationToken);
         var byUser = payments.GroupBy(p => p.UserAccountId).ToDictionary(g => g.Key, g => g.ToList());
         return salaries.ToDictionary(s => s.UserAccountId, s => ToView(s, byUser.GetValueOrDefault(s.UserAccountId), yearStart));
     }
@@ -30,7 +56,7 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
         if (salary is null) return null;
         var today = BusinessDay.Today(timeProvider, businessZone);
         var yearStart = new DateOnly(today.Year, 1, 1);
-        var payments = await db.StaffPayrollPayments.AsNoTracking()
+        var payments = await PaymentHistory(db)
             .Where(p => p.UserAccountId == userAccountId)
             .ToListAsync(cancellationToken);
         return ToView(salary, payments, yearStart);
@@ -39,7 +65,7 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
     public async Task<IReadOnlyList<StaffPayrollPaymentView>> ListPaymentsAsync(Guid? userAccountId, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var query = db.StaffPayrollPayments.AsNoTracking();
+        var query = PaymentHistory(db);
         if (userAccountId is Guid id) query = query.Where(p => p.UserAccountId == id);
         return await query.OrderByDescending(p => p.PayrollMonth).ThenByDescending(p => p.PaidAtUtc).Take(200)
             .Select(p => new StaffPayrollPaymentView(p.Id, p.UserAccountId, p.PayrollMonth, p.BaseAmount, p.BonusAmount,
@@ -50,7 +76,7 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
     public async Task<StaffSalaryView> UpsertSalaryAsync(Guid userAccountId, StaffSalaryUpsertRequest request, Guid actorId,
         TimeZoneInfo businessZone, CancellationToken cancellationToken = default)
     {
-        if (request.BaseMonthlySalary < 0 || decimal.Round(request.BaseMonthlySalary, 2) != request.BaseMonthlySalary)
+        if (request.BaseMonthlySalary >= 10_000_000_000_000_000m || request.BaseMonthlySalary < 0 || decimal.Round(request.BaseMonthlySalary, 2) != request.BaseMonthlySalary)
             throw new RetailException(400, "Monthly salary must be zero or positive with at most 2 decimals.");
         var payDay = ExpenseRules.DayOfMonth(request.PayDayOfMonth);
         var jobTitle = OrderRules.Optional(request.JobTitle, 120, "Job title");
@@ -61,8 +87,23 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
-            if (request.DefaultMoneyAccountId is Guid accountId && !await db.MoneyAccounts.AnyAsync(a => a.Id == accountId, cancellationToken))
-                throw new RetailException(404, "The money account was not found.");
+            // A first-time profile has no row to lock. Serialize only saves for the same employee.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({userAccountId}::text, 909))", cancellationToken);
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM staff_salaries WHERE user_account_id = {userAccountId} FOR UPDATE", cancellationToken);
+            if (request.AutoPostMonthly && request.DefaultMoneyAccountId is null)
+                throw new RetailException(400, "Select an active payroll account.");
+            if (request.DefaultMoneyAccountId is Guid accountId)
+            {
+                // Use the same order as the posting job: salary, schedule, then account.
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM recurring_expenses WHERE id IN (SELECT recurring_expense_id FROM staff_salaries WHERE user_account_id = {userAccountId}) FOR UPDATE", cancellationToken);
+                await db.Database.ExecuteSqlInterpolatedAsync(
+                    $"SELECT 1 FROM money_accounts WHERE id = {accountId} FOR SHARE", cancellationToken);
+                if (!await db.MoneyAccounts.AnyAsync(a => a.Id == accountId && (!request.AutoPostMonthly || a.IsActive), cancellationToken))
+                    throw new RetailException(404, "The money account was not found.");
+            }
 
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var today = BusinessDay.Today(timeProvider, businessZone);
@@ -115,6 +156,7 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
                 }
                 else
                 {
+                    recurring.CreatedByUserAccountId = actorId;
                     recurring.Category = SalaryCategory;
                     recurring.Amount = salary.BaseMonthlySalary;
                     recurring.DayOfMonth = salary.PayDayOfMonth;
@@ -138,7 +180,7 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
             await transaction.CommitAsync(cancellationToken);
 
             var yearStart = new DateOnly(today.Year, 1, 1);
-            var payments = await db.StaffPayrollPayments.AsNoTracking().Where(p => p.UserAccountId == userAccountId).ToListAsync(cancellationToken);
+            var payments = await PaymentHistory(db).Where(p => p.UserAccountId == userAccountId).ToListAsync(cancellationToken);
             return ToView(salary, payments, yearStart);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
@@ -149,7 +191,13 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
     {
         if (request.BaseAmount < 0 || request.BonusAmount < 0 || request.DeductionAmount < 0)
             throw new RetailException(400, "Salary amounts cannot be negative.");
-        var net = decimal.Round(request.BaseAmount + request.BonusAmount - request.DeductionAmount, 2);
+        if (request.MoneyAccountId is null)
+            throw new RetailException(400, "Select an active payroll account.");
+        if (new[] { request.BaseAmount, request.BonusAmount, request.DeductionAmount }
+            .Any(a => a >= 10_000_000_000_000_000m || decimal.Round(a, 2) != a))
+            throw new RetailException(400, "Invalid payroll amount.");
+        var net = request.BaseAmount + request.BonusAmount - request.DeductionAmount;
+        if (net >= 10_000_000_000_000_000m) throw new RetailException(400, "Invalid payroll amount.");
         if (net <= 0)
             throw new RetailException(400, "Net salary payout must be greater than zero.");
 
@@ -161,13 +209,20 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM staff_salaries WHERE user_account_id = {userAccountId} FOR UPDATE", cancellationToken);
             var profile = await db.StaffSalaries.AsNoTracking()
                 .SingleOrDefaultAsync(s => s.UserAccountId == userAccountId, cancellationToken);
             if (profile is null || !profile.IsActive)
                 throw new RetailException(404, "Active salary profile was not found for this staff member.");
 
-            await db.Database.ExecuteSqlInterpolatedAsync(
-                $"SELECT 1 FROM staff_salaries WHERE user_account_id = {userAccountId} FOR UPDATE", cancellationToken);
+            if (month > ExpenseRules.MonthStart(BusinessDay.Today(timeProvider, businessZone)) ||
+                (profile.HiredAt is DateOnly hired && month < ExpenseRules.MonthStart(hired)))
+                throw new RetailException(400, "Invalid payroll month.");
+            if (profile.BaseMonthlySalary != request.BaseAmount)
+                throw new RetailException(409, "Salary changed. Reload the salary profile.");
+            if ((request.BonusAmount > 0 || request.DeductionAmount > 0) && string.IsNullOrWhiteSpace(noteText))
+                throw new RetailException(400, "Give a reason for the salary adjustment.");
             if (await db.StaffPayrollPayments.AnyAsync(p => p.UserAccountId == userAccountId && p.PayrollMonth == month, cancellationToken))
                 throw new RetailException(409, $"Salary for {month:yyyy-MM} has already been paid for this staff member.");
 
@@ -190,8 +245,6 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
 
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var today = BusinessDay.Today(timeProvider, businessZone);
-            await EnsureSalaryExpenseTypeAsync(db, now, cancellationToken);
-
             var expenseNote = $"راتب شهر {month:yyyy-MM} — {staffLabel}" + (noteText is not null ? $" ({noteText})" : string.Empty);
             if (expenseNote.Length > 1000) expenseNote = expenseNote[..1000];
 
@@ -208,6 +261,8 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
                 CreatedAtUtc = now
             };
             await ExpensePosting.AddAsync(db, expense, actorId, now, cancellationToken);
+            // Match profile setup's lock order: vault before the shared payroll category.
+            await EnsureSalaryExpenseTypeAsync(db, now, cancellationToken);
 
             var payment = new StaffPayrollPayment
             {
@@ -237,26 +292,17 @@ public sealed class StaffPayrollService(IDbContextFactory<RetailDbContext> conte
 
     private static async Task EnsureSalaryExpenseTypeAsync(RetailDbContext db, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var existing = await db.ExpenseTypes.SingleOrDefaultAsync(t => t.Name == SalaryCategory, cancellationToken);
-        if (existing is null)
-        {
-            var maxOrder = await db.ExpenseTypes.MaxAsync(t => (int?)t.SortOrder, cancellationToken) ?? 0;
-            db.ExpenseTypes.Add(new ExpenseType
-            {
-                Id = Guid.CreateVersion7(),
-                Name = SalaryCategory,
-                IsActive = true,
-                SortOrder = maxOrder + 1,
-                CreatedAtUtc = now
-            });
-            await db.SaveChangesAsync(cancellationToken);
-        }
-        else if (!existing.IsActive)
-        {
-            existing.IsActive = true;
-            existing.RowVersion++;
-            await db.SaveChangesAsync(cancellationToken);
-        }
+        if (await db.ExpenseTypes.AnyAsync(t => t.Name == SalaryCategory && t.IsActive, cancellationToken))
+            return;
+        // Two different employees can be the store's first scheduled salaries.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""
+            INSERT INTO expense_types (id, name, is_active, sort_order, created_at_utc)
+            VALUES ({Guid.CreateVersion7()}, {SalaryCategory}, true,
+                    (SELECT COALESCE(MAX(sort_order), 0) + 1 FROM expense_types), {now})
+            ON CONFLICT (name) DO UPDATE
+            SET is_active = true, row_version = expense_types.row_version + 1
+            WHERE NOT expense_types.is_active
+            """, cancellationToken);
     }
 
     private static StaffSalaryView ToView(StaffSalary salary, List<StaffPayrollPayment>? payments, DateOnly yearStart)

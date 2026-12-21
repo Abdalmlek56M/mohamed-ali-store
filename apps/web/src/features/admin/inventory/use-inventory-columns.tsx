@@ -51,30 +51,33 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
 
   const columns: Column<StockRow>[] = [
     {
-      key: "pick",
+      key: "select",
       header: t("columns.pick"),
       cell: forItem((item) => (
-        <input
-          type="checkbox" checked={selected.has(item.id)} onChange={() => onToggle(item.id)} aria-label={t("pickRow", { code: item.code })}
-          className="h-5 w-5"
-        />
+        <label className="grid size-11 cursor-pointer place-items-center rounded-xl bg-surface md:size-6 md:bg-transparent">
+          <input
+            type="checkbox" checked={selected.has(item.id)} onChange={() => onToggle(item.id)} aria-label={t("pickRow", { code: item.code })}
+            className="size-5 cursor-pointer accent-primary"
+          />
+        </label>
       ))
     },
     {
       key: "code",
       header: t("columns.code"),
       cell: (row) => row.kind === "build" ? (
-        <Link href={`/admin/builds/${row.build.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-link hover:underline">
+        <Link href={`/admin/builds/${row.build.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-link hover:text-text">
           {row.build.code}
         </Link>
       ) : (
-        <Link href={`/admin/inventory/${row.item.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-link hover:underline">
+        <Link href={`/admin/inventory/${row.item.id}`} dir="ltr" className="inline-block min-h-8 whitespace-nowrap font-mono text-[13px] font-bold text-link hover:text-text">
           {row.item.code}
         </Link>
       )
     },
     {
       key: "model",
+      phoneSlot: "title",
       header: t("columns.model"),
       phoneFull: true,
       cell: (row) => row.kind === "build" ? (
@@ -87,19 +90,20 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
           <span className="whitespace-nowrap text-xs text-text-3">{t("build.parts", { count: row.count })}</span>
         </span>
       ) : (
-        <Link href={`/admin/inventory/${row.item.id}`} dir="auto" className={`block max-w-56 truncate font-bold hover:text-link hover:underline [unicode-bidi:isolate] ${row.underBuild ? "ms-5" : ""}`}>
-          {row.item.modelName}
+        <Link href={`/admin/inventory/${row.item.id}`} title={row.item.modelName} className={`block font-bold hover:text-link md:max-w-56 md:truncate max-md:py-1 [overflow-wrap:anywhere] ${row.underBuild ? "ms-5" : ""}`}>
+          <bdi>{row.item.modelName}</bdi>
           {row.item.excludedFromStockValue === true ? <span className="ms-2 align-middle"><StatusBadge tone="neutral">{t("excludedBadge")}</StatusBadge></span> : null}
         </Link>
       )
     },
     {
       key: "shortcuts",
+      phoneSlot: "actions",
       header: t("columns.shortcuts"),
       phoneFull: true,
       cell: forItem((item) => <InventoryShortcuts item={item} onQuickEdit={onQuickEdit} onToggleHidden={onToggleHidden} busy={busyId === item.id} />)
     },
-    { key: "category", header: t("columns.category"), cell: forItem((item) => <span className="whitespace-nowrap text-xs text-text-3">{categoryPath(tree, item.categoryId) || t("none")}</span>) },
+    { key: "category", header: t("columns.category"), cell: forItem((item) => <span className="text-caption text-text-2 md:whitespace-nowrap">{categoryPath(tree, item.categoryId) || t("none")}</span>) },
     { key: "condition", header: t("columns.condition"), cell: forItem((item) => <ConditionBadge condition={asCondition(item.condition)} />) },
     {
       key: "count",
@@ -165,5 +169,5 @@ export function useInventoryColumns({ tree, partners, selected, onToggle, onTogg
       })
     }
   );
-  return columns;
+  return has("Inventory.StockAdjust") ? columns : columns.filter((column) => column.key !== "pick");
 }

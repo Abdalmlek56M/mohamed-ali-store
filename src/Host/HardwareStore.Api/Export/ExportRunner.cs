@@ -22,10 +22,17 @@ public sealed class ExportRunner(IServiceProvider services, ISecurityAuditWriter
         var table = await dataset.Build(services, new ExportQuery(start, end, includeCosts, includeContact, includeSerials), cancellationToken);
         ExportRules.EnsureWithinLimit(table.Rows.Count);
         var file = ExportFiles.Write(table, format, dataset.Name, timeProvider.GetUtcNow());
-        await audit.WriteAsync(new SecurityAuditEntry(ExportedEvent, "Succeeded", "User", actorId, SafeMetadata: JsonSerializer.Serialize(new
+        await AuditSucceededAsync(actorId, new
         {
             dataset = dataset.Name, format = file.Extension, from = start.ToString("yyyy-MM-dd"), to = end.ToString("yyyy-MM-dd"), rows = table.Rows.Count
-        })), cancellationToken);
+        }, cancellationToken);
         return new ExportResult(file, $"mas-{dataset.Name}-{start:yyyy-MM-dd}-{end:yyyy-MM-dd}.{file.Extension}");
     }
+
+    public Task AuditStocktakeAsync(Guid actorId, Guid sessionId, string format, int rows, CancellationToken cancellationToken) =>
+        AuditSucceededAsync(actorId, new { dataset = "stocktake", sessionId, format, rows }, cancellationToken);
+
+    private Task AuditSucceededAsync(Guid actorId, object metadata, CancellationToken cancellationToken) =>
+        audit.WriteAsync(new SecurityAuditEntry(ExportedEvent, "Succeeded", "User", actorId,
+            SafeMetadata: JsonSerializer.Serialize(metadata)), cancellationToken);
 }

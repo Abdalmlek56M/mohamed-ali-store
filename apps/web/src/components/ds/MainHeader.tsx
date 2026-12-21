@@ -47,7 +47,7 @@ export function MainHeader({ logoHref, searchPlaceholder, searchField, actions, 
 
   return (
     <header className={cx(sticky ? "sticky top-0 z-40" : "relative z-30", "border-b border-border bg-surface transition-shadow duration-200 ease-standard", small && sticky && "shadow-sm", className)}>
-      <div className={cx(BAR_CONTAINER, "flex items-center justify-between gap-6 transition-[height] duration-200 ease-standard", small ? "h-14" : "h-19")}>
+      <div className={cx(BAR_CONTAINER, "flex items-center justify-between gap-6 transition-[height] duration-200 ease-standard", small ? "h-14" : "h-16")}>
         <Link href={logoHref} className="shrink-0 rounded-sm text-text">
           <BrandLogo size={small ? "sm" : "md"} />
         </Link>

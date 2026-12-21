@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import type { LucideIcon } from "lucide-react";
+import { ICON_STROKE } from "@/components/ds/variants";
 import { latinNumber } from "@/lib/digits";
 import type { PosField, PosForm } from "./pos-rules";
 
@@ -41,9 +43,22 @@ export function MoneyInput({ label, value, onChange, invalid = false, placeholde
   );
 }
 
+export function SaleHeading({ title, icon: Icon, badge }: { title: string; icon: LucideIcon; badge?: ReactNode }) {
+  return (
+    <h2 className="flex min-w-0 items-center gap-2 font-display text-h3 font-bold text-text">
+      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-primary-soft text-link sm:size-9">
+        <Icon className="size-5" strokeWidth={ICON_STROKE} aria-hidden />
+      </span>
+      <span className="[overflow-wrap:anywhere]">{title}</span>
+      {badge}
+    </h2>
+  );
+}
+
 /** A titled card of the sale screen. */
-export function FormSection({ title, badge, hint, aside, children }: {
+export function FormSection({ title, icon, badge, hint, aside, children }: {
   title: string;
+  icon: LucideIcon;
   /** A badge after the section title (for example "اختياري"). */
   badge?: ReactNode;
   hint?: string;
@@ -51,15 +66,12 @@ export function FormSection({ title, badge, hint, aside, children }: {
   children: ReactNode;
 }) {
   return (
-    <section className="flex min-w-0 flex-col gap-3.5 rounded-2xl bg-surface p-5 shadow-xs ring-1 ring-border/60 sm:p-6">
+    <section className="flex min-w-0 flex-col gap-3.5 rounded-2xl bg-surface p-3.5 shadow-xs ring-1 ring-border/60 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-display text-h3 font-semibold text-text">
-          {title}
-          {badge ? <span className="ms-2 align-middle">{badge}</span> : null}
-        </h2>
+        <SaleHeading icon={icon} title={title} badge={badge} />
         {aside ? <div className="flex flex-wrap items-center gap-2">{aside}</div> : null}
       </div>
-      {hint ? <p className="text-small text-text-2">{hint}</p> : null}
+      {hint ? <p className="text-small leading-relaxed text-text-2">{hint}</p> : null}
       {children}
     </section>
   );

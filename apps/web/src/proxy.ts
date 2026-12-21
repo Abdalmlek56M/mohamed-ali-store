@@ -30,7 +30,7 @@ export default async function proxy(request: NextRequest) {
     request.nextUrl.search,
     request.cookies.get(LOCALE_COOKIE)?.value
   );
-  if (preferredPath) {
+  if (preferredPath && request.nextUrl.pathname !== "/store-preview") {
     return NextResponse.redirect(new URL(preferredPath, request.url), TEMPORARY_REDIRECT);
   }
 

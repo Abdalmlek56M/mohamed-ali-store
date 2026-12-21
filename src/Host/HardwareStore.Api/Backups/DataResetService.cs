@@ -13,6 +13,7 @@ public sealed record DataResetResult(IReadOnlyList<string> Sections, Guid Backup
 /// </summary>
 public sealed class DataResetService(
     IEnumerable<IDataResetSource> sources,
+    DataResetDependencies dependencies,
     BackupService backups,
     ICatalogMediaStorage storage,
     ISecurityAuditWriter audit)
@@ -22,6 +23,7 @@ public sealed class DataResetService(
     public async Task<DataResetResult> ResetAsync(IReadOnlyCollection<string>? requested, string? confirm, Guid actorId, CancellationToken cancellationToken)
     {
         var sections = DataResetRules.Validate(requested, confirm);
+        (await dependencies.ReadAsync(cancellationToken)).Validate(sections);
         var backup = await backups.RunAsync(BackupTrigger.BeforeReset, actorId, cancellationToken);
         if (backup.Status != BackupStatus.Succeeded)
             throw new DataResetException(409, "The backup before the reset failed, so nothing was deleted.");
@@ -29,8 +31,11 @@ public sealed class DataResetService(
         var ordered = DataResetRules.All.Where(sections.Contains).ToList();
         try
         {
+            // The backup can take minutes. Never trust the browser's earlier snapshot.
+            (await dependencies.ReadAsync(cancellationToken)).Validate(sections);
             var rows = 0;
-            foreach (var source in sources)
+            // Re-evaluate media references only after the selected content has been removed.
+            foreach (var source in sources.OrderBy(source => source is ContentMediaDataReset))
                 rows += await source.ResetAsync(sections, cancellationToken);
             if (sections.Contains(DataResetRules.Orders) || sections.Contains(DataResetRules.Finance))
                 await DeletePrivatePhotosAsync(sections, cancellationToken);

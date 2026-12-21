@@ -13,6 +13,7 @@ export interface BannerSlide extends PromoBannerData {
 }
 
 interface BannerSliderProps {
+  split?: boolean;
   slides: BannerSlide[];
   /** Accessible name of the carousel. */
   label: string;
@@ -24,7 +25,7 @@ interface BannerSliderProps {
 const SWIPE_DISTANCE = 40;
 
 /** Banner carousel: silky 5s autoplay that pauses on hover and focus and never runs under reduced motion; glass arrows, soft pill dots, swipe. */
-export function BannerSlider({ slides, label, interval = 5000, className }: BannerSliderProps) {
+export function BannerSlider({ slides, label, interval = 5000, split, className }: BannerSliderProps) {
   const t = useTranslations("ds");
   const [position, setIndex] = useState(0);
   const [hovered, setHovered] = useState(false);
@@ -107,7 +108,7 @@ export function BannerSlider({ slides, label, interval = 5000, className }: Bann
             inert={position !== index}
             className="w-full shrink-0"
           >
-            <PromoBanner {...slide} size="lg" priority={position === 0} cut={false} className={cx("rounded-none", !slide.isArtwork && "h-full md:px-20", count > 1 && !slide.isArtwork && "pt-14 pb-14")} />
+            <PromoBanner {...slide} placement={split ? "split" : "hero"} size="lg" priority={position === 0} cut={false} className={cx("rounded-none", !slide.isArtwork && "h-full md:px-20", count > 1 && !slide.isArtwork && "pt-14 pb-14")} />
           </div>
         ))}
       </div>

@@ -33,7 +33,7 @@ export function CouponHistory() {
             <span className="flex min-w-0 flex-col gap-0.5">
               <bdi dir="ltr" className="font-price text-body font-semibold text-text">{use.code}</bdi>
               <span className="text-small text-text-3">
-                <Link href={`/account/orders/${use.orderId}`} className="font-price text-link hover:underline">
+                <Link href={`/account/orders/${use.orderId}`} className="font-price font-semibold text-link hover:text-primary-hover">
                   <bdi dir="ltr">{use.reference}</bdi>
                 </Link>{" "}
                 · {formatDate(use.usedAtUtc, locale)}

@@ -37,16 +37,37 @@ public sealed class SecurityAuditQueryService(IDbContextFactory<SecurityAuditDbC
 {
     private static readonly HashSet<string> AllowedMetadataKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "kind", "emailKind", "attempts", "deadLetter", "roles", "roleCode", "permissionCode",
+        // Core & email delivery
+        "kind", "emailKind", "attempts", "attemptsLeft", "deadLetter", "emailQueued",
+        // Identity, roles, restrictions, sessions, login, bootstrap
+        "roles", "role", "roleCode", "permissions", "permissionCode",
         "addressId", "label", "isDefault", "reason", "code", "previousStatus", "status",
         "count", "targetType", "targetId", "channel", "provider", "from", "to", "days",
         "productId", "categoryId", "imageId", "storageKey", "warehouseId", "supplierId",
-        "sessionId", "deviceName", "browser", "operatingSystem", "emailQueued"
+        "sessionId", "deviceName", "browser", "operatingSystem",
+        "profileChanged", "changed", "active", "restrictionId", "type", "requestId",
+        "scope", "revokedCount", "method", "rememberDevice", "sessionScope",
+        "operation", "failure", "source", "ownershipProof", "emailVerifiedByOperator",
+        // Customer merge
+        "sourceAccountId", "targetAccountId", "Orders", "Warranties", "Requests",
+        "SavedBuilds", "addresses", "googleMoved",
+        // Export, Trash, Backups, DataReset, Storefront, Preview
+        "dataset", "format", "rows", "id", "runId", "trigger", "file", "SizeBytes",
+        "destinations", "error", "tables", "filesDeleted", "sections", "backupRunId",
+        "note", "targetVersion", "section", "action", "environment",
+        // Pricing & offers below-cost approvals (P05-DEC-03)
+        "offerId", "belowCostItems", "maxExposure"
+    };
+
+    private static readonly HashSet<string> SensitiveExactKeys = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "email", "newEmail", "oldEmail", "emailAddress", "userEmail", "googleEmail",
+        "ip", "ipAddress", "actorIp", "clientIp", "remoteIp"
     };
 
     private static readonly string[] SensitiveKeyFragments =
     [
-        "token", "secret", "password", "hash", "ip", "email", "url", "cookie", "ticket", "sessionkey"
+        "token", "secret", "password", "hash", "url", "cookie", "ticket", "sessionkey"
     ];
 
     public async Task<PagedResult<SecurityAuditItemView>> QueryAsync(
@@ -54,7 +75,7 @@ public sealed class SecurityAuditQueryService(IDbContextFactory<SecurityAuditDbC
         CancellationToken cancellationToken = default)
     {
         if (query.FromUtc is not null && query.ToUtc is not null && query.FromUtc > query.ToUtc)
-            throw new ArgumentException("The start of the range must precede the end.");
+            throw new AuditException(400, "The start of the range must precede the end.");
 
         var (page, pageSize) = PageRequest.Of(query.Page, query.PageSize);
 
@@ -149,6 +170,8 @@ public sealed class SecurityAuditQueryService(IDbContextFactory<SecurityAuditDbC
             foreach (var property in document.RootElement.EnumerateObject())
             {
                 if (!AllowedMetadataKeys.Contains(property.Name))
+                    continue;
+                if (SensitiveExactKeys.Contains(property.Name))
                     continue;
                 if (SensitiveKeyFragments.Any(fragment =>
                         property.Name.Contains(fragment, StringComparison.OrdinalIgnoreCase)))

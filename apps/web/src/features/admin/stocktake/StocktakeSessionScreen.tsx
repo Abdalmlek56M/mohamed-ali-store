@@ -1,6 +1,7 @@
 "use client";
 
-import { AlertTriangle, ArrowLeft, CheckCircle2, ClipboardCheck, PackageCheck, ScanBarcode, Trash2, XCircle } from "lucide-react";
+import { BRAND_NAME } from "@/lib/seo/brand";
+import { AlertTriangle, ArrowLeft, ArrowRight, ChevronDown, FileDown, CheckCircle2, ClipboardCheck, PackageCheck, ScanBarcode, Trash2, XCircle } from "lucide-react";
 import { useCallback, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -8,6 +9,8 @@ import { Badge } from "@/components/ds/Badge";
 import { Button } from "@/components/ds/Button";
 import { ConfirmDialog } from "@/components/ds/ConfirmDialog";
 import { StatCard } from "@/components/ds/StatCard";
+import { Tabs } from "@/components/ds/Tabs";
+import { parseCondition } from "@/lib/condition";
 import { TextField } from "@/components/ds/TextField";
 import { formatDateTime, formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
@@ -28,6 +31,7 @@ import {
   type StocktakeScan
 } from "./stocktake-api";
 import {
+  validScanLength,
   stocktakeOutcomeKey,
   stocktakeOutcomeTone,
   stocktakeProgress,
@@ -35,17 +39,29 @@ import {
   stocktakeStatusTone
 } from "./stocktake-rules";
 
+const SCAN_FEEDBACK = {
+  Matched: { key: "matchedScan", tone: "success" },
+  Unexpected: { key: "extraScan", tone: "warning" },
+  Unknown: { key: "unknownScan", tone: "danger" }
+} as const;
+
 type SessionTab = "missing" | "scans" | "discrepancies";
 
 /** Live physical barcode stocktake workspace with USB scanner input, variance tabs, Excel/CSV export, and printable PDF report. */
 export function StocktakeSessionScreen({ id }: { id: string }) {
   const t = useTranslations("admin.stocktake");
   const locale = useLocale();
+  const condition = useTranslations("common.condition");
+  const conditionLabel = (raw: string) => {
+    const value = parseCondition(raw);
+    return value ? condition(value) : raw;
+  };
   const toast = useToast();
   const { has } = usePermissions();
+  const showSerials = has("Inventory.ViewSerials");
   const canAdjust = has("Inventory.StockAdjust");
 
-  const { state, reload } = useLoad(useCallback(() => fetchStocktakeDetail(id), [id]));
+  const { state, reload, updateData } = useLoad(useCallback(() => fetchStocktakeDetail(id), [id]));
   const [tab, setTab] = useState<SessionTab>("missing");
   const [scanInput, setScanInput] = useState("");
   const [scanning, setScanning] = useState(false);
@@ -64,26 +80,28 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
   const unexpectedScans = scans.filter((s) => s.outcome !== "Matched");
 
   async function submitScan(code: string | null, unitId?: string | null) {
-    if (!isOpen || !canAdjust) return;
+    if (!isOpen || !canAdjust || scanning) return;
+    if (code && !validScanLength(code)) { toast(t("scanTooLong"), "error"); return; }
     if (!code?.trim() && !unitId) return;
     setScanning(true);
     try {
       const res = await scanStocktake(session.id, code?.trim() || null, unitId);
-      const tone = res.duplicate
-        ? "warning"
-        : res.scan?.outcome === "Matched"
-          ? "success"
-          : res.scan?.outcome === "Unexpected"
-            ? "warning"
-            : "danger";
-      setLastFeedback({ tone, text: res.message });
-      setScanInput("");
-      reload();
+      const outcome = stocktakeOutcomeKey(res.scan?.outcome ?? "Unknown");
+      const { tone, key } = res.duplicate ? { tone: "warning" as const, key: "duplicateScan" as const } : SCAN_FEEDBACK[outcome];
+      setLastFeedback({ tone, text: [t(key), res.scan?.itemName].filter(Boolean).join(" · ") });
+      if (!unitId) setScanInput(current => current === code ? "" : current);
+      // Keep the scanner mounted. A failed refresh must not be reported as a failed scan.
+      try {
+        const updated = await fetchStocktakeDetail(session.id);
+        updateData(() => updated);
+      } catch {
+        reload();
+      }
     } catch {
       toast(t("scanFailed"), "error");
     } finally {
       setScanning(false);
-      requestAnimationFrame(() => formRef.current?.querySelector("input")?.focus());
+      if (!unitId && window.matchMedia("(pointer: fine)").matches) formRef.current?.querySelector("input")?.focus({ preventScroll: true });
     }
   }
 
@@ -135,17 +153,17 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
       header: t("columns.itemName"),
       cell: (u) => <span className="text-small font-medium text-text">{u.name}</span>
     },
-    {
+    ...(showSerials ? [{
       key: "serial",
       header: t("columns.serial"),
-      cell: (u) => <span dir="ltr" className="font-price text-small text-text-2">{u.serialNumber || "—"}</span>
-    },
+      cell: (u: StocktakeMissingUnit) => <span dir="ltr" className="font-price text-small text-text-2 [overflow-wrap:anywhere]">{u.serialNumber || "—"}</span>
+    }] : []),
     {
       key: "condition",
       header: t("columns.condition"),
-      cell: (u) => <Badge tone="neutral">{u.condition}</Badge>
+      cell: (u) => <Badge tone="neutral">{conditionLabel(u.condition)}</Badge>
     },
-    ...(missingUnits.some((u) => u.acquisitionCost !== null)
+    ...(has("Inventory.ViewCosts") && missingUnits.some((u) => u.acquisitionCost !== null)
       ? [{
           key: "cost",
           header: t("columns.cost"),
@@ -181,7 +199,7 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
     {
       key: "scanned",
       header: t("columns.scannedCode"),
-      cell: (s) => <span dir="ltr" className="font-mono text-small font-semibold text-text">{s.scannedCode}</span>
+      cell: (s) => <span dir="ltr" className="font-mono text-small font-semibold text-text [overflow-wrap:anywhere]">{s.scannedCode}</span>
     },
     {
       key: "item",
@@ -200,7 +218,7 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
     },
     ...(isOpen && canAdjust
       ? [actionsColumn<StocktakeScan>((s) => (
-          <Button size="sm" variant="ghost" iconStart={Trash2} onClick={() => void handleRemoveScan(s.id)}>
+          <Button size="sm" variant="ghost" iconStart={Trash2} disabled={scanning} onClick={() => void handleRemoveScan(s.id)}>
             {t("removeScan")}
           </Button>
         ))]
@@ -213,7 +231,7 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
       <div className="hidden border-b-2 border-border pb-4 print:block">
         <div className="flex items-baseline justify-between gap-4">
           <div>
-            <h1 className="m-0 font-display text-h2 font-bold text-text">Mohamed Ali Computer Store</h1>
+            <h1 className="m-0 font-display text-h2 font-bold text-text">{BRAND_NAME}</h1>
             <p className="m-0 mt-1 text-small text-text-2">{t("printSubtitle", { code: session.code })}</p>
           </div>
           <div className="text-end text-caption text-text-2">
@@ -223,48 +241,58 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="print:hidden">
-        <Button href="/admin/stocktake" variant="ghost" size="sm" iconStart={ArrowLeft}>
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <Button href="/admin/stocktake" variant="ghost" size="sm" iconStart={locale === "ar" ? ArrowRight : ArrowLeft}>
           {t("backToList")}
         </Button>
+        <bdi dir="ltr" className="rounded-lg bg-surface-3 px-2 py-1 font-mono text-caption font-semibold text-text-2">{session.code}</bdi>
       </div>
 
       <PageHeader
-        title={`${session.code}${session.title ? ` · ${session.title}` : ""}`}
+        title={session.title || t("title")}
         actions={
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
-            <ReportPrintBar
-              excelHref={stocktakeExportHref(session.id, "xlsx")}
-              xmlHref={stocktakeExportHref(session.id, "xml")}
-              csvHref={stocktakeExportHref(session.id, "csv")}
-              buildPdf={() => ({
-                title: `${t("printSubtitle", { code: session.code })}${session.title ? ` · ${session.title}` : ""}`,
-                range: formatDateTime(session.createdAtUtc, locale),
-                defaultOrientation: "landscape",
-                kpis: [
-                  { label: t("stats.expected"), value: String(session.expectedCount), tone: "default" },
-                  { label: t("stats.matched"), value: `${session.matchedCount} (${pct}%)`, tone: "success" },
-                  { label: t("stats.missing"), value: String(session.missingCount), tone: session.missingCount > 0 ? "danger" : "success" },
-                  { label: t("stats.extra"), value: String(session.extraCount), tone: session.extraCount > 0 ? "warning" : "default" }
-                ],
-                sheet: {
-                  columns: [t("columns.outcome"), t("columns.itemCode"), t("columns.itemName"), t("columns.serial"), t("columns.condition")],
-                  rows: [
-                    ...missingUnits.map((u) => ["Missing", u.stockItemCode, u.name, u.serialNumber || "—", u.condition]),
-                    ...scans.map((s) => [s.outcome, s.itemCode || s.scannedCode, s.itemName || "—", s.scannedCode, "—"])
-                  ]
-                }
-              })}
-            />
+          <div className="flex w-full min-w-0 flex-wrap items-center gap-2 print:hidden">
+            <details className="group min-w-0 max-sm:w-full">
+              <summary className="flex min-h-11 cursor-pointer list-none items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 text-small font-semibold text-text hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-focus">
+                <FileDown className="size-4 text-link" aria-hidden="true" />
+                {t("reportTools")}
+                <ChevronDown className="size-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+              </summary>
+              <div className="mt-2 rounded-xl border border-border bg-surface p-2">
+                <ReportPrintBar
+                  excelHref={stocktakeExportHref(session.id, "xlsx")}
+                  xmlHref={stocktakeExportHref(session.id, "xml")}
+                  csvHref={stocktakeExportHref(session.id, "csv")}
+                  buildPdf={() => ({
+                    title: `${t("printSubtitle", { code: session.code })}${session.title ? ` · ${session.title}` : ""}`,
+                    range: formatDateTime(session.createdAtUtc, locale),
+                    defaultOrientation: "landscape",
+                    kpis: [
+                      { label: t("stats.expected"), value: String(session.expectedCount), tone: "default" },
+                      { label: t("stats.matched"), value: `${session.matchedCount} (${pct}%)`, tone: "success" },
+                      { label: t("stats.missing"), value: String(session.missingCount), tone: session.missingCount > 0 ? "danger" : "success" },
+                      { label: t("stats.extra"), value: String(session.extraCount), tone: session.extraCount > 0 ? "warning" : "default" }
+                    ],
+                    sheet: {
+                      columns: [t("columns.outcome"), t("columns.itemCode"), t("columns.itemName"), ...(showSerials ? [t("columns.serial")] : []), t("columns.condition")],
+                      rows: [
+                        ...missingUnits.map((u) => [t("stats.missing"), u.stockItemCode, u.name, ...(showSerials ? [u.serialNumber || "—"] : []), conditionLabel(u.condition)]),
+                        ...scans.map((s) => [t(`outcomes.${stocktakeOutcomeKey(s.outcome)}`), s.itemCode || "—", s.itemName || "—", ...(showSerials ? [s.scannedCode] : []), "—"])
+                      ]
+                    }
+                  })}
+                />
+              </div>
+            </details>
             {isOpen && canAdjust ? (
-              <>
-                <Button variant="primary" size="sm" iconStart={CheckCircle2} onClick={() => setConfirmComplete(true)}>
+              <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>button]:grow max-sm:[&>button]:px-2">
+                <Button variant="primary" size="sm" iconStart={CheckCircle2} disabled={busyAction || scanning} onClick={() => setConfirmComplete(true)}>
                   {t("completeAction")}
                 </Button>
-                <Button variant="ghost" size="sm" iconStart={XCircle} onClick={() => setConfirmCancel(true)}>
+                <Button variant="ghost" size="sm" iconStart={XCircle} disabled={busyAction || scanning} onClick={() => setConfirmCancel(true)}>
                   {t("cancelAction")}
                 </Button>
-              </>
+              </div>
             ) : null}
           </div>
         }
@@ -278,41 +306,44 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
             {t("progressLabel", { matched: session.matchedCount, expected: session.expectedCount, pct })}
           </span>
         </div>
-        <div className="h-2.5 w-full max-w-xs overflow-hidden rounded-xs bg-surface-3">
-          <div className="h-full bg-primary transition-all duration-200" style={{ width: `${pct}%` }} />
+        <div role="progressbar" aria-label={t("columns.progress")} aria-valuenow={pct} className="h-2.5 w-full max-w-xs overflow-hidden rounded-full bg-surface-3">
+          <div className="h-full bg-primary transition-[width] duration-200 motion-reduce:transition-none" style={{ width: `${pct}%` }} />
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label={t("stats.expected")} value={String(session.expectedCount)} icon={ClipboardCheck} />
-        <StatCard label={t("stats.matched")} value={String(session.matchedCount)} icon={PackageCheck} />
-        <StatCard label={t("stats.missing")} value={String(session.missingCount)} icon={AlertTriangle} />
-        <StatCard label={t("stats.extra")} value={String(session.extraCount)} icon={ScanBarcode} />
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-4">
+        <StatCard compactMobile label={t("stats.expected")} value={String(session.expectedCount)} icon={ClipboardCheck} />
+        <StatCard compactMobile label={t("stats.matched")} value={String(session.matchedCount)} icon={PackageCheck} />
+        <StatCard compactMobile label={t("stats.missing")} value={String(session.missingCount)} icon={AlertTriangle} />
+        <StatCard compactMobile label={t("stats.extra")} value={String(session.extraCount)} icon={ScanBarcode} />
       </div>
 
       {/* Fast Barcode Scanner Input */}
       {isOpen && canAdjust ? (
         <form
           ref={formRef}
-          className="flex flex-col gap-3 rounded-md border border-primary/30 bg-surface p-4 print:hidden"
+          className="flex min-w-0 flex-col gap-3 rounded-2xl border border-primary/30 bg-primary-soft/40 p-3 sm:p-4 print:hidden"
           onSubmit={(event) => {
             event.preventDefault();
             void submitScan(scanInput);
           }}
         >
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="min-w-60 flex-1">
+          <div className="grid min-w-0 items-start gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="min-w-0">
               <TextField
                 label={t("scanLabel")}
                 dir="ltr"
                 value={scanInput}
                 onChange={(event) => setScanInput(event.target.value)}
-                autoFocus
+                startIcon={ScanBarcode}
+                autoFocus={typeof window !== "undefined" && window.matchMedia("(pointer: fine)").matches}
+                autoComplete="off"
                 helper={t("scanHint")}
+                error={!validScanLength(scanInput) ? t("scanTooLong") : undefined}
               />
             </div>
-            <Button type="submit" variant="primary" iconStart={ScanBarcode} loading={scanning} disabled={!scanInput.trim()}>
+            <Button type="submit" className="sm:mt-6" variant="primary" iconStart={ScanBarcode} loading={scanning} disabled={!scanInput.trim() || !validScanLength(scanInput)}>
               {t("scanAction")}
             </Button>
           </div>
@@ -320,74 +351,64 @@ export function StocktakeSessionScreen({ id }: { id: string }) {
         </form>
       ) : null}
 
-      {/* Tabs */}
-      <div role="tablist" aria-label={t("tabsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1 print:hidden">
-        {(
-          [
-            { key: "missing", label: `${t("tabs.missing")} (${missingUnits.length})` },
-            { key: "scans", label: `${t("tabs.scans")} (${scans.length})` },
-            { key: "discrepancies", label: `${t("tabs.discrepancies")} (${missingUnits.length + unexpectedScans.length})` }
-          ] as { key: SessionTab; label: string }[]
-        ).map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            onClick={() => setTab(item.key)}
-            className={`flex h-9 items-center whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
-              tab === item.key ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+      <Tabs
+        label={t("tabsLabel")}
+        className="print:hidden"
+        idPrefix="stocktake"
+        value={tab}
+        onValueChange={(value) => setTab(value as SessionTab)}
+        items={[
+          { value: "missing", label: t("tabs.missing"), count: missingUnits.length },
+          { value: "scans", label: t("tabs.scans"), count: scans.length },
+          { value: "discrepancies", label: t("tabs.discrepancies"), count: missingUnits.length + unexpectedScans.length }
+        ]}
+      />
+      <div role="tabpanel" id={`stocktake-panel-${tab}`} aria-labelledby={`stocktake-tab-${tab}`} tabIndex={0} className="min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-focus">
+        {tab === "missing" ? (
+          <DataTable
+            label={t("tabs.missing")}
+            columns={missingColumns}
+            state={{ status: "ready", data: missingUnits }}
+            onRetry={reload}
+            rowKey={(u) => u.unitId}
+            empty={t("emptyMissing")}
+          />
+        ) : tab === "scans" ? (
+          <DataTable
+            label={t("tabs.scans")}
+            columns={scanColumns}
+            state={{ status: "ready", data: scans }}
+            onRetry={reload}
+            rowKey={(s) => s.id}
+            empty={t("emptyScans")}
+          />
+        ) : (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <h2 className="m-0 font-display text-h4 font-bold text-text">{t("tabs.missing")} ({missingUnits.length})</h2>
+              <DataTable
+                label={t("tabs.missing")}
+                columns={missingColumns}
+                state={{ status: "ready", data: missingUnits }}
+                onRetry={reload}
+                rowKey={(u) => u.unitId}
+                empty={t("emptyMissing")}
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <h2 className="m-0 font-display text-h4 font-bold text-text">{t("tabs.unexpected")} ({unexpectedScans.length})</h2>
+              <DataTable
+                label={t("tabs.unexpected")}
+                columns={scanColumns}
+                state={{ status: "ready", data: unexpectedScans }}
+                onRetry={reload}
+                rowKey={(s) => s.id}
+                empty={t("emptyUnexpected")}
+              />
+            </div>
+          </div>
+        )}
       </div>
-
-      {tab === "missing" ? (
-        <DataTable
-          label={t("tabs.missing")}
-          columns={missingColumns}
-          state={{ status: "ready", data: missingUnits }}
-          onRetry={reload}
-          rowKey={(u) => u.unitId}
-          empty={t("emptyMissing")}
-        />
-      ) : tab === "scans" ? (
-        <DataTable
-          label={t("tabs.scans")}
-          columns={scanColumns}
-          state={{ status: "ready", data: scans }}
-          onRetry={reload}
-          rowKey={(s) => s.id}
-          empty={t("emptyScans")}
-        />
-      ) : (
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-2">
-            <h2 className="m-0 font-display text-h4 font-bold text-text">{t("tabs.missing")} ({missingUnits.length})</h2>
-            <DataTable
-              label={t("tabs.missing")}
-              columns={missingColumns}
-              state={{ status: "ready", data: missingUnits }}
-              onRetry={reload}
-              rowKey={(u) => u.unitId}
-              empty={t("emptyMissing")}
-            />
-          </div>
-          <div className="flex flex-col gap-2">
-            <h2 className="m-0 font-display text-h4 font-bold text-text">{t("tabs.unexpected")} ({unexpectedScans.length})</h2>
-            <DataTable
-              label={t("tabs.unexpected")}
-              columns={scanColumns}
-              state={{ status: "ready", data: unexpectedScans }}
-              onRetry={reload}
-              rowKey={(s) => s.id}
-              empty={t("emptyUnexpected")}
-            />
-          </div>
-        </div>
-      )}
 
       {/* Print signature footer */}
       <div className="mt-8 hidden justify-between border-t border-border pt-6 text-small text-text-2 print:flex">

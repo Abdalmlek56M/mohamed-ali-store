@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Building2, ClipboardCheck, Plus, Undo2 } from "lucide-react";
+import { BadgePercent, Ban, Building2, ClipboardCheck, Plus, Undo2 } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Badge } from "@/components/ds/Badge";
@@ -12,9 +12,15 @@ import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { PageHeader } from "../kit/PageHeader";
 import { useUrlFilters } from "../kit/use-url-filters";
 import { usePermissions } from "../use-permissions";
-import { fetchReturns, fetchSupplierReturns, type OrderReturn, type SupplierReturn } from "./aftersales-api";
+import { canReviewResaleAgreement, isInspectedResale, referenceLabel } from "../commissions/commission-rules";
+import { ResaleAgreementDialog } from "../commissions/ResaleAgreementDialog";
+import { SupplierReturnHistory } from "../suppliers/SupplierReturnHistory";
+import { fetchReturns, type OrderReturn, type SupplierReturn } from "./aftersales-api";
 import {
   canInspect,
+  canInspectReturn,
+  canRejectReturn,
+  inspectionConditionKey,
   RETURN_CATEGORIES,
   RETURN_STATUSES,
   returnCategoryKey,
@@ -34,11 +40,13 @@ const FILTERS = { tab: "sales", status: "PendingInspection", category: "" };
 /** ADM-Returns: sales returns (from orders or manual) + supplier purchase returns, with classification filters (Warranty / Damaged / NotReceived). */
 export function Returns() {
   const t = useTranslations("admin.returns");
+  const commissions = useTranslations("admin.commissions");
   const locale = useLocale();
   const { has } = usePermissions();
   const canProcess = has("Sales.ProcessReturn");
+  const canAgree = canReviewResaleAgreement(has);
   const canViewSuppliers = has("Purchasing.View");
-  const canCreateSupplierReturn = has("Purchasing.ReceiveGoods");
+  const canCreateSupplierReturn = canViewSuppliers && has("Purchasing.ReceiveGoods") && (has("Finance.VerifyPayment") || has("Purchasing.PostBill"));
 
   const { values, set } = useUrlFilters(FILTERS);
   const activeTab = values.tab === "suppliers" && canViewSuppliers ? "suppliers" : "sales";
@@ -49,14 +57,10 @@ export function Returns() {
       [activeTab, values.status, values.category]
     )
   );
-  const { state: supplierState, reload: reloadSuppliers } = useLoad(
-    useCallback(
-      () => (activeTab === "suppliers" && canViewSuppliers ? fetchSupplierReturns(undefined, values.category || undefined) : Promise.resolve([])),
-      [activeTab, canViewSuppliers, values.category]
-    )
-  );
+  const [supplierRevision, setSupplierRevision] = useState(0);
 
   const [inspecting, setInspecting] = useState<OrderReturn | null>(null);
+  const [resale, setResale] = useState<OrderReturn | null>(null);
   const [rejecting, setRejecting] = useState<OrderReturn | null>(null);
   const [openingManual, setOpeningManual] = useState(false);
   const [openingSupplier, setOpeningSupplier] = useState(false);
@@ -81,7 +85,7 @@ export function Returns() {
       cell: (orderReturn) => (
         <span className="flex flex-col items-start gap-0.5">
           {orderReturn.orderId ? (
-            <Link href={`/admin/orders?id=${orderReturn.orderId}`} className="text-small font-semibold text-link hover:underline">
+            <Link href={`/admin/orders?id=${orderReturn.orderId}`} className="text-small font-semibold text-link hover:text-primary-hover">
               {t("openOrder")}
             </Link>
           ) : (
@@ -91,6 +95,8 @@ export function Returns() {
           {orderReturn.itemCode || orderReturn.customerName ? (
             <span className="flex flex-wrap gap-1.5 text-caption text-text-3">
               {orderReturn.itemCode ? <span dir="ltr" className="font-price">{orderReturn.itemCode}</span> : null}
+              {canAgree && orderReturn.unitId && isInspectedResale(orderReturn) &&
+                <bdi dir="ltr" className="font-mono">{referenceLabel(orderReturn.unitId)}</bdi>}
               {orderReturn.customerName ? <span>{orderReturn.customerName}</span> : null}
             </span>
           ) : null}
@@ -120,31 +126,42 @@ export function Returns() {
     {
       key: "status",
       header: t("columns.status"),
-      cell: (orderReturn) => (
-        <span className="flex flex-col items-start gap-1">
-          <Badge tone={returnTone(orderReturn.status)}>{t(`statuses.${returnStatusKey(orderReturn.status)}`)}</Badge>
-          {orderReturn.inspectionCondition ? <span className="text-caption text-text-2">{orderReturn.inspectionCondition}</span> : null}
-          {orderReturn.inspectionNotes ? <span className="max-w-48 truncate text-caption text-text-3">{orderReturn.inspectionNotes}</span> : null}
-        </span>
-      )
+      cell: (orderReturn) => {
+        const condition = inspectionConditionKey(orderReturn.inspectionCondition);
+        return (
+          <span className="flex flex-col items-start gap-1">
+            <Badge tone={returnTone(orderReturn.status)}>{t(`statuses.${returnStatusKey(orderReturn.status)}`)}</Badge>
+            {condition && <span className="text-caption text-text-2">{t(`inspect.conditions.${condition}`)}</span>}
+            {orderReturn.inspectionNotes ? <span className="max-w-48 truncate text-caption text-text-3">{orderReturn.inspectionNotes}</span> : null}
+          </span>
+        );
+      }
     }
   ];
-  if (canProcess) {
+  if (canProcess || canAgree) {
     salesColumns.push(
       actionsColumn((orderReturn) =>
-        canInspect(orderReturn) ? (
+        canProcess && canInspect(orderReturn) ? (
           <span className="flex flex-wrap gap-1.5">
-            <Button size="sm" variant="primary" iconStart={ClipboardCheck} onClick={() => setInspecting(orderReturn)}>{t("inspect.action")}</Button>
-            <Button
-              size="sm"
-              variant="outline"
-              iconStart={Ban}
-              onClick={() => setRejecting(orderReturn)}
-              className="border-danger/35 bg-danger-soft/45 text-danger hover:border-danger hover:bg-danger-soft"
-            >
-              {t("reject.action")}
-            </Button>
+            {canInspectReturn(orderReturn, has) ? (
+              <Button size="sm" variant="primary" iconStart={ClipboardCheck} onClick={() => setInspecting(orderReturn)}>{t("inspect.action")}</Button>
+            ) : <span className="text-caption text-text-2">{t("inspect.financeRequired")}</span>}
+            {canRejectReturn(orderReturn) && (
+              <Button
+                size="sm"
+                variant="outline"
+                iconStart={Ban}
+                onClick={() => setRejecting(orderReturn)}
+                className="border-danger/35 bg-danger-soft/45 text-danger hover:border-danger hover:bg-danger-soft"
+              >
+                {t("reject.action")}
+              </Button>
+            )}
           </span>
+        ) : canAgree && orderReturn.unitId && isInspectedResale(orderReturn) ? (
+          <Button size="sm" variant="outline" iconStart={BadgePercent}
+            aria-label={commissions("resaleAction", { unit: referenceLabel(orderReturn.unitId) })}
+            onClick={() => setResale(orderReturn)}>{commissions("resaleTitle")}</Button>
         ) : null
       )
     );
@@ -172,10 +189,10 @@ export function Returns() {
       cell: (row) => (
         <span className="flex flex-col items-start gap-0.5">
           <span className="text-small font-medium text-text">{row.itemName}</span>
-          {row.itemCode || row.serialNumber ? (
+          {row.itemCode || (has("Inventory.ViewSerials") && row.serialNumber) ? (
             <span dir="ltr" className="flex flex-wrap gap-2 font-price text-caption text-text-3">
               {row.itemCode ? <span>{row.itemCode}</span> : null}
-              {row.serialNumber ? <span>SN: {row.serialNumber}</span> : null}
+              {has("Inventory.ViewSerials") && row.serialNumber ? <span>SN: {row.serialNumber}</span> : null}
             </span>
           ) : null}
         </span>
@@ -192,7 +209,10 @@ export function Returns() {
     {
       key: "settlement",
       header: t("columns.settlement"),
-      cell: (row) => <Badge tone="neutral">{t(`settlements.${supplierSettlementKey(row.settlement)}`)}</Badge>
+      cell: (row) => {
+        const key = supplierSettlementKey(row.settlement);
+        return <Badge tone="neutral">{key ? t(`settlements.${key}`) : t("unknownSettlement")}</Badge>;
+      }
     },
     {
       key: "reason",
@@ -204,7 +224,7 @@ export function Returns() {
       key: "refund",
       header: t("columns.refund"),
       align: "end",
-      cell: (row) => <span className="whitespace-nowrap font-price font-bold text-text">{formatEgp(row.refundAmount, locale)}</span>
+      cell: (row) => <span className="whitespace-nowrap font-price font-bold text-text">{row.refundAmount == null ? "—" : formatEgp(row.refundAmount, locale)}</span>
     }
   ];
 
@@ -297,13 +317,15 @@ export function Returns() {
       {activeTab === "sales" ? (
         <DataTable label={t("sections.sales")} columns={salesColumns} state={salesTableState} onRetry={reloadSales} rowKey={(orderReturn) => orderReturn.id} empty={t("empty")} />
       ) : (
-        <DataTable label={t("sections.suppliers")} columns={supplierColumns} state={supplierState} onRetry={reloadSuppliers} rowKey={(row) => row.id} empty={t("supplierEmpty")} />
+        <SupplierReturnHistory key={values.category + ":" + supplierRevision} category={values.category}
+          tableColumns={has("Inventory.ViewCosts") ? supplierColumns : supplierColumns.filter(column => column.key !== "refund")} />
       )}
 
       {inspecting ? <InspectReturnDialog orderReturn={inspecting} onClose={() => setInspecting(null)} onDone={reloadSales} /> : null}
+      {resale && canAgree && <ResaleAgreementDialog row={resale} onClose={() => setResale(null)} />}
       {rejecting ? <RejectReturnDialog orderReturn={rejecting} onClose={() => setRejecting(null)} onDone={reloadSales} /> : null}
       {openingManual ? <ManualReturnDialog onClose={() => setOpeningManual(false)} onDone={reloadSales} /> : null}
-      {openingSupplier ? <SupplierReturnDialog onClose={() => setOpeningSupplier(false)} onDone={reloadSuppliers} /> : null}
+      {openingSupplier ? <SupplierReturnDialog onClose={() => setOpeningSupplier(false)} onDone={() => setSupplierRevision(n => n + 1)} /> : null}
     </>
   );
 }

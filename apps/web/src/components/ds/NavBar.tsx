@@ -21,7 +21,7 @@ export function NavBar({ categories, links, className }: NavBarProps) {
 
   return (
     <div ref={rootRef} className={cx("relative border-b border-border bg-surface text-text shadow-xs dark:bg-surface-2", className)}>
-      <nav aria-label={t("mainNavigation")} className={cx(BAR_CONTAINER, "flex h-13 items-center justify-center gap-3")}>
+      <nav aria-label={t("mainNavigation")} className={cx(BAR_CONTAINER, "flex h-12 items-center justify-center gap-3")}>
         <div className="relative flex items-center">
           <button
             type="button"

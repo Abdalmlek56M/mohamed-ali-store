@@ -10,6 +10,17 @@ test("the owner takes a pickup order from new to completed", async ({ page, requ
   await page.goto(`/ar/admin/orders?q=${order.reference}`);
   await page.getByRole("button", { name: order.reference, exact: true }).click();
 
+  const tabs = page.getByRole("dialog").getByRole("tab");
+  await tabs.first().focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(tabs.nth(1)).toBeFocused();
+  await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tabpanel", { name: new RegExp(ar.admin.orders.detail.tabs.items) })).toBeVisible();
+  await page.keyboard.press("End");
+  await expect(tabs.last()).toBeFocused();
+  await page.keyboard.press("Home");
+  await expect(tabs.first()).toBeFocused();
+
   for (const step of [actions.next.Confirmed, actions.next.Preparing, actions.next.Delivered]) {
     await page.getByRole("button", { name: step }).click();
     await expect(page.getByRole("button", { name: step })).toBeHidden();

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
-import { changedAreas, needsStoreRender, reconnectDelayMs, shouldRefetchOnReturn, storeRefreshDelayMs } from "./store-change-rules.ts";
+import { STORE_AREAS, validStoreRevision, changedAreas, needsStoreRender, reconnectDelayMs, shouldRefetchOnReturn, storeRefreshDelayMs } from "./store-change-rules.ts";
 
 it("does not reload for the first frame or an unchanged heartbeat", () => {
   assert.deepEqual(changedAreas(null, "a.b.c."), []);
@@ -42,4 +42,16 @@ it("refetches private views only when returning after a meaningful hidden interv
   assert.equal(shouldRefetchOnReturn(null, 50_000), false);
   assert.equal(shouldRefetchOnReturn(45_000, 50_000), false);
   assert.equal(shouldRefetchOnReturn(35_000, 50_000), true);
+});
+
+it("recovers a missed first update once without reloading on heartbeats or losing the last known revision", () => {
+  assert.equal(validStoreRevision("a.b.c."), true);
+  assert.equal(validStoreRevision("a.b.c.d"), true);
+  for (const frame of ["", "a.b.c", "a..c.", "...", "a.b.c.d.e"]) {
+    assert.equal(validStoreRevision(frame), false);
+    assert.deepEqual(changedAreas(null, frame, true), []);
+  }
+  assert.deepEqual(changedAreas(null, "a.b.c.", true), STORE_AREAS);
+  assert.deepEqual(changedAreas("a.b.c.", "a.b.c.", true), []);
+  assert.deepEqual(changedAreas("a.b.c.", "new.b.c.", true), ["catalog"]);
 });

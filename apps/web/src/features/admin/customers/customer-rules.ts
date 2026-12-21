@@ -6,6 +6,23 @@ export function customerTab(value: string): CustomerTab {
   return CUSTOMER_TABS.find((tab) => tab === value) ?? "orders";
 }
 
+export function canOpenCustomerMerge(
+  account: { isActive: boolean; mergedIntoAccountId: string | null },
+  has: (permission: string) => boolean
+): boolean {
+  return account.isActive && account.mergedIntoAccountId === null && has("Customers.View") && has("Customers.Manage");
+}
+
+export function canConfirmCustomerMerge(targetId: string, sourceId: string | undefined, acknowledged: boolean): boolean {
+  return acknowledged && !!sourceId && sourceId !== targetId;
+}
+
+export function customerMergeProblem(code: unknown): "supplierSource" | "activeRestriction" | "failed" {
+  if (code === "CUSTOMER_MERGE_SUPPLIER_SOURCE") return "supplierSource";
+  if (code === "CUSTOMER_MERGE_ACTIVE_RESTRICTION") return "activeRestriction";
+  return "failed";
+}
+
 /** "March 2026" in the visitor's language, Cairo time (the customer card's "customer since"). */
 export function monthYear(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", {

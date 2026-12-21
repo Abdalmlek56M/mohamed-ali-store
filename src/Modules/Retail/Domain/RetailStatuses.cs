@@ -7,8 +7,16 @@ public static class UnitStatus
     public const string InAssembly = "InAssembly";
     public const string Sold = "Sold";
     public const string PendingInspection = "PendingInspection";
+    public const string AwaitingStockReview = "AwaitingStockReview";
     public const string Scrapped = "Scrapped";
     public const string Returned = "Returned";
+}
+/// <summary>Serial visibility/presence state on order and invoice unit views; separates permission-redacted serials from truly missing ones.</summary>
+public static class UnitSerialState
+{
+    public const string Present = "Present";
+    public const string Missing = "Missing";
+    public const string Redacted = "Redacted";
 }
 public static class AssemblyStatus { public const string Draft = "Draft"; public const string Published = "Published"; public const string Sold = "Sold"; public const string Disassembled = "Disassembled"; }
 public static class OrderStatus { public const string New = "New"; public const string Confirmed = "Confirmed"; public const string Preparing = "Preparing"; public const string Shipped = "Shipped"; public const string Delivered = "Delivered"; public const string Completed = "Completed"; public const string Cancelled = "Cancelled"; }
@@ -29,7 +37,12 @@ public static class SupplierReturnSettlement
     public const string RefundToAccount = "RefundToAccount";
     public const string CreditNote = "CreditNote";
 }
-public static class AdjustmentStatus { public const string Open = "Open"; public const string Applied = "Applied"; }
+public static class AdjustmentStatus
+{
+    public const string Open = "Open";
+    public const string Applied = "Applied";
+    public const string Reversed = "Reversed";
+}
 /// <summary>Where the order was taken: the website checkout or the store (POS).</summary>
 public static class OrderChannel { public const string Online = "Online"; public const string Store = "Store"; }
 public static class OrderFulfillment { public const string Delivery = "Delivery"; public const string Pickup = "Pickup"; }
@@ -62,11 +75,14 @@ public static class MoneySource
 {
     public const string Sale = "Sale";
     public const string Refund = "Refund";
+    public const string PreDeliveryRefund = "PreDeliveryRefund";
     public const string SupplierRefund = "SupplierRefund";
     public const string Purchase = "Purchase";
     public const string PurchaseReversal = "PurchaseReversal";
     public const string Expense = "Expense";
     public const string PartnerPayout = "PartnerPayout";
+    public const string CommissionPayout = "CommissionPayout";
+    public const string CommissionRecovery = "CommissionRecovery";
     public const string CapitalDeposit = "CapitalDeposit";
     public const string CapitalWithdrawal = "CapitalWithdrawal";
     public const string TransferIn = "TransferIn";

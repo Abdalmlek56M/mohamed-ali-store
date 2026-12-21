@@ -31,8 +31,9 @@ export function Dialog({ open, onClose, title, children, wide = false }: DialogP
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      onClose={() => {
-        if (open) onClose();
+      onClose={(event) => {
+        // React also delivers the close event of a nested mobile picker here.
+        if (event.target === event.currentTarget && open) onClose();
       }}
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose();

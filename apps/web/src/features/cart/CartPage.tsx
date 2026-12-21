@@ -3,13 +3,13 @@
 import { ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect } from "react";
-import { Alert } from "@/components/ds/Alert";
+import { CartNotices } from "./CartNotices";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
 import { OrderSummary } from "@/components/ds/OrderSummary";
 import { Skeleton } from "@/components/ds/Skeleton";
-import { BAR_CONTAINER, cx } from "@/components/ds/variants";
+import { BAR_CONTAINER, cx, PAGE_ICON, PAGE_SURFACE } from "@/components/ds/variants";
 import type { PriceLabels } from "@/lib/categories";
 import { useMounted } from "@/lib/hooks/use-mounted";
 import { useCart } from "./cart-context";
@@ -29,7 +29,7 @@ interface CartPageProps {
 export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible, priceLabels }: CartPageProps) {
   const t = useTranslations("cart");
   const mounted = useMounted();
-  const { lines, count, subtotal, refresh, removedNotice, updatedNotice } = useCart();
+  const { lines, count, subtotal, refresh, notice } = useCart();
 
   useEffect(() => {
     void refresh();
@@ -40,8 +40,9 @@ export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible,
   return (
     <div className={cx(BAR_CONTAINER, "flex flex-col gap-6 py-6 md:py-8")}>
       <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="font-display text-h1 text-text">{t("title")}</h1>
+      <div className={cx(PAGE_SURFACE, "flex flex-wrap items-center gap-3 p-4 sm:px-6 sm:py-5")}>
+        <span className={PAGE_ICON}><ShoppingCart size={24} aria-hidden /></span>
+        <h1 className="font-display text-h1 font-bold text-text">{t("title")}</h1>
         {mounted && count > 0 ? (
           <span className="inline-flex items-center rounded-full bg-primary-soft/80 px-3 py-1 font-price text-small font-semibold text-link ring-1 ring-link/15">
             {count}
@@ -55,14 +56,13 @@ export function CartPage({ whatsAppNumber, freeShippingMinimum, warrantyVisible,
           className="rounded-2xl border-0 bg-surface shadow-xs"
           icon={ShoppingCart}
           title={t("empty")}
-          description={t("emptyHint")}
+          description={notice ? t(notice.boardRemoved ? "boardRemoved" : notice.bundleRemoved ? "bundleRemoved" : "removedNotice") : t("emptyHint")}
           action={<Button href="/products" className="rounded-xl">{t("browse")}</Button>}
         />
       ) : (
         <div className="flex flex-col items-start gap-6 lg:flex-row">
           <div className="flex w-full min-w-0 flex-1 flex-col gap-4">
-            {removedNotice ? <Alert tone="warning">{t("removedNotice")}</Alert> : null}
-            {updatedNotice ? <Alert tone="info">{t("updatedNotice")}</Alert> : null}
+            <CartNotices notice={notice} />
             <section aria-label={t("linesLabel")} className="rounded-2xl border-0 bg-surface px-5 py-1 shadow-sm">
               <CartLines warrantyVisible={warrantyVisible} priceLabels={priceLabels} />
             </section>

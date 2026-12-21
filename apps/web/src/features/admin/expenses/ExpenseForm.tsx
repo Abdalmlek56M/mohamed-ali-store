@@ -41,7 +41,7 @@ export function ExpenseForm({ types, accounts, partners, canSeeVaults, today, on
   const activeTypes = types.filter((type) => type.isActive);
   const payerOptions = [
     { value: "", label: t("defaultAccount") },
-    ...accounts.map((account) => ({ value: `account:${account.id}`, label: joinValues([account.name, formatEgp(account.balance, locale)], locale) })),
+    ...accounts.filter((account) => account.isActive).map((account) => ({ value: `account:${account.id}`, label: joinValues([account.name, formatEgp(account.balance, locale)], locale) })),
     ...partners.filter((partner) => partner.isActive).map((partner) => ({ value: `partner:${partner.id}`, label: t("partnerMoney", { name: partner.name }) }))
   ];
 

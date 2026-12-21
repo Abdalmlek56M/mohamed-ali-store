@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  backupFileName, backupState, backupStatusKey, backupSucceeded, backupTriggerKey, canReset, exportableDatasets, exportFileName, formatBytes, googleState, toggleResetSection, trashKindKey
+  backupFileName, backupState, backupStatusKey, backupSucceeded, backupTriggerKey, canReset, exportableDatasets, exportFileName, formatBytes, googleState, resetWarnings, toggleResetSection, trashKindKey
 } from "./system-rules.ts";
 
 describe("trash kinds", () => {
@@ -12,12 +12,21 @@ describe("trash kinds", () => {
 });
 
 describe("reset sections", () => {
-  it("ticks orders with stock or customers and unticks dependents with orders", () => {
-    assert.deepEqual(toggleResetSection([], "customers"), ["customers", "orders"]);
-    assert.deepEqual(toggleResetSection([], "stock"), ["stock", "orders"]);
-    assert.deepEqual(toggleResetSection(["customers", "stock", "orders", "finance"], "orders"), ["finance"]);
+  it("changes only the section explicitly selected by the owner", () => {
+    assert.deepEqual(toggleResetSection([], "customers"), ["customers"]);
+    assert.deepEqual(toggleResetSection([], "stock"), ["stock"]);
+    assert.deepEqual(toggleResetSection(["customers", "stock", "orders", "finance"], "orders"), ["customers", "stock", "finance"]);
     assert.deepEqual(toggleResetSection(["orders", "customers"], "customers"), ["orders"]);
     assert.deepEqual(toggleResetSection(["orders"], "content"), ["orders", "content"]);
+  });
+
+  it("explains linked records in both directions without expanding the deletion", () => {
+    const links = { orderFinance: true, stockFinance: true, customerSupplier: true };
+    assert.deepEqual(resetWarnings(["customers"], links), ["ordersDependencyNote", "customerSupplier"]);
+    assert.deepEqual(resetWarnings(["finance"], links), ["orderFinance", "stockFinance"]);
+    assert.deepEqual(resetWarnings(["orders", "stock"], links), ["orderFinance", "stockFinance"]);
+    assert.deepEqual(resetWarnings(["content"], links), []);
+    assert.deepEqual(resetWarnings(["orders", "finance", "stock", "customers"], links), []);
   });
 
   it("needs a section and the exact word", () => {
@@ -33,6 +42,9 @@ describe("reset sections", () => {
 describe("export", () => {
   it("lists only the datasets the person may export", () => {
     assert.deepEqual(exportableDatasets((permission) => ["Sales.ViewOrders", "Customers.View"].includes(permission)), ["orders", "returns", "customers"]);
+    assert.deepEqual(exportableDatasets((permission) => permission === "Finance.ViewReports"), ["expenses"]);
+    assert.deepEqual(exportableDatasets((permission) => permission === "Inventory.ViewCosts"), []);
+    assert.deepEqual(exportableDatasets((permission) => ["Finance.ViewReports", "Inventory.ViewCosts"].includes(permission)), ["expenses", "business-report"]);
     assert.deepEqual(exportableDatasets(() => false), []);
   });
 

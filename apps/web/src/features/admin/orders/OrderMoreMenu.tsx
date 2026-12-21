@@ -44,7 +44,7 @@ export function OrderMoreMenu(props: OrderActionProps & { onBlacklistChanged: ()
   const menuId = useId();
 
   const approve = has("Sales.ApproveOrder");
-  const showUnreachable = approve && canMarkUnreachable(order);
+  const showUnreachable = approve && order.paymentStatus !== "Refunded" && canMarkUnreachable(order);
   const showBlacklist = approve && !order.isBlacklisted;
   const showCancel = approve && canCancel(order);
   const whatsApp = orderWhatsAppNumber(order);
@@ -224,13 +224,13 @@ export function OrderMoreMenu(props: OrderActionProps & { onBlacklistChanged: ()
         <ReasonDialog
           open={cancelling}
           title={t("actions.cancel.title")}
-          body={t("actions.cancel.body")}
+          body={t(order.status === "Shipped" ? "refund.shipped" : "actions.cancel.body")}
           label={t("actions.cancel.notes")}
           field="notes"
           maxLength={500}
           confirmLabel={t("actions.cancel.confirm")}
           danger
-          success={t("actions.cancel.done")}
+          success={t(order.status === "Shipped" ? "refund.inspection" : "actions.cancel.done")}
           onClose={() => setCancelling(false)}
           onConfirm={(text) => apply(() => setOrderStatus(order.id, "Cancelled", text || null, order.rowVersion))}
         />

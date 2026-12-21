@@ -24,6 +24,7 @@ public sealed class InventoryUnit
     public required string Status { get; set; } = UnitStatus.Available;
     public Guid? AssemblyId { get; set; }
     public Guid? ReceiptId { get; set; }
+    public Guid? PurchaseLineId { get; set; }
     public DateTimeOffset ReceivedAtUtc { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public long RowVersion { get; set; } = 1;
@@ -34,6 +35,8 @@ public sealed class PurchaseReceipt
 {
     public Guid Id { get; set; }
     public Guid PurchaseId { get; set; }
+    public int BatchNumber { get; set; } = 1;
+    public string? IdempotencyKey { get; set; }
     public Guid ReceivedByUserAccountId { get; set; }
     public DateTimeOffset ReceivedAtUtc { get; set; }
     public string? Notes { get; set; }

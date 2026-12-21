@@ -87,6 +87,7 @@ public sealed class SecurityAuditDbContext(DbContextOptions<SecurityAuditDbConte
             entity.Property(run => run.FileName).HasColumnName("file_name").HasMaxLength(64);
             entity.Property(run => run.SizeBytes).HasColumnName("size_bytes");
             entity.Property(run => run.Sha256).HasColumnName("sha256").HasMaxLength(64);
+            entity.Property(run => run.ArchiveSha256).HasColumnName("archive_sha256").HasMaxLength(64);
             entity.Property(run => run.DestinationsWritten).HasColumnName("destinations_written");
             entity.Property(run => run.Error).HasColumnName("error").HasMaxLength(500);
             entity.Property(run => run.VerifiedAtUtc).HasColumnName("verified_at_utc").HasColumnType("timestamp with time zone");
@@ -124,9 +125,13 @@ public interface ISecurityAuditTransactionWriter : ISecurityAuditWriter
 }
 
 /// <summary>Append-only application API. No update/delete methods or entities are exposed.</summary>
-public sealed class SecurityAuditWriter(IDbContextFactory<SecurityAuditDbContext> contextFactory)
+public sealed class SecurityAuditWriter(
+    IDbContextFactory<SecurityAuditDbContext> contextFactory,
+    TimeProvider? timeProvider = null)
     : ISecurityAuditWriter, ISecurityAuditTransactionWriter
 {
+    private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
+
     public async Task WriteAsync(SecurityAuditEntry entry, CancellationToken cancellationToken = default)
     {
         await using var context = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -145,7 +150,7 @@ public sealed class SecurityAuditWriter(IDbContextFactory<SecurityAuditDbContext
         await WriteAsync(context, entry, cancellationToken);
     }
 
-    private static async Task WriteAsync(
+    private async Task WriteAsync(
         SecurityAuditDbContext context,
         SecurityAuditEntry entry,
         CancellationToken cancellationToken)
@@ -163,6 +168,7 @@ public sealed class SecurityAuditWriter(IDbContextFactory<SecurityAuditDbContext
         {
             Id = Guid.NewGuid(),
             EventType = entry.EventType,
+            OccurredAtUtc = _timeProvider.GetUtcNow().ToUniversalTime(),
             Outcome = entry.Outcome,
             ActorKind = entry.ActorKind,
             ActorUserAccountId = entry.ActorUserAccountId,

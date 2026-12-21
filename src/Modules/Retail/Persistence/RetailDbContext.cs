@@ -18,6 +18,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
     public DbSet<OrderItemComponent> OrderItemComponents => Set<OrderItemComponent>();
     public DbSet<OrderEvent> OrderEvents => Set<OrderEvent>();
     public DbSet<OrderPayment> OrderPayments => Set<OrderPayment>();
+    public DbSet<OrderPreDeliveryRefund> OrderPreDeliveryRefunds => Set<OrderPreDeliveryRefund>();
     public DbSet<BlacklistEntry> Blacklist => Set<BlacklistEntry>();
     public DbSet<Coupon> Coupons => Set<Coupon>();
     public DbSet<Partner> Partners => Set<Partner>();
@@ -25,6 +26,11 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
     public DbSet<PartnerEarning> PartnerEarnings => Set<PartnerEarning>();
     public DbSet<PartnerSettlement> PartnerSettlements => Set<PartnerSettlement>();
     public DbSet<PartnerAdjustment> PartnerAdjustments => Set<PartnerAdjustment>();
+    public DbSet<PartnerReturnSettlement> PartnerReturnSettlements => Set<PartnerReturnSettlement>();
+    public DbSet<CommissionBeneficiary> CommissionBeneficiaries => Set<CommissionBeneficiary>();
+    public DbSet<ItemCommissionAgreement> ItemCommissionAgreements => Set<ItemCommissionAgreement>();
+    public DbSet<CommissionLedgerEntry> CommissionLedgerEntries => Set<CommissionLedgerEntry>();
+    public DbSet<CommissionPayout> CommissionPayouts => Set<CommissionPayout>();
     public DbSet<RetailExpense> Expenses => Set<RetailExpense>();
     public DbSet<OrderReturn> OrderReturns => Set<OrderReturn>();
     public DbSet<SupplierReturn> SupplierReturns => Set<SupplierReturn>();
@@ -50,6 +56,11 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
         model.ApplyConfiguration(new MoneyMovementConfiguration());
         model.ApplyConfiguration(new ExpenseTypeConfiguration());
         model.ApplyConfiguration(new RecurringExpenseConfiguration());
+        model.ApplyConfiguration(new PartnerReturnSettlementConfiguration());
+        model.ApplyConfiguration(new CommissionBeneficiaryConfiguration());
+        model.ApplyConfiguration(new ItemCommissionAgreementConfiguration());
+        model.ApplyConfiguration(new CommissionLedgerEntryConfiguration());
+        model.ApplyConfiguration(new CommissionPayoutConfiguration());
         model.Entity<StockImport>(e =>
         {
             e.ToTable("stock_imports");
@@ -85,6 +96,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Status).HasColumnName("status").HasMaxLength(24).IsRequired();
             e.Property(x => x.AssemblyId).HasColumnName("assembly_id");
             e.Property(x => x.ReceiptId).HasColumnName("receipt_id");
+            e.Property(x => x.PurchaseLineId).HasColumnName("purchase_line_id");
             e.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
@@ -92,16 +104,26 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.HasIndex(x => x.SerialNumber).HasDatabaseName("ix_inventory_units_serial");
             e.HasIndex(x => x.StockItemId).HasDatabaseName("ix_inventory_units_stock_item");
             e.HasIndex(x => x.PartnerId).HasDatabaseName("ix_inventory_units_partner");
+            e.HasIndex(x => x.PurchaseLineId).HasDatabaseName("ix_inventory_units_purchase_line");
+            e.HasIndex(x => x.ReceiptId)
+                .HasDatabaseName("ix_inventory_units_receipt")
+                .HasFilter("receipt_id IS NOT NULL");
             e.HasOne<Partner>().WithMany().HasForeignKey(x => x.PartnerId).OnDelete(DeleteBehavior.Restrict);
             e.HasOne(x => x.StockItem).WithMany(x => x.Units).HasForeignKey(x => x.StockItemId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<PurchaseReceipt>(e =>
         {
-            e.ToTable("purchase_receipts");
+            e.ToTable("purchase_receipts", t => t.HasCheckConstraint("ck_purchase_receipts_batch", "batch_number >= 1"));
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
             e.Property(x => x.PurchaseId).HasColumnName("purchase_draft_id");
-            e.HasIndex(x => x.PurchaseId).IsUnique().HasDatabaseName("ux_purchase_receipts_draft");
+            e.Property(x => x.BatchNumber).HasColumnName("batch_number");
+            e.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+            e.HasIndex(x => x.PurchaseId).HasDatabaseName("ix_purchase_receipts_purchase");
+            e.HasIndex(x => new { x.PurchaseId, x.IdempotencyKey })
+                .IsUnique()
+                .HasDatabaseName("ux_purchase_receipts_purchase_idempotency")
+                .HasFilter("idempotency_key IS NOT NULL");
             e.Property(x => x.ReceivedByUserAccountId).HasColumnName("received_by_user_account_id");
             e.Property(x => x.ReceivedAtUtc).HasColumnName("received_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(1000);
@@ -164,8 +186,18 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Reference).HasColumnName("reference").HasMaxLength(32).IsRequired();
             e.HasIndex(x => x.Reference).IsUnique().HasDatabaseName("ux_store_orders_reference");
             e.Property(x => x.UserAccountId).HasColumnName("user_account_id");
+            e.Property(x => x.PosSupplierId).HasColumnName("pos_supplier_id");
+            e.Property(x => x.PosSupplierPersonId).HasColumnName("pos_supplier_person_id");
+            e.HasIndex(x => x.PosSupplierPersonId).HasDatabaseName("ix_store_orders_pos_supplier_person")
+                .HasFilter("pos_supplier_person_id IS NOT NULL");
             e.Property(x => x.TrackingToken).HasColumnName("tracking_token").HasMaxLength(32).IsRequired().AuditMasked();
             e.HasIndex(x => x.TrackingToken).IsUnique().HasDatabaseName("ux_store_orders_tracking_token");
+            e.Property(x => x.CheckoutIdempotencyKey).HasColumnName("checkout_idempotency_key").HasMaxLength(128);
+            e.Property(x => x.CheckoutRequestHash).HasColumnName("checkout_request_hash").HasMaxLength(64);
+            e.HasIndex(x => x.CheckoutIdempotencyKey)
+                .IsUnique()
+                .HasDatabaseName("ux_store_orders_checkout_idempotency")
+                .HasFilter("checkout_idempotency_key IS NOT NULL");
             e.Property(x => x.Channel).HasColumnName("channel").HasMaxLength(16).IsRequired();
             e.Property(x => x.CustomerName).HasColumnName("customer_name").HasMaxLength(200).IsRequired();
             e.Property(x => x.PhoneNumber).HasColumnName("phone_number").HasMaxLength(32).IsRequired();
@@ -228,6 +260,7 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
             e.HasIndex(x => new { x.Status, x.CreatedAtUtc }).HasDatabaseName("ix_store_orders_status_created");
             e.HasMany(x => x.Payments).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
+            e.HasMany(x => x.PreDeliveryRefunds).WithOne().HasForeignKey(x => x.OrderId).OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<OrderPayment>(e =>
         {
@@ -240,6 +273,32 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Note).HasColumnName("note").HasMaxLength(500);
             e.Property(x => x.MoneyAccountId).HasColumnName("money_account_id");
             e.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.MoneyAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+            e.HasIndex(x => x.OrderId);
+            e.HasIndex(x => new { x.OrderId, x.IdempotencyKey })
+                .IsUnique()
+                .HasDatabaseName("ux_order_payments_order_idempotency")
+                .HasFilter("idempotency_key IS NOT NULL");
+            e.Property(x => x.ActorUserAccountId).HasColumnName("actor_user_account_id");
+            e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+        });
+        model.Entity<OrderPreDeliveryRefund>(e =>
+        {
+            e.ToTable("order_pre_delivery_refunds", t => t.HasCheckConstraint("ck_order_pre_delivery_refunds_amount", "amount > 0"));
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
+            e.Property(x => x.OrderId).HasColumnName("order_id");
+            e.Property(x => x.MoneyAccountId).HasColumnName("money_account_id");
+            e.HasOne<MoneyAccount>().WithMany().HasForeignKey(x => x.MoneyAccountId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(x => x.Amount).HasColumnName("amount").HasPrecision(18, 2);
+            e.Property(x => x.Reason).HasColumnName("reason").HasMaxLength(500).IsRequired();
+            e.Property(x => x.IdempotencyKey).HasColumnName("idempotency_key").HasMaxLength(128);
+            e.HasIndex(x => x.OrderId).HasDatabaseName("ix_order_pre_delivery_refunds_order");
+            e.HasIndex(x => x.MoneyAccountId).HasDatabaseName("ix_order_pre_delivery_refunds_account");
+            e.HasIndex(x => new { x.OrderId, x.IdempotencyKey })
+                .IsUnique()
+                .HasDatabaseName("ux_order_pre_delivery_refunds_order_idempotency")
+                .HasFilter("idempotency_key IS NOT NULL");
             e.Property(x => x.ActorUserAccountId).HasColumnName("actor_user_account_id");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
         });
@@ -262,7 +321,12 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
         });
         model.Entity<OrderItem>(e =>
         {
-            e.ToTable("order_items");
+            e.ToTable("order_items", t =>
+            {
+                t.HasCheckConstraint("ck_order_items_original_price", "original_unit_price IS NULL OR original_unit_price >= 0");
+                t.HasCheckConstraint("ck_order_items_offer_snapshot",
+                    "(offer_unit_price IS NULL AND offer_discount_amount IS NULL AND offer_id IS NULL AND offer_applied_at_utc IS NULL) OR (offer_unit_price IS NOT NULL AND offer_unit_price > 0 AND offer_discount_amount IS NOT NULL AND offer_discount_amount > 0 AND offer_applied_at_utc IS NOT NULL)");
+            });
             e.HasKey(x => x.Id);
             e.Property(x => x.Id).HasColumnName("id").ValueGeneratedNever();
             e.Property(x => x.OrderId).HasColumnName("order_id");
@@ -276,6 +340,14 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.UnitPrice).HasColumnName("unit_price").HasPrecision(18, 2);
             e.Property(x => x.LineTotal).HasColumnName("line_total").HasPrecision(18, 2);
             e.Property(x => x.DiscountAmount).HasColumnName("discount_amount").HasPrecision(18, 2);
+            e.Property(x => x.OriginalUnitPrice).HasColumnName("original_unit_price").HasPrecision(18, 2);
+            e.Property(x => x.OfferUnitPrice).HasColumnName("offer_unit_price").HasPrecision(18, 2);
+            e.Property(x => x.OfferDiscountAmount).HasColumnName("offer_discount_amount").HasPrecision(18, 2);
+            e.Property(x => x.OfferId).HasColumnName("offer_id");
+            e.HasIndex(x => x.OfferId).HasDatabaseName("ix_order_items_offer_id").HasFilter("offer_id IS NOT NULL");
+            e.Property(x => x.OfferTitleArSnapshot).HasColumnName("offer_title_ar_snapshot").HasMaxLength(200);
+            e.Property(x => x.OfferTitleEnSnapshot).HasColumnName("offer_title_en_snapshot").HasMaxLength(200);
+            e.Property(x => x.OfferAppliedAtUtc).HasColumnName("offer_applied_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.DirectExpenseAmount).HasColumnName("direct_expense_amount").HasPrecision(18, 2);
             e.Property(x => x.DirectExpenseNote).HasColumnName("direct_expense_note").HasMaxLength(500);
             e.Property(x => x.UnitCostSnapshot).HasColumnName("unit_cost_snapshot").HasPrecision(18, 2);
@@ -299,6 +371,13 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.NetProfit).HasColumnName("net_profit").HasPrecision(18, 2);
             e.Property(x => x.WarrantyLabel).HasColumnName("warranty_label").HasMaxLength(64);
             e.Property(x => x.WarrantyMonths).HasColumnName("warranty_months");
+            e.Property(x => x.SerialNumberSnapshot).HasColumnName("serial_number_snapshot").HasMaxLength(128);
+            e.Property(x => x.SerialSnapshotCapturedAtUtc).HasColumnName("serial_snapshot_captured_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.PartSnapshot).HasColumnName("part_snapshot").HasColumnType("jsonb");
+            e.Property(x => x.PartSnapshotCapturedAtUtc).HasColumnName("part_snapshot_captured_at_utc").HasColumnType("timestamp with time zone");
+            e.Property(x => x.MissingSerialReason).HasColumnName("missing_serial_reason").HasMaxLength(500);
+            e.Property(x => x.MissingSerialRecordedByUserAccountId).HasColumnName("missing_serial_recorded_by_user_account_id");
+            e.Property(x => x.MissingSerialRecordedAtUtc).HasColumnName("missing_serial_recorded_at_utc").HasColumnType("timestamp with time zone");
         });
         model.Entity<OrderEvent>(e =>
         {
@@ -500,6 +579,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.Notes).HasColumnName("notes").HasMaxLength(500);
             e.Property(x => x.CreatedByUserAccountId).HasColumnName("created_by_user_account_id");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
+            e.HasIndex(x => new { x.SellerId, x.CreatedAtUtc, x.Id }).HasDatabaseName("ix_supplier_returns_seller_created");
+            e.HasIndex(x => new { x.CreatedAtUtc, x.Id }).HasDatabaseName("ix_supplier_returns_created");
         });
         model.Entity<StocktakeSession>(e =>
         {
@@ -604,6 +685,8 @@ public sealed class RetailDbContext(DbContextOptions<RetailDbContext> options) :
             e.Property(x => x.AccessToken).HasColumnName("access_token").HasMaxLength(64).IsRequired().AuditMasked();
             e.HasIndex(x => x.AccessToken).IsUnique().HasDatabaseName("ux_invoices_token");
             e.Property(x => x.SellerName).HasColumnName("seller_name").HasMaxLength(200);
+            e.Property(x => x.IssuerSnapshot).HasColumnName("issuer_snapshot").HasColumnType("jsonb");
+            e.Property(x => x.IssuerSnapshotCapturedAtUtc).HasColumnName("issuer_snapshot_captured_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.IssuedAtUtc).HasColumnName("issued_at_utc").HasColumnType("timestamp with time zone");
             e.Property(x => x.CreatedAtUtc).HasColumnName("created_at_utc").HasColumnType("timestamp with time zone");
         });

@@ -1,5 +1,5 @@
 import type { Schemas } from "@mas/api-client";
-import { isEgyptMobile, normalizePhone } from "../requests/request-fields.ts";
+import { isEgyptMobile, isEmail, normalizePhone } from "../requests/request-fields.ts";
 import type { CartLine } from "../cart/cart-rules.ts";
 
 export type FulfillmentMethod = "Delivery" | "Pickup";
@@ -42,16 +42,17 @@ export const EMPTY_FORM: CheckoutFormState = {
 };
 
 /** Fields the form can flag; the message for each lives under `checkout.errors.<key>`. */
-export type FieldKey = "name" | "phone" | "whatsAppNumber" | "emailConfirm" | "governorate" | "area" | "street" | "usageNote" | "paymentMethod" | "terms";
+export type FieldKey = "name" | "phone" | "whatsAppNumber" | "email" | "emailConfirm" | "governorate" | "area" | "street" | "usageNote" | "paymentMethod" | "terms";
 
 /** The order the form checks, top to bottom; the alert names them and focuses the first. */
-export const FIELD_ORDER: readonly FieldKey[] = ["name", "phone", "whatsAppNumber", "emailConfirm", "governorate", "area", "street", "usageNote", "paymentMethod", "terms"];
+export const FIELD_ORDER: readonly FieldKey[] = ["name", "phone", "whatsAppNumber", "email", "emailConfirm", "governorate", "area", "street", "usageNote", "paymentMethod", "terms"];
 
 /** The input a field lives on, for focusing the first missing one. */
 export const FIELD_INPUT: Record<FieldKey, string> = {
   name: "name",
   phone: "phone",
   whatsAppNumber: "whatsAppNumber",
+  email: "email",
   emailConfirm: "emailConfirm",
   governorate: "governorate",
   area: "area",
@@ -120,7 +121,7 @@ export function toCheckoutRequest(form: CheckoutFormState, lines: CartLine[]): S
 /** Validates only the fields belonging to one checkout wizard step (1 = Customer, 2 = Fulfillment/Address, 3 = Payment/Terms). */
 export function validateCheckoutStep(form: CheckoutFormState, step: 1 | 2 | 3): FieldKey[] {
   const all = validateCheckout(form);
-  if (step === 1) return all.filter((f) => f === "name" || f === "phone" || f === "whatsAppNumber" || f === "emailConfirm");
+  if (step === 1) return all.filter((f) => f === "name" || f === "phone" || f === "whatsAppNumber" || f === "email" || f === "emailConfirm");
   if (step === 2) return all.filter((f) => f === "governorate" || f === "area" || f === "street");
   return all.filter((f) => f === "usageNote" || f === "paymentMethod" || f === "terms");
 }
@@ -132,7 +133,8 @@ export function validateCheckout(form: CheckoutFormState): FieldKey[] {
   if (!isEgyptMobile(form.phone)) found.push("phone");
   if (!form.phoneHasWhatsApp && form.whatsAppNumber.trim() && !isEgyptMobile(form.whatsAppNumber)) found.push("whatsAppNumber");
   const email = form.email.trim();
-  if (email && email.toLowerCase() !== form.emailConfirm.trim().toLowerCase()) found.push("emailConfirm");
+  if (email && !isEmail(email)) found.push("email");
+  else if (email && email.toLowerCase() !== form.emailConfirm.trim().toLowerCase()) found.push("emailConfirm");
   if (form.fulfillment === "Delivery") {
     if (!form.governorate) found.push("governorate");
     if (!form.area.trim()) found.push("area");

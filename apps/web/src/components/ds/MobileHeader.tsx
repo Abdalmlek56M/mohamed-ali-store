@@ -48,8 +48,8 @@ export function MobileHeader({ logoHref, searchPlaceholder, searchField, actions
     <header className={cx("sticky top-0 z-40 border-b border-border bg-surface", className)}>
       <div className="flex h-14 items-center gap-1 px-2">
         <IconButton icon={Menu} label={t("openMenu")} onClick={() => setMenuOpen(true)} />
-        <Link href={logoHref} className="flex flex-1 justify-center rounded-sm text-text">
-          <BrandLogo size="sm" />
+        <Link href={logoHref} className="@container/brand flex min-w-0 flex-1 justify-center rounded-sm text-text">
+          <BrandLogo size="sm" className="@max-[10rem]/brand:[&>svg]:hidden" />
         </Link>
         <IconButton icon={Search} label={t("search")} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)} />
         {actions}

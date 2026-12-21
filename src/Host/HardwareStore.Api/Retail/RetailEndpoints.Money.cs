@@ -11,6 +11,17 @@ public static partial class RetailEndpoints
         return TypedResults.Ok(await accounts.ListAsync(ct));
     }
 
+    private static async Task<Results<Ok<IReadOnlyList<CashAccountOptionView>>, ForbidHttpResult>> ListPickupCashAccountsAsync(
+        HttpContext context, MoneyAccountService accounts, CancellationToken ct)
+    {
+        if (!context.HasPermission("Sales.CollectPickupCash")
+            && !context.HasPermission("Finance.VerifyPayment")
+            && !context.HasPermission("Finance.ViewVaults"))
+            return TypedResults.Forbid();
+        context.Response.Headers.CacheControl = "no-store";
+        return TypedResults.Ok(await accounts.ListActiveCashOptionsAsync(ct));
+    }
+
     private static async Task<Ok<IReadOnlyList<MoneyMovementView>>> ListMoneyMovementsAsync(Guid id, HttpContext context, MoneyAccountService accounts, CancellationToken ct,
         DateOnly? from = null, DateOnly? to = null)
     {

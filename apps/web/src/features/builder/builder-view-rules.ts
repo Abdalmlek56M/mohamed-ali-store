@@ -1,7 +1,7 @@
 import type { Schemas } from "@mas/api-client";
 import { withoutPowerIssues } from "./issue-text.ts";
 import { slotLimit } from "./slot-limits.ts";
-import type { PowerState } from "./builder-summary.ts";
+import { powerAdvice, type Evaluation, type PowerState } from "./builder-summary.ts";
 
 type Issue = Schemas["BuilderIssue"];
 
@@ -38,6 +38,23 @@ export function compatibilityStatus(evaluation: { parts: readonly unknown[]; iss
   // The overall badge must include PSU issues even though the power meter explains them.
   const issues = evaluation.issues;
   return issues.some((issue) => issue.level === "Conflict") ? "conflict" : issues.length > 0 ? "warning" : "ok";
+}
+
+/** Reflect local supply guidance in badges without turning advice into an order restriction. */
+export function buildStatus(evaluation: Pick<Evaluation, "parts" | "issues" | "powerEstimateWatts" | "psuCapacityWatts">): CompatibilityStatus {
+  const status = compatibilityStatus(evaluation);
+  if (status !== "ok") return status;
+  const { state } = powerAdvice(evaluation);
+  return state === "near" || state === "over" || state === "missingCapacity" || state === "unverified" ? "warning" : status;
+}
+
+/** Do not turn a partial draw measurement into a wattage recommendation. */
+export function powerMessage(state: PowerState, missingReference: boolean) {
+  if (state === "unverified") return "loadOnly";
+  if (!missingReference) return state;
+  if (state === "over") return "overLoad";
+  if (state === "near") return "nearLoad";
+  return state === "missingCapacity" ? state : "loadOnly";
 }
 
 /** The colour of the power bar for what the estimate says. */
@@ -85,4 +102,25 @@ export function sortOptionGroups<T extends SortableGroup>(groups: readonly T[], 
     const priceDiff = groupPrice(a, dir) - groupPrice(b, dir);
     return dir === "asc" ? priceDiff : -priceDiff;
   });
+}
+
+/** The budget is a local comparison only. No budget is written to the URL or to the quoted price. */
+export function budgetBalance(input: string, total: number): number | null {
+  const normalized = input.trim().replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 1632)).replace("٫", ".");
+  if (!/^(?:\d{1,3}(?:[,٬]\d{3})+|\d+)(?:\.\d{1,2})?$/.test(normalized)) return null;
+  const amount = Number(normalized.replace(/[,٬]/g, ""));
+  return amount > 0 && Number.isFinite(amount) ? (Math.round(amount * 100) - Math.round(total * 100)) / 100 : null;
+}
+
+/**
+ * Hides the floating mobile/tablet build bar only once the visitor has scrolled down into the footer.
+ * On tall viewports (e.g. 768×1024 tablets) the footer can peek into view at `scrollY = 0` while the desktop sidebar is hidden.
+ */
+export function shouldHideMobileBuildBar(
+  footerIntersecting: boolean,
+  scrollY: number,
+  footerTop: number,
+  viewportHeight: number
+): boolean {
+  return footerIntersecting && scrollY > 40 && footerTop < viewportHeight - 120;
 }

@@ -14,8 +14,10 @@ public sealed class RecurringExpenseService(IDbContextFactory<RetailDbContext> c
     public async Task<IReadOnlyList<RecurringExpenseView>> ListAsync(CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return (await db.RecurringExpenses.AsNoTracking().OrderBy(item => item.Category).ThenBy(item => item.DayOfMonth).ToListAsync(cancellationToken))
-            .Select(View).ToList();
+        var rows = await db.RecurringExpenses.AsNoTracking().OrderBy(item => item.Category).ThenBy(item => item.DayOfMonth)
+            .Select(item => new { Template = item, Payroll = db.StaffSalaries.Any(s => s.RecurringExpenseId == item.Id) })
+            .ToListAsync(cancellationToken);
+        return rows.Select(row => View(row.Template) with { PayrollManaged = row.Payroll }).ToList();
     }
 
     public async Task<RecurringExpenseView> CreateAsync(RecurringExpenseRequest request, Guid actorId, TimeZoneInfo businessZone,
@@ -39,6 +41,8 @@ public sealed class RecurringExpenseService(IDbContextFactory<RetailDbContext> c
         var template = await db.RecurringExpenses.SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
             ?? throw new RetailException(404, "The recurring expense was not found.");
         if (request.RowVersion != template.RowVersion) throw new RetailException(409, "The recurring expense was changed by another user.");
+        if (await db.StaffSalaries.AnyAsync(s => s.RecurringExpenseId == id, cancellationToken))
+            throw new RetailException(409, "Edit this schedule from payroll.");
         await ApplyAsync(db, template, request, cancellationToken);
         template.RowVersion++;
         await db.SaveChangesAsync(cancellationToken);
@@ -46,15 +50,16 @@ public sealed class RecurringExpenseService(IDbContextFactory<RetailDbContext> c
     }
 
     /// <summary>Posts every month that is due (day reached, not yet posted) for each active template; a template that cannot pay stops and counts as blocked.</summary>
-    public async Task<RecurringPostResult> PostDueAsync(TimeZoneInfo businessZone, CancellationToken cancellationToken = default)
+    public async Task<RecurringPostResult> PostDueAsync(TimeZoneInfo businessZone, CancellationToken cancellationToken = default,
+        Func<Guid, CancellationToken, Task<bool>>? isActiveStaff = null)
     {
         var today = Today(businessZone);
         var posted = 0;
         var blocked = 0;
-        foreach (var template in await ActiveAsync(cancellationToken))
+        foreach (var template in await ActiveAsync(today, cancellationToken))
             foreach (var date in ExpenseRules.DueDates(template.StartMonth, template.LastPostedMonth, template.DayOfMonth, today))
             {
-                var outcome = await PostOneAsync(template.Id, date, cancellationToken);
+                var outcome = await PostOneAsync(template.Id, date, businessZone, isActiveStaff, cancellationToken);
                 if (outcome == Outcome.Posted) posted++;
                 if (outcome != Outcome.Blocked) continue;
                 blocked++;
@@ -67,27 +72,62 @@ public sealed class RecurringExpenseService(IDbContextFactory<RetailDbContext> c
     public async Task<int> CountDueAsync(TimeZoneInfo businessZone, CancellationToken cancellationToken = default)
     {
         var today = Today(businessZone);
-        return (await ActiveAsync(cancellationToken))
+        return (await ActiveAsync(today, cancellationToken))
             .Count(item => ExpenseRules.DueDates(item.StartMonth, item.LastPostedMonth, item.DayOfMonth, today).Count > 0);
     }
 
-    private async Task<Outcome> PostOneAsync(Guid templateId, DateOnly date, CancellationToken cancellationToken)
+    private async Task<Outcome> PostOneAsync(Guid templateId, DateOnly date, TimeZoneInfo businessZone,
+        Func<Guid, CancellationToken, Task<bool>>? isActiveStaff, CancellationToken cancellationToken)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            // Manual pay and schedule changes also lock the employee before the schedule.
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT 1 FROM staff_salaries WHERE recurring_expense_id = {templateId} FOR UPDATE", cancellationToken);
+            var salary = await db.StaffSalaries.SingleOrDefaultAsync(s => s.RecurringExpenseId == templateId, cancellationToken);
             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM recurring_expenses WHERE id = {templateId} FOR UPDATE", cancellationToken);
             var template = await db.RecurringExpenses.SingleAsync(item => item.Id == templateId, cancellationToken);
             var month = ExpenseRules.MonthStart(date);
-            if (!template.IsActive || template.LastPostedMonth >= month) return Outcome.Skipped;
+            if (!template.IsActive || template.LastPostedMonth >= month || template.StartMonth > month ||
+                template.DayOfMonth != date.Day) return Outcome.Skipped;
+            if (salary is not null)
+            {
+                var today = Today(businessZone);
+                if (month != ExpenseRules.MonthStart(today) || !salary.IsActive || !salary.AutoPostMonthly ||
+                    salary.HiredAt > today) return Outcome.Skipped;
+                if (salary.DefaultMoneyAccountId is null || salary.DefaultMoneyAccountId != template.MoneyAccountId ||
+                    salary.BaseMonthlySalary != template.Amount || salary.PayDayOfMonth != template.DayOfMonth ||
+                    (isActiveStaff is not null && !await isActiveStaff(salary.UserAccountId, cancellationToken)))
+                    return Outcome.Blocked;
+                if (await db.StaffPayrollPayments.AnyAsync(p => p.UserAccountId == salary.UserAccountId &&
+                    p.PayrollMonth == month, cancellationToken))
+                {
+                    template.LastPostedMonth = month;
+                    template.RowVersion++;
+                    await db.SaveChangesAsync(cancellationToken);
+                    await transaction.CommitAsync(cancellationToken);
+                    return Outcome.Skipped;
+                }
+            }
             var now = timeProvider.GetUtcNow().ToUniversalTime();
-            await ExpensePosting.AddAsync(db, new RetailExpense
+            var expense = new RetailExpense
             {
                 Id = Guid.CreateVersion7(), ExpenseDate = date, Amount = template.Amount, Category = template.Category,
                 Classification = ExpenseClassification.GeneralOverhead, Note = template.Note, MoneyAccountId = template.MoneyAccountId,
                 RecurringExpenseId = template.Id, CreatedByUserAccountId = template.CreatedByUserAccountId, CreatedAtUtc = now
-            }, template.CreatedByUserAccountId, now, cancellationToken);
+            };
+            await ExpensePosting.AddAsync(db, expense, template.CreatedByUserAccountId, now, cancellationToken);
+            // The vault may have been locked across midnight. No changes have been saved yet.
+            if (salary is not null && month != ExpenseRules.MonthStart(Today(businessZone))) return Outcome.Skipped;
+            if (salary is not null)
+                db.StaffPayrollPayments.Add(new StaffPayrollPayment
+                {
+                    Id = Guid.CreateVersion7(), UserAccountId = salary.UserAccountId, PayrollMonth = month,
+                    BaseAmount = expense.Amount, NetAmount = expense.Amount, MoneyAccountId = expense.MoneyAccountId,
+                    ExpenseId = expense.Id, PaidByUserAccountId = template.CreatedByUserAccountId, PaidAtUtc = now
+                });
             template.LastPostedMonth = month;
             template.RowVersion++;
             await db.SaveChangesAsync(cancellationToken);
@@ -107,10 +147,19 @@ public sealed class RecurringExpenseService(IDbContextFactory<RetailDbContext> c
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    private async Task<List<RecurringExpense>> ActiveAsync(CancellationToken cancellationToken)
+    private async Task<List<RecurringExpense>> ActiveAsync(DateOnly today, CancellationToken cancellationToken)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await db.RecurringExpenses.AsNoTracking().Where(item => item.IsActive).OrderBy(item => item.CreatedAtUtc).ToListAsync(cancellationToken);
+        var active = await db.RecurringExpenses.AsNoTracking().Where(item => item.IsActive)
+            .OrderBy(item => item.CreatedAtUtc)
+            .Select(item => new { Template = item, Payroll = db.StaffSalaries.Any(s => s.RecurringExpenseId == item.Id) })
+            .ToListAsync(cancellationToken);
+        // Limit both the due indicator and the job to this month for payroll only.
+        // The tracked schedule is checked again under lock and its true start date is never overwritten.
+        var month = ExpenseRules.MonthStart(today);
+        foreach (var row in active)
+            if (row.Payroll && row.Template.StartMonth < month) row.Template.StartMonth = month;
+        return active.Select(row => row.Template).ToList();
     }
 
     private static async Task ApplyAsync(RetailDbContext db, RecurringExpense template, RecurringExpenseRequest request, CancellationToken cancellationToken)

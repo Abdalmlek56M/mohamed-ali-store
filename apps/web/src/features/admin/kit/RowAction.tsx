@@ -2,10 +2,10 @@
 
 import { Eye, Pencil } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ds/Button";
+import { IconButton } from "@/components/ds/IconButton";
 
 /**
- * The visible way to open a list row: a labelled ds Button (renders a Link when `href` is passed).
+ * Row actions retain a localized accessible name and a focus tooltip.
  */
 export function RowAction({ kind, subject, href, onClick, current }: {
   kind: "view" | "edit" | "viewEdit";
@@ -19,16 +19,16 @@ export function RowAction({ kind, subject, href, onClick, current }: {
   const name = `${t(kind)}: ${subject}`;
 
   return (
-    <Button
+    <IconButton
       href={href}
       variant={current ? "primary" : "outline"}
       size="sm"
-      iconStart={Icon}
-      aria-label={name}
+      icon={Icon}
+      label={name}
+      tooltipAlign="end"
+      className="max-sm:size-11"
       aria-current={current ? "true" : undefined}
       onClick={onClick}
-    >
-      {t(kind)}
-    </Button>
+    />
   );
 }

@@ -69,6 +69,10 @@ describe("customizer-rules", () => {
     assert.equal(sectionVisibilityClass(false, true), "md:hidden");
     assert.equal(responsiveGridClass(4, 2), "grid-cols-2 md:grid-cols-3 lg:grid-cols-4");
     assert.equal(responsiveGridClass(3, 1), "grid-cols-1 md:grid-cols-3");
+    assert.match(stripBannerGridClass(3, 2, 1), /md:.*col-span-full/);
+    assert.doesNotMatch(stripBannerGridClass(4, 2, 2), /col-span-full/);
+    assert.match(stripBannerGridClass(3, 3, 2), /max-md:.*col-span-full/);
+    assert.match(stripBannerGridClass(5, 4, 1), /lg:.*col-span-full/);
     assert.equal(stripBannerGridClass(2, 3, 2), "grid gap-4 grid-cols-2 md:grid-cols-2");
   });
 });

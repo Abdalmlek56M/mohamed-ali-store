@@ -74,13 +74,13 @@ public sealed class ContentMediaService(
         var rows = db.ContentMediaAssets.AsNoTracking();
         if (!string.IsNullOrWhiteSpace(search))
         {
-            var pattern = $"%{search.Trim()}%";
+            var pattern = LikePattern.Contains(search.Trim());
             rows = rows.Where(asset =>
-                EF.Functions.ILike(asset.TitleAr, pattern) ||
-                EF.Functions.ILike(asset.TitleEn, pattern) ||
-                EF.Functions.ILike(asset.AltAr, pattern) ||
-                EF.Functions.ILike(asset.AltEn, pattern) ||
-                EF.Functions.ILike(asset.TagsCsv, pattern));
+                EF.Functions.ILike(asset.TitleAr, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(asset.TitleEn, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(asset.AltAr, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(asset.AltEn, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(asset.TagsCsv, pattern, LikePattern.Escape));
         }
         var total = await rows.CountAsync(cancellationToken);
         var items = await rows
@@ -101,33 +101,41 @@ public sealed class ContentMediaService(
         var normalized = Normalize(metadata);
         var id = Guid.CreateVersion7();
         var stored = await storage.SaveContentImageAsync(id, upload, replace: false, watermark, cancellationToken);
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
-        var asset = new ContentMediaAsset
+        try
         {
-            Id = id,
-            TitleAr = normalized.TitleAr,
-            TitleEn = normalized.TitleEn,
-            AltAr = normalized.AltAr,
-            AltEn = normalized.AltEn,
-            CaptionAr = normalized.CaptionAr,
-            CaptionEn = normalized.CaptionEn,
-            TagsCsv = string.Join(",", normalized.Tags),
-            StorageKey = stored.StorageKey,
-            ThumbnailStorageKey = stored.ThumbnailStorageKey,
-            OriginalStorageKey = stored.OriginalStorageKey,
-            FileSizeBytes = stored.FileSizeBytes,
-            Width = stored.Width,
-            Height = stored.Height,
-            ThumbnailWidth = stored.ThumbnailWidth,
-            ThumbnailHeight = stored.ThumbnailHeight,
-            UploadedByUserAccountId = actorId,
-            CreatedAtUtc = now,
-            UpdatedAtUtc = now
-        };
-        db.ContentMediaAssets.Add(asset);
-        await db.SaveChangesAsync(cancellationToken);
-        return Map(asset);
+            await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            var asset = new ContentMediaAsset
+            {
+                Id = id,
+                TitleAr = normalized.TitleAr,
+                TitleEn = normalized.TitleEn,
+                AltAr = normalized.AltAr,
+                AltEn = normalized.AltEn,
+                CaptionAr = normalized.CaptionAr,
+                CaptionEn = normalized.CaptionEn,
+                TagsCsv = string.Join(",", normalized.Tags),
+                StorageKey = stored.StorageKey,
+                ThumbnailStorageKey = stored.ThumbnailStorageKey,
+                OriginalStorageKey = stored.OriginalStorageKey,
+                FileSizeBytes = stored.FileSizeBytes,
+                Width = stored.Width,
+                Height = stored.Height,
+                ThumbnailWidth = stored.ThumbnailWidth,
+                ThumbnailHeight = stored.ThumbnailHeight,
+                UploadedByUserAccountId = actorId,
+                CreatedAtUtc = now,
+                UpdatedAtUtc = now
+            };
+            db.ContentMediaAssets.Add(asset);
+            await db.SaveChangesAsync(cancellationToken);
+            return Map(asset);
+        }
+        catch
+        {
+            await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
+            throw;
+        }
     }
 
     public async Task<ContentMediaAssetView> UpdateMetadataAsync(
@@ -139,7 +147,7 @@ public sealed class ContentMediaService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var asset = await FindAsync(db, id, cancellationToken);
         if (asset.RowVersion != input.RowVersion)
-            throw new CatalogValidationException("asset", "The media asset was changed by another user.");
+            throw new CatalogConflictException("The media asset was changed by another user.");
         asset.TitleAr = normalized.TitleAr;
         asset.TitleEn = normalized.TitleEn;
         asset.AltAr = normalized.AltAr;
@@ -149,7 +157,14 @@ public sealed class ContentMediaService(
         asset.TagsCsv = string.Join(",", normalized.Tags);
         asset.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
         asset.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The media asset was changed by another user.");
+        }
         return Map(asset);
     }
 
@@ -164,20 +179,52 @@ public sealed class ContentMediaService(
         {
             var existing = await FindAsync(db, id, cancellationToken);
             if (existing.RowVersion != rowVersion)
-                throw new CatalogValidationException("asset", "The media asset was changed by another user.");
+                throw new CatalogConflictException("The media asset was changed by another user.");
         }
         var stored = await storage.SaveContentImageAsync(id, upload, replace: true, watermark, cancellationToken);
-        await using var updateDb = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var asset = await FindAsync(updateDb, id, cancellationToken);
-        asset.FileSizeBytes = stored.FileSizeBytes;
-        asset.Width = stored.Width;
-        asset.Height = stored.Height;
-        asset.ThumbnailWidth = stored.ThumbnailWidth;
-        asset.ThumbnailHeight = stored.ThumbnailHeight;
-        asset.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
-        asset.RowVersion++;
-        await updateDb.SaveChangesAsync(cancellationToken);
-        return Map(asset);
+        string previousStorageKey;
+        string previousThumbnailKey;
+        string previousOriginalKey;
+        ContentMediaAssetView view;
+        try
+        {
+            await using var updateDb = await contextFactory.CreateDbContextAsync(cancellationToken);
+            var asset = await FindAsync(updateDb, id, cancellationToken);
+            if (asset.RowVersion != rowVersion)
+                throw new CatalogConflictException("The media asset was changed by another user.");
+            previousStorageKey = asset.StorageKey;
+            previousThumbnailKey = asset.ThumbnailStorageKey;
+            previousOriginalKey = asset.OriginalStorageKey;
+            asset.StorageKey = stored.StorageKey;
+            asset.ThumbnailStorageKey = stored.ThumbnailStorageKey;
+            asset.OriginalStorageKey = stored.OriginalStorageKey;
+            asset.FileSizeBytes = stored.FileSizeBytes;
+            asset.Width = stored.Width;
+            asset.Height = stored.Height;
+            asset.ThumbnailWidth = stored.ThumbnailWidth;
+            asset.ThumbnailHeight = stored.ThumbnailHeight;
+            asset.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
+            asset.RowVersion++;
+            try
+            {
+                await updateDb.SaveChangesAsync(cancellationToken);
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                throw new CatalogConflictException("The media asset was changed by another user.");
+            }
+            view = Map(asset);
+        }
+        catch
+        {
+            await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
+            throw;
+        }
+
+        await DeleteReplacedFilesIfUnreferencedAsync(
+            [previousStorageKey, previousThumbnailKey, previousOriginalKey],
+            [stored.StorageKey, stored.ThumbnailStorageKey, stored.OriginalStorageKey]);
+        return view;
     }
 
     /// <summary>Moves the asset to the trash (restorable for 30 days) unless published content or another module still uses it.</summary>
@@ -190,11 +237,11 @@ public sealed class ContentMediaService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var asset = await FindAsync(db, id, cancellationToken);
         if (asset.RowVersion != rowVersion)
-            throw new CatalogValidationException("asset", "The media asset was changed by another user.");
+            throw new CatalogConflictException("The media asset was changed by another user.");
         if (await db.ContentMediaAssetUsages.AnyAsync(
                 usage => usage.AssetId == id && usage.IsPublished, cancellationToken))
             throw new ContentMediaInUseException();
-        var references = await FindGuardReferencesAsync(asset.StorageKey, cancellationToken);
+        var references = await FindGuardReferencesAsync(asset, cancellationToken);
         if (references.Count > 0)
             throw new ContentMediaInUseException(
                 $"The media asset is held by historical or operational records: {string.Join("; ", references.Take(3).Select(Describe))}.");
@@ -202,7 +249,14 @@ public sealed class ContentMediaService(
         TrashRules.MoveToTrash(asset, actorId, now);
         asset.UpdatedAtUtc = now;
         asset.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The media asset was changed by another user.");
+        }
     }
 
     public async Task<IReadOnlyList<ContentMediaUsageView>> ListUsagesAsync(
@@ -222,7 +276,7 @@ public sealed class ContentMediaService(
                 usage.IsPublished,
                 usage.UpdatedAtUtc))
             .ToListAsync(cancellationToken);
-        var guardViews = (await FindGuardReferencesAsync(asset.StorageKey, cancellationToken))
+        var guardViews = (await FindGuardReferencesAsync(asset, cancellationToken))
             .Select(reference => new ContentMediaUsageView(
                 $"{reference.Module}.{reference.EntityType}",
                 reference.EntityId,
@@ -295,13 +349,49 @@ public sealed class ContentMediaService(
         ?? throw new ContentMediaNotFoundException();
 
     private async Task<IReadOnlyList<MediaReferenceInfo>> FindGuardReferencesAsync(
-        string storageKey,
+        ContentMediaAsset asset,
         CancellationToken cancellationToken)
     {
+        var keys = new HashSet<string>(StringComparer.Ordinal);
+        if (!string.IsNullOrWhiteSpace(asset.StorageKey)) keys.Add(asset.StorageKey);
+        if (!string.IsNullOrWhiteSpace(asset.ThumbnailStorageKey)) keys.Add(asset.ThumbnailStorageKey);
+
         var references = new List<MediaReferenceInfo>();
-        foreach (var guard in referenceGuards)
-            references.AddRange(await guard.FindReferencesAsync(storageKey, cancellationToken));
+        var seen = new HashSet<(string Module, string EntityType, Guid EntityId)>();
+        foreach (var key in keys)
+        {
+            foreach (var guard in referenceGuards)
+            {
+                foreach (var reference in await guard.FindReferencesAsync(key, cancellationToken))
+                {
+                    if (seen.Add((reference.Module, reference.EntityType, reference.EntityId)))
+                        references.Add(reference);
+                }
+            }
+        }
         return references;
+    }
+
+    private async Task DeleteReplacedFilesIfUnreferencedAsync(
+        IReadOnlyList<string> previousKeys,
+        IReadOnlyList<string> currentKeys)
+    {
+        var keep = currentKeys.Where(k => !string.IsNullOrWhiteSpace(k)).ToHashSet(StringComparer.Ordinal);
+        foreach (var key in previousKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct(StringComparer.Ordinal))
+        {
+            if (keep.Contains(key)) continue;
+            var referenced = false;
+            foreach (var guard in referenceGuards)
+            {
+                if ((await guard.FindReferencesAsync(key, CancellationToken.None)).Count > 0)
+                {
+                    referenced = true;
+                    break;
+                }
+            }
+            if (!referenced)
+                await storage.DeleteStorageKeyAsync(key, CancellationToken.None);
+        }
     }
 
     private static string Describe(MediaReferenceInfo reference) =>
@@ -379,7 +469,10 @@ internal static class MediaText
     {
         if (string.IsNullOrWhiteSpace(value))
             return [];
-        var tags = value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+        var normalized = value.Normalize(System.Text.NormalizationForm.FormC);
+        if (normalized.Contains('<') || normalized.Contains('>'))
+            throw new CatalogValidationException("media", "Media text must be plain text without HTML.");
+        var tags = normalized.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Take(10)
             .ToArray();

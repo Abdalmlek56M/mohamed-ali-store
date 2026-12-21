@@ -38,19 +38,33 @@ export const createPurchase = (body: PurchaseRequest) =>
 export const updatePurchase = (id: string, body: PurchaseRequest) =>
   required(unwrap(api().PUT("/api/v1/admin/purchasing/purchases/{id}", { ...path(id), body })));
 
-/** Creates the MA stock items; the server receives the saved draft as it is (no body). */
-export const receivePurchase = (id: string) => required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/receive", path(id))));
+export const receivePurchase = (purchase: Purchase, idempotencyKey: string, lines?: Schemas["PurchaseReceiveRequest"]["lines"]) =>
+  required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/receive", {
+    ...path(purchase.id), body: { rowVersion: purchase.rowVersion, idempotencyKey, lines }
+  })));
 
-/** Pays the seller of a received purchase part of what is still owed; the money leaves the default account of the method. */
-export const paySeller = (id: string, amount: number, method: string, rowVersion: number) =>
-  required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/payments", { ...path(id), body: { amount, method, rowVersion } })));
+export const closePurchaseRemainder = (purchase: Purchase) =>
+  required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/cancel-remaining", {
+    ...path(purchase.id), body: { rowVersion: purchase.rowVersion }
+  })));
+
+export const postBill = (purchase: Purchase) =>
+  required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/post-bill", {
+    ...path(purchase.id), body: { rowVersion: purchase.rowVersion }
+  })));
+
+export const paySeller = (purchase: Purchase, payment: {
+  amount: number; method: string; moneyAccountId: string | null; reference: string | null; idempotencyKey: string;
+}) => required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/payments", {
+  ...path(purchase.id), body: { ...payment, rowVersion: purchase.rowVersion }
+})));
 
 export const cancelPurchase = (id: string, rowVersion: number) =>
   required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/cancel", { ...path(id), body: { rowVersion } })));
 
 /** Sellers by phone (any spelling) or by name/phone text. */
-export const findSellers = (query: { phone?: string; q?: string }) =>
-  required(unwrap(api().GET("/api/v1/admin/purchasing/sellers", { params: { query } })));
+export const findSellers = (query: { phone?: string; q?: string }, signal?: AbortSignal) =>
+  required(unwrap(api().GET("/api/v1/admin/purchasing/sellers", { params: { query }, signal })));
 
 export const fetchSeller = (id: string) => required(unwrap(api().GET("/api/v1/admin/purchasing/sellers/{id}", path(id))));
 
@@ -62,3 +76,13 @@ export const updateSeller = (id: string, body: SellerRequest) =>
 /** Model names from stock and the catalog that look like what is typed (a hint, never forced). */
 export const suggestModels = (q: string, categoryId: string | undefined) =>
   required(unwrap(api().GET("/api/v1/admin/retail/models/suggest", { params: { query: { q, categoryId } } })));
+
+export const supplierCredits = (sellerId: string, page: number, signal: AbortSignal) =>
+  required(unwrap(api().GET("/api/v1/admin/purchasing/sellers/{id}/credits", {
+    params: { path: { id: sellerId }, query: { page, pageSize: 25 } }, signal, cache: "no-store"
+  })));
+
+export const applySupplierCredit = (purchase: Purchase, amount: number, idempotencyKey: string) =>
+  required(unwrap(api().POST("/api/v1/admin/purchasing/purchases/{id}/apply-credit", {
+    ...path(purchase.id), body: { amount, rowVersion: purchase.rowVersion, idempotencyKey }
+  })));

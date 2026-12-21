@@ -53,6 +53,53 @@ public sealed class ContentCmsPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fi
     }
 
     [Fact]
+    public async Task Concurrent_article_creates_for_one_slug_return_one_conflict_and_one_revision()
+    {
+        var services = ContentServices.Create(await fixture.CreateDatabaseAsync(), TimeProvider.System);
+
+        async Task<int> CreateAsync()
+        {
+            try
+            {
+                await services.Articles.CreateAsync(ContentArticles.Input("shared-slug"), Guid.NewGuid());
+                return 200;
+            }
+            catch (StorefrontException exception)
+            {
+                return exception.StatusCode;
+            }
+        }
+
+        var outcomes = await Task.WhenAll(CreateAsync(), CreateAsync());
+
+        Assert.Equal([200, 409], outcomes.Order());
+        var article = Assert.Single((await services.Articles.ListAdminAsync(1, 10, null, null)).Items);
+        Assert.Single(await services.Articles.ListRevisionsAsync(article.Id));
+    }
+
+    [Fact]
+    public async Task Concurrent_first_publications_leave_only_one_active_policy()
+    {
+        var services = ContentServices.Create(await fixture.CreateDatabaseAsync(), TimeProvider.System);
+        var first = await services.Policies.CreateVersionAsync("Shipping");
+        var firstEdited = await services.Policies.UpdateAsync(first.Id,
+            new PolicyInput("الشحن", "Shipping", "النص الأول", "First text", first.RowVersion));
+        var review = await services.Policies.MarkReviewAsync(firstEdited.Id, firstEdited.RowVersion);
+        var second = await services.Policies.CreateVersionAsync("Shipping");
+        var secondEdited = await services.Policies.UpdateAsync(second.Id,
+            new PolicyInput("الشحن", "Shipping", "النص الثاني", "Second text", second.RowVersion));
+
+        await Task.WhenAll(
+            services.Policies.PublishAsync(review.Id, review.RowVersion),
+            services.Policies.PublishAsync(secondEdited.Id, secondEdited.RowVersion));
+
+        var all = await services.Policies.ListAdminAsync("Shipping");
+        var current = Assert.Single(all, policy => policy.Status == ContentStatus.Published);
+        Assert.Single(all, policy => policy.Status == ContentStatus.Archived);
+        Assert.Equal(current.Id, (await services.Policies.GetPublicAsync("Shipping")).Id);
+    }
+
+    [Fact]
     public async Task Faqs_and_versioned_policies()
     {
         var database = await fixture.CreateDatabaseAsync();

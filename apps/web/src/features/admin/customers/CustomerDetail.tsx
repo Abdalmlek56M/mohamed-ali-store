@@ -1,5 +1,6 @@
 "use client";
 
+import { GitMerge } from "lucide-react";
 import { useCallback, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
@@ -10,7 +11,8 @@ import { usePermissions } from "../use-permissions";
 import { CustomerAccountActions } from "./CustomerAccountActions";
 import { CustomerActivityTabs } from "./CustomerActivityTabs";
 import { CustomerProfileCard } from "./CustomerProfileCard";
-import { blacklistEntry } from "./customer-rules";
+import { CustomerMergeDialog } from "./CustomerMergeDialog";
+import { blacklistEntry, canOpenCustomerMerge } from "./customer-rules";
 import { fetchBlacklist, fetchCustomer, fetchShippingRates } from "./customers-api";
 import { ViewAsDialog } from "./ViewAsDialog";
 import { ArrowBackIcon, EyeIcon } from "@/components/ds/icons";
@@ -24,6 +26,7 @@ export function CustomerDetail({ id }: { id: string }) {
   const canViewBlacklist = has("Sales.ViewCustomerContact");
   const canApprove = has("Sales.ApproveOrder");
   const [viewAs, setViewAs] = useState(false);
+  const [merging, setMerging] = useState(false);
   const load = useCallback(async () => {
     const [profile, rates, blacklist] = await Promise.all([
       fetchCustomer(id),
@@ -32,7 +35,7 @@ export function CustomerDetail({ id }: { id: string }) {
     ]);
     return { profile, rates, blacklist };
   }, [id, canViewBlacklist]);
-  const { state, reload } = useLoad(load);
+  const { state, reload, updateData } = useLoad(load);
 
   if (state.status === "loading") return <LoadingCard className="h-64" label={t("loading")} />;
   if (state.status === "error") {
@@ -43,6 +46,7 @@ export function CustomerDetail({ id }: { id: string }) {
 
   const { profile, rates, blacklist } = state.data;
   const entry = blacklistEntry(blacklist, profile.account.phone, profile.account.email);
+  const canMerge = canOpenCustomerMerge(profile.account, has);
 
   return (
     <>
@@ -52,6 +56,7 @@ export function CustomerDetail({ id }: { id: string }) {
           <>
             <Link href="/admin/customers" className={buttonClass()}><ArrowBackIcon size={buttonIconSize()} />{t("back")}</Link>
             <Button icon={EyeIcon} onClick={() => setViewAs(true)}>{t("viewAs")}</Button>
+            {canMerge ? <Button variant="secondary" icon={GitMerge} onClick={() => setMerging(true)}>{t("merge.title")}</Button> : null}
           </>
         }
       />
@@ -66,6 +71,12 @@ export function CustomerDetail({ id }: { id: string }) {
         <CustomerActivityTabs profile={profile} canManage={canManage} onRetry={reload} onChanged={reload} />
       </div>
       {viewAs ? <ViewAsDialog id={id} onClose={() => setViewAs(false)} /> : null}
+      {merging && canMerge ? (
+        <CustomerMergeDialog target={profile.account} onClose={() => setMerging(false)} onMerged={(merged) => {
+          updateData((current) => ({ ...current, profile: merged }));
+          setMerging(false);
+        }} />
+      ) : null}
     </>
   );
 }

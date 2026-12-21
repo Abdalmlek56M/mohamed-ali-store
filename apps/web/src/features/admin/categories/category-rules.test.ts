@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Category, SpecDefinition } from "./categories-api.ts";
 import {
+  applyCategoryImage,
   buildTree,
   categoryForm,
   categoryFormValid,
@@ -247,4 +248,22 @@ describe("spec English names", () => {
     assert.equal(toSpecDefinitions([row!])[0]?.nameEn, "Size");
     assert.equal(toSpecDefinitions([{ ...row!, nameEn: "  " }])[0]?.nameEn, null);
   });
+});
+
+it("keeps child nodes and renews the version on image edits, but guards concurrent edits", () => {
+  const uploaded = { ...processors, children: [], iconStorageKey: "categories/c.webp", rowVersion: 2 };
+  const updated = applyCategoryImage(tree, uploaded);
+  assert.equal(updated[0]?.children, processors.children);
+  assert.equal(updated[0]?.rowVersion, 2);
+  assert.equal(updated[0]?.iconStorageKey, uploaded.iconStorageKey);
+  assert.equal(applyCategoryImage(updated, { ...uploaded, iconStorageKey: null, rowVersion: 3 })[0]?.rowVersion, 3);
+  assert.equal(applyCategoryImage(tree, { ...uploaded, name: "External" })[0]?.rowVersion, 1);
+});
+
+it("checks category slugs including normalization and repeated separators", () => {
+  const valid = (slug: string) => categoryFormValid({ ...emptyCategoryForm(null), name: "GPU", slug });
+  assert.equal(valid("a".repeat(160)), true);
+  assert.equal(valid("a".repeat(161)), false);
+  assert.equal(valid("ﬃ".repeat(60)), false);
+  assert.equal(valid("a--b"), false);
 });

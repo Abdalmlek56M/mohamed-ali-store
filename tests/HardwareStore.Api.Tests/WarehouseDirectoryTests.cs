@@ -31,6 +31,9 @@ public sealed class WarehouseDirectoryPostgreSqlTests(StoreAdminPostgreSqlFixtur
         Assert.Single(page.Items);
         Assert.Equal(created.Id, page.Items[0].Id);
 
+        var wildcardPage = await service.GetAsync("%", true, 1, 10);
+        Assert.Empty(wildcardPage.Items);
+
         var duplicate = await Assert.ThrowsAsync<WarehouseDirectoryException>(() =>
             service.CreateAsync(
                 new WarehouseCreateRequest("MAIN", "Duplicate", null, null, null, null, true),

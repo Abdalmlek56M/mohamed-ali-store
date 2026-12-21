@@ -15,7 +15,6 @@ export type SuggestedBuild = Schemas["AssemblyPublicView"];
 interface Found {
   query: string;
   items: SuggestedItem[] | null;
-  builds: SuggestedBuild[];
 }
 
 export interface Suggestions {
@@ -31,28 +30,34 @@ export function useSearchSuggestions(text: string): Suggestions {
   const [found, setFound] = useState<Found | null>(null);
   const query = useDebouncedValue(suggestQuery(text), SUGGEST_DELAY_MS);
 
+  const [assemblies, setAssemblies] = useState<SuggestedBuild[]>([]);
+  const searching = query !== null;
+  // The assembly list is independent of the typed query. Load it once while
+  // searching, without blocking product suggestions or repeating it per key.
+  useEffect(() => {
+    if (!searching) return;
+    const controller = new AbortController();
+    unwrap(browserApi().GET("/api/v1/store/assemblies", { signal: controller.signal })).then(
+      (list) => { if (!controller.signal.aborted) setAssemblies(list ?? []); },
+      () => { if (!controller.signal.aborted) setAssemblies([]); }
+    );
+    return () => controller.abort();
+  }, [searching]);
+
   useEffect(() => {
     if (!query) return;
-    let live = true;
-    const api = browserApi();
-    Promise.all([
-      unwrap(api.GET("/api/v1/store/items", { params: { query: { search: query, pageSize: SUGGEST_LIMIT } } })).then(
-        (page) => page?.items ?? [],
-        () => null
-      ),
-      unwrap(api.GET("/api/v1/store/assemblies")).then(
-        (list) => list ?? [],
-        () => []
-      )
-    ]).then(([items, builds]) => {
-      if (live) setFound({ query, items, builds: matchBuilds(builds, query, 2) });
-    });
-    return () => {
-      live = false;
-    };
+    const controller = new AbortController();
+    unwrap(browserApi().GET("/api/v1/store/items", {
+      params: { query: { search: query, pageSize: SUGGEST_LIMIT } },
+      signal: controller.signal
+    })).then(
+      (page) => { if (!controller.signal.aborted) setFound({ query, items: page?.items ?? [] }); },
+      () => { if (!controller.signal.aborted) setFound({ query, items: null }); }
+    );
+    return () => controller.abort();
   }, [query]);
 
   const current = suggestQuery(text);
   const ready = found !== null && found.query === current ? found : null;
-  return { query: current, items: ready ? ready.items : undefined, builds: ready ? ready.builds : [] };
+  return { query: current, items: ready ? ready.items : undefined, builds: current && query === current ? matchBuilds(assemblies, current, 2) : [] };
 }

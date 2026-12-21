@@ -9,7 +9,7 @@ const PRIVATE_PATHS = ["/admin", "/cashier", "/account", "/cart", "/checkout", "
  * Product photos stay crawlable (`/api/v1/catalog/media/`); the rest of the API does not.
  */
 export default function robots(): MetadataRoute.Robots {
-  const disallow = ["/api/", ...PRIVATE_PATHS.flatMap((path) => [path, localizedPath("en", path)])];
+  const disallow = ["/api/", ...PRIVATE_PATHS.flatMap((path) => [path, localizedPath("ar", path)])];
   return {
     rules: [{ userAgent: "*", allow: ["/", "/api/v1/catalog/media/"], disallow }],
     sitemap: absoluteUrl("/sitemap.xml")

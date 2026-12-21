@@ -45,6 +45,7 @@ public static class AccountEngagementEndpoints
     private static async Task<Ok<FavouriteList>> MergeFavouritesAsync(FavouriteMergeRequest request, HttpContext context, FavouriteService favourites,
         StoreItemService items, AssemblyService builds, CommunityBuildService community, CancellationToken ct)
     {
+        context.Response.Headers.CacheControl = "no-store";
         var accountId = context.RequireUserId();
         await favourites.MergeAsync(accountId, request.Codes ?? [], ct);
         return TypedResults.Ok(await ReadAsync(accountId, favourites, items, builds, community, ct));

@@ -1,5 +1,6 @@
 "use client";
 
+import { OfferDetails } from "@/features/product/OfferDetails";
 import { useLocale, useTranslations } from "next-intl";
 import { ConditionBadge } from "@/components/ds/ConditionBadge";
 import { formatDateTime, formatEgp } from "@/lib/format";
@@ -12,7 +13,7 @@ import { Button } from "../kit/Button";
 import { SectionCard } from "../kit/SectionCard";
 
 /** The lines of the order rendered as clean, zero-overflow stacked cards inside the Order Drawer. */
-export function OrderItems({ order }: { order: Order }) {
+export function OrderItems({ order, reviewIds }: { order: Order; reviewIds?: string[] }) {
   const t = useTranslations("admin.orders.detail.items");
   const locale = useLocale();
   return (
@@ -28,6 +29,12 @@ export function OrderItems({ order }: { order: Order }) {
                 <div dir="auto" className="break-words text-small font-bold text-text [unicode-bidi:isolate]">
                   {item.name}
                 </div>
+                <OfferDetails line={item} />
+                {reviewIds?.includes(item.id) && (
+                  <span className="mt-1 inline-block rounded-lg bg-warning-soft px-2 py-1 text-caption font-semibold text-warning">
+                    {t("priceReview")}
+                  </span>
+                )}
                 <div className="mt-0.5 flex flex-wrap items-center gap-2 text-caption text-text-3">
                   <span dir="ltr" className="font-mono font-semibold">{item.code}</span>
                   <span>·</span>
@@ -64,6 +71,7 @@ export function OrderUnits({
   onReturn?: (unit: OrderUnit) => void;
 }) {
   const t = useTranslations("admin.orders.detail.units");
+  const serials = useTranslations("admin.serialReview");
   const statuses = useTranslations("admin.inventory.units.status");
   if (units.length === 0) return null;
   return (
@@ -82,11 +90,14 @@ export function OrderUnits({
                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                   <span dir="ltr" className="font-mono text-caption font-semibold text-text-3">{unit.stockItemCode}</span>
                   {unit.condition === "New" || unit.condition === "Used" ? <ConditionBadge condition={unit.condition} /> : null}
-                  {unit.serialNumber ? (
+                  {unit.serialState !== "Redacted" && unit.serialNumber ? (
                     <span dir="ltr" className="rounded-md bg-surface px-1.5 py-0.5 font-mono text-[11px] font-semibold text-text-2 ring-1 ring-border/70">
-                      S/N {unit.serialNumber}
+                      {serials("serial")} <bdi className="[overflow-wrap:anywhere]">{unit.serialNumber}</bdi>
                     </span>
-                  ) : null}
+                  ) : unit.serialState === "Redacted" ? <span className="text-caption text-text-2">{serials("hidden")}</span> : null}
+                  {unit.missingSerialReason && <p className="m-0 basis-full text-caption text-text-2 [overflow-wrap:anywhere]">
+                    {serials("reason")} · <bdi>{unit.missingSerialReason}</bdi>
+                  </p>}
                 </div>
               </div>
               <span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-caption font-semibold text-text-2 ring-1 ring-border/70">
@@ -123,6 +134,8 @@ export function OrderTimeline({ order }: { order: Order }) {
     switch (key.key) {
       case "status": return t("detail.timeline.status", { status: t(`statuses.${key.status}`) });
       case "paymentStatus": return t("detail.timeline.paymentStatus", { status: t(`paymentStatuses.${key.status}`) });
+      case "preDeliveryRefund": return t("refund.history");
+      case "contactUpdated": return t("contactEdit.saved");
       case "payment": {
         const amount = eventPaymentAmount(key.amount);
         return t("detail.timeline.payment", { method: method(key.method), amount: amount === null ? key.amount ?? "" : formatEgp(amount, locale) });

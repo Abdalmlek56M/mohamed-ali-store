@@ -287,6 +287,9 @@ public sealed class StoreSettingsRulesTests
     public void Sales_defaults_match_the_business_rules()
     {
         var sales = new SalesSettings().Normalize();
-        Assert.Equal((24, false, 10m), (sales.ReservationHours, sales.ReservationAutoRelease, sales.PosMaxDiscountPercent));
+        Assert.Equal((24, false, 10m, false),
+            (sales.ReservationHours, sales.ReservationAutoRelease, sales.PosMaxDiscountPercent, sales.RequireSerialOrReasonOnDelivery));
+        var strict = new SalesSettings { RequireSerialOrReasonOnDelivery = true }.Normalize();
+        Assert.True(strict.RequireSerialOrReasonOnDelivery);
     }
 }

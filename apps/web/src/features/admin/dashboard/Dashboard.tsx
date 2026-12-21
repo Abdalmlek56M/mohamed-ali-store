@@ -11,6 +11,8 @@ import { PARTNERS_ENABLED } from "../partner-feature";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { PageHeader } from "../kit/PageHeader";
 import { useUrlFilters } from "../kit/use-url-filters";
+import { ExportSection } from "../system/ExportSection";
+import { canExportBusinessReport } from "../system/system-rules";
 import { usePermissions } from "../use-permissions";
 import { CategoriesPanel, ConditionPanel, LeadSourcesPanel, TodoPanel, UsagesPanel } from "./BreakdownPanels";
 import { fetchDashboard, type AdminDashboard } from "./dashboard-api";
@@ -36,6 +38,8 @@ function Skeleton() {
 }
 
 function Content({ from, to }: DateRange) {
+  const { has } = usePermissions();
+  const showRequests = has("Requests.View");
   const t = useTranslations("admin.dashboard");
   const locale = useLocale();
   const load = useCallback(() => fetchDashboard({ from, to }), [from, to]);
@@ -70,19 +74,17 @@ function Content({ from, to }: DateRange) {
         <CategoriesPanel rows={data.topCategories} />
         <ConditionPanel data={data} />
       </div>
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className={showRequests ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
         <UsagesPanel rows={data.usages} />
-        <DemandPanel rows={notifyMeDemand} />
+        {showRequests && <DemandPanel rows={notifyMeDemand} />}
       </div>
       <AgingPanel aging={data.stockAging} />
-      {PARTNERS_ENABLED ? (
+      {((PARTNERS_ENABLED && data.partnerProfitsThisMonth !== null) || data.snapshot.cashAvailable !== null) ? (
         <div className="grid gap-4 lg:grid-cols-2">
-          <PartnersPanel rows={data.partnerProfitsThisMonth} />
-          <AccountsPanel rows={data.snapshot.accounts} />
+          {PARTNERS_ENABLED && data.partnerProfitsThisMonth !== null ? <PartnersPanel rows={data.partnerProfitsThisMonth} /> : null}
+          {data.snapshot.cashAvailable !== null ? <AccountsPanel rows={data.snapshot.accounts} /> : null}
         </div>
-      ) : (
-        <AccountsPanel rows={data.snapshot.accounts} />
-      )}
+      ) : null}
     </>
   );
 }
@@ -91,6 +93,8 @@ function Content({ from, to }: DateRange) {
 export function Dashboard() {
   const t = useTranslations("admin.dashboard");
   const { has } = usePermissions();
+  const tExport = useTranslations("admin.system.export");
+  const showReport = canExportBusinessReport(has);
   const { values, set } = useUrlFilters(FILTERS);
   const period: Period = parsePeriod(values.period);
   const [today] = useState(() => cairoToday(new Date()));
@@ -102,7 +106,12 @@ export function Dashboard() {
         title={t("title")}
         actions={
           <>
-            {has("Purchasing.ReceiveGoods") ? (
+            {showReport ? (
+              <Button href="#business-report" variant="outline" size="sm" iconStart={Receipt}>
+                {tExport("datasets.business-report")}
+              </Button>
+            ) : null}
+            {has("Purchasing.ReceiveGoods") && has("Purchasing.View") ? (
               <Button href="/admin/purchases" variant="outline" size="sm" iconStart={Boxes}>
                 {t("receive")}
               </Button>
@@ -122,6 +131,11 @@ export function Dashboard() {
       />
       <PeriodSwitch key={`${values.from}|${values.to}`} period={period} from={values.from} to={values.to} onChange={set} />
       {range ? <Content from={range.from} to={range.to} /> : <p className="text-body text-text-2">{t("pickRange")}</p>}
+      {showReport ? (
+        <div id="business-report" className="scroll-mt-24">
+          <ExportSection key={`${range?.from}-${range?.to}`} datasets={["business-report"]} initialRange={range ?? undefined} />
+        </div>
+      ) : null}
     </>
   );
 }

@@ -231,9 +231,10 @@ public sealed class BannerService(
         var banners = await db.StoreBanners.AsNoTracking()
             .Where(b => b.IsActive &&
                         (b.StartsAtUtc == null || b.StartsAtUtc <= now) &&
-                        (b.EndsAtUtc == null || b.EndsAtUtc >= now))
+                        (b.EndsAtUtc == null || b.EndsAtUtc > now))
             .OrderBy(b => b.SortOrder)
             .ThenByDescending(b => b.UpdatedAtUtc)
+            .ThenBy(b => b.Id)
             .ToListAsync(cancellationToken);
         return banners.Select(Map).ToList();
     }
@@ -244,6 +245,7 @@ public sealed class BannerService(
         var banners = await db.StoreBanners.AsNoTracking()
             .OrderBy(b => b.SortOrder)
             .ThenByDescending(b => b.UpdatedAtUtc)
+            .ThenBy(b => b.Id)
             .ToListAsync(cancellationToken);
         return banners.Select(Map).ToList();
     }
@@ -365,25 +367,28 @@ public sealed class BannerService(
     public async Task<IReadOnlyList<StoreBannerView>> ReorderAsync(IReadOnlyList<Guid> orderedIds, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var banners = await db.StoreBanners.ToListAsync(cancellationToken);
+        var banners = await db.StoreBanners
+            .OrderBy(b => b.SortOrder)
+            .ThenByDescending(b => b.UpdatedAtUtc)
+            .ThenBy(b => b.Id)
+            .ToListAsync(cancellationToken);
         var byId = banners.ToDictionary(b => b.Id);
+        var requested = orderedIds.Distinct().Where(byId.ContainsKey).ToList();
+        var requestedIds = requested.ToHashSet();
+        var reordered = requested.Select(id => byId[id])
+            .Concat(banners.Where(b => !requestedIds.Contains(b.Id)))
+            .ToList();
         var now = timeProvider.GetUtcNow().ToUniversalTime();
-        var order = 0;
-        foreach (var id in orderedIds.Distinct())
+        for (var order = 0; order < reordered.Count; order++)
         {
-            if (byId.TryGetValue(id, out var banner))
-            {
-                banner.SortOrder = order++;
-                banner.UpdatedAtUtc = now;
-                banner.RowVersion++;
-            }
-        }
-        foreach (var banner in banners.Where(b => !orderedIds.Contains(b.Id)).OrderBy(b => b.SortOrder))
-        {
-            banner.SortOrder = order++;
+            var banner = reordered[order];
+            if (banner.SortOrder == order) continue;
+            banner.SortOrder = order;
+            banner.UpdatedAtUtc = now;
+            banner.RowVersion++;
         }
         await db.SaveChangesAsync(cancellationToken);
-        return banners.OrderBy(b => b.SortOrder).Select(Map).ToList();
+        return reordered.Select(Map).ToList();
     }
 
     private static StoreBannerView Map(StoreBanner b) =>

@@ -13,8 +13,13 @@ public sealed record WatermarkReapplyResult(int Replaced, int Skipped, int Faile
 /// off and re-applying removes it). New files get new keys because public media is cached as immutable; the old files stay for orders
 /// that keep their thumbnail, and the orphan cleanup removes them later.
 /// </summary>
-public sealed class WatermarkReapplyService(StockItemAdminService items, AssemblyService assemblies, ICatalogMediaStorage storage,
-    MediaWatermarkSource watermarkSource, ILogger<WatermarkReapplyService> logger)
+public sealed class WatermarkReapplyService(
+    StockItemAdminService items,
+    AssemblyService assemblies,
+    ProductImageService productImages,
+    ICatalogMediaStorage storage,
+    MediaWatermarkSource watermarkSource,
+    ILogger<WatermarkReapplyService> logger)
 {
     public async Task<WatermarkReapplyResult> RunAsync(CancellationToken cancellationToken)
     {
@@ -24,6 +29,8 @@ public sealed class WatermarkReapplyService(StockItemAdminService items, Assembl
             counts[(int)await ReapplyAsync(owned, watermark, items.ReplacePhotoAsync, cancellationToken)]++;
         foreach (var owned in await assemblies.ListPhotosAsync(cancellationToken))
             counts[(int)await ReapplyAsync(owned, watermark, assemblies.ReplacePhotoAsync, cancellationToken)]++;
+        foreach (var entry in await productImages.ListImagesForWatermarkReapplyAsync(cancellationToken))
+            counts[(int)await ReapplyCatalogProductImageAsync(entry, watermark, cancellationToken)]++;
         return new WatermarkReapplyResult(counts[(int)Outcome.Replaced], counts[(int)Outcome.Skipped], counts[(int)Outcome.Failed]);
     }
 
@@ -60,13 +67,49 @@ public sealed class WatermarkReapplyService(StockItemAdminService items, Assembl
             return Outcome.Failed;
         }
     }
+
+    private async Task<Outcome> ReapplyCatalogProductImageAsync(
+        ProductImageWatermarkEntry entry,
+        ImageWatermark? watermark,
+        CancellationToken cancellationToken)
+    {
+        var originalKey = !string.IsNullOrWhiteSpace(entry.OriginalStorageKey)
+            ? entry.OriginalStorageKey
+            : CatalogMediaKeys.TryGetOriginalKey(entry.StorageKey, out var derived) ? derived : null;
+        if (originalKey is null || !storage.Exists(originalKey)) return Outcome.Skipped;
+        CatalogStoredMedia? stored = null;
+        try
+        {
+            await using var original = storage.OpenRead(originalKey);
+            stored = await storage.SaveImageAsync(
+                entry.ProductId,
+                Guid.CreateVersion7(),
+                new CatalogImageUpload(original, original.Length, null, null),
+                watermark,
+                cancellationToken);
+            if (await productImages.ReplaceImageForWatermarkAsync(
+                    entry.ProductId, entry.ImageId, entry.StorageKey, stored, cancellationToken))
+                return Outcome.Replaced;
+            await storage.DeleteAsync(stored.StorageKey, cancellationToken);
+            return Outcome.Skipped;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            logger.LogWarning(exception, "Watermark re-apply failed for catalog product image {StorageKey}.", entry.StorageKey);
+            if (stored is not null) await storage.DeleteAsync(stored.StorageKey, CancellationToken.None);
+            return Outcome.Failed;
+        }
+    }
 }
 
 /// <summary>
 /// Runs <see cref="WatermarkReapplyService"/> in the background. One worker; signals that arrive while a run is queued are merged into
 /// it, and a signal during a run schedules exactly one more run. No polling: the worker sleeps on the channel.
 /// </summary>
-public sealed class WatermarkReapplyJob(IServiceScopeFactory scopeFactory, ILogger<WatermarkReapplyJob> logger) : BackgroundService
+public sealed class WatermarkReapplyJob(
+    IServiceScopeFactory scopeFactory,
+    StoreChanges storeChanges,
+    ILogger<WatermarkReapplyJob> logger) : BackgroundService
 {
     private readonly Channel<bool> signals = Channel.CreateBounded<bool>(
         new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite, SingleReader = true });
@@ -81,6 +124,8 @@ public sealed class WatermarkReapplyJob(IServiceScopeFactory scopeFactory, ILogg
             {
                 using var scope = scopeFactory.CreateScope();
                 var result = await scope.ServiceProvider.GetRequiredService<WatermarkReapplyService>().RunAsync(stoppingToken);
+                if (result.Replaced > 0)
+                    storeChanges.Publish(StoreChanges.Area.Catalog);
                 logger.LogInformation("Watermark re-apply: {Replaced} replaced, {Skipped} skipped, {Failed} failed.",
                     result.Replaced, result.Skipped, result.Failed);
             }

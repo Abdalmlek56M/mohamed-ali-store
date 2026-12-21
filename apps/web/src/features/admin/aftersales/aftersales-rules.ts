@@ -16,6 +16,12 @@ export type SupplierReturnSettlement = (typeof SUPPLIER_RETURN_SETTLEMENTS)[numb
 export const INSPECTION_CONDITIONS = ["New", "Used", "Open Box", "Scrap"] as const;
 export type InspectionCondition = (typeof INSPECTION_CONDITIONS)[number];
 
+export function inspectionConditionKey(value?: string | null) {
+  if (value === "Open Box") return "OpenBox";
+  if (value === "New" || value === "Used" || value === "Scrap") return value;
+  return null;
+}
+
 /** A warranty with this many days or fewer left is shown as "ending soon". */
 export const ENDING_SOON_DAYS = 30;
 
@@ -46,10 +52,10 @@ export function returnCategoryTone(category: string | null | undefined): BadgeTo
   }
 }
 
-export function supplierSettlementKey(settlement: string): SupplierReturnSettlement {
+export function supplierSettlementKey(settlement: string): SupplierReturnSettlement | null {
   return (SUPPLIER_RETURN_SETTLEMENTS as readonly string[]).includes(settlement)
     ? (settlement as SupplierReturnSettlement)
-    : "RefundToAccount";
+    : null;
 }
 
 export const endingSoon = (warranty: { status: string; daysLeft: number | null }): boolean =>
@@ -92,4 +98,20 @@ export function nonNegativeAmount(text: string): number | null {
   return Number(trimmed);
 }
 
-export const canInspect = (orderReturn: { status: string }): boolean => returnStatusKey(orderReturn.status) === "PendingInspection";
+export const canInspect = (orderReturn: { status: string }): boolean => orderReturn.status === "PendingInspection";
+
+export function canInspectReturn(
+  orderReturn: { status: string; refundAmount: number },
+  has: (permission: string) => boolean
+): boolean {
+  return canInspect(orderReturn) && has("Sales.ProcessReturn")
+    && (orderReturn.refundAmount <= 0 || (has("Finance.Disburse") && has("Finance.ViewVaults")));
+}
+
+export function activeRefundAccounts<T extends { isActive: boolean }>(accounts: readonly T[]): T[] {
+  return accounts.filter((account) => account.isActive);
+}
+
+/** Only the server knows whether a shipment was cancelled. Never infer rejection from its category. */
+export const canRejectReturn = (orderReturn: { status: string; canReject?: boolean }): boolean =>
+  canInspect(orderReturn) && orderReturn.canReject === true;

@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Heart, ImageOff, ShoppingCart } from "lucide-react";
+import { Check, Heart, ShoppingCart } from "lucide-react";
+import { BuildIllustration } from "./BuildIllustration";
 import Image from "next/image";
 import { useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -68,9 +69,7 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
             className={cx("object-cover transition-transform duration-200 ease-standard group-hover/card:scale-104 motion-reduce:transition-none", soldOut && "opacity-60")}
           />
         ) : (
-          <span className="absolute inset-0 flex items-center justify-center text-text-3">
-            <ImageOff className="size-10" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          </span>
+          <BuildIllustration className="absolute inset-0 h-full w-full" />
         )}
       </Link>
       <div className="absolute start-2 top-2 flex flex-wrap gap-1">
@@ -104,8 +103,8 @@ export function BuildCard({ build, warrantyVisible, sizes = PHOTO_SIZES, classNa
           <span className="text-caption font-semibold text-text-3">{td("bundleParts", { count: build.units.length })}</span>
         </div>
         <ul className="flex flex-col gap-1.5">
-          {parts.map((unit) => (
-            <li key={unit.stockItemCode} className="flex items-start gap-2 text-small text-text-2">
+          {parts.map((unit, index) => (
+            <li key={`${unit.stockItemCode}-${index}`} className="flex items-start gap-2 text-small text-text-2">
               <Check className="mt-0.5 size-4 shrink-0 text-success" strokeWidth={ICON_STROKE} aria-hidden="true" />
               <span dir="auto" className="min-w-0 truncate">
                 <bdi>{unit.name}</bdi>

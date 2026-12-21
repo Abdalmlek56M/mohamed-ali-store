@@ -72,6 +72,8 @@ public static class BuilderIssueCode
     public const string OverLimit = "OverLimit";
     public const string PowerOverCapacity = "PowerOverCapacity";
     public const string PowerNearCapacity = "PowerNearCapacity";
+    /// <summary>An item that cannot be sold alone requires a processor and motherboard in the build (P05-BUG-15).</summary>
+    public const string RequiresBuild = "RequiresBuild";
 }
 
 /// <summary>A selected part with its slot and its spec values (as stored on the stock item).</summary>
@@ -176,7 +178,8 @@ public static class BuilderRules
         foreach (var part in parts.Where(part => part.Slot != BuilderSlot.Psu))
             if (Number(part, BuilderSpecKey.PowerWatts) is decimal watts) estimate = (estimate ?? 0m) + watts * part.Quantity;
         var psu = parts.FirstOrDefault(part => part.Slot == BuilderSlot.Psu);
-        return (estimate, psu is null ? null : Number(psu, BuilderSpecKey.PowerWatts));
+        var rawCapacity = psu is null ? null : Number(psu, BuilderSpecKey.PowerWatts);
+        return (estimate, rawCapacity is > 0m ? rawCapacity : null);
     }
 
     /// <summary>Same key on two parts: compatible when their value lists share at least one value ("AM4, AM5" fits "AM4").</summary>
@@ -186,7 +189,10 @@ public static class BuilderRules
         {
             if (key == BuilderSpecKey.PowerWatts || key.StartsWith(BuilderSpecKey.MaxPrefix, StringComparison.Ordinal)) continue;
             if (!left.Specs.TryGetValue(key, out var leftValue) || !right.Specs.TryGetValue(key, out var rightValue)) continue;
-            if (!Values(leftValue).Overlaps(Values(rightValue)))
+            var leftValues = Values(leftValue);
+            var rightValues = Values(rightValue);
+            if (leftValues.Count == 0 || rightValues.Count == 0) continue;
+            if (!leftValues.Overlaps(rightValues))
                 issues.Add(new BuilderIssue(BuilderIssueLevel.Conflict, BuilderIssueCode.SpecMismatch, right.Slot, left.Slot, key));
         }
     }
@@ -206,36 +212,32 @@ public static class BuilderRules
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static decimal? Number(BuilderPart part, string key) =>
-        part.Specs.TryGetValue(key, out var text) ? ParseLeadingNumber(text) : null;
+        part.Specs.TryGetValue(key, out var text) ? ParseLeadingNumber(text, key) : null;
 
-    /// <summary>
-    /// Parses a plain number ("650", "320.5") or a number followed by a hardware unit ("650W", "320 mm", "165mm").
-    /// Rejects ambiguous non-numeric strings or negative values.
-    /// </summary>
-    public static decimal? ParseLeadingNumber(string? raw)
+    /// <summary>Normalize known dimensions to the unit in the spec key. Unknown units are not a measurement.</summary>
+    public static decimal? ParseLeadingNumber(string? raw, string? key = null)
     {
         if (string.IsNullOrWhiteSpace(raw)) return null;
         var span = raw.AsSpan().Trim();
         var end = 0;
-        var seenDot = false;
-        while (end < span.Length)
+        while (end < span.Length && (char.IsAsciiDigit(span[end]) || span[end] == '.')) end++;
+        if (end == 0 || !decimal.TryParse(span[..end], NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out var number) || number > int.MaxValue) return null;
+
+        var unit = span[end..].Trim().ToString().ToLowerInvariant();
+        if (unit.Length == 0) return number;
+        if (key is null || key == BuilderSpecKey.PowerWatts)
         {
-            var ch = span[end];
-            if (char.IsAsciiDigit(ch)) { end++; continue; }
-            if (ch == '.' && !seenDot) { seenDot = true; end++; continue; }
-            break;
+            if (unit == "w") return number;
+            if (unit == "kw") return number * 1000m;
         }
-        if (end == 0) return null;
-        var rest = span[end..].Trim();
-        // Allow empty suffix or unit suffix (letters, %, spaces — never another number like "2x16" or "120-240").
-        foreach (var ch in rest)
+        if (key is null || key.EndsWith("_mm", StringComparison.Ordinal))
         {
-            if (char.IsAsciiDigit(ch) || ch == '-' || ch == 'x' || ch == 'X' || ch == '×')
-                return null;
+            if (unit == "mm") return number;
+            if (unit == "cm") return number * 10m;
         }
-        return decimal.TryParse(span[..end], NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var number)
-            ? number
-            : null;
+        return key?.EndsWith("_" + unit, StringComparison.OrdinalIgnoreCase) == true && unit.All(char.IsAsciiLetter)
+            ? number : null;
     }
 
     private static int IndexOf(string slot) => BuilderSlot.All.ToList().IndexOf(slot);

@@ -18,7 +18,7 @@ public sealed class SavedBuildService(SavedBuildStore store, BuildReactionStore 
     public async Task<SavedBuildView> GetAsync(string token, Guid? userId, CancellationToken cancellationToken)
     {
         var build = await store.GetByTokenAsync(token, userId, cancellationToken);
-        return await ToViewAsync(build, userId, await builder.CheckAsync(BuilderPartInput.From(build.Parts), cancellationToken), cancellationToken);
+        return await ToViewAsync(build, userId, await builder.CheckAsync(BuilderPartInput.From(build.Parts), cancellationToken, allowStaleSlots: true), cancellationToken);
     }
 
     public async Task<SavedBuildView> UpdateAsync(string token, Guid userId, string? name, string? usage, IReadOnlyList<BuilderPartInput>? parts,

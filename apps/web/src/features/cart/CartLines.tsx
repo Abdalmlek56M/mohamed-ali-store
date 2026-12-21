@@ -21,7 +21,7 @@ export function CartLines({ warrantyVisible, priceLabels }: { warrantyVisible: b
   const labels = {
     condition: { New: t("New"), Used: t("Used") },
     build: t("build"),
-    option: { WithBoard: resolved.WithBoard, InBuild: resolved.InBuild }
+    option: resolved
   };
 
   const rows: CartLineData[] = lines.map((line) => ({
@@ -29,7 +29,7 @@ export function CartLines({ warrantyVisible, priceLabels }: { warrantyVisible: b
     name: line.modelName,
     href: cartLineHref(line),
     imageSrc: line.thumbnailStorageKey ? mediaUrl(line.thumbnailStorageKey) : undefined,
-    spec: cartLineSpec(line, labels, warrantyVisible),
+    spec: cartLineSpec(line, { ...labels, option: resolvePriceLabels(locale, line.priceLabels, null, resolved) }, warrantyVisible),
     unitPrice: line.unitPrice,
     quantity: line.quantity,
     // One-of-a-kind used parts are always a single piece.

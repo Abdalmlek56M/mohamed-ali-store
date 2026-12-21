@@ -14,7 +14,10 @@ public static class TableReset
     public static async Task<int> DeleteAllAsync(DbContext db, IReadOnlyCollection<string> tables, CancellationToken cancellationToken = default)
     {
         var ordered = ChildrenFirst(db.Model, tables);
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await using var owned = db.Database.CurrentTransaction is null
+            ? await db.Database.BeginTransactionAsync(cancellationToken)
+            : null;
+        var transaction = db.Database.CurrentTransaction!;
         var connection = db.Database.GetDbConnection();
         var deleted = 0;
         foreach (var table in ordered)
@@ -24,7 +27,7 @@ public static class TableReset
             command.CommandText = $"DELETE FROM \"{table}\"";
             deleted += await command.ExecuteNonQueryAsync(cancellationToken);
         }
-        await transaction.CommitAsync(cancellationToken);
+        if (owned is not null) await owned.CommitAsync(cancellationToken);
         return deleted;
     }
 

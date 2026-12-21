@@ -6,7 +6,8 @@ using Microsoft.EntityFrameworkCore;
 namespace HardwareStore.Modules.Retail;
 
 /// <summary>Public storefront view of stock items: only published items, never cost, serial or internal notes.</summary>
-public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextFactory, IPriceOptionSource? priceOptions = null, TimeProvider? timeProvider = null)
+public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextFactory, IPriceOptionSource? priceOptions = null, TimeProvider? timeProvider = null,
+    IPriceLabelSource? priceLabels = null)
 {
     private readonly TimeProvider _clock = timeProvider ?? TimeProvider.System;
     private const string SortPriceAscending = "price_asc";
@@ -33,7 +34,8 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
     }
 
     public async Task<StoreItemPage> ListAsync(StoreItemQuery query, CancellationToken cancellationToken = default, bool includeScheduled = false,
-        Func<Func<CancellationToken, Task<StoreConditionCounts>>, CancellationToken, Task<StoreConditionCounts>>? unfilteredCountsCache = null)
+        Func<Func<CancellationToken, Task<StoreConditionCounts>>, CancellationToken, Task<StoreConditionCounts>>? unfilteredCountsCache = null,
+        Func<Func<CancellationToken, Task<StoreConditionCounts>>, CancellationToken, Task<StoreConditionCounts>>? availableCountsCache = null)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var items = VisibleItems(db, includeScheduled).Matching(query.Search, includeSerials: false);
@@ -42,7 +44,6 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
             && (query.CategoryIds is null || query.CategoryIds.Count == 0)
             && query.BrandId is null
             && (query.Specs is null || query.Specs.Count == 0)
-            && query.InStock is null
             && query.MinPrice is null
             && query.MaxPrice is null;
         if (query.CategoryIds is { Count: > 0 } categoryIds)
@@ -53,8 +54,10 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
             var json = JsonSerializer.Serialize(specs);
             items = items.Where(item => EF.Functions.JsonContains(item.Specs, json));
         }
-        if (query.InStock is bool inStock)
-            items = items.Where(item => ((item.MaxDisplayedCount == null || item.MaxDisplayedCount > 0) && item.Units.Any(unit => unit.Status == UnitStatus.Available)) == inStock);
+        if (query.InStock is true)
+            items = items.Where(StockItemRules.DisplayedInStockFilter);
+        else if (query.InStock is false)
+            items = items.Where(item => item.MaxDisplayedCount <= 0 || !item.Units.Any(unit => unit.Status == UnitStatus.Available));
         if (query.MinPrice is decimal min) items = items.Where(item => item.Price >= min);
         if (query.MaxPrice is decimal max) items = items.Where(item => item.Price <= max);
         Task<StoreConditionCounts> LoadCountsAsync(CancellationToken ct) =>
@@ -63,8 +66,9 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
                 .ToListAsync(ct)
                 .ContinueWith(task => new StoreConditionCounts(CountOf(task.Result, StockCondition.New), CountOf(task.Result, StockCondition.Used)),
                     ct, TaskContinuationOptions.OnlyOnRanToCompletion | TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
-        var conditionCounts = unfiltered && unfilteredCountsCache is not null
-            ? await unfilteredCountsCache(LoadCountsAsync, cancellationToken)
+        var countCache = query.InStock switch { true => availableCountsCache, false => null, null => unfilteredCountsCache };
+        var conditionCounts = unfiltered && countCache is not null
+            ? await countCache(LoadCountsAsync, cancellationToken)
             : await LoadCountsAsync(cancellationToken);
         var condition = string.IsNullOrWhiteSpace(query.Condition) ? null : StockCondition.Parse(query.Condition);
         var shown = condition is null ? items : items.Where(item => item.Condition == condition);
@@ -76,19 +80,30 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
             _ => conditionCounts.New + conditionCounts.Used
         };
         var skip = (page - 1) * pageSize;
+        // A full page from the available prefix is also exactly the page of the combined list.
+        // At the sold-out boundary, fall back to one complete ordering rather than merging two snapshots.
+        if (unfiltered && query.InStock is null && query.Sort is not (SortPriceAscending or SortPriceDescending)
+            && total - skip >= pageSize)
+        {
+            var prefix = Sorted(shown.Where(StockItemRules.DisplayedInStockFilter), query.Sort, true);
+            var available = await ToCardsAsync(db, prefix.Skip(skip).Take(pageSize), cancellationToken);
+            if (available.Count == pageSize)
+                return new StoreItemPage(available, page, pageSize, total, conditionCounts);
+        }
         var cards = total == 0 || skip >= total
             ? []
             : await ToCardsAsync(db, Sorted(shown, query.Sort, query.InStock).Skip(skip).Take(pageSize), cancellationToken);
         return new StoreItemPage(cards, page, pageSize, total, conditionCounts);
     }
 
-    /// <summary>The cards of the published items with these codes (hidden or unknown codes are simply missing).</summary>
-    public async Task<IReadOnlyList<StoreItemCard>> GetCardsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default)
+    /// <summary>The cards of the published items with these codes (hidden, unscheduled or unknown codes are simply missing).</summary>
+    public async Task<IReadOnlyList<StoreItemCard>> GetCardsAsync(IReadOnlyCollection<string> codes, CancellationToken cancellationToken = default,
+        bool includeScheduled = false)
     {
         if (codes.Count == 0) return [];
         var wanted = codes.ToArray();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        return await ToCardsAsync(db, db.StockItems.AsNoTracking().Where(StockItemRules.PublishedFilter).Where(item => wanted.Contains(item.Code)), cancellationToken);
+        return await ToCardsAsync(db, VisibleItems(db, includeScheduled).Where(item => wanted.Contains(item.Code)), cancellationToken);
     }
 
     /// <summary>Counts visible stock items that have at least one available unit, grouped by category.</summary>
@@ -145,26 +160,32 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
         if (row is null) throw ItemNotFound();
         var item = row.Item;
         var rule = await RuleAsync(cancellationToken);
+        var labels = await LabelsAsync(cancellationToken);
         return new StoreItemDetail(item.Code, item.Slug, item.ModelName, item.Condition, item.CategoryId, item.BrandId, item.WarrantyLabel, item.WarrantyMonths,
             item.HasBox, StockItemRules.Prices(item.Price, item.WithBoardExtra, item.AloneExtra),
             StockItemRules.DisplayedAvailable(row.Available, item.MaxDisplayedCount), item.Photos, item.Specs,
             rule.ForItem(item.CategoryId, StockItemRules.OwnPriceOptions(item.OffersAlone, item.OffersWithBoard, item.OffersInBuild)).Names,
-            item.Description, item.DescriptionEn);
+            item.Description, item.DescriptionEn,
+            PriceLabels: labels.EffectiveForItem(item.CategoryId, item.PriceLabels));
     }
 
     /// <summary>The per-category price switches (an item's own choice replaces them, <see cref="PriceOptionRule.ForItem"/>) (all on when no source is wired, as in unit tests).</summary>
     private async Task<PriceOptionRule> RuleAsync(CancellationToken cancellationToken) =>
         priceOptions is null ? PriceOptionRule.Open : await priceOptions.LoadAsync(cancellationToken);
 
+    private async Task<PriceLabelRule> LabelsAsync(CancellationToken cancellationToken) =>
+        priceLabels is null ? PriceLabelRule.Empty : await priceLabels.LoadAsync(cancellationToken);
+
     private async Task<List<StoreItemCard>> ToCardsAsync(RetailDbContext db, IQueryable<StockItem> items, CancellationToken cancellationToken)
     {
         var rule = await RuleAsync(cancellationToken);
+        var labels = await LabelsAsync(cancellationToken);
         // Project page rows first so PostgreSQL never evaluates correlated unit counts on OFFSET-skipped rows.
         var rows = await items.Select(item => new
         {
             item.Id, item.Code, item.Slug, item.ModelName, item.Condition, item.CategoryId, item.BrandId, item.WarrantyLabel, item.Price, item.WithBoardExtra,
             item.AloneExtra, item.CreatedAtUtc, item.Photos, item.Specs, item.OffersAlone, item.OffersWithBoard, item.OffersInBuild,
-            item.MaxDisplayedCount
+            item.MaxDisplayedCount, item.PriceLabels
         }).ToListAsync(cancellationToken);
         if (rows.Count == 0) return [];
         var ids = rows.Select(row => row.Id).ToArray();
@@ -178,7 +199,7 @@ public sealed class StoreItemService(IDbContextFactory<RetailDbContext> contextF
             StockItemRules.DisplayedAvailable(availableCounts.GetValueOrDefault(row.Id), row.MaxDisplayedCount),
             row.Photos.FirstOrDefault()?.ThumbnailStorageKey, row.Photos.Skip(1).FirstOrDefault()?.ThumbnailStorageKey, row.CreatedAtUtc,
             rule.ForItem(row.CategoryId, StockItemRules.OwnPriceOptions(row.OffersAlone, row.OffersWithBoard, row.OffersInBuild)).Names, row.Specs,
-            row.BrandId)).ToList();
+            row.BrandId, PriceLabels: labels.EffectiveForItem(row.CategoryId, row.PriceLabels))).ToList();
     }
 
     /// <summary>Sold-out items stay listed (marked "خلص") but always come after the available ones.</summary>

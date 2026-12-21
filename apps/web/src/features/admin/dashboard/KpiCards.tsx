@@ -32,14 +32,14 @@ export function KpiCards({ data }: { data: DashboardData }) {
         delta={deltaOf(changes.grossSales)}
         hint={changes.grossSales === null ? t("noComparison") : undefined}
       />
-      <StatCard
+      {current.netProfit !== null ? <StatCard
         label={t("netProfit")}
         value={money(current.netProfit)}
-        href="/admin/expenses"
+        href="#business-report"
         icon={Wallet}
         delta={deltaOf(changes.netProfit)}
         hint={changes.netProfit === null ? t("noComparison") : undefined}
-      />
+      /> : null}
       <StatCard
         label={t("orders")}
         value={String(current.orders)}
@@ -47,14 +47,14 @@ export function KpiCards({ data }: { data: DashboardData }) {
         icon={ShoppingBag}
         hint={t("averageOrder", { amount: money(current.averageOrder) })}
       />
-      <StatCard
+      {snapshot.stockValueAtCost !== null ? <StatCard
         label={t("stockValue")}
         value={money(snapshot.stockValueAtCost)}
         href="/admin/inventory"
         icon={Boxes}
         hint={t("atCost")}
-      />
-      {PARTNERS_ENABLED ? (
+      /> : null}
+      {PARTNERS_ENABLED && snapshot.partnerDues !== null ? (
         <StatCard
           label={t("partnerDues")}
           value={money(snapshot.partnerDues)}
@@ -63,14 +63,14 @@ export function KpiCards({ data }: { data: DashboardData }) {
           hint={t("partnerDuesNote")}
         />
       ) : null}
-      <StatCard
+      {snapshot.cashAvailable !== null ? <StatCard
         label={t("cash")}
         value={money(snapshot.cashAvailable)}
         href="/admin/accounts"
         icon={Banknote}
         hint={t("cashNote")}
         className="border-primary/40 bg-primary-soft/30"
-      />
+      /> : null}
     </div>
   );
 }

@@ -26,6 +26,9 @@ public sealed class BackupRun
     public string? FileName { get; set; }
     public long SizeBytes { get; set; }
     public string? Sha256 { get; set; }
+    /// <summary>Digest of the complete ZIP, including media. Null for runs before M91.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? ArchiveSha256 { get; set; }
     public int DestinationsWritten { get; set; }
     public string? Error { get; set; }
     public DateTimeOffset? VerifiedAtUtc { get; set; }

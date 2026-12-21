@@ -24,3 +24,9 @@ describe("feedback form checks", () => {
     assert.equal(blankToNull(" طلب 12 "), "طلب 12");
   });
 });
+
+it("rejects feedback beyond the server's field limits", () => {
+  assert.deepEqual(feedbackProblems({
+    ...valid, name: "n".repeat(121), email: "a".repeat(250) + "@store.test", message: "x".repeat(4001)
+  }), ["name", "email", "message"]);
+});

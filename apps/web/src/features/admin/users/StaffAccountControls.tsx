@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { isConflict } from "@/lib/api/conflict";
 import { ConfirmDialog } from "../kit/ConfirmDialog";
+import { useStepUp } from "../kit/StepUpDialog";
 import { useToast } from "../kit/Toast";
 import { signOutStaff, updateUser, type StaffUser } from "./users-api";
 import { BanIcon, LogoutIcon, UndoIcon } from "@/components/ds/icons";
@@ -19,6 +20,7 @@ type Pending = "disable" | "enable" | "signOut" | null;
 export function StaffAccountControls({ user, isSelf, onChanged }: { user: StaffUser; isSelf: boolean; onChanged: () => void }) {
   const t = useTranslations("admin.users.controls");
   const toast = useToast();
+  const stepUp = useStepUp();
   const [pending, setPending] = useState<Pending>(null);
 
   async function run(action: () => Promise<unknown>, success: string) {
@@ -31,8 +33,13 @@ export function StaffAccountControls({ user, isSelf, onChanged }: { user: StaffU
     onChanged();
   }
 
-  const setActive = (isActive: boolean) =>
-    run(() => updateUser(user.id, { fullName: user.fullName, phoneNumber: user.phoneNumber ?? null, isActive }), isActive ? t("enabled") : t("disabled"));
+  async function setActive(isActive: boolean) {
+    stepUp.confirm(async headers => {
+      await updateUser(user.id, { fullName: user.fullName, phoneNumber: user.phoneNumber ?? null, isActive }, headers);
+      toast(isActive ? t("enabled") : t("disabled"));
+      onChanged();
+    });
+  }
 
   return (
     <section className={cardClass({ className: "gap-2.5" })}>
@@ -62,6 +69,7 @@ export function StaffAccountControls({ user, isSelf, onChanged }: { user: StaffU
         open={pending === "signOut"} title={t("signOutAll")} body={t("signOutBody")} confirmLabel={t("signOutAll")}
         onClose={() => setPending(null)} onConfirm={() => run(() => signOutStaff(user.id), t("signedOut"))}
       />
+      {stepUp.dialog}
     </section>
   );
 }

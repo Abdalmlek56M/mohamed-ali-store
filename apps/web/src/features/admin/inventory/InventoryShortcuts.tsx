@@ -28,7 +28,7 @@ export function InventoryShortcuts({ item, onQuickEdit, onToggleHidden, busy }: 
   const sellable = item.availableCount > 0;
   const previewable = item.isPublished && !item.isHidden;
   return (
-    <span className="flex items-center gap-1">
+    <span className="flex flex-wrap items-center gap-1 md:flex-nowrap">
       <Link href={`/admin/inventory/${item.id}`} aria-label={t("open")} data-tip={t("open")} className={linkClass}>
         <DocumentIcon size={size} />
       </Link>

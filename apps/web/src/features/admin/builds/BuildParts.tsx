@@ -113,7 +113,7 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
                     <td className={CELL}>
                       <span className="flex min-w-0 flex-col gap-0.5">
                         <span dir="auto" className="truncate font-bold [unicode-bidi:isolate]">{part.name}</span>
-                        <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="font-mono text-xs text-text-3 hover:underline">{part.stockItemCode}</Link>
+                        <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="rounded-md bg-primary-soft px-2 py-1 font-mono text-caption font-bold text-link hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-focus">{part.stockItemCode}</Link>
                       </span>
                     </td>
                     <td className={CELL}><ConditionBadge condition={part.condition === "New" ? "New" : "Used"} /></td>
@@ -140,7 +140,7 @@ export function BuildParts({ canEdit, lookups, ...action }: BuildActionProps & {
                 <div className="flex min-w-0 items-start justify-between gap-2">
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span dir="auto" className="font-bold [unicode-bidi:isolate]">{part.name}</span>
-                    <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="font-mono text-xs text-text-3 hover:underline">{part.stockItemCode}</Link>
+                    <Link href={`/admin/inventory?q=${encodeURIComponent(part.stockItemCode)}`} dir="ltr" className="rounded-md bg-primary-soft px-2 py-1 font-mono text-caption font-bold text-link hover:bg-surface-3 focus-visible:outline-2 focus-visible:outline-focus">{part.stockItemCode}</Link>
                   </span>
                   <ConditionBadge condition={part.condition === "New" ? "New" : "Used"} />
                 </div>

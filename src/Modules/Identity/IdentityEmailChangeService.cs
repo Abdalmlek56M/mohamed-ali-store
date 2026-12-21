@@ -1,10 +1,14 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using HardwareStore.Modules.Auditing;
+using HardwareStore.Modules.Identity.Authentication;
 using HardwareStore.Modules.Identity.Persistence;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
+using Npgsql;
 
 namespace HardwareStore.Modules.Identity;
 
@@ -31,21 +35,27 @@ public sealed class IdentityEmailChangeService(
         CancellationToken cancellationToken = default,
         string? language = null)
     {
-        var newEmail = NormalizeEmail(input.NewEmail);
+        var (originalEmail, normalizedNewEmail) = NormalizeEmail(input.NewEmail);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var committed = false;
         try
         {
-            var account = await db.UserAccounts.Include(item => item.Person)
-                .SingleOrDefaultAsync(item => item.Id == accountId && item.IsActive, cancellationToken)
-                ?? throw new IdentityException(401, "The account is not active.");
-            if (string.Equals(account.NormalizedEmail, newEmail, StringComparison.Ordinal))
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            var account = await db.UserAccounts
+                .FromSqlInterpolated($"SELECT * FROM user_accounts WHERE id = {accountId} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken);
+            if (account is null || !account.IsActive || account.MergedIntoAccountId is not null ||
+                await HasActiveRestrictionAsync(db, account.Id, now, cancellationToken))
+                throw new IdentityException(401, "The account is not active.");
+            await db.Entry(account).Reference(item => item.Person).LoadAsync(cancellationToken);
+
+            if (string.Equals(account.NormalizedEmail, normalizedNewEmail, StringComparison.Ordinal))
                 throw new IdentityException(400, "The new email matches the current email.");
             if (await db.UserAccounts.AnyAsync(
-                    item => item.NormalizedEmail == newEmail && item.Id != accountId, cancellationToken))
+                    item => item.NormalizedEmail == normalizedNewEmail && item.Id != accountId, cancellationToken))
                 throw new IdentityException(409, "This email is already used by another account.");
 
-            var now = timeProvider.GetUtcNow().ToUniversalTime();
             await db.EmailChangeRequests
                 .Where(request => request.UserAccountId == accountId &&
                                   request.ConsumedAtUtc == null &&
@@ -61,8 +71,8 @@ public sealed class IdentityEmailChangeService(
             {
                 Id = Guid.CreateVersion7(),
                 UserAccountId = accountId,
-                NewEmail = input.NewEmail!.Trim(),
-                NormalizedNewEmail = newEmail,
+                NewEmail = originalEmail,
+                NormalizedNewEmail = normalizedNewEmail,
                 TokenHash = SHA256.HashData(tokenBytes),
                 CreatedAtUtc = now,
                 ExpiresAtUtc = now.Add(Lifetime)
@@ -80,11 +90,13 @@ public sealed class IdentityEmailChangeService(
             await WriteAuditAsync(db, transaction, accountId, "Identity.EmailChange.Requested",
                 new { requestId = requestRow.Id }, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            committed = true;
             return new EmailChangeResult("Pending", requestRow.ExpiresAtUtc);
         }
         catch
         {
-            await SafeRollbackAsync(transaction);
+            if (!committed)
+                await SafeRollbackAsync(transaction);
             throw;
         }
     }
@@ -105,6 +117,7 @@ public sealed class IdentityEmailChangeService(
         var hash = SHA256.HashData(tokenBytes);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        var committed = false;
         try
         {
             var now = timeProvider.GetUtcNow().ToUniversalTime();
@@ -118,10 +131,17 @@ public sealed class IdentityEmailChangeService(
                 throw new IdentityException(400, "The verification token expired.");
             if (request.Attempts >= 5)
                 throw new IdentityException(400, "Too many verification attempts.");
-            var account = await db.UserAccounts.Include(item => item.Person)
-                .SingleOrDefaultAsync(item => item.Id == request.UserAccountId, cancellationToken)
+
+            await db.Database.ExecuteSqlInterpolatedAsync(
+                $"SELECT pg_advisory_xact_lock(hashtextextended({request.NormalizedNewEmail}, 1))",
+                cancellationToken);
+            var account = await db.UserAccounts
+                .FromSqlInterpolated($"SELECT * FROM user_accounts WHERE id = {request.UserAccountId} FOR UPDATE")
+                .SingleOrDefaultAsync(cancellationToken)
                 ?? throw new IdentityException(400, "The account was not found.");
-            if (!account.IsActive)
+            await db.Entry(account).Reference(item => item.Person).LoadAsync(cancellationToken);
+            if (!account.IsActive || account.MergedIntoAccountId is not null ||
+                await HasActiveRestrictionAsync(db, account.Id, now, cancellationToken))
                 throw new IdentityException(401, "The account is not active.");
             if (await db.UserAccounts.AnyAsync(
                     item => item.NormalizedEmail == request.NormalizedNewEmail && item.Id != account.Id,
@@ -131,9 +151,11 @@ public sealed class IdentityEmailChangeService(
                 request.RowVersion++;
                 await db.SaveChangesAsync(cancellationToken);
                 await transaction.CommitAsync(cancellationToken);
+                committed = true;
                 throw new IdentityException(409, "This email is already used by another account.");
             }
 
+            var previousNormalizedEmail = account.NormalizedEmail;
             account.Email = request.NewEmail;
             account.NormalizedEmail = request.NormalizedNewEmail;
             if (account.Person is not null) account.Person.Email = request.NewEmail;
@@ -148,18 +170,45 @@ public sealed class IdentityEmailChangeService(
                     .SetProperty(session => session.RevokeReason, "EmailChanged")
                     .SetProperty(session => session.RowVersion, session => session.RowVersion + 1),
                     cancellationToken);
+            await db.EmailCodes
+                .Where(code => code.NormalizedEmail == previousNormalizedEmail &&
+                               code.UsedAtUtc == null &&
+                               code.RevokedAtUtc == null)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(code => code.RevokedAtUtc, now),
+                    cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
             await WriteAuditAsync(db, transaction, account.Id, "Identity.EmailChange.Completed",
                 new { requestId = request.Id }, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
+            committed = true;
             return "Completed";
+        }
+        catch (DbUpdateException exception) when (exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            if (!committed)
+                await SafeRollbackAsync(transaction);
+            throw new IdentityException(409, "This email is already used by another account.");
         }
         catch
         {
-            await SafeRollbackAsync(transaction);
+            if (!committed)
+                await SafeRollbackAsync(transaction);
             throw;
         }
     }
+
+    private static Task<bool> HasActiveRestrictionAsync(
+        IdentityDbContext db,
+        Guid accountId,
+        DateTimeOffset now,
+        CancellationToken cancellationToken) =>
+        db.AccountRestrictions.AsNoTracking().AnyAsync(
+            restriction => restriction.UserAccountId == accountId &&
+                           restriction.RevokedAtUtc == null &&
+                           (restriction.Type == AccountRestrictionType.Ban ||
+                            (restriction.Type == AccountRestrictionType.Suspension &&
+                             (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now))),
+            cancellationToken);
 
     private async Task WriteAuditAsync(
         IdentityDbContext db,
@@ -177,15 +226,14 @@ public sealed class IdentityEmailChangeService(
             transaction.GetDbTransaction(),
             cancellationToken);
 
-    private static string NormalizeEmail(string? email)
+    private static (string Original, string Normalized) NormalizeEmail(string? email)
     {
         if (string.IsNullOrWhiteSpace(email))
             throw new IdentityException(400, "A new email is required.");
-        var trimmed = email.Trim();
-        if (trimmed.Length > 255 || !trimmed.Contains('@') || trimmed.StartsWith('@') || trimmed.EndsWith('@') ||
-            trimmed.Contains(' '))
+        var trimmed = email.Trim().Normalize(NormalizationForm.FormC);
+        if (trimmed.Length > 255 || !new EmailAddressAttribute().IsValid(trimmed))
             throw new IdentityException(400, "The new email is invalid.");
-        return trimmed.ToUpperInvariant();
+        return (trimmed, IdentityLoginService.NormalizeIdentifier(trimmed));
     }
 
     private static async Task SafeRollbackAsync(IDbContextTransaction transaction)

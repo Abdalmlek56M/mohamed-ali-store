@@ -57,7 +57,6 @@ export function WatermarkForm({ view, onSaved, onStale }: SectionProps) {
           <TextField label={t("opacity")} name="opacityPercent" type="number" min="5" max="100" step="1" ltr required value={form.opacityPercent} onChange={(opacityPercent) => set({ opacityPercent })} />
           <TextField label={t("size")} name="sizePercent" type="number" min="5" max="50" step="1" ltr required value={form.sizePercent} onChange={(sizePercent) => set({ sizePercent })} />
         </div>
-        <CheckField label={t("articles")} checked={form.applyToArticles} onChange={(applyToArticles) => set({ applyToArticles })} />
         <LogoCard kind="watermark" storageKey={view.logos.watermarkLogoKey ?? null} onSaved={onSaved} />
         <FieldNote>{t("fallback")}</FieldNote>
           </div>

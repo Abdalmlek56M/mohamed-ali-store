@@ -1,6 +1,6 @@
 /**
- * ADM-POS: the cart, the customer/fulfillment/payment form and the sale request the API expects. The sale price is typed per
- * line (business §5); the server prices, checks the discount limit and stock, and decides. Pure, so it is tested.
+ * ADM-POS: the cart, the customer/fulfillment/payment form and the sale request the API expects. An empty item or whole-build price requests automatic pricing (P05-DEC-01).
+ * The server prices, checks the discount limit and stock, and decides. Pure, so it is tested.
  */
 import type { Schemas } from "@mas/api-client";
 import type { StorePaymentMethod } from "../orders/order-rules.ts";
@@ -22,6 +22,7 @@ export interface ItemPick {
   available: number;
   /** The sale prices the item's category offers, in the order shown (the others are hidden and cannot be picked). */
   priceOptions: readonly PriceOption[];
+  priceLabels?: Schemas["PriceTierLabels"] | null;
 }
 
 export interface BuildPart {
@@ -55,6 +56,7 @@ export function toItemPick(
   optionsOf: (categoryId: string | null) => readonly PriceOption[] = () => PRICE_OPTIONS
 ): ItemPick {
   const admin = "id" in row;
+  const modes = admin ? row.effectivePriceOptions ?? row.priceOptions : null;
   return {
     stockItemId: admin ? row.id : null,
     code: row.code,
@@ -63,7 +65,9 @@ export function toItemPick(
     warrantyLabel: row.warrantyLabel,
     prices: row.prices,
     available: admin ? row.availableCount : row.available,
-    priceOptions: admin ? optionsOf(row.categoryId) : offeredOptions(row.priceOptions)
+    priceLabels: admin ? row.effectivePriceLabels : row.priceLabels,
+    priceOptions: modes ? offeredOptions([modes.alone ? "Alone" : "", modes.withBoard ? "WithBoard" : "", modes.inBuild ? "InBuild" : ""])
+      : admin ? optionsOf(row.categoryId) : offeredOptions(row.priceOptions)
   };
 }
 
@@ -88,7 +92,7 @@ export interface ItemLine {
   pick: ItemPick;
   priceOption: PriceOption;
   quantity: number;
-  /** Per piece, as typed; starts at the shown price. */
+  /** Per piece. Empty selects server pricing, even when the preview shows a number. */
   salePrice: string;
 }
 
@@ -104,6 +108,20 @@ export interface BuildLine {
 
 export type CartLine = ItemLine | BuildLine;
 
+/** A whole assembly counts once. Split sales count only the selected components. */
+export function saleUnitCount(cart: readonly CartLine[]): number {
+  return cart.reduce((n, line) => n + (line.kind === "item" ? line.quantity : line.mode === "whole" ? 1 : selectedParts(line).length), 0);
+}
+
+export function groupedPrices(pick: ItemPick): [number, PriceOption[]][] {
+  const tiers = new Map<number, PriceOption[]>();
+  for (const option of pick.priceOptions) {
+    const price = shownPrice(pick, option);
+    tiers.set(price, [...(tiers.get(price) ?? []), option]);
+  }
+  return [...tiers];
+}
+
 export function shownPrice(pick: ItemPick, option: PriceOption): number {
   return option === "WithBoard" ? pick.prices.withBoard : option === "InBuild" ? pick.prices.inBuild : pick.prices.alone;
 }
@@ -112,12 +130,12 @@ const money = (value: number) => String(value);
 
 export function itemLine(pick: ItemPick): ItemLine {
   const priceOption = pick.priceOptions[0] ?? "Alone";
-  return { kind: "item", key: `item:${pick.code}`, pick, priceOption, quantity: 1, salePrice: money(shownPrice(pick, priceOption)) };
+  return { kind: "item", key: `item:${pick.code}`, pick, priceOption, quantity: 1, salePrice: "" };
 }
 
 export function buildLine(pick: BuildPick): BuildLine {
   const parts = Object.fromEntries((pick.parts ?? []).map((part) => [part.unitId, { selected: false, salePrice: money(part.partPrice) }]));
-  return { kind: "build", key: `build:${pick.code}`, pick, mode: "whole", salePrice: money(pick.salePrice), parts };
+  return { kind: "build", key: `build:${pick.code}`, pick, mode: "whole", salePrice: "", parts };
 }
 
 /**
@@ -141,11 +159,17 @@ export function addToCart(cart: readonly CartLine[], line: CartLine): CartLine[]
     : entry);
 }
 
-/** A money field: empty, or zero or more with at most 2 decimals. */
+/** Validate decimal places as typed. Multiplying 19.90 by 100 in binary floats loses a fraction. */
+function piastres(text: string): number | null {
+  const value = text.trim();
+  if (!/^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(value)) return null;
+  const [whole, fraction = ""] = value.split(".");
+  const cents = Number(whole) * 100 + Number(fraction.padEnd(2, "0"));
+  return Number.isSafeInteger(cents) && Math.round((cents / 100) * 100) === cents ? cents : null;
+}
+
 export function moneyValid(text: string): boolean {
-  if (text.trim() === "") return false;
-  const value = Number(text);
-  return Number.isFinite(value) && value >= 0 && Math.round(value * 100) === value * 100;
+  return piastres(text) !== null;
 }
 
 const toMoney = (text: string): number | null => (moneyValid(text) ? Number(text) : null);
@@ -182,6 +206,7 @@ export interface PaymentRow {
 }
 
 export interface PosForm {
+  supplier?: Schemas["PosSupplierView"];
   name: string;
   phone: string;
   phoneHasWhatsApp: boolean;
@@ -226,13 +251,14 @@ export function filledPayments(payments: readonly PaymentRow[]): PaymentRow[] {
 }
 
 export function paidTotal(payments: readonly PaymentRow[]): number {
-  return Math.round(filledPayments(payments).reduce((sum, row) => sum + (toMoney(row.amount) ?? 0), 0) * 100) / 100;
+  return filledPayments(payments).reduce((sum, row) => sum + (piastres(row.amount) ?? 0), 0) / 100;
 }
 
 export function toSaleRequest(cart: readonly CartLine[], form: PosForm, confirm: boolean): Schemas["PosSaleRequest"] {
   const delivery = form.fulfillment === "Delivery";
   return {
     customer: { name: form.name.trim(), phone: posPhone(form.phone), phoneHasWhatsApp: form.phoneHasWhatsApp, email: orNull(form.email) },
+    ...(form.supplier ? { supplierId: form.supplier.id, supplierRowVersion: form.supplier.rowVersion } : {}),
     fulfillmentMethod: form.fulfillment,
     address: delivery
       ? { governorate: form.governorate, area: form.area.trim(), street: form.street.trim(), building: orNull(form.building), landmark: orNull(form.landmark) }
@@ -259,7 +285,7 @@ export function validateSale(cart: readonly CartLine[], form: PosForm, total: nu
   const found: PosField[] = [];
   if (cart.length === 0) found.push("lines");
   const prices = cart.flatMap((line) => line.kind === "item" || line.mode === "whole"
-    ? [line.salePrice]
+    ? (line.salePrice === "" ? [] : [line.salePrice])
     : selectedParts(line).map((part) => line.parts[part.unitId]!.salePrice));
   if (prices.some((price) => !moneyValid(price))) found.push("salePrice");
   if (cart.some((line) => line.kind === "build" && line.mode === "split" && selectedParts(line).length === 0)) found.push("parts");
@@ -280,11 +306,12 @@ export function validateSale(cart: readonly CartLine[], form: PosForm, total: nu
   return found;
 }
 
-/** When the paid amount is the only thing missing, the first payment row takes what is left of the total. */
+/** Prefer a blank split over replacing an amount the cashier already entered. */
 export function fillRemaining(payments: readonly PaymentRow[], total: number): PaymentRow[] {
-  const others = paidTotal(payments.slice(1));
+  const target = Math.max(0, payments.findIndex(row => !row.amount.trim()));
+  const others = paidTotal(payments.filter((_, index) => index !== target));
   const left = Math.max(0, Math.round((total - others) * 100) / 100);
-  return payments.map((row, index) => (index === 0 ? { ...row, amount: left > 0 ? String(left) : "" } : row));
+  return payments.map((row, index) => (index === target ? { ...row, amount: left > 0 ? String(left) : "" } : row));
 }
 
 /** The server's customer search needs 4 digits of a phone or 2 letters of a name (same rule as the API's `PosCustomerQuery`). */
@@ -323,4 +350,30 @@ export function paymentState(total: number | null, paid: number): PaymentState {
   const left = Math.round((total - paid) * 100) / 100;
   if (left > 0) return { kind: "due", amount: left };
   return left === 0 ? { kind: "settled" } : { kind: "over", amount: -left };
+}
+
+/** A partial response must never enable checkout or leave a previous price on screen. */
+export function usablePreview(value: unknown): boolean {
+  if (!value || typeof value !== "object") return false;
+  const preview = value as Partial<Schemas["PosPreview"]>;
+  const money = (amount: unknown) => typeof amount === "number" && Number.isFinite(amount);
+  return [preview.total, preview.linesTotal, preview.subtotal, preview.discount, preview.deliveryFee].every(money)
+    && (preview.costTotal === null || money(preview.costTotal))
+    && (preview.profit === null || money(preview.profit))
+    && Array.isArray(preview.warnings) && preview.warnings.every(warning => typeof warning === "string")
+    && Array.isArray(preview.lines) && preview.lines.length > 0
+    && preview.lines.every(line => line && Number.isInteger(line.quantity) && line.quantity > 0 && money(line.salePrice));
+}
+
+/** Compare like-for-like previews. A deliberate change of lines, discount or coupon starts a new quote. */
+export function priceContext(request: Schemas["PosSaleRequest"]) {
+  return JSON.stringify([request.items, request.discount, request.couponCode]);
+}
+
+export function confirmedAmounts(preview: Pick<Schemas["PosPreview"], "subtotal" | "coupon" | "evaluatedPhone">) {
+  return {
+    previousPhone: preview.evaluatedPhone ?? null,
+    expectedSubtotal: preview.subtotal,
+    expectedCouponDiscount: preview.coupon?.discount ?? 0
+  };
 }

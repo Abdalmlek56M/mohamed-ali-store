@@ -38,7 +38,7 @@ public sealed class CommunityBuildService(CommunityBuildStore store, BuildReacti
         var cards = new List<CommunityBuildCard>(builds.Count);
         foreach (var build in builds)
         {
-            var evaluation = await builder.CheckAsync(BuilderPartInput.From(build.Parts), cancellationToken);
+            var evaluation = await builder.CheckAsync(BuilderPartInput.From(build.Parts), cancellationToken, allowStaleSlots: true);
             cards.Add(new CommunityBuildCard(build.Token, build.Name, await authors.FirstNameAsync(build.UserAccountId, cancellationToken), build.Usage,
                 evaluation.Parts.Count, evaluation.Total, evaluation.CanOrder, [.. evaluation.Parts.Select(part => new CommunityBuildPart(part.Slot, part.Item.ModelName))],
                 build.UpdatedAtUtc, summaries[build.Id]));

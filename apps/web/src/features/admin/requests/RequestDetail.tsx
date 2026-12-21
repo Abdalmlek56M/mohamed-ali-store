@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDateTime, formatEgp, joinValues } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
+import { isFeedbackKind } from "@/features/feedback/feedback-rules";
 import { usePermissions } from "../use-permissions";
 import { LoadingCard } from "../kit/LoadState";
 import { useSubmit } from "../kit/use-submit";
@@ -23,7 +24,7 @@ function Field({ label, value, mono = false }: { label: string; value: string | 
   return (
     <div className="flex flex-col gap-0.5">
       <dt className="text-xs text-text-3">{label}</dt>
-      <dd dir={mono ? "ltr" : "auto"} className={`m-0 text-sm ${mono ? "font-mono" : "font-bold"}`}>{value}</dd>
+      <dd dir={mono ? "ltr" : "auto"} className={`m-0 text-sm [overflow-wrap:anywhere] ${mono ? "font-mono" : "font-bold"}`}>{value}</dd>
     </div>
   );
 }
@@ -112,7 +113,7 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
     <section className={cardClass({ className: "gap-4" })}>
       <header className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <h2 className="m-0 text-[17px] font-bold">{t("detail.heading", { type: t(`types.${typeLabel}`) })}</h2>
+          <h2 className="m-0 font-display text-h3 font-bold text-text">{t("detail.heading", { type: t(`types.${typeLabel}`) })}</h2>
           <span dir="ltr" className="font-mono text-[13px] text-link">{request.code}</span>
           <RequestStatusBadge status={request.status} />
         </div>
@@ -122,8 +123,8 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
       {trail ? <Trail steps={trail.steps} current={trail.current} /> : null}
 
       <dl className="m-0 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Field label={t("detail.request")} value={title} />
-        <Field label={t("detail.itemCode")} value={request.itemCode} mono />
+        <Field label={t("detail.request")} value={isFeedbackKind(request.type) ? request.subject ?? null : title} />
+        <Field label={t(isFeedbackKind(request.type) ? "detail.relatedReference" : "detail.itemCode")} value={request.itemCode} mono />
         <Field label={t("detail.condition")} value={request.condition === "New" || request.condition === "Used" ? tCondition(request.condition) : null} />
         <Field label={t("detail.ownedFor")} value={request.ownedFor} />
         <Field label={t("detail.partType")} value={request.partType} />
@@ -140,7 +141,7 @@ export function RequestDetail({ id, onClose, onChanged }: { id: string; onClose:
       {request.message ? (
         <div className="flex flex-col gap-1.5 border-t border-border pt-4">
           <h3 className="m-0 text-[15px] font-bold">{t("detail.message")}</h3>
-          <p className="m-0 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-text-3">{request.message}</p>
+          <p dir="auto" className="m-0 whitespace-pre-wrap rounded-xl bg-surface-2 p-3 text-sm text-text-2 [overflow-wrap:anywhere]">{request.message}</p>
         </div>
       ) : null}
 

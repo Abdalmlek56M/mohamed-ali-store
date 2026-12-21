@@ -27,21 +27,21 @@ public static partial class RetailEndpoints
     {
         var file = await ReadImportFileAsync(context, ct);
         var lookups = new StockImportLookups(await LoadImportCategoriesAsync(taxonomy, ct),
-            [.. (await taxonomy.GetBrandsAsync(ct)).Select(brand => new StockImportBrand(brand.Id, brand.Slug, brand.Name))],
+            [.. (await taxonomy.GetBrandsAsync(ct)).Where(brand => brand.IsActive).Select(brand => new StockImportBrand(brand.Id, brand.Slug, brand.Name))],
             await LoadWarrantyLabelsAsync(settings, ct));
         return TypedResults.Ok(dryRun
-            ? StockImportService.DryRun(file, lookups)
+            ? await imports.DryRunAsync(file, lookups, ct)
             : await imports.ImportAsync(file, lookups, context.RequireUserId(), ct));
     }
 
     private static async Task<StockImportFile> ReadImportFileAsync(HttpContext context, CancellationToken ct)
     {
-        if (!context.Request.HasFormContentType) throw ImportFileProblem("يجب رفع الملف في نموذج multipart.");
+        if (!context.Request.HasFormContentType) throw ImportFileProblem("Upload the file as multipart form data.");
         if (context.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
             limit.MaxRequestBodySize = StockImportRules.MaxFileBytes + 64 * 1024;
         var form = await context.Request.ReadFormAsync(ct);
-        var upload = form.Files.GetFile("file") ?? throw ImportFileProblem("ارفع ملف Excel.");
-        if (upload.Length > StockImportRules.MaxFileBytes) throw ImportFileProblem("يجب أن يكون حجم الملف أقل من 2 ميغابايت.");
+        var upload = form.Files.GetFile("file") ?? throw ImportFileProblem("Upload an Excel file.");
+        if (upload.Length > StockImportRules.MaxFileBytes) throw ImportFileProblem("The file must be smaller than 2 MB.");
         using var content = new MemoryStream();
         await upload.CopyToAsync(content, ct);
         return new StockImportFile(Path.GetFileName(upload.FileName), content.ToArray());
@@ -53,7 +53,8 @@ public static partial class RetailEndpoints
         [.. FlattenCategories(await taxonomy.GetCategoryTreeAsync(ct))];
 
     private static IEnumerable<StockImportCategory> FlattenCategories(IEnumerable<CategoryView> categories) =>
-        categories.SelectMany(category => FlattenCategories(category.Children).Prepend(new StockImportCategory(category.Id, category.Code, category.Name)));
+        categories.Where(category => category.IsEffectivelyActive)
+            .SelectMany(category => FlattenCategories(category.Children).Prepend(new StockImportCategory(category.Id, category.Code, category.Name)));
 
     /// <summary>The warranty list lives in the store settings, so a sheet's months are matched to a label from it (the first label for a month count).</summary>
     private static async Task<IReadOnlyDictionary<int, string>> LoadWarrantyLabelsAsync(StoreSettingsService settings, CancellationToken ct)

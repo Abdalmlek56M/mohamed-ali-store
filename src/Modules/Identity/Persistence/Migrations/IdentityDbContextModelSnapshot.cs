@@ -712,7 +712,15 @@ namespace HardwareStore.Modules.Identity.Persistence.Migrations
                         },
                         new
                         {
+                            Code = "Sales.ApproveBelowCostOffer"
+                        },
+                        new
+                        {
                             Code = "Sales.ApproveOrder"
+                        },
+                        new
+                        {
+                            Code = "Sales.CollectPickupCash"
                         },
                         new
                         {
@@ -737,6 +745,10 @@ namespace HardwareStore.Modules.Identity.Persistence.Migrations
                         new
                         {
                             Code = "Sales.ProcessReturn"
+                        },
+                        new
+                        {
+                            Code = "Sales.SelectPosSupplier"
                         },
                         new
                         {

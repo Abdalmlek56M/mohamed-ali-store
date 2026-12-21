@@ -53,7 +53,28 @@ public static class XlsxImportReader
         var target = Load(rels).Descendants().Where(element => element.Name.LocalName == "Relationship")
             .FirstOrDefault(element => element.Attribute("Id")?.Value == relationshipId)?.Attribute("Target")?.Value;
         if (string.IsNullOrWhiteSpace(target)) return DefaultSheetPath;
-        return target.StartsWith('/') ? target[1..] : "xl/" + target;
+        return NormalizeRelationshipTarget(target);
+    }
+
+    private static string NormalizeRelationshipTarget(string target)
+    {
+        var normalized = target.Trim().Replace('\\', '/');
+        var rooted = normalized.StartsWith('/');
+        var parts = new List<string>();
+        if (!rooted && !normalized.StartsWith("xl/", StringComparison.OrdinalIgnoreCase))
+            parts.Add("xl");
+        foreach (var segment in normalized.Split('/', StringSplitOptions.RemoveEmptyEntries))
+        {
+            if (segment == ".") continue;
+            if (segment == "..")
+            {
+                if (parts.Count == 0) throw new XlsxReadException("The workbook contains an invalid worksheet path.");
+                parts.RemoveAt(parts.Count - 1);
+                continue;
+            }
+            parts.Add(segment);
+        }
+        return parts.Count == 0 ? DefaultSheetPath : string.Join('/', parts);
     }
 
     private static List<string> ReadSharedStrings(ZipArchiveEntry entry)

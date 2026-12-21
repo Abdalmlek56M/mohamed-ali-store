@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Clock, FileDiff, Globe, Minus, Monitor, Plus, RotateCcw, Sparkles, User } from "lucide-react";
+import { ArrowLeft, ArrowRight, Clock, Globe, Minus, Monitor, Plus } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -11,7 +11,7 @@ import { formatDateTimeFull, formatEgp } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
 import { ErrorPanel, LoadingCard } from "../kit/LoadState";
 import { usePermissions } from "../use-permissions";
-import { AuditActionBadge } from "./AuditActionBadge";
+import { AuditStory } from "./AuditStory";
 import { AuditRestore } from "./AuditRestore";
 import { fetchEntry } from "./audit-api";
 import {
@@ -20,7 +20,6 @@ import {
   diffRows,
   diffStructuredData,
   diffWords,
-  entryTitle,
   isMoneyField,
   type AuditValue,
   type DiffRow,
@@ -28,17 +27,10 @@ import {
 } from "./audit-rules";
 import { useAuditLabels } from "./use-audit-labels";
 
-/**
- * Pro Audit Entry Detail:
- * - Plain-language Arabic/English executive narrative explaining WHO added/changed/removed WHAT.
- * - Visual in-place content diffs: word-level highlights for edited text, structured sub-key added/removed/changed
- *   lists for JSON/Specs/Settings/Photos (no raw ugly JSON dumps), and currency delta badges (+/- EGP).
- */
+/** One readable headline, with optional field comparison and session metadata. */
 export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onClose: () => void; onRestored: () => void }) {
   const t = useTranslations("admin.audit");
-  const labels = useAuditLabels();
   const locale = useLocale();
-  const isAr = locale === "ar";
   const load = useCallback(() => fetchEntry(id), [id]);
   const { state, reload } = useLoad(load);
   const { has } = usePermissions();
@@ -53,34 +45,10 @@ export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onCl
   const rows = diffRows(entry.changes);
   const discountTypeChange = entry.changes.find((c) => c.field === "DiscountType");
   const entryDiscountType = String(discountTypeChange?.after ?? discountTypeChange?.before ?? "");
-  const title = entryTitle(entry.changes);
-  const actor = entry.actorName ?? labels.actor(entry.actorKind);
-  const entityLabel = labels.entity(entry.entity);
   const device = deviceOf(entry.device);
   const deviceText = !entry.device ? null
     : device?.browser && device.os ? t("device.full", { browser: device.browser, os: device.os })
     : device?.browser ?? device?.os ?? t("device.unknown");
-
-  const changedCount = rows.filter((r) => r.status === "changed").length;
-  const addedCount = rows.filter((r) => r.status === "added").length;
-  const removedCount = rows.filter((r) => r.status === "removed").length;
-
-  const fieldSummaryList = rows.slice(0, 4).map((r) => labels.field(r.field)).join(isAr ? "، " : ", ");
-  const narrative = (() => {
-    const subject = title ? `${entityLabel} (${title})` : entityLabel;
-    if (isAr) {
-      const verb = entry.action === "Created" ? "أضاف" : entry.action === "Deleted" ? "حذف" : "عدّل";
-      const details = rows.length > 0
-        ? ` — شمل ذلك: ${fieldSummaryList}${rows.length > 4 ? ` و${rows.length - 4} حقول أخرى` : ""}.`
-        : ".";
-      return `${actor} ${verb} ${subject}${details}`;
-    }
-    const verb = entry.action === "Created" ? "created" : entry.action === "Deleted" ? "deleted" : "updated";
-    const details = rows.length > 0
-      ? ` — affected fields: ${fieldSummaryList}${rows.length > 4 ? ` (+${rows.length - 4} more)` : ""}.`
-      : ".";
-    return `${actor} ${verb} ${subject}${details}`;
-  })();
 
   return (
     <section className="flex flex-col gap-5" aria-label={t("changes.title")}>
@@ -91,70 +59,41 @@ export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onCl
         </Button>
       </div>
 
-      {/* Headline + Plain-Language Executive Narrative Card */}
-      <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <AuditActionBadge action={entry.action} />
-          <Badge tone="neutral">{labels.module(entry.module)}</Badge>
-          {changedCount > 0 ? <Badge tone="warning">{isAr ? `${changedCount} تعديل` : `${changedCount} modified`}</Badge> : null}
-          {addedCount > 0 ? <Badge tone="success">{isAr ? `+${addedCount} إضافة` : `+${addedCount} added`}</Badge> : null}
-          {removedCount > 0 ? <Badge tone="danger">{isAr ? `-${removedCount} حذف` : `-${removedCount} removed`}</Badge> : null}
-        </div>
-        <h2 className="m-0 font-display text-h3 font-bold text-text">
-          {entityLabel}
-          {title ? (
-            <span dir="auto" className="ms-2 font-sans text-body font-medium text-text-2 [overflow-wrap:anywhere]">
-              — {title}
-            </span>
-          ) : null}
-        </h2>
-
-        {/* Narrative Explanation Box */}
-        <div className="flex items-start gap-2 rounded-sm border border-primary/25 bg-primary-soft/60 px-3 py-2.5 text-small text-text">
-          <Sparkles className="mt-0.5 size-4 shrink-0 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          <p className="m-0 font-medium leading-relaxed">{narrative}</p>
-        </div>
-
-        <dl className="m-0 grid gap-2.5 border-t border-border pt-3 text-small sm:grid-cols-2">
-          <MetaItem icon={User} label={t("changes.actor")} value={actor} />
-          <MetaItem icon={Clock} label={t("changes.time")} value={formatDateTimeFull(entry.occurredAtUtc, locale)} />
-          {deviceText ? <MetaItem icon={Monitor} label={t("changes.device")} value={deviceText} /> : null}
-          {entry.actorIp ? <MetaItem icon={Globe} label={t("changes.ip")} value={entry.actorIp} mono /> : null}
-        </dl>
-      </div>
+      <header className="flex flex-col gap-1 border-s-2 border-primary ps-3">
+        <time className="text-caption text-text-2" dateTime={entry.occurredAtUtc}>{formatDateTimeFull(entry.occurredAtUtc, locale)}</time>
+        <h2 className="m-0 font-display text-h4 text-text"><AuditStory entry={entry} /></h2>
+      </header>
+      {deviceText || entry.actorIp ? (
+        <details className="text-small text-text-2">
+          <summary className="cursor-pointer py-2 font-medium">{t("story.technical")}</summary>
+          <dl className="m-0 grid gap-2.5 pt-2 sm:grid-cols-2">
+            {deviceText ? <MetaItem icon={Monitor} label={t("changes.device")} value={deviceText} /> : null}
+            {entry.actorIp ? <MetaItem icon={Globe} label={t("changes.ip")} value={entry.actorIp} mono /> : null}
+          </dl>
+        </details>
+      ) : null}
 
       {entry.restoredFromEntryId ? (
         <Alert tone="info" title={t("changes.restored")} />
       ) : null}
 
-      {/* Visual Field-by-Field Content Diffs */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="m-0 inline-flex items-center gap-1.5 font-display text-h4 font-bold text-text">
-            <FileDiff className="size-4 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            <span>{t("changes.fields")}</span>
-          </h3>
-          {rows.length > 0 ? <Badge tone="neutral">{rows.length}</Badge> : null}
-        </div>
+      <details className="border-t border-border">
+        <summary className="cursor-pointer py-3 font-semibold text-link">{t("story.details", { count: rows.length })}</summary>
         {rows.length === 0 ? (
           <p className="m-0 rounded-md border border-border bg-surface-2 px-4 py-6 text-center text-body text-text-3">
             {t("changes.noChanges")}
           </p>
         ) : (
-          <ul className="m-0 flex list-none flex-col gap-3 p-0">
+          <ul className="m-0 flex list-none flex-col divide-y divide-border p-0">
             {rows.map((row) => (
               <DiffItem key={row.field} entity={entry.entity} row={row} linkedNames={linkedNames} discountType={entryDiscountType} />
             ))}
           </ul>
         )}
-      </div>
+      </details>
 
       {has("Audit.Restore") && entry.canRestore && rows.length > 0 ? (
-        <div className="rounded-md border border-border bg-surface-2 p-4">
-          <div className="mb-2 flex items-center gap-2 text-small font-semibold text-text">
-            <RotateCcw className="size-4 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
-            <span>{t("restore.button")}</span>
-          </div>
+        <div>
           <AuditRestore id={entry.id} onRestored={() => { reload(); onRestored(); }} />
         </div>
       ) : null}
@@ -162,7 +101,7 @@ export function AuditEntryDetail({ id, onClose, onRestored }: { id: string; onCl
   );
 }
 
-function MetaItem({ icon: Icon, label, value, mono = false }: { icon: typeof User; label: string; value: string; mono?: boolean }) {
+function MetaItem({ icon: Icon, label, value, mono = false }: { icon: typeof Clock; label: string; value: string; mono?: boolean }) {
   return (
     <div className="flex items-start gap-2">
       <Icon className="mt-0.5 size-4 shrink-0 text-text-3" strokeWidth={ICON_STROKE} aria-hidden="true" />
@@ -187,7 +126,6 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
   const t = useTranslations("admin.audit");
   const labels = useAuditLabels();
   const locale = useLocale();
-  const isAr = locale === "ar";
   const name = (text: string) => labels.value(entity, row.field, text);
   const linkSwap = row.status === "changed" && row.before.kind === "linked" && row.after.kind === "linked"
     && !(isNamed(row.before, linkedNames) && isNamed(row.after, linkedNames));
@@ -206,8 +144,8 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
     : null;
 
   return (
-    <li className="overflow-hidden rounded-md border border-border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-surface-2 px-3.5 py-2">
+    <li className="min-w-0 py-3 [overflow-wrap:anywhere]">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-small font-bold text-text">{labels.field(row.field)}</span>
         <div className="flex items-center gap-1.5">
           {delta !== null ? (
@@ -217,11 +155,10 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
               </span>
             </Badge>
           ) : null}
-          <Badge tone={STATUS_TONE[row.status]}>{t(`diff.${row.status}`)}</Badge>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2.5 p-3.5">
+      <div className="mt-2 flex flex-col gap-2.5">
         {linkSwap ? (
           <p className="m-0 text-body text-text-2">{t("diff.linkedChanged")}</p>
         ) : structured && structured.length > 0 ? (
@@ -264,7 +201,7 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
             {/* Unified in-place comparison highlighting exact added & removed words */}
             <div className="rounded-sm border border-border bg-surface-2/60 p-3 text-small leading-relaxed">
               <div className="mb-1.5 text-caption font-semibold text-text-3">
-                {isAr ? "مقارنة المحتوى في نفس المكان (أحمر = أُزيل · أخضر = أُضيف):" : "In-place content diff (red = removed · green = added):"}
+                {t("story.compare")}
               </div>
               <p dir="auto" className="m-0 [overflow-wrap:anywhere]">
                 {wordSpans.map((span, idx) =>
@@ -282,26 +219,19 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
                 )}
               </p>
             </div>
-            <div className="grid items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr]">
-              <DiffBox kind="before" label={t("changes.before")} value={row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
-              <div aria-hidden="true" className="hidden items-center justify-center text-text-3 sm:flex">
-                <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={ICON_STROKE} />
-              </div>
-              <DiffBox kind="after" label={t("changes.after")} value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
-            </div>
           </div>
         ) : row.status === "changed" ? (
-          <div className="grid items-stretch gap-2 sm:grid-cols-[1fr_auto_1fr]">
-            <DiffBox kind="before" label={t("changes.before")} value={row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
-            <div aria-hidden="true" className="hidden items-center justify-center text-text-3 sm:flex">
-              <ArrowRight className="size-4 rtl:rotate-180" strokeWidth={ICON_STROKE} />
-            </div>
-            <DiffBox kind="after" label={t("changes.after")} value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
+          <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-1 text-small text-text-2">
+            {t("story.from")}
+            <ValueText value={row.before} name={name} linkedNames={linkedNames} previous money={money} isPercent={isPercent} />
+            {t("story.to")}
+            <ValueText value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
           </div>
-        ) : row.status === "added" ? (
-          <DiffBox kind="after" label={t("diff.added")} value={row.after} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
         ) : (
-          <DiffBox kind="before" label={t("diff.removed")} value={row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
+          <div className="flex flex-wrap items-baseline gap-1.5 text-small text-text-2">
+            {t(row.status === "added" ? "diff.added" : "diff.removed")}
+            <ValueText value={row.status === "added" ? row.after : row.before} name={name} linkedNames={linkedNames} money={money} isPercent={isPercent} />
+          </div>
         )}
       </div>
     </li>
@@ -310,67 +240,27 @@ function DiffItem({ entity, row, linkedNames, discountType = "" }: { entity: str
 
 const isNamed = (value: AuditValue, linkedNames: ReadonlyMap<string, string>) => value.kind === "linked" && value.ids.every((id) => linkedNames.has(id));
 
-function DiffBox({
-  kind,
-  label,
-  value,
-  name,
-  linkedNames,
-  money = false,
-  isPercent = false
-}: {
-  kind: "before" | "after";
-  label: string;
-  value: AuditValue;
-  name: (text: string) => string;
-  linkedNames: ReadonlyMap<string, string>;
-  money?: boolean;
-  isPercent?: boolean;
-}) {
-  const isBefore = kind === "before";
-  const Icon = isBefore ? Minus : Plus;
-  return (
-    <div
-      className={`flex min-w-0 flex-col gap-1 rounded-sm border px-3 py-2 ${
-        isBefore
-          ? "border-danger/25 bg-danger-soft/45"
-          : "border-success/25 bg-success-soft/45"
-      }`}
-    >
-      <span className={`inline-flex items-center gap-1 text-caption font-semibold ${isBefore ? "text-danger" : "text-success"}`}>
-        <Icon className="size-3 shrink-0" strokeWidth={2.5} aria-hidden="true" />
-        <span>{label}</span>
-      </span>
-      <ValueText value={value} name={name} linkedNames={linkedNames} struck={isBefore} money={money} isPercent={isPercent} />
-    </div>
-  );
-}
-
 function ValueText({
   value,
   name,
   linkedNames,
-  struck = false,
+  previous = false,
   money = false,
   isPercent = false
 }: {
   value: AuditValue;
   name: (text: string) => string;
   linkedNames: ReadonlyMap<string, string>;
-  struck?: boolean;
+  previous?: boolean;
   money?: boolean;
   isPercent?: boolean;
 }) {
   const t = useTranslations("admin.audit.diff");
   const locale = useLocale();
-  const tone = struck ? "text-text-2 line-through decoration-danger/60" : "font-semibold text-text";
+  const tone = previous ? "text-text-2" : "font-semibold text-text";
   switch (value.kind) {
     case "data":
-      return (
-        <pre dir="ltr" className={`m-0 max-h-48 overflow-auto whitespace-pre-wrap rounded-xs bg-surface/80 p-2 font-mono text-caption [overflow-wrap:anywhere] ${struck ? "text-text-3" : "text-text"}`}>
-          {value.text}
-        </pre>
-      );
+      return <span className={tone}>{t("structured")}</span>;
     case "text": {
       if (isPercent && /^-?\d+(\.\d+)?$/.test(value.text)) {
         return <span dir="ltr" className={`font-price text-small tabular-nums ${tone}`}>{value.text}%</span>;

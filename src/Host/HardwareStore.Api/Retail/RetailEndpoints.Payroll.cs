@@ -1,4 +1,5 @@
 using HardwareStore.Modules.Identity;
+using HardwareStore.Modules.Identity.Authentication;
 using HardwareStore.Modules.Retail;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
@@ -13,10 +14,7 @@ public static partial class RetailEndpoints
         CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
-        // Load all users (paged up to 200) and keep staff members (any role other than Customer-only).
-        var usersPage = await identity.GetUsersAsync(null, null, 1, 200, ct);
-        var staffUsers = usersPage.Items
-            .Where(u => u.RoleCodes.Any(code => !string.Equals(code, "Customer", StringComparison.OrdinalIgnoreCase)))
+        var staffUsers = (await identity.GetPayrollStaffAsync(ct))
             .OrderByDescending(u => u.IsActive)
             .ThenBy(u => u.FullName, StringComparer.OrdinalIgnoreCase)
             .ToList();
@@ -47,6 +45,15 @@ public static partial class RetailEndpoints
         CancellationToken ct)
     {
         var user = await RequireStaffUserAsync(identity, userId, ct);
+        if (body.AutoPostMonthly)
+        {
+            if (!context.HasPermission("Finance.Disburse") || !context.HasPermission("Finance.ViewVaults"))
+                throw new RetailException(403, "Access denied.");
+            if (!user.IsActive)
+                throw new RetailException(409, "Cannot pay a salary to an inactive staff account.");
+            await context.RequestServices.GetRequiredService<StepUpService>().ConfirmAsync(
+                context.RequireUserId(), context.Request.Headers[StepUpService.HeaderName].ToString(), ct);
+        }
         var request = new StaffSalaryUpsertRequest(
             user.FullName, body.JobTitle, body.BaseMonthlySalary, body.PayDayOfMonth,
             body.DefaultMoneyAccountId, body.AutoPostMonthly, body.HiredAt, body.Notes, body.IsActive);

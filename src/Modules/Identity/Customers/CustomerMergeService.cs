@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text.Json;
 using HardwareStore.Modules.Auditing;
 using HardwareStore.Modules.Identity.Persistence;
@@ -7,33 +8,39 @@ using Microsoft.EntityFrameworkCore.Storage;
 namespace HardwareStore.Modules.Identity;
 
 /// <summary>
-/// The Identity part of merging a duplicate customer account into the one to keep. Host runs it last, after the other
-/// modules moved their records; everything here happens in one transaction.
+/// Lock and validate both accounts before Host moves any records. The identity changes, transfers and
+/// security audit all commit together, including when two admins select different destinations.
 /// </summary>
 public sealed class CustomerMergeService(
     IDbContextFactory<IdentityDbContext> contextFactory,
     ISecurityAuditTransactionWriter auditWriter,
     TimeProvider timeProvider)
 {
-    /// <summary>Checks the merge rules without changing anything (Host calls it before it moves any other module's data).</summary>
-    public async Task EnsureCanMergeAsync(Guid targetId, Guid sourceId, CancellationToken cancellationToken = default)
-    {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var (target, source) = await LoadAsync(db, targetId, sourceId, cancellationToken);
-        CustomerMergeRules.EnsureCanMerge(Party(target), Party(source));
-    }
-
-    public async Task MergeAsync(Guid targetId, Guid sourceId, Guid actorId, CustomerMergeCounts moved,
+    public async Task MergeAsync(Guid targetId, Guid sourceId, Guid actorId,
+        Func<DbTransaction, CancellationToken, Task<CustomerMergeCounts>> moveRecords,
         CancellationToken cancellationToken = default)
     {
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        // Role and restriction changes take an exclusive lock on this state before updating an account.
+        // Shared readers may still merge unrelated pairs concurrently.
+        await db.Database.ExecuteSqlRawAsync("SELECT 1 FROM authorization_state WHERE id = 1 FOR SHARE", cancellationToken);
         Guid[] ids = [targetId, sourceId];
         await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM user_accounts WHERE id = ANY({ids}) ORDER BY id FOR UPDATE", cancellationToken);
         var (target, source) = await LoadAsync(db, targetId, sourceId, cancellationToken);
         CustomerMergeRules.EnsureCanMerge(Party(target), Party(source));
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        if (source.Person.IsSupplier)
+            throw new IdentityException(409, "Keep the account associated with the supplier.", "CUSTOMER_MERGE_SUPPLIER_SOURCE");
+        var restrictions = await db.AccountRestrictions.AsNoTracking()
+            .Where(item => item.UserAccountId == sourceId && item.RevokedAtUtc == null)
+            .ToListAsync(cancellationToken);
+        if (restrictions.Any(item => AccountRestrictionService.IsActive(item, now)))
+            throw new IdentityException(409, "An active restriction prevents closing this account.", "CUSTOMER_MERGE_ACTIVE_RESTRICTION");
 
+        var moved = await moveRecords(transaction.GetDbTransaction(), cancellationToken);
+        var notifications = await db.UserNotifications.Where(item => item.UserAccountId == sourceId)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(item => item.UserAccountId, targetId), cancellationToken);
         var addresses = await MoveAddressesAsync(db, targetId, sourceId, cancellationToken);
         var googleMoved = await MoveGoogleLinkAsync(db, targetId, sourceId, cancellationToken);
         if (string.IsNullOrWhiteSpace(target.Person.PhoneNumber)) target.Person.PhoneNumber = source.Person.PhoneNumber;
@@ -52,7 +59,7 @@ public sealed class CustomerMergeService(
                 SafeMetadata: JsonSerializer.Serialize(new
                 {
                     sourceAccountId = sourceId, targetAccountId = targetId, moved.Orders, moved.Warranties, moved.Requests,
-                    moved.SavedBuilds, addresses, googleMoved
+                    moved.SavedBuilds, addresses, googleMoved, notifications
                 })),
             db.Database.GetDbConnection(), transaction.GetDbTransaction(), cancellationToken);
         await transaction.CommitAsync(cancellationToken);

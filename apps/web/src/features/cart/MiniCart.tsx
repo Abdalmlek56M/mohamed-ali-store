@@ -3,6 +3,7 @@
 import { ShoppingCart } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
+import { CartNotices } from "./CartNotices";
 import { Button } from "@/components/ds/Button";
 import { Drawer } from "@/components/ds/Drawer";
 import { EmptyState } from "@/components/ds/EmptyState";
@@ -15,7 +16,7 @@ import { FreeShipping } from "./FreeShipping";
 /** The cart in a side drawer: lines, subtotal, free-shipping progress, View Cart and Checkout. Opened from the header and the toast. */
 export function MiniCart({ freeShippingMinimum, warrantyVisible }: { freeShippingMinimum: number | null; warrantyVisible: boolean }) {
   const t = useTranslations("cart");
-  const { isOpen, close, lines, subtotal } = useCart();
+  const { isOpen, close, lines, subtotal, notice } = useCart();
   const pathname = usePathname();
   const lastPath = useRef(pathname);
 
@@ -50,6 +51,7 @@ export function MiniCart({ freeShippingMinimum, warrantyVisible }: { freeShippin
         <EmptyState
           icon={ShoppingCart}
           title={t("empty")}
+          {...(notice ? { description: t(notice.boardRemoved ? "boardRemoved" : notice.bundleRemoved ? "bundleRemoved" : "removedNotice") } : {})}
           action={
             <Button href="/products" variant="outline" onClick={close}>
               {t("browse")}
@@ -58,6 +60,7 @@ export function MiniCart({ freeShippingMinimum, warrantyVisible }: { freeShippin
         />
       ) : (
         <div className="flex flex-col gap-4">
+          <CartNotices notice={notice} />
           <FreeShipping minimum={freeShippingMinimum} total={subtotal} />
           <CartLines warrantyVisible={warrantyVisible} />
         </div>

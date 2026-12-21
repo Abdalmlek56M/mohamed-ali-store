@@ -1,16 +1,15 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, X, ZoomIn, ZoomOut } from "lucide-react";
-import Image from "next/image";
+import { ProductPhoto } from "@/components/ds/ProductPhoto";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState, type TouchEvent, type WheelEvent } from "react";
+import { useEffect, useRef, useState, type WheelEvent } from "react";
 import { IconButton } from "@/components/ds/IconButton";
 import { useModalDialog } from "@/components/ds/use-modal-dialog";
 import { cx } from "@/components/ds/variants";
+import { useGallerySwipe } from "./use-gallery-swipe";
 import { mediaUrl } from "@/lib/media";
 import type { Photo } from "./ProductGallery";
-
-const SWIPE_MIN = 40;
 
 interface ViewerProps {
   open: boolean;
@@ -26,7 +25,6 @@ interface ViewerProps {
 export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSelect, onClose }: ViewerProps) {
   const t = useTranslations("product.gallery");
   const [zoomed, setZoomed] = useState(false);
-  const touchStart = useRef<number | null>(null);
   const current = photos[selected];
   const count = photos.length;
 
@@ -51,17 +49,7 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onMove]);
 
-  function swipeStart(event: TouchEvent) {
-    touchStart.current = event.touches[0]?.clientX ?? null;
-  }
-
-  function swipeEnd(event: TouchEvent) {
-    const start = touchStart.current;
-    touchStart.current = null;
-    if (start === null) return;
-    const end = event.changedTouches[0]?.clientX ?? start;
-    if (Math.abs(end - start) >= SWIPE_MIN) step(end < start ? 1 : -1);
-  }
+  const swipe = useGallerySwipe(step);
 
   function step(by: number) {
     setZoomed(false);
@@ -100,16 +88,17 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
               <IconButton icon={X} variant="outline" label={t("close")} onClick={leave} />
             </div>
           </div>
-          <div className="relative min-h-0 flex-1 bg-photo" onTouchStart={swipeStart} onTouchEnd={swipeEnd} onWheel={onWheel}>
+          <div className="relative min-h-0 flex-1 bg-photo" {...swipe} onWheel={onWheel}>
             <button
               type="button"
               aria-label={zoomed ? t("zoomOut") : t("zoomIn")}
               onClick={() => setZoomed(!zoomed)}
               className={cx("absolute inset-0 overflow-hidden", zoomed ? "cursor-zoom-out" : "cursor-zoom-in")}
             >
-              <Image
+              <ProductPhoto
                 key={current.storageKey}
                 src={mediaUrl(current.storageKey)}
+                fallbackSrc={mediaUrl(current.thumbnailStorageKey)}
                 alt={current.altText?.trim() || alt}
                 fill
                 sizes="(min-width: 1024px) 896px, 92vw"
@@ -119,10 +108,10 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
             {count > 1 ? (
               <>
                 <div className="absolute start-3 top-1/2 -translate-y-1/2">
-                  <IconButton icon={ChevronLeft} flipInRtl variant="outline" size="lg" label={t("previous")} onClick={() => step(-1)} className="rounded-full bg-surface/95 shadow-md" />
+                  <IconButton icon={ChevronLeft} tooltipAlign="start" flipInRtl variant="outline" size="lg" label={t("previous")} onClick={() => step(-1)} className="rounded-full bg-surface/95 shadow-md" />
                 </div>
                 <div className="absolute end-3 top-1/2 -translate-y-1/2">
-                  <IconButton icon={ChevronRight} flipInRtl variant="outline" size="lg" label={t("next")} onClick={() => step(1)} className="rounded-full bg-surface/95 shadow-md" />
+                  <IconButton icon={ChevronRight} tooltipAlign="end" flipInRtl variant="outline" size="lg" label={t("next")} onClick={() => step(1)} className="rounded-full bg-surface/95 shadow-md" />
                 </div>
               </>
             ) : null}
@@ -144,7 +133,7 @@ export function ProductGalleryViewer({ open, photos, selected, alt, onMove, onSe
                       index === selected ? "border-2 border-primary shadow-sm" : "border border-border opacity-75 hover:opacity-100"
                     )}
                   >
-                    <Image src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="64px" className="object-contain p-1.5" />
+                    <ProductPhoto src={mediaUrl(photo.thumbnailStorageKey)} alt="" fill sizes="64px" className="object-contain p-1.5" />
                   </button>
                 </li>
               ))}

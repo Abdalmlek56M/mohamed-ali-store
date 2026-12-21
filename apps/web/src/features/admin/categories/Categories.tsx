@@ -12,7 +12,7 @@ import { CategoryForm } from "./CategoryForm";
 import { CategoryImageCard } from "./CategoryImageCard";
 import { CategorySpecsEditor } from "./CategorySpecsEditor";
 import { CategoryTree } from "./CategoryTree";
-import { effectiveSpecs, findPath, reorderChildren } from "./category-rules";
+import { applyCategoryImage, effectiveSpecs, findPath, reorderChildren } from "./category-rules";
 import { fetchCategories, reorderCategories, type Category } from "./categories-api";
 import { PlusIcon } from "@/components/ds/icons";
 import { cardClass } from "@/components/ds/Card";
@@ -25,7 +25,7 @@ export function Categories() {
   const toast = useToast();
   const canManage = has("Catalog.ManageTaxonomy");
   const load = useCallback(() => fetchCategories(), []);
-  const { state, reload } = useLoad(load);
+  const { state, reload, updateData } = useLoad(load);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [creating, setCreating] = useState<{ parentId: string | null } | null>(null);
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -108,9 +108,9 @@ export function Categories() {
                   ) : null}
                 </div>
                 <CategoryForm key={`edit-${selected.id}`} tree={tree} category={selected} parentId={null} canManage={canManage} onSaved={saved} onStale={reload} onCancel={() => setSelectedId(null)} />
-                <CategoryImageCard category={selected} onChanged={() => reload()} />
+                <CategoryImageCard category={selected} onChanged={(saved) => updateData((data) => applyCategoryImage(data, saved))} />
                 <CategorySpecsEditor
-                  key={`specs-${selected.id}-${selected.rowVersion}`} category={selected} effective={effectiveSpecs(tree, selected.id)}
+                  key={`specs-${selected.id}`} category={selected} effective={effectiveSpecs(tree, selected.id)}
                   canManage={canManage} onSaved={() => reload()} onStale={reload}
                 />
               </>

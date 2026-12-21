@@ -16,7 +16,14 @@ public sealed class CategorySpecService(IDbContextFactory<CatalogDbContext> cont
         category.SpecDefinitions = normalized.ToList();
         category.RowVersion++;
         category.UpdatedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
         return category.ToView(await CategoryHierarchy.IsEffectivelyActiveAsync(db, category.Id, cancellationToken));
     }
 
@@ -36,7 +43,7 @@ public sealed class CategorySpecService(IDbContextFactory<CatalogDbContext> cont
             current = node.ParentId;
         }
         chain.Reverse();
-        return CategorySpecSchema.Effective(chain);
+        return [.. CategorySpecSchema.Effective(chain).Select(BaseCategorySpecs.WithEnglishName)];
     }
 
     /// <summary>No category means free-form specs; otherwise values are checked and cleaned against the category's schema.</summary>

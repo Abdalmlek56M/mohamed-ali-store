@@ -63,6 +63,7 @@ public static class GoogleSignInEndpoints
     private static async Task<Ok<LoginMethodsView>> LinkAsync(
         GoogleLinkRequest request, HttpContext context, GoogleSignInService google, CancellationToken cancellationToken)
     {
+        IdentityHttp.NoStore(context);
         var accountId = context.RequireUserId();
         await google.LinkAsync(accountId, request.IdToken, cancellationToken);
         return TypedResults.Ok(await google.GetLoginMethodsAsync(accountId, cancellationToken));

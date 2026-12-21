@@ -1,4 +1,5 @@
 using System.Text.Json;
+using HardwareStore.Common.Domain;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -56,6 +57,15 @@ internal sealed class StockItemConfiguration : IEntityTypeConfiguration<StockIte
         e.Property(x => x.OffersAlone).HasColumnName("offers_alone");
         e.Property(x => x.OffersWithBoard).HasColumnName("offers_with_board");
         e.Property(x => x.OffersInBuild).HasColumnName("offers_in_build");
+        e.Property(x => x.PriceLabels).HasColumnName("price_labels").HasColumnType("jsonb")
+            .HasConversion(
+                new ValueConverter<PriceTierLabels?, string?>(
+                    value => value == null || value.IsEmpty ? null : JsonSerializer.Serialize(value, Json),
+                    text => string.IsNullOrWhiteSpace(text) ? null : JsonSerializer.Deserialize<PriceTierLabels>(text, Json)),
+                new ValueComparer<PriceTierLabels?>(
+                    (left, right) => JsonSerializer.Serialize(left, Json) == JsonSerializer.Serialize(right, Json),
+                    value => value == null ? 0 : JsonSerializer.Serialize(value, Json).GetHashCode(),
+                    value => value == null ? null : new PriceTierLabels(value.AloneAr, value.AloneEn, value.WithBoardAr, value.WithBoardEn, value.InBuildAr, value.InBuildEn)));
         e.Property(x => x.WarrantyLabel).HasColumnName("warranty_label").HasMaxLength(64);
         e.Property(x => x.WarrantyMonths).HasColumnName("warranty_months");
         e.Property(x => x.HasBox).HasColumnName("has_box");
@@ -74,6 +84,8 @@ internal sealed class StockItemConfiguration : IEntityTypeConfiguration<StockIte
         e.Property(x => x.UpdatedAtUtc).HasColumnName("updated_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.RowVersion).HasColumnName("row_version").HasDefaultValue(1L).IsConcurrencyToken();
         e.HasIndex(x => new { x.IsHidden, x.Condition, x.CategoryId }).HasDatabaseName("ix_stock_items_listing");
+        e.HasIndex(x => new { x.CreatedAtUtc, x.Id }).IsDescending()
+            .HasFilter("NOT is_hidden AND photo_count >= 3").HasDatabaseName("ix_stock_items_public_recent");
     }
 
     /// <summary>Maps a property to a jsonb document (also used for build photos).</summary>

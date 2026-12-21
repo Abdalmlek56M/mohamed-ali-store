@@ -16,7 +16,7 @@ import { SpecFields } from "../stock/SpecFields";
 import { WarrantyField } from "../stock/WarrantyField";
 import { offeredPrices } from "../categories/category-rules";
 import { ModelInput } from "./ModelInput";
-import { dropPhotoCopy, lineDisplayName, lineMargin, lineTotal, pickModel, typeModel, type LineForm } from "./purchase-rules";
+import { dropPhotoCopy, lineDisplayName, lineMargin, lineQuantity, lineTotal, pickModel, typeModel, type LineForm } from "./purchase-rules";
 import { Copy } from "lucide-react";
 import { BarcodeScanButton } from "@/components/ds/BarcodeScanButton";
 import { IconButton } from "@/components/ds/IconButton";
@@ -27,7 +27,7 @@ import { Button } from "../kit/Button";
 const checkbox = "flex min-h-11 items-center gap-2 text-sm font-bold";
 
 /** One purchased line, collapsible: its title, total and a red dot when something is still needed. */
-export function PurchaseLineCard({ line, index, tree, brands, partners, warrantyLabels, errors, missingFields, submitted, open, serialRepeated, focusSerial, onToggle, onChange, onRemove, onDuplicate, onScanNext, onBrandCreated }: {
+export function PurchaseLineCard({ line, index, tree, brands, partners, warrantyLabels, errors, missingFields, submitted, open, serialRepeated, onToggle, onChange, onRemove, onDuplicate, onBrandCreated }: {
   line: LineForm;
   index: number;
   tree: readonly Category[];
@@ -41,14 +41,10 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
   open: boolean;
   /** The serial number is also typed on another line. */
   serialRepeated: boolean;
-  /** The serial field takes the focus when the card appears (the line a scan just opened). */
-  focusSerial: boolean;
   onToggle: () => void;
   onChange: (line: LineForm) => void;
   onRemove: (() => void) | null;
-  onDuplicate: () => void;
-  /** Enter in the serial field (a scanner's last key): the next line opens for the next scan. */
-  onScanNext: () => void;
+  onDuplicate: (() => void) | null;
   onBrandCreated?: (brand: Brand) => void;
 }) {
   const t = useTranslations("admin.purchases.lines");
@@ -83,7 +79,7 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
         <span className="flex flex-wrap items-center gap-2 text-sm">
           <span className="text-text-3">{t("lineTotal")}</span>
           <span className="font-bold">{formatEgp(lineTotal(line), locale)}</span>
-          <IconButton icon={Copy} size="sm" variant="outline" label={t("duplicate")} onClick={onDuplicate} />
+          <IconButton icon={Copy} size="sm" variant="outline" label={t("duplicate")} disabled={!onDuplicate} onClick={onDuplicate ?? undefined} />
           {onRemove ? <Button size="sm" variant="danger" icon={TrashIcon} onClick={onRemove}>{t("remove")}</Button> : null}
         </span>
       </div>
@@ -109,21 +105,26 @@ export function PurchaseLineCard({ line, index, tree, brands, partners, warranty
               />
               {isUsed ? null : (
                 <TextField
-                  label={t("quantity")} name={field("quantity")} type="number" ltr value={line.quantity}
-                  onChange={(quantity) => set({ quantity, ...(quantity.trim() !== "1" ? { serialNumber: "" } : {}) })}
-                  error={errorFor("quantity")}
+                  label={t("quantity")} name={field("quantity")} type="number" step="1" ltr value={line.quantity}
+                  readOnly={!!line.serialNumber} hint={line.serialNumber ? t("quantityLock") : undefined}
+                  onChange={(quantity) => set({ quantity })}
+                  error={line.quantity !== "" && !lineQuantity(line) ? t("quantityError") : errorFor("quantity")}
                 />
               )}
-              {isUsed || line.quantity.trim() === "1" ? (
-                <div className="flex items-end gap-1.5">
+              {lineQuantity(line) === 1 ? (
+                <div className="flex items-start gap-1.5">
                   <div className="min-w-0 flex-1">
                     <TextField
                       label={t("serial")} name={field("serialNumber")} ltr value={line.serialNumber}
                       onChange={(serialNumber) => set({ serialNumber: normalizeScannedSerial(serialNumber) })}
-                      error={errorFor("serialNumber") ?? (serialRepeated ? t("serialRepeated") : undefined)} onEnter={onScanNext} autoFocus={focusSerial}
+                      error={errorFor("serialNumber") ?? (serialRepeated ? t("serialRepeated") : undefined)}
+                      hint={t("serialHint")} onEnter={() => {
+                        // A scanner sends Enter. Keep this single-unit line, never duplicate its cost.
+                        if (document.activeElement instanceof HTMLInputElement) document.activeElement.select();
+                      }}
                     />
                   </div>
-                  <BarcodeScanButton onScan={(code) => { set({ serialNumber: code }); onScanNext(); }} className="mb-0.5 shrink-0" />
+                  <BarcodeScanButton onScan={(code) => set({ serialNumber: normalizeScannedSerial(code) })} className="mt-6 shrink-0" />
                 </div>
               ) : null}
               <TextField label={t("unitCost")} name={field("unitCost")} type="number" ltr value={line.unitCost} onChange={(unitCost) => set({ unitCost })} error={errorFor("unitCost")} />

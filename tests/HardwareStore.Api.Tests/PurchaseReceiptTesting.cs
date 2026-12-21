@@ -17,7 +17,8 @@ internal sealed class PurchaseReceiptTesting(OwnerBootstrapDatabase database, Pu
 
     public PurchaseReceiptService Create() => new(purchases, retail.Units, retail.Assemblies, Settings,
         new CategorySpecService(Factory<CatalogDbContext>(database), TimeProvider.System), retail.Money,
-        new StockPhotoCopyService(retail.StockItems, Media, new MediaWatermarkSource(Settings, Media), NullLogger<StockPhotoCopyService>.Instance));
+        new StockPhotoCopyService(retail.StockItems, Media, new MediaWatermarkSource(Settings, Media), NullLogger<StockPhotoCopyService>.Instance),
+        TimeProvider.System, RetailSales.BusinessZone, retail.Commissions);
 
     private static LocalCatalogMediaStorage NewMedia()
     {

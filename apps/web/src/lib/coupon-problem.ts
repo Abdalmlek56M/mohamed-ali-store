@@ -1,5 +1,5 @@
 /** The ways a coupon code can be refused (the API's `problem` codes). The sentence for each lives under the `coupon.problems` messages. */
-export const COUPON_PROBLEMS = ["NotFound", "Inactive", "NotStarted", "Expired", "BelowMinimum", "UsedUp", "AlreadyUsed"] as const;
+export const COUPON_PROBLEMS = ["NotFound", "Inactive", "NotStarted", "Expired", "BelowMinimum", "UsedUp", "AlreadyUsed", "NotCombinableWithOffers", "DiscountNotAllowed"] as const;
 export type CouponProblemKey = (typeof COUPON_PROBLEMS)[number] | "Other";
 
 /** A server problem code → the key of its message; an unknown code reads as "Other", never as the raw code. */

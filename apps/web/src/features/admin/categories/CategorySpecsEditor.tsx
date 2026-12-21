@@ -27,8 +27,9 @@ const checkClass = "h-4 w-4 accent-primary";
 /** The read-only specs table (inherited ones, or own ones for a viewer without the manage permission). */
 function ReadOnlySpecs({ rows, label, onRetry }: { rows: readonly SpecRow[]; label: string; onRetry: () => void }) {
   const t = useTranslations("admin.categories.specs");
+  const locale = useLocale();
   const columns: Column<SpecRow>[] = [
-    { key: "name", header: t("name"), cell: (row) => <span>{row.name}<span dir="ltr" className="ms-1 font-mono text-[11px] text-text-3">{row.key}</span></span> },
+    { key: "name", header: t("name"), cell: (row) => <span>{locale === "en" ? row.nameEn.trim() || row.name : row.name}<span dir="ltr" className="ms-1 font-mono text-[11px] text-text-3">{row.key}</span></span> },
     { key: "type", header: t("type"), cell: (row) => t(`types.${row.type as "Choice" | "Number" | "YesNo" | "Text"}`) },
     { key: "filter", header: t("filter"), cell: (row) => (row.isFilter ? "✓" : "") },
     { key: "compatibility", header: t("compatibility"), cell: (row) => (row.isCompatibility ? "✓" : "") }

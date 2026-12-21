@@ -24,7 +24,7 @@ public sealed class PurchaseIntakePostgreSqlTests(OwnerBootstrapPostgreSqlFixtur
         public LocalCatalogMediaStorage Media => Receipting.Media;
         public PurchaseReceiptService Receipts => Receipting.Create();
         public PurchasePaymentService Payments => new(Purchases, Retail.Money, TimeProvider.System, RetailSales.BusinessZone);
-        public BuildPartPurchaseService BuildParts => new(Purchases, Receipts, Retail.Parts);
+        public BuildPartPurchaseService BuildParts => new(Purchases, Receipts, Retail.Parts, Retail.Units, Retail.Money, TimeProvider.System, RetailSales.BusinessZone);
 
         public async Task<SellerView> NewSellerAsync(string phone = "01012345678") =>
             await Sellers.CreateAsync(new SellerRequest("Person", "Ahmed", phone, null, null, null, null, null));
@@ -362,5 +362,125 @@ public sealed class PurchaseIntakePostgreSqlTests(OwnerBootstrapPostgreSqlFixtur
         await harness.Retail.FundAsync(500m);
         await harness.Receipts.ReceiveAsync(mixed.Id, Actor, default);
         Assert.Equal(0m, await harness.Retail.BalanceAsync());
+    }
+
+    [Fact]
+    public async Task Concurrent_receives_commit_once_and_never_delete_inventory_or_throw_500()
+    {
+        var harness = new Harness(await fixture.CreateDatabaseAsync());
+        await harness.Retail.FundAsync(5000m);
+        var seller = await harness.NewSellerAsync();
+        var purchase = await harness.Purchases.CreateAsync(Parts(seller.Id, 1000m, Used("RTX 4070"), New("Case Fan", 2)), Actor);
+
+        var attempts = await Task.WhenAll(Enumerable.Range(0, 5).Select(async _ =>
+        {
+            try
+            {
+                await harness.Receipts.ReceiveAsync(purchase.Id, Actor, default);
+                return 200;
+            }
+            catch (PurchasingException ex) { return ex.StatusCode; }
+            catch (RetailException ex) { return ex.StatusCode; }
+        }));
+
+        Assert.Equal(1, attempts.Count(code => code == 200));
+        Assert.Equal(4, attempts.Count(code => code == 409));
+        Assert.Equal(PurchaseStatus.Received, (await harness.Purchases.GetAsync(purchase.Id)).Status);
+        Assert.Equal(4000m, await harness.Retail.BalanceAsync());
+        var items = (await harness.Retail.StockItems.ListAsync(new StockItemQuery(), true, true)).Items;
+        Assert.Equal(2, items.Count);
+        Assert.Equal(3, items.Sum(i => i.Units.Count));
+    }
+
+    [Fact]
+    public async Task Merged_new_lot_copies_photos_from_later_line_and_serial_conflict_against_existing_stock_is_409()
+    {
+        var harness = new Harness(await fixture.CreateDatabaseAsync());
+        var seller = await harness.NewSellerAsync();
+        var source = (await harness.Receipts.ReceiveAsync(
+            (await harness.Purchases.CreateAsync(Parts(seller.Id, 0m, New("DDR4 16GB", 1) with { SerialNumber = "SN-LOT-SRC" }), Actor)).Id, Actor, default)).Items.Items.Single();
+        var png = PhotoPng();
+        var stored = await harness.Media.SaveImageAsync(source.Id, Guid.CreateVersion7(), new CatalogImageUpload(new MemoryStream(png), png.Length, "lot.png", "image/png"));
+        await harness.Retail.StockItems.AddPhotoAsync(source.Id, new StockItemPhoto(stored.StorageKey, stored.ThumbnailStorageKey));
+
+        // Duplicate serial against existing stock (case-insensitive) -> 409 and stays Draft
+        var dupSerialDraft = await harness.Purchases.CreateAsync(Parts(seller.Id, 0m, New("DDR4 16GB", 1) with { SerialNumber = "sn-lot-src" }), Actor);
+        var dupErr = await Assert.ThrowsAsync<RetailException>(() => harness.Receipts.ReceiveAsync(dupSerialDraft.Id, Actor, default));
+        Assert.Equal(409, dupErr.StatusCode);
+        Assert.Equal(PurchaseStatus.Draft, (await harness.Purchases.GetAsync(dupSerialDraft.Id)).Status);
+
+        // Two New lines that merge into ONE lot: line 0 has no CopyPhotosFromItemId, line 1 DOES -> lot MUST get copied photo!
+        var line0 = New("DDR4 16GB", 1) with { SerialNumber = "SN-LOT-A" };
+        var line1 = New("DDR4 16GB", 1) with { SerialNumber = "SN-LOT-B", CopyPhotosFromItemId = source.Id };
+        var mergedPurchase = await harness.Purchases.CreateAsync(Parts(seller.Id, 0m, line0, line1), Actor);
+        var received = await harness.Receipts.ReceiveAsync(mergedPurchase.Id, Actor, default);
+        var mergedItem = Assert.Single(received.Items.Items);
+        Assert.Equal(2, mergedItem.Units.Count);
+        Assert.Single(await harness.Retail.StockItems.FindPhotosAsync(mergedItem.Id));
+    }
+
+    [Fact]
+    public async Task Build_part_purchase_cancels_draft_on_receive_failure_and_guards_quantity_one()
+    {
+        var harness = new Harness(await fixture.CreateDatabaseAsync());
+        var seller = await harness.NewSellerAsync();
+        var build = await harness.Retail.Assemblies.CreateAssemblyAsync(new AssemblyCreateRequest("Build Comp", []));
+
+        // Quantity != 1 -> 400 before creating any draft
+        var qtyErr = await Assert.ThrowsAsync<PurchasingException>(() => harness.BuildParts.AddAsync(
+            build.Id, build.RowVersion, New("Fan", 2), new BuildPartSource(seller.Id, SellerPaymentMethod.Cash, 0m, true), true, Actor, default));
+        Assert.Equal(400, qtyErr.StatusCode);
+        Assert.Empty((await harness.Purchases.ListAsync(new PurchaseQuery())).Items);
+
+        // Receive fails (not enough cash: balance 0, paid 500) -> draft MUST be cancelled, not left orphan Draft!
+        var cashErr = await Assert.ThrowsAsync<RetailException>(() => harness.BuildParts.AddAsync(
+            build.Id, build.RowVersion, Used("RTX 3060"), new BuildPartSource(seller.Id, SellerPaymentMethod.Cash, 500m, true), true, Actor, default));
+        Assert.Equal(409, cashErr.StatusCode);
+        var savedPurchase = Assert.Single((await harness.Purchases.ListAsync(new PurchaseQuery())).Items);
+        Assert.Equal(PurchaseStatus.Cancelled, savedPurchase.Status);
+        Assert.Empty(await harness.Retail.Units.ListUnitsAsync(null, null));
+    }
+
+    [Fact]
+    public async Task Concurrent_seller_create_and_concurrent_payment_return_409_and_compensate_cash()
+    {
+        var harness = new Harness(await fixture.CreateDatabaseAsync());
+        await harness.Retail.FundAsync(5000m);
+
+        // Concurrent Seller Create with identical phone -> 1 succeeds, 1 gets 409 (never 500)
+        var sellerAttempts = await Task.WhenAll(Enumerable.Range(0, 3).Select(async i =>
+        {
+            try { await harness.Sellers.CreateAsync(new SellerRequest("Company", $"Co {i}", "01099998888", null, null, null, null, null)); return 200; }
+            catch (PurchasingException ex) { return ex.StatusCode; }
+        }));
+        Assert.Equal(1, sellerAttempts.Count(c => c == 200));
+        Assert.Equal(2, sellerAttempts.Count(c => c == 409));
+
+        var seller = Assert.Single(await harness.Sellers.ListAsync("01099998888", null, false));
+        // Case-insensitive Kind filter & SellerSummary/Profile
+        var summary = await harness.Sellers.ListSummaryAsync(new SellerQuery(Kind: "company"));
+        Assert.Single(summary.Items);
+        var staleUpdate = await Assert.ThrowsAsync<PurchasingException>(() =>
+            harness.Sellers.UpdateAsync(seller.Id, new SellerRequest("Company", "Renamed", "01099998888", null, null, null, null, null, RowVersion: seller.RowVersion + 5)));
+        Assert.Equal(409, staleUpdate.StatusCode);
+
+        // Concurrent PurchasePayment with same RowVersion -> 1 succeeds, 1 gets 409 and reverses cash!
+        var draft = await harness.Purchases.CreateAsync(Parts(seller.Id, 0m, Used("RTX 3060")), Actor);
+        var received = (await harness.Receipts.ReceiveAsync(draft.Id, Actor, default)).Purchase;
+        var payAttempts = await Task.WhenAll(Enumerable.Range(0, 2).Select(async _ =>
+        {
+            try { await harness.Payments.PayAsync(received.Id, new PurchasePaymentRequest(1000.004m, "Cash", received.RowVersion), Actor, default); return 200; }
+            catch (PurchasingException ex) { return ex.StatusCode; }
+        }));
+        Assert.Equal(1, payAttempts.Count(c => c == 200));
+        Assert.Equal(1, payAttempts.Count(c => c == 409));
+        Assert.Equal(1000m, (await harness.Purchases.GetAsync(received.Id)).Remaining);
+        Assert.Equal(4000m, await harness.Retail.BalanceAsync()); // 5000 - 1000 (the losing payment was reversed!)
+
+        // Case-insensitive status filter + PartnerPercent without PartnerId rejected
+        Assert.Single((await harness.Purchases.ListAsync(new PurchaseQuery(Status: "received"))).Items);
+        var badPartner = await Assert.ThrowsAsync<PurchasingException>(() =>
+            harness.Purchases.CreateAsync(Parts(seller.Id, 0m, Used("GPU X") with { PartnerPercent = 20m, PartnerId = null }), Actor));
+        Assert.Equal(400, badPartner.StatusCode);
     }
 }

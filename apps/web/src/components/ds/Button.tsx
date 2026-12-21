@@ -2,12 +2,9 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { ActionElement, type ActionElementProps } from "./ActionElement";
 import { Spinner } from "./Spinner";
-import { cx, ICON_STROKE, type Size } from "./variants";
+import { ACTION_BASE, cx, ICON_STROKE, type Size } from "./variants";
 
 export type ButtonVariant = "primary" | "secondary" | "outline" | "ghost" | "danger" | "link" | "whatsapp";
-
-const BASE =
-  "relative inline-flex shrink-0 select-none items-center justify-center gap-2 whitespace-nowrap rounded-sm font-semibold transition-[background-color,border-color,box-shadow,color,transform] duration-250 ease-standard active:scale-[0.98]";
 
 const VARIANTS: Record<ButtonVariant, string> = {
   primary: "bg-primary text-on-primary shadow-xs hover:bg-primary-hover hover:shadow-sm active:bg-primary-hover",
@@ -15,7 +12,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
   outline: "border border-border-strong bg-surface text-text shadow-xs hover:border-primary/50 hover:bg-primary-soft/40 hover:text-link active:bg-primary-soft",
   ghost: "text-text hover:bg-surface-3 active:bg-surface-3",
   danger: "bg-danger text-on-status shadow-xs hover:bg-danger/90 hover:shadow-sm active:bg-danger/80",
-  link: "text-link hover:underline",
+  link: "text-link hover:text-primary-hover",
   whatsapp: "bg-whatsapp text-on-primary shadow-xs hover:bg-whatsapp/90 hover:shadow-sm active:bg-whatsapp/80"
 };
 
@@ -30,8 +27,8 @@ const DISABLED: Record<ButtonVariant, string> = {
 };
 
 const SIZES: Record<Size, string> = {
-  sm: "h-8 px-3 text-body",
-  md: "h-10 px-4 text-body",
+  sm: "h-8 max-sm:min-h-11 px-3 text-body",
+  md: "h-10 max-sm:min-h-11 px-4 text-body",
   lg: "h-12 px-6 text-body-lg"
 };
 
@@ -42,7 +39,7 @@ const ICON: Record<Size, string> = { sm: "size-4", md: "size-5", lg: "size-5" };
 /** Class string shared by Button and IconButton (`square` for icon-only buttons). */
 export function buttonClass(variant: ButtonVariant, size: Size, disabled: boolean, extra?: string, square = false): string {
   return cx(
-    BASE,
+    ACTION_BASE,
     square ? SQUARE[size] : variant === "link" ? "h-auto" : SIZES[size],
     disabled ? DISABLED[variant] : VARIANTS[variant],
     disabled && "pointer-events-none",
@@ -83,7 +80,7 @@ export function Button({
       busy={loading}
       className={buttonClass(variant, size, disabled, cx(fullWidth && "w-full", className))}
     >
-      <span className={cx("inline-flex items-center justify-center gap-2", loading && "invisible")}>
+      <span className={cx("inline-flex items-center justify-center gap-2", loading && "opacity-0")}>
         {IconStart ? <IconStart className={icon} strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}
         {children}
         {IconEnd ? <IconEnd className={cx(icon, flipIconEnd && "rtl:rotate-180")} strokeWidth={ICON_STROKE} aria-hidden="true" /> : null}

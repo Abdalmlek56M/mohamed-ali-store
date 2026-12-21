@@ -1,11 +1,11 @@
 "use client";
 
-import { Printer, ScanBarcode } from "lucide-react";
-import { useState } from "react";
+import { Layers, Printer, ScanBarcode, Search } from "lucide-react";
+import { useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Button } from "@/components/ds/Button";
+import { TextField } from "@/components/ds/TextField";
+import { Pager } from "../kit/Pager";
 import { IconButton as DsIconButton } from "@/components/ds/IconButton";
-import { generateStoreSerialCode } from "@/lib/barcode-code128";
 import { formatDate, formatEgp } from "@/lib/format";
 import { actionsColumn, DataTable, type Column } from "../kit/DataTable";
 import { PartnersFailed } from "../stock/PartnersFailed";
@@ -41,7 +41,14 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
 }) {
   const t = useTranslations("admin.inventory.units");
   const locale = useLocale();
-  const isAr = locale === "ar";
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
+  const positions = useMemo(() => new Map(item.units.map((unit, index) => [unit.id, index])), [item.units]);
+  const needle = query.trim().toUpperCase();
+  const matches = needle ? item.units.filter(unit => unit.serialNumber?.toUpperCase().includes(needle)) : item.units;
+  const current = Math.max(1, Math.min(page, Math.ceil(matches.length / pageSize)));
+  const shown = matches.slice((current - 1) * pageSize, current * pageSize);
   const toast = useToast();
   const [editing, setEditing] = useState<StockUnit | null>(null);
   const [editingSerial, setEditingSerial] = useState<{ unit: StockUnit; index: number } | null>(null);
@@ -50,19 +57,19 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
   const none = <span className="text-text-3">{t("none")}</span>;
 
   function openAllStickers() {
-    const entries: StickerEntry[] = item.units.map((unit, idx) => ({
-      serial: unit.serialNumber?.trim() || generateStoreSerialCode(item.code, idx + 1),
+    const entries: StickerEntry[] = matches.map((unit) => ({
+      serial: unit.serialNumber?.trim() ?? "",
       code: item.code,
       modelName: item.modelName,
       copies: 1
     }));
-    setStickerEntries(entries.length > 0 ? entries : [{ serial: generateStoreSerialCode(item.code, 1), code: item.code, modelName: item.modelName, copies: 1 }]);
+    if (entries.length) setStickerEntries(entries);
   }
 
-  function openUnitSticker(unit: StockUnit, idx: number) {
+  function openUnitSticker(unit: StockUnit) {
     setStickerEntries([
       {
-        serial: unit.serialNumber?.trim() || generateStoreSerialCode(item.code, idx + 1),
+        serial: unit.serialNumber?.trim() ?? "",
         code: item.code,
         modelName: item.modelName,
         copies: 1
@@ -92,7 +99,9 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
       cell: (unit) => (
         <span className="flex min-w-0 flex-col items-start gap-1">
           <span className="flex flex-wrap items-center gap-1.5">
-            <span className="whitespace-nowrap font-bold">{t(`status.${unitStatusKey(unit.status)}`)}</span>
+            {unit.status === "AwaitingStockReview" ? (
+              <StatusBadge tone="warning">{t("status.AwaitingStockReview")}</StatusBadge>
+            ) : <span className="whitespace-nowrap font-bold">{t(`status.${unitStatusKey(unit.status)}`)}</span>}
             {leftOutOfStockValue(item, unit) ? <StatusBadge tone="neutral">{t("excludedBadge")}</StatusBadge> : null}
           </span>
           {unit.serialNumber ? (
@@ -122,7 +131,7 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
     });
   }
   columns.push(actionsColumn((unit) => {
-    const idx = item.units.findIndex((entry) => entry.id === unit.id);
+    const idx = positions.get(unit.id)!;
     return (
       <span className="flex items-center gap-1">
         {canEditSerial ? (
@@ -130,16 +139,16 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
             icon={ScanBarcode}
             size="sm"
             variant="outline"
-            label={isAr ? "تسجيل / تعديل السيريال" : "Scan / edit serial"}
-            onClick={() => setEditingSerial({ unit, index: Math.max(0, idx) })}
+            label={t("editSerial")}
+            onClick={() => setEditingSerial({ unit, index: idx })}
           />
         ) : null}
         <DsIconButton
           icon={Printer}
           size="sm"
           variant="outline"
-          label={isAr ? "طباعة استيكر السيريال" : "Print serial sticker"}
-          onClick={() => openUnitSticker(unit, Math.max(0, idx))}
+          label={t("sticker")}
+          onClick={() => openUnitSticker(unit)}
         />
         {canAssign && partners ? <IconButton icon={SwapIcon} size="sm" label={t("changePartner")} onClick={() => setEditing(unit)} /> : null}
         {canEditStockValue ? (
@@ -153,15 +162,24 @@ export function StockUnits({ item, partners, canAssign, canEditStockValue, canEd
   }));
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="m-0 text-[15px] font-bold">{t("title", { count: item.units.length })}</h3>
-        <Button type="button" variant="outline" size="sm" iconStart={Printer} onClick={openAllStickers}>
-          {isAr ? "طباعة استيكرات القطع" : "Print Stickers"}
-        </Button>
+        <h2 className="m-0 flex items-center gap-2 font-display text-h3 font-bold text-text">
+          <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-link"><Layers size={19} aria-hidden /></span>
+          {t("title", { count: item.units.length })}
+        </h2>
+        <DsIconButton type="button" variant="outline" icon={Printer} label={needle ? t("printMatches", { count: matches.length }) : t("printAll")} onClick={openAllStickers} disabled={!matches.length} />
       </div>
+      {(query || item.units.some(unit => unit.serialNumber)) && (
+        <TextField type="search" label={t("search")} placeholder={t("search")} hideLabel startIcon={Search} value={query}
+          onChange={event => { setQuery(event.target.value); setPage(1); }}
+          onClear={() => { setQuery(""); setPage(1); }} />
+      )}
+      {(matches.length > pageSize || needle) && (
+        <Pager info={{ page: current, pageSize, total: matches.length }} onPage={setPage} />
+      )}
       {partners?.state.status === "error" ? <PartnersFailed onRetry={partners.reload} /> : null}
-      <DataTable label={t("title", { count: item.units.length })} columns={columns} state={READY(item.units)} onRetry={onStale} rowKey={(unit) => unit.id} empty={t("empty")} />
+      <DataTable label={t("title", { count: item.units.length })} columns={columns} state={READY(shown)} onRetry={onStale} rowKey={(unit) => unit.id} empty={t(needle ? "noMatch" : "empty")} />
       {editing && partners ? (
         <UnitPartnerDialog key={editing.id} unit={editing} partners={partners} onSaved={onChanged} onStale={onStale} onClose={() => setEditing(null)} />
       ) : null}

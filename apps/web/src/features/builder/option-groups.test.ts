@@ -61,7 +61,7 @@ describe("groupOptions", () => {
       groups.map((group) => group.modelName),
       ["SelectedUnavailable", "Compatible", "Incompatible"]
     );
-    assert.deepEqual([groups[0]?.new?.selected, groups[0]?.new?.block], [true, null]);
+    assert.deepEqual([groups[0]?.new?.selected, groups[0]?.new?.block], [true, "unavailable"]);
     assert.equal(groups[1]?.new?.block, null);
     assert.equal(groups[2]?.new?.block, "incompatible");
   });
@@ -84,7 +84,7 @@ describe("groupOptions", () => {
     assert.equal(groups[0]?.thumbnailStorageKey, "t2");
     assert.deepEqual(groupOptions([], new Set(), false), []);
   });
-  it("hides incompatible groups when compatibleOnly is enabled while keeping selected ones", () => {
+  it("hides incompatible groups when compatibleOnly is enabled including selected ones", () => {
     const groups = groupOptions(
       options([
         { code: "MA-1", model: "Compat", compatible: true },
@@ -95,11 +95,27 @@ describe("groupOptions", () => {
       false
     );
     const filtered = filterCompatibleGroups(groups, true);
-    assert.deepEqual(filtered.visible.map((g) => g.modelName), ["SelectedIncompat", "Compat"]);
-    assert.equal(filtered.hiddenIncompatible, 1);
+    assert.deepEqual(filtered.visible.map((g) => g.modelName), ["Compat"]);
+    assert.equal(filtered.hiddenIncompatible, 2);
 
+    const mixed = groupOptions(options([{ code: "a", compatible: false }, { code: "b", condition: "Used" }]), new Set(["a"]), false);
+    assert.equal(filterCompatibleGroups(mixed, true).visible[0]?.new, null);
+    assert.equal(filterCompatibleGroups(mixed, true).visible[0]?.used?.code, "b");
     const all = filterCompatibleGroups(groups, false);
     assert.equal(all.visible.length, 3);
     assert.equal(all.hiddenIncompatible, 0);
   });
+});
+
+it("quotes the lower eligible builder price and prefers it when ranking duplicate models", () => {
+  const pool = options([{ code: "A", alone: 100 }, { code: "B", alone: 110 }]);
+  const second = pool[1]!;
+  second.item.offerPrice = 85;
+  const choice = groupOptions(pool, new Set(), false)[0]?.new;
+  assert.equal(choice?.code, "B");
+  assert.equal(choice?.price, 85);
+  assert.equal(choice?.previousPrice, 110);
+  const build = groupOptions([second], new Set(), true)[0]?.new;
+  assert.equal(build?.price, 80);
+  assert.equal(build?.previousPrice, undefined);
 });

@@ -87,7 +87,7 @@ export function isNumeric(value: string): boolean {
 }
 
 const NON_SUMMABLE = /(^|\b)(id|code|phone|serial|percent|rate|months|version|sku|reference|index)(\b|$)/i;
-const MONEY_COL = /(total|amount|price|cost|subtotal|fee|discount|deposit|paid|due|balance|profit|revenue|refund|value)/i;
+const MONEY_COL = /(total|amount|price|cost|subtotal|fee|discount|deposit|paid|due|balance|profit|revenue|refund|value|^gross sales$|^store net result$|^general overhead$|direct expenses$|^partner (accrued|recoverable)$)/i;
 const COUNT_COL = /(qty|quantity|available|sold|reserved|count|expected|scanned|matched|missing|extra|variance|pieces|units)/i;
 
 /** Whether a column represents a meaningful summable total (money or quantity, not IDs/codes/phones). */
@@ -168,6 +168,7 @@ export function printColumnKind(column: string): PrintColumnKind {
 }
 
 const KEY_PRINT_COLUMNS: Readonly<Record<string, readonly string[]>> = {
+  "business-report": ["from", "to", "gross sales", "refunds", "cost of goods", "net item profit", "general overhead", "store net result", "completed orders"],
   orders: ["reference", "created", "channel", "status", "payment status", "customer", "phone", "total", "paid"],
   "stock-items": ["code", "condition", "model", "price", "price alone", "available", "warranty", "stock cost", "potential profit"],
   returns: ["created", "status", "category", "item code", "item name", "customer", "phone", "refund", "reason"],

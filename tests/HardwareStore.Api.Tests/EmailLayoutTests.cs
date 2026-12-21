@@ -183,6 +183,40 @@ public sealed class EmailLayoutTests
         Assert.DoesNotContain("تفاصيل الطلب", unreachable.Text);
     }
 
+    [Theory]
+    [InlineData("en", "Warranty Information", "Use the item code or serial number to check the warranty status.")]
+    [InlineData("ar", "معلومات الضمان", "للتحقق من حالة الضمان، استخدم كود القطعة أو رقمها التسلسلي.")]
+    public void The_invoice_email_shows_warranty_lookup_instructions_separately_from_the_invoice_number(
+        string language, string heading, string instructions)
+    {
+        const string invoice = "INV-2026-0042";
+        const string warrantyUrl = "https://mohamedalistore.com/warranty";
+        var message = new OrderEmailMessage("to@example.com", "Sara", "MA-2001", OrderEmailMessage.Invoiced,
+            "https://mohamedalistore.com/t/abc", null, null, invoice, "https://mohamedalistore.com/i/xyz",
+            WarrantyEnabled: true, WarrantyLookupUrl: warrantyUrl, Language: language);
+
+        var enabled = EmailLayout.Order(message);
+        Assert.Contains(invoice, enabled.Subject);
+        foreach (var body in new[] { enabled.Html, enabled.Text })
+        {
+            Assert.Contains(heading, body);
+            var headingStart = body.IndexOf(heading, StringComparison.Ordinal);
+            Assert.Contains(invoice, body[..headingStart]);
+            Assert.Contains(instructions, body[headingStart..]);
+            Assert.Contains(warrantyUrl, body[headingStart..]);
+            Assert.DoesNotContain(invoice, body[headingStart..]);
+        }
+
+        var disabled = EmailLayout.Order(message with { WarrantyEnabled = false });
+        foreach (var body in new[] { disabled.Html, disabled.Text })
+        {
+            Assert.Contains(invoice, body);
+            Assert.DoesNotContain(heading, body);
+            Assert.DoesNotContain(instructions, body);
+            Assert.DoesNotContain(warrantyUrl, body);
+        }
+    }
+
     [Fact]
     public void Every_message_has_a_plain_text_body_and_an_html_view()
     {
@@ -258,9 +292,9 @@ public sealed class EmailLayoutTests
         var invoiced = EmailLayout.Order(new OrderEmailMessage(
             "to@example.com", "Sara", "MA-2001", OrderEmailMessage.Invoiced, "https://mohamedalistore.rigxhardware.com/t/abc",
             null, null, "INV-99", "https://mohamedalistore.rigxhardware.com/i/xyz", Summary,
-            WarrantyEnabled: true, WarrantyLookupUrl: "https://mohamedalistore.rigxhardware.com/warranty?q=INV-99", Language: "en"), branding);
+            WarrantyEnabled: true, WarrantyLookupUrl: "https://mohamedalistore.rigxhardware.com/warranty", Language: "en"), branding);
         Assert.Contains("INV-99", invoiced.Html);
-        Assert.Contains("warranty?q=INV-99", invoiced.Html);
+        Assert.Contains("https://mohamedalistore.rigxhardware.com/warranty\"", invoiced.Html);
 
         var cancelled = EmailLayout.Order(new OrderEmailMessage(
             "to@example.com", "Sara", "MA-2001", OrderEmailMessage.Cancelled, "https://mohamedalistore.rigxhardware.com/t/abc",

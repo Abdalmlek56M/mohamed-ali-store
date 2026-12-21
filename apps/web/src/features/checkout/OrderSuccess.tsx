@@ -1,5 +1,7 @@
 "use client";
 
+import { beforeCoupon, lineAfterOffer, previousLineAmount } from "@/features/product/offer-rules";
+import { OfferDetails } from "@/features/product/OfferDetails";
 import { CalendarDays, CircleCheck, CreditCard, Hash, MapPin, PackageSearch, ShoppingBag, Truck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
@@ -92,7 +94,7 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
   const itemCount = order.items.reduce((sum, item) => sum + item.quantity, 0);
   const placedDate = order.createdAtUtc ? formatDate(order.createdAtUtc, locale) : formatDate(new Date().toISOString(), locale);
   const paymentLabel =
-    order.paymentMethod === "CashOnDelivery" || order.paymentMethod === "InstaPay" || order.paymentMethod === "Wallet"
+    order.paymentMethod === "CashOnDelivery" || order.paymentMethod === "InstaPay" || order.paymentMethod === "Wallet" || order.paymentMethod === "BankTransfer"
       ? tp(`methods.${order.paymentMethod}`)
       : order.paymentMethod;
   const fulfillmentLabel = delivery ? tf("delivery") : tf("pickup");
@@ -113,9 +115,9 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
         </span>
 
         <div className="flex flex-col gap-1.5">
-          {transfer ? (
+          {transfer && order.receiptUpload === "sent" ? (
             <span className="text-small font-semibold text-link">
-              {isAr ? "تم استلام طلبك وجاري مراجعة التحويل" : "Order received — transfer under review"}
+              {t("receiptSent")}
             </span>
           ) : null}
           <h1 className="font-display text-h1 text-text">{t("title")}</h1>
@@ -126,6 +128,12 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
           </p>
         </div>
 
+        {transfer && order.receiptUpload === "failed" ? (
+          <Alert tone="warning" className="w-full text-start">
+            {t("receiptFailed")}
+          </Alert>
+        ) : null}
+
         {/* 4 Summary Stat Pills (Order #, Date, Total, Payment & Fulfillment) */}
         <div className="grid w-full grid-cols-2 gap-3 pt-1 sm:grid-cols-4">
           <div className="flex flex-col items-center gap-1 rounded-2xl bg-surface-2/80 p-3.5 ring-1 ring-border/60">
@@ -133,13 +141,13 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
               <Hash className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
               {t("orderNumber")}
             </span>
-            <bdi dir="ltr" className="font-price text-body font-bold tracking-wide text-link">{order.reference}</bdi>
+            <bdi dir="ltr" className="max-w-full font-price text-caption font-bold text-link [overflow-wrap:anywhere] sm:text-body">{order.reference}</bdi>
           </div>
 
           <div className="flex flex-col items-center gap-1 rounded-2xl bg-surface-2/80 p-3.5 ring-1 ring-border/60">
             <span className="inline-flex items-center gap-1 text-caption font-medium text-text-3">
               <CalendarDays className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
-              {isAr ? "التاريخ" : "Date"}
+              {t("dateLabel")}
             </span>
             <span className="text-small font-bold text-text">{placedDate}</span>
           </div>
@@ -152,7 +160,7 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
           <div className="flex flex-col items-center gap-1 rounded-2xl bg-surface-2/80 p-3.5 ring-1 ring-border/60">
             <span className="inline-flex items-center gap-1 text-caption font-medium text-text-3">
               <CreditCard className="size-3.5" strokeWidth={ICON_STROKE} aria-hidden="true" />
-              {isAr ? "الدفع والاستلام" : "Payment"}
+              {t("paymentLabel")}
             </span>
             <span className="line-clamp-1 text-small font-bold text-text">{paymentLabel}</span>
             <span className="text-[11px] text-text-3">{fulfillmentLabel}</span>
@@ -180,24 +188,27 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
             </span>
           </div>
           <ul className="divide-y divide-border/60 px-4">
-            {order.items.map((item) => (
-              <li key={`${item.code}-${item.name}`} className="flex items-center justify-between gap-4 py-3.5">
+            {order.items.map((item, index) => (
+              <li key={`${item.code}-${index}`} className="flex items-center justify-between gap-4 py-3.5">
                 <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
                   <p dir="auto" className="w-full text-start text-body font-bold text-text">
                     <bdi>{item.name}</bdi>
                   </p>
+                  {item.quantity > 1 ? <OfferDetails line={item} /> : item.offerUnitPrice != null ? (
+                    <bdi className="text-caption font-medium text-success [overflow-wrap:anywhere]">{isAr ? item.offerTitleAr : item.offerTitleEn}</bdi>
+                  ) : null}
                   <span className="inline-flex items-center rounded-full bg-surface-2 px-2.5 py-0.5 font-price text-caption font-semibold text-text-2">
-                    {isAr ? `الكمية: ${item.quantity}` : `Qty: ${item.quantity}`}
+                    {t("quantityLabel", { count: item.quantity })}
                   </span>
                 </div>
-                <Price amount={item.lineTotal} size="md" className="shrink-0" />
+                <Price amount={lineAfterOffer(item)} previousAmount={item.quantity === 1 ? previousLineAmount(item) : undefined} size="md" className="min-w-0 max-w-[45%] items-end [&>div]:justify-end" />
               </li>
             ))}
           </ul>
           <dl className="flex flex-col gap-2 border-t border-border/70 bg-surface-2/40 px-4 py-3.5 text-small">
             <div className="flex items-center justify-between">
               <dt className="text-text-2">{tds("subtotal")}</dt>
-              <dd><Price amount={order.subtotal} size="sm" /></dd>
+              <dd><Price amount={beforeCoupon(order)} size="sm" /></dd>
             </div>
             <div className="flex items-center justify-between">
               <dt className="text-text-2">{tds("shipping")}</dt>
@@ -232,7 +243,7 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
               <MapPin className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
             </span>
             <div className="min-w-0 flex-1">
-              <h3 className="text-small font-bold text-text">{isAr ? "عنوان التوصيل" : "Shipping Address"}</h3>
+              <h3 className="text-small font-bold text-text">{t("deliveryAddress")}</h3>
               <p className="mt-0.5 text-small text-text-2">{order.customerName} · <bdi dir="ltr">{displayPhone(order.phoneNumber)}</bdi></p>
               <p className="mt-0.5 text-small text-text-2">{addressParts.join(" — ")}</p>
             </div>
@@ -256,7 +267,7 @@ export function OrderSuccess({ whatsApp, transferInstructions }: { whatsApp: Ord
       {session.status === "signedIn" ? (
         <div className="flex justify-center">
           <Button href="/account/orders" variant="outline" className="rounded-xl">
-            {isAr ? "طلباتي" : "My Orders"}
+            {t("myOrdersLabel")}
           </Button>
         </div>
       ) : null}

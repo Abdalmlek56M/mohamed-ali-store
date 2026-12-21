@@ -16,6 +16,10 @@ public sealed class Invoice
     public required string AccessToken { get; set; }
     /// <summary>Name of the staff member who delivered the order, copied when the invoice was issued.</summary>
     public string? SellerName { get; set; }
+    /// <summary>Frozen store identity, terms, contacts and display flags at issuance (jsonb, P08-DEC-02); null on legacy pre-M88 invoices.</summary>
+    public string? IssuerSnapshot { get; set; }
+    /// <summary>When <see cref="IssuerSnapshot"/> was captured; null on legacy pre-M88 invoices.</summary>
+    public DateTimeOffset? IssuerSnapshotCapturedAtUtc { get; set; }
     public DateTimeOffset IssuedAtUtc { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
 }

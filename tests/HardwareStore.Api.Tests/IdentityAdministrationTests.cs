@@ -377,6 +377,122 @@ public sealed class IdentityAdministrationPostgreSqlTests(OwnerBootstrapPostgreS
         Assert.Equal(409, ownerEdit.StatusCode);
     }
 
+    [Fact]
+    public async Task Unverified_or_restricted_owners_do_not_satisfy_last_active_owner_protection_and_restricted_cannot_become_owner()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var ownerId = (await database.CreateService().BootstrapAsync(OwnerRequest)).UserAccountId;
+        var admin = database.CreateAdministrationService();
+        var supportRole = await admin.CreateRoleAsync(
+            new CreateAdminIdentityRoleRequest("Support", "Support", []),
+            ownerId);
+        var managerRole = await admin.CreateRoleAsync(
+            new CreateAdminIdentityRoleRequest("UserManager", "User Manager", ["System.ManageUsers"]),
+            ownerId);
+        var ownerRole = (await admin.GetRolesAsync()).Single(role => role.Code == "Owner");
+
+        // An invited unverified Owner cannot count as the fallback active Owner.
+        var unverifiedOwnerId = await CreateUserAsync(database, "unverified-owner", "unverified-owner@example.test");
+        await AddOwnerRoleAsync(database, unverifiedOwnerId);
+        var demoteWithUnverifiedOnly = await Assert.ThrowsAsync<IdentityException>(() =>
+            admin.AssignRolesAsync(ownerId, new AssignAdminIdentityRolesRequest([supportRole.Id]), ownerId));
+        Assert.Equal(409, demoteWithUnverifiedOnly.StatusCode);
+
+        // A restricted user cannot be promoted to Owner or a user-management role.
+        var restrictedId = await CreateUserAsync(database, "restricted-staff", "restricted-staff@example.test", supportRole.Id);
+        await using (var db = database.CreateIdentityContext())
+        {
+            var account = await db.UserAccounts.SingleAsync(a => a.Id == restrictedId);
+            account.IsEmailVerified = true;
+            db.AccountRestrictions.Add(new AccountRestriction
+            {
+                Id = Guid.CreateVersion7(),
+                UserAccountId = restrictedId,
+                Type = AccountRestrictionType.Ban,
+                Reason = "Suspended pending investigation",
+                CreatedAtUtc = DateTimeOffset.UtcNow,
+                EffectiveAtUtc = DateTimeOffset.UtcNow,
+                CreatedByUserAccountId = ownerId
+            });
+            await db.SaveChangesAsync();
+        }
+
+        var promoteOwner = await Assert.ThrowsAsync<IdentityException>(() =>
+            admin.AssignRolesAsync(restrictedId, new AssignAdminIdentityRolesRequest([ownerRole.Id]), ownerId));
+        Assert.Equal(409, promoteOwner.StatusCode);
+
+        var promoteManager = await Assert.ThrowsAsync<IdentityException>(() =>
+            admin.AssignRolesAsync(restrictedId, new AssignAdminIdentityRolesRequest([managerRole.Id]), ownerId));
+        Assert.Equal(409, promoteManager.StatusCode);
+
+        // Even if an Owner row already has an active restriction, it does not satisfy last-active-owner protection.
+        await AddOwnerRoleAsync(database, restrictedId);
+        var demoteWithRestrictedOnly = await Assert.ThrowsAsync<IdentityException>(() =>
+            admin.AssignRolesAsync(ownerId, new AssignAdminIdentityRolesRequest([supportRole.Id]), ownerId));
+        Assert.Equal(409, demoteWithRestrictedOnly.StatusCode);
+    }
+
+    [Fact]
+    public async Task Merged_account_cannot_be_updated_reactivated_or_assigned_roles()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var ownerId = (await database.CreateService().BootstrapAsync(OwnerRequest)).UserAccountId;
+        var admin = database.CreateAdministrationService();
+        var supportRole = await admin.CreateRoleAsync(
+            new CreateAdminIdentityRoleRequest("Support", "Support", []),
+            ownerId);
+        var targetId = await CreateUserAsync(database, "target-cust", "target-cust@example.test");
+        var mergedId = await CreateUserAsync(database, "merged-cust", "merged-cust@example.test");
+        await using (var db = database.CreateIdentityContext())
+        {
+            var merged = await db.UserAccounts.SingleAsync(a => a.Id == mergedId);
+            merged.IsActive = false;
+            merged.MergedIntoAccountId = targetId;
+            await db.SaveChangesAsync();
+        }
+
+        var reactivate = await Assert.ThrowsAsync<IdentityException>(() =>
+            admin.UpdateUserAsync(mergedId, new UpdateAdminIdentityUserRequest("Merged Cust", null, true), ownerId));
+        Assert.Equal(409, reactivate.StatusCode);
+
+        var assignRoles = await Assert.ThrowsAsync<IdentityException>(() =>
+            admin.AssignRolesAsync(mergedId, new AssignAdminIdentityRolesRequest([supportRole.Id]), ownerId));
+        Assert.Equal(409, assignRoles.StatusCode);
+    }
+
+    [Fact]
+    public async Task User_search_escapes_sql_like_wildcards_literally()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        await database.CreateService().BootstrapAsync(OwnerRequest);
+        var admin = database.CreateAdministrationService();
+        var literalId = await CreateUserAsync(database, "alpha_one", "alpha_one@example.test");
+        await CreateUserAsync(database, "alphaXone", "alphaXone@example.test");
+
+        var percentSearch = await admin.GetUsersAsync("%", null, 1, 25);
+        Assert.Empty(percentSearch.Items);
+
+        var underscoreSearch = await admin.GetUsersAsync("alpha_one", null, 1, 25);
+        var found = Assert.Single(underscoreSearch.Items);
+        Assert.Equal(literalId, found.Id);
+    }
+
+    [Fact]
+    public async Task Reserved_and_existing_role_codes_are_rejected_case_insensitively()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var ownerId = (await database.CreateService().BootstrapAsync(OwnerRequest)).UserAccountId;
+        var admin = database.CreateAdministrationService();
+        await admin.CreateRoleAsync(new CreateAdminIdentityRoleRequest("StoreManager", "Store Manager", []), ownerId);
+
+        foreach (var forbiddenCode in new[] { "owner", "OWNER", "customer", "CUSTOMER", "cashier", "CASHIER", "tester", "TESTER", "storemanager", "STOREMANAGER" })
+        {
+            var ex = await Assert.ThrowsAsync<IdentityException>(() =>
+                admin.CreateRoleAsync(new CreateAdminIdentityRoleRequest(forbiddenCode, "Dup", []), ownerId));
+            Assert.Equal(409, ex.StatusCode);
+        }
+    }
+
     private static async Task<IdentityException?> CaptureAsync(
         IdentityAdministrationService admin,
         Guid targetUserId,

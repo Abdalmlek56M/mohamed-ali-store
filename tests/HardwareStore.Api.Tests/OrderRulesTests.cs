@@ -287,4 +287,90 @@ public sealed class OrderRulesTests
         }));
         Assert.Equal(409, partial.StatusCode);
     }
+
+    [Fact]
+    public void Pre_delivery_refund_rules_compute_net_paid_and_block_post_delivery_cancelled_and_forward_moves()
+    {
+        var paidConfirmed = new StoreOrder
+        {
+            Reference = "R", TrackingToken = "T", CustomerName = "C", PhoneNumber = "01000000000",
+            Status = OrderStatus.Confirmed, PaymentStatus = PaymentStatus.Unpaid,
+            Total = 15100m, UpfrontAmount = 1600m, PaidAmount = 1600m, RefundedAmount = 400m
+        };
+        Assert.Equal(1200m, OrderRules.NetPaid(paidConfirmed));
+        OrderRules.EnsureCanPreDeliveryRefund(paidConfirmed);
+
+        var deliveredEx = Assert.Throws<RetailException>(() => OrderRules.EnsureCanPreDeliveryRefund(
+            Order(status: OrderStatus.Delivered, payment: PaymentStatus.Paid, total: 1000m, paid: 1000m)));
+        Assert.Equal(409, deliveredEx.StatusCode);
+        Assert.Equal("POST_DELIVERY_USE_RETURNS", deliveredEx.Extensions?["code"]);
+
+        var completedEx = Assert.Throws<RetailException>(() => OrderRules.EnsureCanPreDeliveryRefund(
+            Order(status: OrderStatus.Completed, payment: PaymentStatus.Paid, total: 1000m, paid: 1000m)));
+        Assert.Equal(409, completedEx.StatusCode);
+        Assert.Equal("POST_DELIVERY_USE_RETURNS", completedEx.Extensions?["code"]);
+
+        var cancelledEx = Assert.Throws<RetailException>(() => OrderRules.EnsureCanPreDeliveryRefund(
+            Order(status: OrderStatus.Cancelled, paid: 500m)));
+        Assert.Equal(409, cancelledEx.StatusCode);
+
+        var zeroEx = Assert.Throws<RetailException>(() => OrderRules.EnsureCanPreDeliveryRefund(
+            Order(status: OrderStatus.Confirmed, paid: 0m)));
+        Assert.Equal(409, zeroEx.StatusCode);
+        Assert.Equal("NO_REFUNDABLE_BALANCE", zeroEx.Extensions?["code"]);
+
+        var refunded = new StoreOrder
+        {
+            Reference = "R", TrackingToken = "T", CustomerName = "C", PhoneNumber = "01000000000",
+            Status = OrderStatus.Confirmed, PaymentStatus = PaymentStatus.Refunded,
+            Total = 15100m, UpfrontAmount = 1600m, PaidAmount = 1600m, RefundedAmount = 1600m
+        };
+        Assert.Equal(0m, OrderRules.NetPaid(refunded));
+        Assert.Equal(0m, OrderRules.Remaining(refunded));
+        Assert.Equal(0m, OrderRules.UpfrontDue(refunded));
+        OrderRules.EnsureStatusMoveAllowedForPayment(refunded, OrderStatus.Cancelled);
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsureStatusMoveAllowedForPayment(refunded, OrderStatus.Preparing)).StatusCode);
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsureStatusMoveAllowedForPayment(refunded, OrderStatus.Delivered)).StatusCode);
+    }
+
+    [Fact]
+    public void Payment_waiver_requires_open_order_with_zero_collected_payment()
+    {
+        OrderRules.EnsurePaymentWaivable(Order(status: OrderStatus.Confirmed, payment: PaymentStatus.Unpaid, total: 2000m, paid: 0m));
+
+        var partialEx = Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(
+            Order(status: OrderStatus.Confirmed, payment: PaymentStatus.Unpaid, total: 2000m, paid: 500m)));
+        Assert.Equal(409, partialEx.StatusCode);
+        Assert.Equal("PAYMENT_ALREADY_COLLECTED", partialEx.Extensions?["code"]);
+
+        var withPaymentRow = Order(status: OrderStatus.Confirmed, payment: PaymentStatus.Unpaid, total: 2000m, paid: 0m);
+        withPaymentRow.Payments.Add(new OrderPayment { Id = Guid.NewGuid(), OrderId = withPaymentRow.Id, Method = OrderPaymentMethod.Cash, Amount = 1m });
+        var rowEx = Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(withPaymentRow));
+        Assert.Equal(409, rowEx.StatusCode);
+        Assert.Equal("PAYMENT_ALREADY_COLLECTED", rowEx.Extensions?["code"]);
+
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(Order(status: OrderStatus.Completed))).StatusCode);
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(Order(status: OrderStatus.Cancelled))).StatusCode);
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(Order(payment: PaymentStatus.Paid, paid: 1000m))).StatusCode);
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(Order(payment: PaymentStatus.Waived))).StatusCode);
+        Assert.Equal(409, Assert.Throws<RetailException>(() => OrderRules.EnsurePaymentWaivable(Order(payment: PaymentStatus.Refunded, paid: 500m))).StatusCode);
+    }
+
+    [Fact]
+    public void Customer_contact_can_only_be_edited_in_new_confirmed_or_preparing()
+    {
+        foreach (var allowed in new[] { OrderStatus.New, OrderStatus.Confirmed, OrderStatus.Preparing })
+        {
+            Assert.True(OrderRules.CanEditCustomerContact(Order(status: allowed)));
+            OrderRules.EnsureCanEditCustomerContact(Order(status: allowed));
+        }
+
+        foreach (var locked in new[] { OrderStatus.Shipped, OrderStatus.Delivered, OrderStatus.Completed, OrderStatus.Cancelled })
+        {
+            Assert.False(OrderRules.CanEditCustomerContact(Order(status: locked)));
+            var ex = Assert.Throws<RetailException>(() => OrderRules.EnsureCanEditCustomerContact(Order(status: locked)));
+            Assert.Equal(409, ex.StatusCode);
+            Assert.Equal("ORDER_CONTACT_EDIT_LOCKED", ex.Extensions?["code"]);
+        }
+    }
 }

@@ -34,6 +34,10 @@ public sealed class BackupRulesTests
     {
         Assert.Equal("mas-backup-20261114-013005Z.zip", BackupRules.FileName(Utc(2026, 11, 14, 1, 30).AddSeconds(5)));
         Assert.True(BackupRules.IsBackupFile("mas-backup-20261114-013005Z.zip"));
+        var duplicate = BackupRules.DistinctFileName(Utc(2026, 11, 14, 1, 30));
+        Assert.True(BackupRules.IsBackupFile(duplicate));
+        Assert.True(BackupRules.IsExpired(duplicate, Utc(2026, 11, 15, 1, 30)));
+        Assert.False(BackupRules.IsExpired("mas-backup-20269999-013005Z.zip", Utc(2026, 11, 14, 1, 30)));
         Assert.False(BackupRules.IsBackupFile("mas-backup-20261114-013005Z.zip.tmp"));
         Assert.False(BackupRules.IsBackupFile("notes.zip"));
         Assert.False(BackupRules.IsBackupFile("mas-backup-2026-11-14.zip"));

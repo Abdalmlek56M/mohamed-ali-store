@@ -12,6 +12,9 @@ public sealed class Seller
     public string? Area { get; set; }
     public string? Source { get; set; }
     public string? Notes { get; set; }
+    public Guid? PersonId { get; set; }
+    public DateTimeOffset? PersonLinkedAtUtc { get; set; }
+    public Guid? PersonLinkedByUserAccountId { get; set; }
     public DateTimeOffset CreatedAtUtc { get; set; }
     public DateTimeOffset UpdatedAtUtc { get; set; }
     public long RowVersion { get; set; } = 1;

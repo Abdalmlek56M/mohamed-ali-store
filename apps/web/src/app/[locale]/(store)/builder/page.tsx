@@ -42,9 +42,9 @@ export default async function BuilderPage({ params, searchParams }: Props) {
   const slots = rawSlots ? localizeSlots(rawSlots, storefront.categoryTree, locale) : null;
 
   return (
-    <div className={cx(BAR_CONTAINER, "flex flex-col gap-5 pt-6 pb-28 md:pt-8 lg:pb-8")}>
+    <div className={cx(BAR_CONTAINER, "flex flex-col gap-3 pt-3 pb-8 md:gap-4 md:pt-5")}>
       <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
-      <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+      <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
         <div className="flex flex-col gap-1">
           <h1 className="font-display text-h1 text-text">{t("title")}</h1>
           <p className="max-w-prose text-body text-text-2">{t("subtitle")}</p>

@@ -4,7 +4,7 @@ using HardwareStore.Common.Domain;
 public sealed class BackupDestinations(BackupOptions options, ILogger<BackupDestinations> logger)
 {
     /// <summary>Copies the archive to every destination (a <c>.tmp</c> file first, then a move) and returns how many succeeded.</summary>
-    public async Task<int> PublishAsync(string archivePath, string fileName, CancellationToken cancellationToken)
+    public async Task<int> PublishAsync(string archivePath, string fileName, string archiveHash, CancellationToken cancellationToken)
     {
         var written = 0;
         foreach (var destination in options.Destinations)
@@ -16,14 +16,16 @@ public sealed class BackupDestinations(BackupOptions options, ILogger<BackupDest
                 await using (var input = new FileStream(archivePath, FileMode.Open, FileAccess.Read, FileShare.Read))
                 await using (var output = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
                     await input.CopyToAsync(output, cancellationToken);
-                File.Move(temporary, Path.Combine(destination, fileName), overwrite: true);
+                if (await BackupArchive.HashFileAsync(temporary, cancellationToken) != archiveHash)
+                    throw new IOException("The backup copy failed its SHA-256 check.");
+                File.Move(temporary, Path.Combine(destination, fileName), overwrite: false);
                 written++;
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
             {
                 logger.LogError(exception, "Backup copy to {Destination} failed.", destination);
-                TryDelete(temporary);
             }
+            finally { TryDelete(temporary); }
         }
         return written;
     }

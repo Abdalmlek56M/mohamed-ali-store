@@ -1,3 +1,4 @@
+import { offerSnapshot } from "../product/offer-rules.ts";
 import type { Schemas } from "@mas/api-client";
 
 type Line = Schemas["InvoiceLineView"];
@@ -6,18 +7,22 @@ type Part = Schemas["InvoicePartView"];
 export interface Warranty {
   label: string | null;
   endsAtUtc: string | null;
+  status: string | null;
 }
 
 /** What the table says about one or more identical units: their kind, serials, condition(s) and warranty(ies). */
 export interface UnitFacts {
   name: string;
   category: string | null;
-  serials: string[];
+  serials: (string | null)[];
+  redacted: boolean[];
   conditions: string[];
   warranties: Warranty[];
+  unitWarrantyStatuses: (string | null)[];
 }
 
 interface Money {
+  offer: ReturnType<typeof offerSnapshot>;
   no: number;
   quantity: number;
   unitPrice: number;
@@ -42,19 +47,26 @@ const unique = <T,>(values: readonly T[]): T[] => [...new Set(values)];
 function warrantiesOf(parts: readonly Part[]): Warranty[] {
   const seen = new Map<string, Warranty>();
   for (const part of parts) {
-    if (!part.warrantyLabel && !part.warrantyEndsAtUtc) continue;
-    seen.set(`${part.warrantyLabel}|${part.warrantyEndsAtUtc}`, { label: part.warrantyLabel ?? null, endsAtUtc: part.warrantyEndsAtUtc ?? null });
+    if (!part.warrantyLabel && !part.warrantyEndsAtUtc && !part.warrantyStatus) continue;
+    seen.set(`${part.warrantyLabel}|${part.warrantyEndsAtUtc}|${part.warrantyStatus}`, { status: part.warrantyStatus ?? null, label: part.warrantyLabel ?? null, endsAtUtc: part.warrantyEndsAtUtc ?? null });
   }
   return [...seen.values()];
 }
 
-function facts(name: string, parts: readonly Part[]): UnitFacts {
+function facts(name: string, parts: readonly Part[], quantity = parts.length): UnitFacts {
   return {
     name,
     category: parts[0]?.category ?? null,
-    serials: parts.flatMap((part) => (part.serialNumber ? [part.serialNumber] : [])),
+    // A blank slot is still a physical unit. Never shift another unit's serial into it.
+    serials: Array.from({ length: Math.max(quantity, parts.length) }, (_, index) => {
+      const part = parts[index];
+      if (part?.serialState === "Missing" || part?.serialState === "Redacted") return null;
+      return part?.serialNumber?.trim() || null;
+    }),
+    redacted: parts.map(part => part.serialState === "Redacted"),
     conditions: unique(parts.map((part) => part.condition)),
-    warranties: warrantiesOf(parts)
+    warranties: warrantiesOf(parts),
+    unitWarrantyStatuses: parts.map((part) => part.warrantyStatus ?? null)
   };
 }
 
@@ -62,7 +74,7 @@ function facts(name: string, parts: readonly Part[]): UnitFacts {
 function partRows(parts: readonly Part[]): PartRow[] {
   const groups = new Map<string, Part[]>();
   for (const part of parts) {
-    const key = [part.code, part.name, part.condition, part.warrantyLabel, part.warrantyEndsAtUtc].join("|");
+    const key = [part.code, part.name, part.condition, part.warrantyLabel, part.warrantyEndsAtUtc, part.warrantyStatus].join("|");
     groups.set(key, [...(groups.get(key) ?? []), part]);
   }
   return [...groups.values()].map((group) => ({ ...facts(group[0]?.name ?? "", group), quantity: group.length }));
@@ -74,11 +86,11 @@ function partRows(parts: readonly Part[]): PartRow[] {
  */
 export function shapeLines(lines: readonly Line[]): InvoiceRow[] {
   return lines.map((line, index) => {
-    const money = { no: index + 1, quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal };
+    const money = { offer: offerSnapshot(line), no: index + 1, quantity: line.quantity, unitPrice: line.unitPrice, lineTotal: line.lineTotal };
     if (line.parts.some((part) => part.code !== line.code)) {
       return { ...money, kind: "build", name: customerName(line.name), parts: partRows(line.parts) };
     }
-    return { ...money, ...facts(line.name, line.parts), kind: "item" };
+    return { ...money, ...facts(line.name, line.parts, line.quantity), kind: "item" };
   });
 }
 

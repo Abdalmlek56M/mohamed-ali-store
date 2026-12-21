@@ -9,7 +9,7 @@ internal static class DashboardShopState
     private const int AgingListSize = 20;
     private static readonly string[] OnTheWay = [OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped, OrderStatus.Delivered];
     private static readonly string[] Finished = [OrderStatus.Cancelled, OrderStatus.Completed, OrderStatus.Delivered];
-    private static readonly string[] InStock = [UnitStatus.Available, UnitStatus.InAssembly];
+    private static readonly string[] InStock = [UnitStatus.Available, UnitStatus.InAssembly, UnitStatus.AwaitingStockReview];
 
     public static async Task<DashboardSnapshot> SnapshotAsync(RetailDbContext db, CancellationToken cancellationToken)
     {
@@ -18,10 +18,15 @@ internal static class DashboardShopState
         var dues = await db.PartnerEarnings.AsNoTracking().Where(item => item.Status == EarningStatus.Outstanding && item.Amount > 0)
             .SumAsync(item => item.Amount - item.PaidAmount - item.OffsetAmount, cancellationToken);
         var accounts = await db.MoneyAccounts.AsNoTracking().Where(item => item.IsActive)
-            .OrderBy(item => item.SortOrder).ThenBy(item => item.CreatedAtUtc).ToListAsync(cancellationToken);
-        var balances = new List<DashboardAccountBalance>();
-        foreach (var account in accounts)
-            balances.Add(new DashboardAccountBalance(account.Id, account.Name, account.Kind, await MoneyLedger.BalanceAsync(db, account, cancellationToken)));
+            .OrderBy(item => item.SortOrder).ThenBy(item => item.CreatedAtUtc)
+            .Select(account => new
+            {
+                account.Id, account.Name, account.Kind,
+                Balance = account.OpeningBalance + db.MoneyMovements.Where(item => item.AccountId == account.Id).Sum(item => item.Amount)
+            })
+            .ToListAsync(cancellationToken);
+        var balances = accounts.Select(account =>
+            new DashboardAccountBalance(account.Id, account.Name, account.Kind, decimal.Round(account.Balance, 2))).ToList();
         return new DashboardSnapshot(decimal.Round(stock, 2), decimal.Round(dues, 2), decimal.Round(balances.Sum(item => item.Balance), 2), balances);
     }
 
@@ -44,11 +49,15 @@ internal static class DashboardShopState
         var aged = db.Units.AsNoTracking().Where(unit => InStock.Contains(unit.Status) && unit.ReceivedAtUtc < threshold);
         var count = await aged.CountAsync(cancellationToken);
         var total = await aged.Where(StockValueRules.Counted).SumAsync(unit => unit.AcquisitionCost, cancellationToken);
-        var oldest = await aged.OrderBy(unit => unit.ReceivedAtUtc).Take(AgingListSize)
-            .Select(unit => new { unit.Id, unit.StockItem.Code, unit.Name, unit.Condition, unit.AcquisitionCost, unit.ReceivedAtUtc })
+        var oldest = await aged.OrderBy(unit => unit.ReceivedAtUtc).ThenBy(unit => unit.Id).Take(AgingListSize)
+            .Select(unit => new
+            {
+                unit.Id, unit.StockItem.Code, unit.Name, unit.Condition, unit.ReceivedAtUtc,
+                Cost = unit.ExcludedFromStockValue || unit.StockItem.ExcludedFromStockValue ? 0m : unit.AcquisitionCost
+            })
             .ToListAsync(cancellationToken);
         return new DashboardStockAging(count, decimal.Round(total, 2), oldest.Select(unit => new DashboardAgingUnit(unit.Id, unit.Code,
-            unit.Name, unit.Condition, unit.AcquisitionCost, (int)(now - unit.ReceivedAtUtc).TotalDays)).ToList());
+            unit.Name, unit.Condition, unit.Cost, (int)(now - unit.ReceivedAtUtc).TotalDays)).ToList());
     }
 
     public static async Task<IReadOnlyList<DashboardPartnerProfit>> PartnerProfitsThisMonthAsync(RetailDbContext db, DateTimeOffset now,

@@ -150,15 +150,13 @@ public sealed class RetailCorePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fi
         var items = await retail.ReceiveItemsAsync(Receipt(Guid.NewGuid(), null,
             [Line(Guid.NewGuid(), "Loss Item", 200m, null, partnerC.Id), Line(Guid.NewGuid(), "Loss Item 2", 200m, null, partnerSharing.Id)]), Actor);
 
-        var order = await NewOrderAsync(retail, 0m, Sale(items[0], 150m));
-        var confirmed = await retail.StatusAsync(order, OrderStatus.Confirmed);
+        var confirmed = await retail.PosAsync(RetailSales.Sale([Sale(items[0], 150m)], confirm: true), RetailSales.PosUnlimited);
         await CompleteAsync(retail, await DeliverAsync(retail, confirmed));
         var earning = Assert.Single(await retail.PartnerLedger.ListEarningsAsync(partnerC.Id));
         Assert.Equal(-50m, earning.GrossProfit);
         Assert.Equal(0m, earning.Amount);
 
-        var second = await NewOrderAsync(retail, 0m, Sale(items[1], 150m));
-        var secondConfirmed = await retail.StatusAsync(second, OrderStatus.Confirmed);
+        var secondConfirmed = await retail.PosAsync(RetailSales.Sale([Sale(items[1], 150m)], confirm: true), RetailSales.PosUnlimited);
         await CompleteAsync(retail, await DeliverAsync(retail, secondConfirmed));
         var lossEarning = Assert.Single(await retail.PartnerLedger.ListEarningsAsync(partnerSharing.Id));
         Assert.Equal(-5m, lossEarning.Amount);
@@ -238,8 +236,10 @@ public sealed class RetailCorePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fi
             new ReturnInspectRequest("Used", "Opened but complete", entity.RowVersion), Actor);
         Assert.Equal(ReturnStatus.Inspected, inspected.Status);
         Assert.Equal("Used", inspected.InspectionCondition);
-        var restocked = (await retail.Units.ListUnitsAsync(UnitStatus.Available, productId)).Single(unit => unit.Id == unitId);
-        Assert.Equal("Used", restocked.InspectionCondition);
+        var held = Assert.Single(await retail.Units.ListUnitsAsync(UnitStatus.AwaitingStockReview, productId));
+        Assert.Equal(unitId, held.Id);
+        Assert.Equal("Used", held.InspectionCondition);
+        Assert.DoesNotContain(await retail.Units.ListUnitsAsync(UnitStatus.Available, productId), unit => unit.Id == unitId);
 
         var earning = Assert.Single(await retail.PartnerLedger.ListEarningsAsync(partnerE.Id));
         Assert.Equal(EarningStatus.Reversed, earning.Status);

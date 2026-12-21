@@ -19,7 +19,14 @@ public sealed class TaxonomyOrderService(IDbContextFactory<CatalogDbContext> con
             brand.RowVersion++;
             brand.UpdatedAtUtc = now;
         }
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
     }
 
     public async Task ReorderCategoriesAsync(Guid? parentId, IReadOnlyList<Guid>? ids, CancellationToken cancellationToken = default)
@@ -36,6 +43,13 @@ public sealed class TaxonomyOrderService(IDbContextFactory<CatalogDbContext> con
             category.RowVersion++;
             category.UpdatedAtUtc = now;
         }
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            throw new CatalogConflictException("The record was changed by another request.");
+        }
     }
 }

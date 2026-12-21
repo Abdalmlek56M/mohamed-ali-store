@@ -1,7 +1,7 @@
 /** Form mapping and search for the brands screen. Pure, so it is tested. Messages live under `admin.brands`. */
 import type { Brand, BrandInput } from "./brands-api";
 
-const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+import { SLUG_LIMIT, normalizeSlug, validSlug } from "../kit/taxonomy-rules.ts";
 
 export interface BrandForm {
   name: string;
@@ -20,18 +20,18 @@ export const toggleId = (ids: readonly string[], id: string): string[] => (ids.i
 
 /** "be quiet!" → "be-quiet", "G.Skill" → "g-skill": the link part a new brand gets from its name until the owner edits it. */
 export function slugFromName(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+/, "").slice(0, SLUG_LIMIT).replace(/-+$/, "");
 }
 
 export function brandFormValid(form: BrandForm): boolean {
-  return form.name.trim() !== "" && SLUG.test(form.slug);
+  return form.name.trim() !== "" && validSlug(form.slug);
 }
 
 /** The request body; what this screen does not edit (description, logo, support link) is kept as it is. */
 export function toBrandInput(form: BrandForm, brand: Brand | null): BrandInput {
   return {
     name: form.name.trim(),
-    slug: form.slug,
+    slug: normalizeSlug(form.slug),
     description: brand?.description ?? null,
     logoStorageKey: brand?.logoStorageKey ?? null,
     supportUrl: brand?.supportUrl ?? null,
@@ -54,4 +54,13 @@ export function suggestBrandsFirst<T extends { categoryIds: readonly string[] }>
 export function filterBrands(brands: readonly Brand[], query: string): Brand[] {
   const text = query.trim().toLowerCase();
   return text ? brands.filter((brand) => brand.name.toLowerCase().includes(text)) : [...brands];
+}
+
+// A media response must never authorize overwriting a different editor's text.
+export function applyBrandLogo(brands: Brand[], saved: Brand): Brand[] {
+  return brands.map((brand) => {
+    if (brand.id !== saved.id) return brand;
+    const same = JSON.stringify(brandForm(brand)) === JSON.stringify(brandForm(saved));
+    return same ? saved : { ...brand, logoStorageKey: saved.logoStorageKey };
+  });
 }

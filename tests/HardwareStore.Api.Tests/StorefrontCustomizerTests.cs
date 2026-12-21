@@ -10,6 +10,23 @@ namespace HardwareStore.Api.Tests;
 public sealed class StorefrontCustomizerRulesTests
 {
     [Fact]
+    public void Banner_rows_preserve_legacy_settings_and_reject_ambiguous_assignments()
+    {
+        var first = Guid.NewGuid();
+        var second = Guid.NewGuid();
+        Assert.Empty(new HomepageLayoutConfig().Normalize().BannerRows!);
+        static HomepageLayoutConfig Normalize(params BannerRowConfig[] rows) =>
+            new HomepageLayoutConfig(BannerRows: rows).Normalize();
+        Assert.Throws<StorefrontException>(() => Normalize(new BannerRowConfig("full", [first, second])));
+        Assert.Throws<StorefrontException>(() => Normalize(new BannerRowConfig("other", [first])));
+        Assert.Throws<StorefrontException>(() => Normalize(new BannerRowConfig("equal", [Guid.Empty])));
+        Assert.Throws<StorefrontException>(() => Normalize(new BannerRowConfig("thirds", [])));
+        Assert.Throws<StorefrontException>(() => Normalize(new BannerRowConfig("full", [first]), new("equal", [second, first])));
+        Assert.Throws<StorefrontException>(() => Normalize(Enumerable.Range(0, 25)
+            .Select(_ => new BannerRowConfig("full", [Guid.NewGuid()])).ToArray()));
+    }
+
+    [Fact]
     public void Normalize_restores_missing_built_in_sections_and_clamps_custom_section_bounds()
     {
         var raw = new StorefrontLayoutConfig(
@@ -108,6 +125,7 @@ public sealed class StorefrontCustomizerPostgreSqlTests(StoreAdminPostgreSqlFixt
             Homepage = initial.Published.Homepage! with
             {
                 HeroLayout = "fullSlider",
+                BannerRows = [new BannerRowConfig("wideFirst", [Guid.NewGuid(), Guid.NewGuid()], true)],
                 MobileHeroLayout = "static",
                 Sections =
                 [
@@ -137,12 +155,16 @@ public sealed class StorefrontCustomizerPostgreSqlTests(StoreAdminPostgreSqlFixt
         var publicLive = await customizer.GetPublicAsync(previewDraft: false);
         Assert.False(publicLive.IsDraftPreview);
         Assert.Equal("split", publicLive.Config.Homepage!.HeroLayout);
+        Assert.Empty(publicLive.Config.Homepage.BannerRows ?? []);
         Assert.DoesNotContain(publicLive.Config.Homepage.Sections!, s => s.Id == "summer-picks");
 
         // Authorized preview MUST see the draft.
         var publicPreview = await customizer.GetPublicAsync(previewDraft: true);
         Assert.True(publicPreview.IsDraftPreview);
         Assert.Equal("fullSlider", publicPreview.Config.Homepage!.HeroLayout);
+        var row = Assert.Single(publicPreview.Config.Homepage.BannerRows!);
+        Assert.Equal(draftConfig.Homepage!.BannerRows![0].BannerIds, row.BannerIds);
+        Assert.True(row.ReverseMobile);
         Assert.Contains(publicPreview.Config.Homepage.Sections!, s => s.Id == "summer-picks");
 
         // Stale rowVersion fails with 409.

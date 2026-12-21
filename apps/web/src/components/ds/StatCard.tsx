@@ -13,6 +13,7 @@ const TREND: Record<Trend, { Icon: LucideIcon; tone: string }> = {
 
 interface StatCardProps {
   label: string;
+  compactMobile?: boolean;
   /** Already formatted ("48,250 EGP", "126"). */
   value: string;
   icon?: LucideIcon;
@@ -25,19 +26,20 @@ interface StatCardProps {
   className?: string;
 }
 
-export function StatCard({ label, value, icon: Icon, delta, hint, loading = false, href, className }: StatCardProps) {
+export function StatCard({ compactMobile = false, label, value, icon: Icon, delta, hint, loading = false, href, className }: StatCardProps) {
   const trend = delta ? TREND[delta.trend] : null;
   const box = cx(
     "flex flex-col gap-3 rounded-md border border-border bg-surface p-4",
+    compactMobile && "min-w-0 max-sm:gap-1 max-sm:rounded-2xl max-sm:p-3",
     href && "transition-colors duration-120 ease-standard hover:border-primary hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
     className
   );
   const content = (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-small font-medium text-text-2">{label}</p>
+      <div className={cx("flex items-center justify-between gap-3", compactMobile && "max-sm:gap-1")}>
+        <p className={cx("text-small font-medium text-text-2", compactMobile && "max-sm:text-caption")}>{label}</p>
         {Icon ? (
-          <span className="inline-flex size-9 items-center justify-center rounded-sm bg-primary-soft text-link">
+          <span className={cx("inline-flex size-9 items-center justify-center rounded-sm bg-primary-soft text-link", compactMobile && "max-sm:hidden")}>
             <Icon className="size-5" strokeWidth={ICON_STROKE} aria-hidden="true" />
           </span>
         ) : null}
@@ -49,7 +51,7 @@ export function StatCard({ label, value, icon: Icon, delta, hint, loading = fals
         </>
       ) : (
         <>
-          <p dir="auto" className="font-price text-h2 tabular-nums text-text">
+          <p dir="auto" className={cx("font-price text-h2 tabular-nums text-text", compactMobile && "max-sm:text-body max-sm:font-bold max-sm:[overflow-wrap:anywhere]")}>
             {value}
           </p>
           {trend && delta ? (

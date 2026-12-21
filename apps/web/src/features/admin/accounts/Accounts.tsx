@@ -5,7 +5,8 @@ import { useCallback, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { DocumentIcon, PencilIcon, PlusIcon, SwapIcon, TrashIcon } from "@/components/ds/icons";
-import { toFormErrors } from "../kit/form-errors";
+import { isStepUpRequired, toFormErrors } from "../kit/form-errors";
+import { useStepUp } from "../kit/StepUpDialog";
 import { useLoad } from "@/lib/hooks/use-load";
 import { formatEgp } from "@/lib/format";
 import { Button, IconButton } from "../kit/Button";
@@ -35,6 +36,7 @@ export function Accounts() {
   const t = useTranslations("admin.accounts");
   const locale = useLocale();
   const toast = useToast();
+  const stepUp = useStepUp();
   const { has } = usePermissions();
   const canManage = has("Finance.Disburse");
   const { state, reload } = useLoad(useCallback(() => fetchAccounts(), []), "orders");
@@ -45,14 +47,16 @@ export function Accounts() {
   const [today] = useState(() => cairoToday(new Date()));
 
   async function remove(account: MoneyAccount) {
-    try {
-      await deleteAccount(account.id);
-      toast(t("deleted"));
-      reload();
-    } catch (error) {
-      toast(toFormErrors(error, t("deleteFailed")).general ?? t("deleteFailed"), "error");
-      throw error;
-    }
+    stepUp.confirm(async (headers) => {
+      try {
+        await deleteAccount(account.id, headers);
+        toast(t("deleted"));
+        reload();
+      } catch (error) {
+        if (isStepUpRequired(error)) throw error;
+        toast(toFormErrors(error, t("deleteFailed")).general ?? t("deleteFailed"), "error");
+      }
+    });
   }
 
   const columns: Column<MoneyAccount>[] = [
@@ -119,6 +123,7 @@ export function Accounts() {
         open={deleting !== null} title={t("deleteTitle", { name: deleting?.name ?? "" })} body={t("deleteBody")} confirmLabel={t("deleteConfirm")} danger
         onClose={() => setDeleting(null)} onConfirm={() => (deleting ? remove(deleting) : Promise.resolve())}
       />
+      {stepUp.dialog}
     </>
   );
 }

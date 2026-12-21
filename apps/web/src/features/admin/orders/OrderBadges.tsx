@@ -39,14 +39,14 @@ export function OrderTabs({ active, onChange }: { active: string; onChange: (sta
   const t = useTranslations("admin.orders");
   const tabs: ("" | OrderStatus)[] = ["", ...ORDER_STATUSES];
   return (
-    <div role="group" aria-label={t("tabsLabel")} className="flex max-w-full flex-wrap gap-1 rounded-md border border-border bg-surface p-1">
+    <div role="group" aria-label={t("tabsLabel")} className="flex max-w-full gap-1 overflow-x-auto sm:flex-wrap rounded-2xl bg-surface p-1.5 shadow-xs ring-1 ring-border/70">
       {tabs.map((status) => (
         <button
           key={status || "all"}
           type="button"
           aria-pressed={active === status}
           onClick={() => onChange(status)}
-          className={`flex h-9 items-center whitespace-nowrap rounded-sm px-3 text-small transition-colors duration-120 ease-standard ${
+          className={`flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl px-3 text-small transition-colors duration-150 ease-standard focus-visible:outline-2 focus-visible:outline-focus motion-reduce:transition-none ${
             active === status ? "bg-primary font-semibold text-on-primary" : "font-medium text-text-2 hover:bg-surface-3 hover:text-text"
           }`}
         >

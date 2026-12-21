@@ -1,4 +1,5 @@
 using HardwareStore.Common.Domain;
+using HardwareStore.Common.Domain.Paging;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Retail;
@@ -14,32 +15,78 @@ public sealed record SupplierReturnCreateCommand(Guid SellerId, string SellerNam
 /// </summary>
 public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider, TimeZoneInfo businessZone)
 {
-    public async Task<IReadOnlyList<SupplierReturnView>> ListAsync(Guid? sellerId = null, string? category = null, bool includeSerials = false, CancellationToken cancellationToken = default)
+    private static readonly IReadOnlyList<string> EmptyRedacted = [];
+    private static readonly IReadOnlyList<string> TotalsCostRedacted =
+        ["totalAmount", "refundToAccountTotal", "deductFromOwedTotal", "creditNoteTotal"];
+
+    public async Task<IReadOnlyList<SupplierReturnView>> ListAsync(Guid? sellerId = null, string? category = null,
+        bool includeSerials = false, CancellationToken cancellationToken = default, bool includeCosts = true)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var query = db.SupplierReturns.AsNoTracking().AsQueryable();
         if (sellerId is Guid sid) query = query.Where(item => item.SellerId == sid);
         if (!string.IsNullOrWhiteSpace(category)) { var cat = category.Trim(); query = query.Where(item => item.Category == cat); }
-        return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken)).Select(item => Map(item, includeSerials)).ToList();
+        return (await query.OrderByDescending(item => item.CreatedAtUtc).Take(300).ToListAsync(cancellationToken))
+            .Select(item => Map(item, includeCosts, includeSerials)).ToList();
+    }
+
+    /// <summary>Server-paginated supplier returns plus full-history per-settlement totals over all matching records (never capped at 300).</summary>
+    public async Task<SupplierReturnPageView> ListPagedAsync(SupplierReturnQuery query, bool includeCosts = true, bool includeSerials = false,
+        CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var filtered = ApplyFilters(db.SupplierReturns.AsNoTracking(), query);
+        var (page, pageSize) = PageRequest.Of(query.Page, query.PageSize);
+        var totals = await ComputeTotalsAsync(filtered, includeCosts, cancellationToken);
+        var rows = await filtered
+            .OrderByDescending(item => item.CreatedAtUtc).ThenByDescending(item => item.Id)
+            .Skip((page - 1) * pageSize).Take(pageSize)
+            .ToListAsync(cancellationToken);
+        return new SupplierReturnPageView(rows.Select(item => Map(item, includeCosts, includeSerials)).ToList(),
+            page, pageSize, totals.TotalCount, totals);
+    }
+
+    /// <summary>Full-history supplier return totals separated by settlement type (never capped at 300).</summary>
+    public async Task<SupplierReturnTotalsView> GetTotalsAsync(Guid? sellerId = null, Guid? purchaseId = null,
+        bool includeCosts = true, CancellationToken cancellationToken = default)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var query = db.SupplierReturns.AsNoTracking().AsQueryable();
+        if (sellerId is Guid sid) query = query.Where(item => item.SellerId == sid);
+        if (purchaseId is Guid pid) query = query.Where(item => item.PurchaseId == pid);
+        return await ComputeTotalsAsync(query, includeCosts, cancellationToken);
     }
 
     /// <summary>Lists store units eligible to be returned to a supplier (Available or Scrapped; PendingInspection must be inspected first).</summary>
-    public async Task<IReadOnlyList<SupplierReturnUnitCandidate>> ListReturnableUnitsAsync(Guid? purchaseId = null, string? search = null, bool includeCosts = false, bool includeSerials = false, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<SupplierReturnUnitCandidate>> ListReturnableUnitsAsync(Guid? purchaseId = null, string? search = null,
+        bool includeCosts = false, bool includeSerials = false, CancellationToken cancellationToken = default,
+        IReadOnlyCollection<Guid>? allowedPurchaseIds = null)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        Guid? receiptId = null;
-        if (purchaseId is Guid pid)
+        List<Guid>? receiptIdsFilter = null;
+        if (allowedPurchaseIds is not null)
         {
-            receiptId = await db.Receipts.AsNoTracking()
+            if (allowedPurchaseIds.Count == 0) return [];
+            if (purchaseId is Guid requestedPid && !allowedPurchaseIds.Contains(requestedPid)) return [];
+            var scopedPurchaseIds = purchaseId is Guid pid ? new List<Guid> { pid } : allowedPurchaseIds.Distinct().ToList();
+            receiptIdsFilter = await db.Receipts.AsNoTracking()
+                .Where(r => scopedPurchaseIds.Contains(r.PurchaseId))
+                .Select(r => r.Id)
+                .ToListAsync(cancellationToken);
+            if (receiptIdsFilter.Count == 0) return [];
+        }
+        else if (purchaseId is Guid pid)
+        {
+            receiptIdsFilter = await db.Receipts.AsNoTracking()
                 .Where(r => r.PurchaseId == pid)
-                .Select(r => (Guid?)r.Id)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (receiptId is null) return [];
+                .Select(r => r.Id)
+                .ToListAsync(cancellationToken);
+            if (receiptIdsFilter.Count == 0) return [];
         }
 
         var query = db.Units.AsNoTracking().Include(u => u.StockItem)
             .Where(u => u.Status == UnitStatus.Available || u.Status == UnitStatus.Scrapped);
-        if (receiptId is Guid rid) query = query.Where(u => u.ReceiptId == rid);
+        if (receiptIdsFilter is not null) query = query.Where(u => u.ReceiptId != null && receiptIdsFilter.Contains(u.ReceiptId.Value));
         if (!string.IsNullOrWhiteSpace(search))
         {
             var pattern = LikePattern.Contains(search.Trim());
@@ -57,21 +104,49 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             : await db.Receipts.AsNoTracking().Where(r => receiptIds.Contains(r.Id))
                 .ToDictionaryAsync(r => r.Id, r => r.PurchaseId, cancellationToken);
 
+        List<string> redacted = [];
+        if (!includeCosts) redacted.Add("acquisitionCost");
+        if (!includeSerials) redacted.Add("serialNumber");
+        IReadOnlyList<string> redactedFields = redacted.Count == 0 ? EmptyRedacted : redacted;
+
         return units.Select(u => new SupplierReturnUnitCandidate(
-            u.Id, u.StockItem.Code, u.Name, u.Condition, includeSerials ? u.SerialNumber : null,
-            includeCosts ? u.AcquisitionCost : 0m, u.Status,
-            u.ReceiptId is Guid r && receiptPurchases.TryGetValue(r, out var p) ? p : null)).ToList();
+            u.Id, u.StockItem.Code, u.Name, u.Condition,
+            includeSerials ? u.SerialNumber : null,
+            includeCosts ? u.AcquisitionCost : null,
+            u.Status,
+            u.ReceiptId is Guid r && receiptPurchases.TryGetValue(r, out var p) ? p : null,
+            redactedFields)).ToList();
     }
 
-    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateCommand command, Guid actorId, bool includeSerials = true, CancellationToken cancellationToken = default) =>
-        (await CreateTrackedAsync(command, actorId, includeSerials, cancellationToken)).View;
-
-    /// <summary>Creates a supplier return while locking the target inventory unit and returning its prior status for cross-module compensation.</summary>
-    public async Task<(SupplierReturnView View, string? PreviousUnitStatus)> CreateTrackedAsync(SupplierReturnCreateCommand command, Guid actorId,
-        bool includeSerials = true, CancellationToken cancellationToken = default)
+    /// <summary>Returns the purchase id linked to a unit's receipt, or null if the unit did not come from a purchase receipt.</summary>
+    public async Task<Guid?> FindUnitPurchaseIdAsync(Guid unitId, CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(command.Reason))
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var receiptId = await db.Units.AsNoTracking()
+            .Where(u => u.Id == unitId)
+            .Select(u => u.ReceiptId)
+            .SingleOrDefaultAsync(cancellationToken);
+        if (receiptId is not Guid rid) return null;
+        return await db.Receipts.AsNoTracking()
+            .Where(r => r.Id == rid)
+            .Select(r => (Guid?)r.PurchaseId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<SupplierReturnView> CreateAsync(SupplierReturnCreateCommand command, Guid actorId,
+        bool includeSerials = true, CancellationToken cancellationToken = default, bool includeCosts = true) =>
+        (await CreateTrackedAsync(command, actorId, includeSerials, cancellationToken, includeCosts)).View;
+
+    /// <summary>Creates a supplier return while locking the target inventory unit and returning its prior status and unredacted refund amount for cross-module coordination.</summary>
+    public async Task<(SupplierReturnView View, string? PreviousUnitStatus, decimal RecordedRefundAmount)> CreateTrackedAsync(
+        SupplierReturnCreateCommand command, Guid actorId, bool includeSerials = true, CancellationToken cancellationToken = default,
+        bool includeCosts = true)
+    {
+        var reason = command.Reason?.Trim();
+        if (string.IsNullOrWhiteSpace(reason))
             throw new RetailException(400, "A return reason is required.");
+        if (reason.Length > 500)
+            throw new RetailException(400, "Return reason is too long (at most 500 characters).");
         var category = ReturnService.ValidateCategory(command.Category) ?? ReturnCategory.Damaged;
         var settlement = ValidateSettlement(command.Settlement);
         var refund = decimal.Round(command.RefundAmount, 2);
@@ -79,6 +154,10 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             throw new RetailException(400, "The refund amount cannot be negative.");
         if (settlement == SupplierReturnSettlement.RefundToAccount && refund <= 0)
             throw new RetailException(400, "A cash/account refund must be greater than zero.");
+        if (settlement == SupplierReturnSettlement.DeductFromOwed && refund <= 0)
+            throw new RetailException(400, "The deduction must be more than zero.");
+        if (settlement == SupplierReturnSettlement.CreditNote && refund <= 0)
+            throw new RetailException(400, "A credit note amount must be greater than zero.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -86,9 +165,10 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
         {
             string? itemCode = OrderRules.Optional(command.ItemCode, 64, "Item code");
             string? itemName = OrderRules.Optional(command.ItemName, 255, "Item name");
-            string? serial = OrderRules.Optional(command.SerialNumber, 128, "Serial number");
+            string? serial = OrderRules.Optional(command.SerialNumber, StockItemRules.MaxSerialLength, "Serial number");
             Guid? purchaseId = command.PurchaseId;
             string? previousUnitStatus = null;
+            InventoryUnit? lockedUnit = null;
 
             if (command.UnitId is Guid unitId)
             {
@@ -106,14 +186,20 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
                         .Where(r => r.Id == receiptId)
                         .Select(r => (Guid?)r.PurchaseId)
                         .FirstOrDefaultAsync(cancellationToken);
-                    if (purchaseId is Guid requestedPurchaseId && unitPurchaseId is Guid upid && requestedPurchaseId != upid)
+                    if (purchaseId is Guid requestedPurchaseId && (unitPurchaseId is null || requestedPurchaseId != unitPurchaseId))
                         throw new RetailException(400, "The selected unit does not belong to the chosen purchase.");
                     purchaseId ??= unitPurchaseId;
                 }
+                else if (purchaseId is not null)
+                {
+                    throw new RetailException(400, "The selected unit does not belong to the chosen purchase.");
+                }
                 previousUnitStatus = unit.Status;
+                // Keep unit.PartnerId intact to preserve financing history while removing the unit from active unsold stock.
                 unit.Status = UnitStatus.Returned;
                 unit.AssemblyId = null;
                 unit.RowVersion++;
+                lockedUnit = unit;
                 itemCode ??= unit.StockItem.Code;
                 itemName ??= unit.Name;
                 serial ??= unit.SerialNumber;
@@ -138,7 +224,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
                 Settlement = settlement,
                 RefundAmount = refund,
                 RefundAccountId = null,
-                Reason = command.Reason.Trim(),
+                Reason = reason,
                 Notes = OrderRules.Optional(command.Notes, 500, "Notes"),
                 CreatedByUserAccountId = actorId,
                 CreatedAtUtc = now
@@ -146,7 +232,8 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
 
             if (settlement == SupplierReturnSettlement.RefundToAccount && refund > 0)
             {
-                var reference = entity.PurchaseCode ?? entity.ItemCode ?? entity.SellerName;
+                var rawReference = entity.PurchaseCode ?? entity.ItemCode ?? entity.SellerName;
+                var reference = rawReference.Length <= 128 ? rawReference : rawReference[..128];
                 var accountId = await MoneyLedger.PostInAsync(db, command.RefundAccountId, MoneyAccountKind.Cash,
                     new MoneyEntry(MoneySource.SupplierRefund, entity.Id, refund, reference, entity.Reason,
                         BusinessDay.Of(now, businessZone), actorId, now), cancellationToken);
@@ -154,9 +241,51 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             }
 
             db.SupplierReturns.Add(entity);
+
+            // DEC-14: record append-only partner settlement for returned partner-financed units (no double profit reversal, no invented debt, CreditNote != cash).
+            if (lockedUnit?.PartnerId is Guid partnerId)
+            {
+                await db.LockPartnerAsync(partnerId, cancellationToken);
+                var partner = await db.Partners.AsNoTracking().SingleOrDefaultAsync(p => p.Id == partnerId, cancellationToken);
+                if (partner is not null)
+                {
+                    var priorSaleReversed = await db.PartnerEarnings.AsNoTracking()
+                        .AnyAsync(e => e.UnitId == lockedUnit.Id && e.Status == EarningStatus.Reversed, cancellationToken);
+                    var eval = PartnerReturnSettlementRules.Evaluate(
+                        lockedUnit.AcquisitionCost, refund, settlement, partner.LossSharingEnabled, priorSaleReversed);
+                    db.PartnerReturnSettlements.Add(new PartnerReturnSettlement
+                    {
+                        Id = Guid.CreateVersion7(),
+                        SupplierReturnId = entity.Id,
+                        PartnerId = partnerId,
+                        UnitId = lockedUnit.Id,
+                        AcquisitionCost = eval.AcquisitionCost,
+                        RecoveredAmount = eval.RecoveredAmount,
+                        VarianceAmount = eval.VarianceAmount,
+                        SettlementType = settlement,
+                        CashCollected = eval.CashCollected,
+                        LossSharingEnabled = partner.LossSharingEnabled,
+                        PartnerDebtCreated = eval.PartnerDebtCreated,
+                        PriorSaleEarningReversed = priorSaleReversed,
+                        OutcomeStatus = eval.OutcomeStatus,
+                        RequiresOwnerDecision = eval.RequiresOwnerDecision,
+                        Note = eval.Note,
+                        ActorUserAccountId = actorId,
+                        CreatedAtUtc = now
+                    });
+                }
+            }
+
+            // FUT-07: reverse PurchaseNetPercent commissions for THIS returned unit only (before payout -> Reversed; after payout -> ReversedAfterPayoutReview).
+            if (lockedUnit is not null)
+            {
+                await CommissionService.ReversePurchaseCommissionsForSupplierReturnInTxAsync(
+                    db, entity.Id, lockedUnit.Id, actorId, now, cancellationToken);
+            }
+
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
-            return (Map(entity, includeSerials), previousUnitStatus);
+            return (Map(entity, includeCosts, includeSerials), previousUnitStatus, entity.RefundAmount);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -180,6 +309,13 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
                     unit.RowVersion++;
                 }
             }
+            var partnerSettlements = await db.PartnerReturnSettlements
+                .Where(s => s.SupplierReturnId == returnId)
+                .ToListAsync(cancellationToken);
+            if (partnerSettlements.Count > 0) db.PartnerReturnSettlements.RemoveRange(partnerSettlements);
+
+            await CommissionService.UndoCommissionReversalsForFailedReturnInTxAsync(db, returnId, cancellationToken);
+
             db.SupplierReturns.Remove(entity);
             await db.SaveChangesAsync(cancellationToken);
             await transaction.CommitAsync(cancellationToken);
@@ -187,7 +323,7 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    private static string ValidateSettlement(string? settlement)
+    public static string ValidateSettlement(string? settlement)
     {
         if (string.IsNullOrWhiteSpace(settlement)) return SupplierReturnSettlement.RefundToAccount;
         var trimmed = settlement.Trim();
@@ -196,7 +332,91 @@ public sealed class SupplierReturnService(IDbContextFactory<RetailDbContext> con
             : throw new RetailException(400, "Settlement must be DeductFromOwed, RefundToAccount, or CreditNote.");
     }
 
-    private static SupplierReturnView Map(SupplierReturn e, bool includeSerials = true) => new(e.Id, e.SellerId, e.SellerName, e.PurchaseId,
-        e.PurchaseCode, e.UnitId, e.ItemCode, e.ItemName, includeSerials ? e.SerialNumber : null, e.Category, e.Settlement, e.RefundAmount,
-        e.RefundAccountId, e.Reason, e.Notes, e.CreatedByUserAccountId, e.CreatedAtUtc);
+    private IQueryable<SupplierReturn> ApplyFilters(IQueryable<SupplierReturn> source, SupplierReturnQuery query)
+    {
+        if (query.From is DateOnly f && query.To is DateOnly t && t < f)
+            throw new RetailException(400, "The end date cannot be earlier than the start date.");
+        if (query.SellerId is Guid sid) source = source.Where(item => item.SellerId == sid);
+        if (query.PurchaseId is Guid pid) source = source.Where(item => item.PurchaseId == pid);
+        if (!string.IsNullOrWhiteSpace(query.Category))
+        {
+            var cat = ReturnService.ValidateCategory(query.Category);
+            if (cat is not null) source = source.Where(item => item.Category == cat);
+        }
+        if (!string.IsNullOrWhiteSpace(query.Settlement))
+        {
+            var settlement = ValidateSettlement(query.Settlement);
+            source = source.Where(item => item.Settlement == settlement);
+        }
+        if (query.From is DateOnly from)
+        {
+            var (fromUtc, _) = BusinessDay.Range(from, from, businessZone);
+            source = source.Where(item => item.CreatedAtUtc >= fromUtc);
+        }
+        if (query.To is DateOnly to)
+        {
+            var (_, toUtc) = BusinessDay.Range(to, to, businessZone);
+            source = source.Where(item => item.CreatedAtUtc < toUtc);
+        }
+        return source;
+    }
+
+    private static async Task<SupplierReturnTotalsView> ComputeTotalsAsync(IQueryable<SupplierReturn> query, bool includeCosts,
+        CancellationToken cancellationToken)
+    {
+        var grouped = await query
+            .GroupBy(item => item.Settlement)
+            .Select(g => new
+            {
+                Settlement = g.Key,
+                Count = g.Count(),
+                Total = g.Sum(x => (decimal?)x.RefundAmount) ?? 0m
+            })
+            .ToListAsync(cancellationToken);
+
+        int refundCount = 0, deductCount = 0, creditCount = 0;
+        decimal refundTotal = 0m, deductTotal = 0m, creditTotal = 0m;
+        foreach (var row in grouped)
+        {
+            switch (row.Settlement)
+            {
+                case SupplierReturnSettlement.RefundToAccount:
+                    refundCount = row.Count;
+                    refundTotal = decimal.Round(row.Total, 2);
+                    break;
+                case SupplierReturnSettlement.DeductFromOwed:
+                    deductCount = row.Count;
+                    deductTotal = decimal.Round(row.Total, 2);
+                    break;
+                case SupplierReturnSettlement.CreditNote:
+                    creditCount = row.Count;
+                    creditTotal = decimal.Round(row.Total, 2);
+                    break;
+            }
+        }
+        var totalCount = refundCount + deductCount + creditCount;
+        var totalAmount = decimal.Round(refundTotal + deductTotal + creditTotal, 2);
+        return new SupplierReturnTotalsView(
+            totalCount,
+            includeCosts ? totalAmount : null,
+            refundCount,
+            includeCosts ? refundTotal : null,
+            deductCount,
+            includeCosts ? deductTotal : null,
+            creditCount,
+            includeCosts ? creditTotal : null,
+            includeCosts ? EmptyRedacted : TotalsCostRedacted);
+    }
+
+    private static SupplierReturnView Map(SupplierReturn e, bool includeCosts, bool includeSerials)
+    {
+        List<string> redacted = [];
+        if (!includeCosts) redacted.Add("refundAmount");
+        if (!includeSerials) redacted.Add("serialNumber");
+        return new(e.Id, e.SellerId, e.SellerName, e.PurchaseId, e.PurchaseCode, e.UnitId, e.ItemCode, e.ItemName,
+            includeSerials ? e.SerialNumber : null, e.Category, e.Settlement,
+            includeCosts ? e.RefundAmount : null,
+            e.RefundAccountId, e.Reason, e.Notes, e.CreatedByUserAccountId, e.CreatedAtUtc,
+            redacted.Count == 0 ? EmptyRedacted : redacted);
+    }
 }

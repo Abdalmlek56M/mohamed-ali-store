@@ -20,6 +20,7 @@ internal static class StockItemFactory
         if (line.AcquisitionCost < 0) throw new RetailException(400, "Acquisition cost cannot be negative.");
         await PartnerFinancing.EnsureAsync(db, line.PartnerId, line.PartnerPercentOverride, cancellationToken);
         var items = new List<StockItem>();
+        var serialIndex = 0;
         foreach (var unitCount in StockItemRules.UnitsPerItem(condition, line.Quantity))
         {
             var item = new StockItem
@@ -46,6 +47,9 @@ internal static class StockItemFactory
             };
             await StockItemSlugs.AssignAsync(db, item, cancellationToken);
             for (var index = 0; index < unitCount; index++)
+            {
+                var serial = ResolveSerial(line, serialIndex, unitCount == 1 && line.Quantity == 1);
+                serialIndex++;
                 item.Units.Add(new InventoryUnit
                 {
                     Id = Guid.CreateVersion7(),
@@ -53,7 +57,7 @@ internal static class StockItemFactory
                     ProductId = line.ProductId,
                     Name = modelName,
                     Condition = condition,
-                    SerialNumber = unitCount == 1 && line.Quantity == 1 ? line.SerialNumber?.Trim() : null,
+                    SerialNumber = serial,
                     SourceName = source.SourceName?.Trim(),
                     SourceType = source.SourceType?.Trim(),
                     PurchaseKind = source.PurchaseKind?.Trim(),
@@ -63,9 +67,11 @@ internal static class StockItemFactory
                     PartnerId = line.PartnerId,
                     Status = UnitStatus.Available,
                     ReceiptId = receiptId,
+                    PurchaseLineId = line.PurchaseLineId,
                     ReceivedAtUtc = now,
                     CreatedAtUtc = now
                 });
+            }
             db.StockItems.Add(item);
             items.Add(item);
         }
@@ -89,7 +95,7 @@ internal static class StockItemFactory
                 ProductId = line.ProductId,
                 Name = lot.ModelName,
                 Condition = lot.Condition,
-                SerialNumber = line.Quantity == 1 ? line.SerialNumber?.Trim() : null,
+                SerialNumber = ResolveSerial(line, index, line.Quantity == 1),
                 SourceName = source.SourceName?.Trim(),
                 SourceType = source.SourceType?.Trim(),
                 PurchaseKind = source.PurchaseKind?.Trim(),
@@ -99,8 +105,20 @@ internal static class StockItemFactory
                 PartnerId = line.PartnerId,
                 Status = UnitStatus.Available,
                 ReceiptId = receiptId,
+                PurchaseLineId = line.PurchaseLineId,
                 ReceivedAtUtc = now,
                 CreatedAtUtc = now
             });
+    }
+
+    private static string? ResolveSerial(ReceiptLine line, int index, bool allowSingleFallback)
+    {
+        if (line.SerialNumbers is { Count: > 0 } list)
+        {
+            if (index >= list.Count) return null;
+            var candidate = list[index]?.Trim();
+            return string.IsNullOrEmpty(candidate) ? null : candidate;
+        }
+        return allowSingleFallback ? (string.IsNullOrWhiteSpace(line.SerialNumber) ? null : line.SerialNumber.Trim()) : null;
     }
 }

@@ -16,8 +16,7 @@ public static class CustomerRequestRules
 
     public static CustomerRequestDraft CheckSubmission(CustomerRequestSubmission request, DateOnly today)
     {
-        var type = CustomerRequestType.All.FirstOrDefault(value =>
-                string.Equals(value, request.Type?.Trim(), StringComparison.OrdinalIgnoreCase))
+        var type = NormalizeType(request.Type)
             ?? throw new StorefrontException(400, "Request type is not valid.");
         // "Notify me" is one phone field on the product page: a guest's name is optional there (empty when not given).
         var name = type == CustomerRequestType.NotifyMe && string.IsNullOrWhiteSpace(request.Name)
@@ -40,9 +39,8 @@ public static class CustomerRequestRules
             CustomerRequestType.NotifyMe => model is null && item is null
                 ? throw new StorefrontException(400, "Enter the item code or the model.")
                 : common with { ModelName = model, ItemCode = item, Condition = NotifyMeRules.CheckCondition(request.Condition) },
-            CustomerRequestType.Support => common with { Message = LongMessage(message), ItemCode = item },
             CustomerRequestType.Contact => common with { Message = LongMessage(message), Subject = Optional(request.Subject, 200, "Subject") },
-            CustomerRequestType.Complaint or CustomerRequestType.Suggestion => common with
+            CustomerRequestType.Support or CustomerRequestType.Complaint or CustomerRequestType.Suggestion => common with
             {
                 Message = LongMessage(message), Subject = Optional(request.Subject, 200, "Subject"), ItemCode = item
             },
@@ -55,7 +53,13 @@ public static class CustomerRequestRules
 
     /// <summary>Requests that belong to the services offer; customers can send them only while <c>ServicesEnabled</c> is on.</summary>
     public static bool ServiceOffer(string? type) =>
-        type is CustomerRequestType.Sell or CustomerRequestType.TradeIn or CustomerRequestType.Upgrade or CustomerRequestType.Service;
+        NormalizeType(type) is CustomerRequestType.Sell or CustomerRequestType.TradeIn or CustomerRequestType.Upgrade or CustomerRequestType.Service;
+
+    private static string? NormalizeType(string? type)
+    {
+        var trimmed = type?.Trim();
+        return CustomerRequestType.All.FirstOrDefault(value => string.Equals(value, trimmed, StringComparison.OrdinalIgnoreCase));
+    }
 
     public static bool OffersAllowed(string type) =>
         type is CustomerRequestType.Sell or CustomerRequestType.TradeIn or CustomerRequestType.Upgrade;

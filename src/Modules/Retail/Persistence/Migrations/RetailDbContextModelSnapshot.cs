@@ -271,11 +271,317 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.ToTable("blacklist_entries", (string)null);
                 });
 
+            modelBuilder.Entity("HardwareStore.Modules.Retail.CommissionBeneficiary", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(160)
+                        .HasColumnType("character varying(160)")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<string>("Phone")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("phone");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("row_version");
+
+                    b.Property<DateTimeOffset>("UpdatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at_utc");
+
+                    b.Property<Guid?>("UserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_account_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_commission_beneficiaries_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_commission_beneficiaries_name");
+
+                    b.HasIndex("UserAccountId")
+                        .HasDatabaseName("ix_commission_beneficiaries_user")
+                        .HasFilter("user_account_id IS NOT NULL");
+
+                    b.ToTable("commission_beneficiaries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_commission_beneficiaries_kind", "kind IN ('Employee','Broker')");
+                        });
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.CommissionLedgerEntry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_account_id");
+
+                    b.Property<Guid>("AgreementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("agreement_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("basis");
+
+                    b.Property<decimal>("BasisAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("basis_amount");
+
+                    b.Property<Guid>("BeneficiaryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beneficiary_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("EntryType")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("entry_type");
+
+                    b.Property<decimal?>("FixedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("fixed_amount");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid?>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<decimal>("PaidAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("paid_amount");
+
+                    b.Property<Guid?>("PurchaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_id");
+
+                    b.Property<Guid?>("PurchaseLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_line_id");
+
+                    b.Property<decimal?>("RatePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("rate_percent");
+
+                    b.Property<Guid?>("ReversedEntryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reversed_entry_id");
+
+                    b.Property<decimal>("ReversedPaidAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasDefaultValue(0m)
+                        .HasColumnName("reversed_paid_amount");
+
+                    b.Property<Guid>("SourceEventId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("source_event_id");
+
+                    b.Property<string>("SourceEventType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("source_event_type");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AgreementId")
+                        .HasDatabaseName("ix_commission_ledger_agreement");
+
+                    b.HasIndex("BeneficiaryId")
+                        .HasDatabaseName("ix_commission_ledger_beneficiary");
+
+                    b.HasIndex("SourceEventId")
+                        .HasDatabaseName("ix_commission_ledger_source");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_commission_ledger_unit");
+
+                    b.HasIndex("BeneficiaryId", "CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_commission_ledger_beneficiary_payable")
+                        .HasFilter("entry_type = 'Accrual' AND status = 'Accrued'");
+
+                    b.HasIndex("AgreementId", "UnitId", "EntryType", "SourceEventId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_commission_ledger_idempotency")
+                        .HasFilter("unit_id IS NOT NULL");
+
+                    b.ToTable("commission_ledger_entries", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_commission_ledger_basis", "basis IN ('PurchaseNetPercent','PurchaseProfitPercent','SaleFixedAmount','SaleNetPercent')");
+
+                            t.HasCheckConstraint("ck_commission_ledger_paid", "paid_amount >= 0");
+
+                            t.HasCheckConstraint("ck_commission_ledger_reversed_paid", "reversed_paid_amount >= 0");
+
+                            t.HasCheckConstraint("ck_commission_ledger_source", "source_event_type IN ('PurchaseReceipt','SupplierReturn','OrderCompleted','CustomerReturn')");
+
+                            t.HasCheckConstraint("ck_commission_ledger_status", "status IN ('Accrued','Paid','Reversed','ReversedAfterPayoutReview')");
+
+                            t.HasCheckConstraint("ck_commission_ledger_type", "entry_type IN ('Accrual','Reversal')");
+                        });
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.CommissionPayout", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<Guid>("BeneficiaryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beneficiary_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("method");
+
+                    b.Property<Guid>("MoneyAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("money_account_id");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<DateOnly>("OccurredOn")
+                        .HasColumnType("date")
+                        .HasColumnName("occurred_on");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)")
+                        .HasColumnName("reference");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BeneficiaryId")
+                        .HasDatabaseName("ix_commission_payouts_beneficiary");
+
+                    b.HasIndex("MoneyAccountId")
+                        .HasDatabaseName("ix_commission_payouts_account");
+
+                    b.HasIndex("BeneficiaryId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_commission_payouts_beneficiary_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.HasIndex("BeneficiaryId", "OccurredOn", "CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_commission_payouts_beneficiary_occurred");
+
+                    b.ToTable("commission_payouts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_commission_payouts_amount", "amount > 0");
+
+                            t.HasCheckConstraint("ck_commission_payouts_method", "method IN ('Cash','InstaPay','Wallet','BankTransfer')");
+                        });
+                });
+
             modelBuilder.Entity("HardwareStore.Modules.Retail.Coupon", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid")
                         .HasColumnName("id");
+
+                    b.Property<bool>("AllowWithOffers")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("allow_with_offers");
 
                     b.Property<string>("Code")
                         .IsRequired()
@@ -465,6 +771,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("character varying(32)")
                         .HasColumnName("purchase_kind");
 
+                    b.Property<Guid?>("PurchaseLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_line_id");
+
                     b.Property<Guid?>("ReceiptId")
                         .HasColumnType("uuid")
                         .HasColumnName("receipt_id");
@@ -510,6 +820,13 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.HasIndex("PartnerId")
                         .HasDatabaseName("ix_inventory_units_partner");
 
+                    b.HasIndex("PurchaseLineId")
+                        .HasDatabaseName("ix_inventory_units_purchase_line");
+
+                    b.HasIndex("ReceiptId")
+                        .HasDatabaseName("ix_inventory_units_receipt")
+                        .HasFilter("receipt_id IS NOT NULL");
+
                     b.HasIndex("SerialNumber")
                         .HasDatabaseName("ix_inventory_units_serial");
 
@@ -545,6 +862,14 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.Property<DateTimeOffset>("IssuedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("issued_at_utc");
+
+                    b.Property<string>("IssuerSnapshot")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("issuer_snapshot");
+
+                    b.Property<DateTimeOffset?>("IssuerSnapshotCapturedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("issuer_snapshot_captured_at_utc");
 
                     b.Property<string>("Number")
                         .IsRequired()
@@ -601,6 +926,125 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.ToTable("invoice_counters", (string)null);
 
                     b.HasAnnotation("Mas:AuditExcluded", true);
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.ItemCommissionAgreement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("Basis")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("basis");
+
+                    b.Property<Guid>("BeneficiaryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("beneficiary_id");
+
+                    b.Property<string>("CancelIdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("cancel_idempotency_key");
+
+                    b.Property<DateTimeOffset?>("CancelledAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("cancelled_at_utc");
+
+                    b.Property<Guid?>("CancelledByUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("cancelled_by_user_account_id");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<Guid>("CreatedByUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_user_account_id");
+
+                    b.Property<decimal?>("FixedAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("fixed_amount");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("notes");
+
+                    b.Property<Guid?>("PurchaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_id");
+
+                    b.Property<Guid?>("PurchaseLineId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_line_id");
+
+                    b.Property<decimal?>("RatePercent")
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasColumnName("rate_percent");
+
+                    b.Property<long>("RowVersion")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasDefaultValue(1L)
+                        .HasColumnName("row_version");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid?>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BeneficiaryId")
+                        .HasDatabaseName("ix_item_commission_agreements_beneficiary");
+
+                    b.HasIndex("IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_item_commission_agreements_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.HasIndex("PurchaseId")
+                        .HasDatabaseName("ix_item_commission_agreements_purchase");
+
+                    b.HasIndex("PurchaseLineId")
+                        .HasDatabaseName("ix_item_commission_agreements_line");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_item_commission_agreements_unit");
+
+                    b.HasIndex("PurchaseId", "Status")
+                        .HasDatabaseName("ix_item_commission_agreements_purchase_status");
+
+                    b.HasIndex("BeneficiaryId", "CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_item_commission_agreements_beneficiary_created");
+
+                    b.ToTable("item_commission_agreements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_item_commission_agreements_basis", "basis IN ('PurchaseNetPercent','PurchaseProfitPercent','SaleFixedAmount','SaleNetPercent')");
+
+                            t.HasCheckConstraint("ck_item_commission_agreements_status", "status IN ('Active','Cancelled')");
+
+                            t.HasCheckConstraint("ck_item_commission_agreements_target", "purchase_line_id IS NOT NULL OR unit_id IS NOT NULL");
+
+                            t.HasCheckConstraint("ck_item_commission_agreements_terms", "(basis = 'SaleFixedAmount' AND fixed_amount > 0 AND rate_percent IS NULL) OR (basis <> 'SaleFixedAmount' AND rate_percent > 0 AND rate_percent <= 100 AND fixed_amount IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("HardwareStore.Modules.Retail.MoneyAccount", b =>
@@ -682,6 +1126,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("amount");
 
+                    b.Property<Guid?>("CommissionReversalId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("commission_reversal_id");
+
                     b.Property<DateTimeOffset>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
@@ -712,6 +1160,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CommissionReversalId")
+                        .HasDatabaseName("ix_money_commission_reversal")
+                        .HasFilter("commission_reversal_id IS NOT NULL");
+
                     b.HasIndex("AccountId", "OccurredOn")
                         .HasDatabaseName("ix_money_movements_account_date");
 
@@ -721,6 +1173,8 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.ToTable("money_movements", null, t =>
                         {
+                            t.HasCheckConstraint("ck_money_commission_recovery", "(source = 'CommissionRecovery' AND commission_reversal_id IS NOT NULL AND amount > 0) OR (source <> 'CommissionRecovery' AND commission_reversal_id IS NULL)");
+
                             t.HasCheckConstraint("ck_money_movements_amount", "amount <> 0");
                         });
                 });
@@ -809,9 +1263,42 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("net_profit");
 
+                    b.Property<DateTimeOffset?>("OfferAppliedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("offer_applied_at_utc");
+
+                    b.Property<decimal?>("OfferDiscountAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("offer_discount_amount");
+
+                    b.Property<Guid?>("OfferId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("offer_id");
+
+                    b.Property<string>("OfferTitleArSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("offer_title_ar_snapshot");
+
+                    b.Property<string>("OfferTitleEnSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)")
+                        .HasColumnName("offer_title_en_snapshot");
+
+                    b.Property<decimal?>("OfferUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("offer_unit_price");
+
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid")
                         .HasColumnName("order_id");
+
+                    b.Property<decimal?>("OriginalUnitPrice")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("original_unit_price");
 
                     b.Property<int>("Quantity")
                         .HasColumnType("integer")
@@ -842,9 +1329,18 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("OfferId")
+                        .HasDatabaseName("ix_order_items_offer_id")
+                        .HasFilter("offer_id IS NOT NULL");
+
                     b.HasIndex("OrderId");
 
-                    b.ToTable("order_items", (string)null);
+                    b.ToTable("order_items", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_items_offer_snapshot", "(offer_unit_price IS NULL AND offer_discount_amount IS NULL AND offer_id IS NULL AND offer_applied_at_utc IS NULL) OR (offer_unit_price IS NOT NULL AND offer_unit_price > 0 AND offer_discount_amount IS NOT NULL AND offer_discount_amount > 0 AND offer_applied_at_utc IS NOT NULL)");
+
+                            t.HasCheckConstraint("ck_order_items_original_price", "original_unit_price IS NULL OR original_unit_price >= 0");
+                        });
                 });
 
             modelBuilder.Entity("HardwareStore.Modules.Retail.OrderItemComponent", b =>
@@ -873,6 +1369,19 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("discount_amount");
 
+                    b.Property<string>("MissingSerialReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("missing_serial_reason");
+
+                    b.Property<DateTimeOffset?>("MissingSerialRecordedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("missing_serial_recorded_at_utc");
+
+                    b.Property<Guid?>("MissingSerialRecordedByUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("missing_serial_recorded_by_user_account_id");
+
                     b.Property<decimal>("NetProfit")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
@@ -882,10 +1391,27 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("order_item_id");
 
+                    b.Property<string>("PartSnapshot")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("part_snapshot");
+
+                    b.Property<DateTimeOffset?>("PartSnapshotCapturedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("part_snapshot_captured_at_utc");
+
                     b.Property<decimal>("RevenueAmount")
                         .HasPrecision(18, 2)
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("revenue_amount");
+
+                    b.Property<string>("SerialNumberSnapshot")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("serial_number_snapshot");
+
+                    b.Property<DateTimeOffset?>("SerialSnapshotCapturedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("serial_snapshot_captured_at_utc");
 
                     b.Property<Guid>("UnitId")
                         .HasColumnType("uuid")
@@ -931,6 +1457,11 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at_utc");
 
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
                     b.Property<string>("Method")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -956,9 +1487,71 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.HasIndex("OrderId");
 
+                    b.HasIndex("OrderId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_order_payments_order_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
                     b.ToTable("order_payments", null, t =>
                         {
                             t.HasCheckConstraint("ck_order_payments_amount", "amount > 0");
+                        });
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.OrderPreDeliveryRefund", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ActorUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_account_id");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("amount");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
+                    b.Property<Guid>("MoneyAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("money_account_id");
+
+                    b.Property<Guid>("OrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MoneyAccountId")
+                        .HasDatabaseName("ix_order_pre_delivery_refunds_account");
+
+                    b.HasIndex("OrderId")
+                        .HasDatabaseName("ix_order_pre_delivery_refunds_order");
+
+                    b.HasIndex("OrderId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_order_pre_delivery_refunds_order_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.ToTable("order_pre_delivery_refunds", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_pre_delivery_refunds_amount", "amount > 0");
                         });
                 });
 
@@ -1376,6 +1969,105 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.ToTable("partner_earnings", (string)null);
                 });
 
+            modelBuilder.Entity("HardwareStore.Modules.Retail.PartnerReturnSettlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<decimal>("AcquisitionCost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("acquisition_cost");
+
+                    b.Property<Guid>("ActorUserAccountId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("actor_user_account_id");
+
+                    b.Property<bool>("CashCollected")
+                        .HasColumnType("boolean")
+                        .HasColumnName("cash_collected");
+
+                    b.Property<DateTimeOffset>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at_utc");
+
+                    b.Property<bool>("LossSharingEnabled")
+                        .HasColumnType("boolean")
+                        .HasColumnName("loss_sharing_enabled");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("note");
+
+                    b.Property<string>("OutcomeStatus")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)")
+                        .HasColumnName("outcome_status");
+
+                    b.Property<decimal>("PartnerDebtCreated")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("partner_debt_created");
+
+                    b.Property<Guid>("PartnerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("partner_id");
+
+                    b.Property<bool>("PriorSaleEarningReversed")
+                        .HasColumnType("boolean")
+                        .HasColumnName("prior_sale_earning_reversed");
+
+                    b.Property<decimal>("RecoveredAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("recovered_amount");
+
+                    b.Property<bool>("RequiresOwnerDecision")
+                        .HasColumnType("boolean")
+                        .HasColumnName("requires_owner_decision");
+
+                    b.Property<string>("SettlementType")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("settlement_type");
+
+                    b.Property<Guid>("SupplierReturnId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("supplier_return_id");
+
+                    b.Property<Guid>("UnitId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("unit_id");
+
+                    b.Property<decimal>("VarianceAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)")
+                        .HasColumnName("variance_amount");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PartnerId")
+                        .HasDatabaseName("ix_partner_return_settlements_partner");
+
+                    b.HasIndex("SupplierReturnId")
+                        .IsUnique()
+                        .HasDatabaseName("ux_partner_return_settlements_return");
+
+                    b.HasIndex("UnitId")
+                        .HasDatabaseName("ix_partner_return_settlements_unit");
+
+                    b.ToTable("partner_return_settlements", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_partner_return_settlements_amounts", "acquisition_cost >= 0 AND recovered_amount >= 0 AND partner_debt_created >= 0");
+
+                            t.HasCheckConstraint("ck_partner_return_settlements_outcome", "outcome_status IN ('PendingCreditRealization','FinancingReversedPendingPayoutTiming','LossWithoutAgreementNoPartnerDebt','LossPendingOwnerSplitDecision')");
+                        });
+                });
+
             modelBuilder.Entity("HardwareStore.Modules.Retail.PartnerSettlement", b =>
                 {
                     b.Property<Guid>("Id")
@@ -1440,6 +2132,15 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
+                    b.Property<int>("BatchNumber")
+                        .HasColumnType("integer")
+                        .HasColumnName("batch_number");
+
+                    b.Property<string>("IdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("idempotency_key");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)")
@@ -1460,10 +2161,17 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("PurchaseId")
-                        .IsUnique()
-                        .HasDatabaseName("ux_purchase_receipts_draft");
+                        .HasDatabaseName("ix_purchase_receipts_purchase");
 
-                    b.ToTable("purchase_receipts", (string)null);
+                    b.HasIndex("PurchaseId", "IdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_purchase_receipts_purchase_idempotency")
+                        .HasFilter("idempotency_key IS NOT NULL");
+
+                    b.ToTable("purchase_receipts", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_purchase_receipts_batch", "batch_number >= 1");
+                        });
                 });
 
             modelBuilder.Entity("HardwareStore.Modules.Retail.RecurringExpense", b =>
@@ -1928,6 +2636,10 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("numeric(18,2)")
                         .HasColumnName("price");
 
+                    b.Property<string>("PriceLabels")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("price_labels");
+
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid")
                         .HasColumnName("product_id");
@@ -1993,6 +2705,11 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.HasIndex("Slug")
                         .IsUnique()
                         .HasDatabaseName("ux_stock_items_slug");
+
+                    b.HasIndex("CreatedAtUtc", "Id")
+                        .IsDescending()
+                        .HasDatabaseName("ix_stock_items_public_recent")
+                        .HasFilter("NOT is_hidden AND photo_count >= 3");
 
                     b.HasIndex("IsHidden", "Condition", "CategoryId")
                         .HasDatabaseName("ix_stock_items_listing");
@@ -2205,6 +2922,16 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasColumnType("character varying(16)")
                         .HasColumnName("channel");
 
+                    b.Property<string>("CheckoutIdempotencyKey")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("checkout_idempotency_key");
+
+                    b.Property<string>("CheckoutRequestHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("checkout_request_hash");
+
                     b.Property<string>("CouponCode")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)")
@@ -2336,6 +3063,14 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
                         .HasColumnName("phone_number");
+
+                    b.Property<Guid?>("PosSupplierId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pos_supplier_id");
+
+                    b.Property<Guid?>("PosSupplierPersonId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("pos_supplier_person_id");
 
                     b.Property<DateTimeOffset?>("RatedAtUtc")
                         .HasColumnType("timestamp with time zone")
@@ -2479,12 +3214,21 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CheckoutIdempotencyKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_store_orders_checkout_idempotency")
+                        .HasFilter("checkout_idempotency_key IS NOT NULL");
+
                     b.HasIndex("CouponId")
                         .HasDatabaseName("ix_store_orders_coupon")
                         .HasFilter("coupon_id IS NOT NULL");
 
                     b.HasIndex("PhoneNumber")
                         .HasDatabaseName("ix_store_orders_phone");
+
+                    b.HasIndex("PosSupplierPersonId")
+                        .HasDatabaseName("ix_store_orders_pos_supplier_person")
+                        .HasFilter("pos_supplier_person_id IS NOT NULL");
 
                     b.HasIndex("Reference")
                         .IsUnique()
@@ -2599,6 +3343,12 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
 
                     b.HasIndex("SellerId")
                         .HasDatabaseName("ix_supplier_returns_seller");
+
+                    b.HasIndex("CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_supplier_returns_created");
+
+                    b.HasIndex("SellerId", "CreatedAtUtc", "Id")
+                        .HasDatabaseName("ix_supplier_returns_seller_created");
 
                     b.ToTable("supplier_returns", null, t =>
                         {
@@ -2798,6 +3548,36 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.Navigation("Unit");
                 });
 
+            modelBuilder.Entity("HardwareStore.Modules.Retail.CommissionLedgerEntry", b =>
+                {
+                    b.HasOne("HardwareStore.Modules.Retail.ItemCommissionAgreement", null)
+                        .WithMany()
+                        .HasForeignKey("AgreementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HardwareStore.Modules.Retail.CommissionBeneficiary", null)
+                        .WithMany()
+                        .HasForeignKey("BeneficiaryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.CommissionPayout", b =>
+                {
+                    b.HasOne("HardwareStore.Modules.Retail.CommissionBeneficiary", null)
+                        .WithMany()
+                        .HasForeignKey("BeneficiaryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HardwareStore.Modules.Retail.MoneyAccount", null)
+                        .WithMany()
+                        .HasForeignKey("MoneyAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("HardwareStore.Modules.Retail.InventoryUnit", b =>
                 {
                     b.HasOne("HardwareStore.Modules.Retail.Partner", null)
@@ -2814,6 +3594,15 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.Navigation("StockItem");
                 });
 
+            modelBuilder.Entity("HardwareStore.Modules.Retail.ItemCommissionAgreement", b =>
+                {
+                    b.HasOne("HardwareStore.Modules.Retail.CommissionBeneficiary", null)
+                        .WithMany()
+                        .HasForeignKey("BeneficiaryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("HardwareStore.Modules.Retail.MoneyMovement", b =>
                 {
                     b.HasOne("HardwareStore.Modules.Retail.MoneyAccount", null)
@@ -2821,6 +3610,11 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .HasForeignKey("AccountId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("HardwareStore.Modules.Retail.CommissionLedgerEntry", null)
+                        .WithMany()
+                        .HasForeignKey("CommissionReversalId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("HardwareStore.Modules.Retail.OrderEvent", b =>
@@ -2868,6 +3662,21 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("HardwareStore.Modules.Retail.OrderPreDeliveryRefund", b =>
+                {
+                    b.HasOne("HardwareStore.Modules.Retail.MoneyAccount", null)
+                        .WithMany()
+                        .HasForeignKey("MoneyAccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HardwareStore.Modules.Retail.StoreOrder", null)
+                        .WithMany("PreDeliveryRefunds")
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("HardwareStore.Modules.Retail.PartnerAdjustment", b =>
                 {
                     b.HasOne("HardwareStore.Modules.Retail.Partner", null)
@@ -2891,6 +3700,21 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.HasOne("HardwareStore.Modules.Retail.Partner", null)
                         .WithMany()
                         .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("HardwareStore.Modules.Retail.PartnerReturnSettlement", b =>
+                {
+                    b.HasOne("HardwareStore.Modules.Retail.Partner", null)
+                        .WithMany()
+                        .HasForeignKey("PartnerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("HardwareStore.Modules.Retail.SupplierReturn", null)
+                        .WithMany()
+                        .HasForeignKey("SupplierReturnId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });
@@ -2999,6 +3823,8 @@ namespace HardwareStore.Modules.Retail.Persistence.Migrations
                     b.Navigation("Items");
 
                     b.Navigation("Payments");
+
+                    b.Navigation("PreDeliveryRefunds");
                 });
 #pragma warning restore 612, 618
         }

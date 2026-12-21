@@ -19,6 +19,7 @@ import type { Brand } from "../brands/brands-api";
 import type { StockItem } from "../inventory/inventory-api";
 import { PurchaseLines, newLineKey } from "./PurchaseLines";
 import { PurchasePayment } from "./PurchasePayment";
+import { PurchaseCommissions } from "../commissions/PurchaseCommissions";
 import { SellerPaymentCard } from "./SellerPaymentCard";
 import { SellerPicker } from "./SellerPicker";
 import type { Governorate } from "./SellerFormCard";
@@ -161,17 +162,17 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
   const firstFour = missingLabels.slice(0, 4);
   const items = firstFour.join(t("missing.separator")) + (missingLabels.length > 4 ? ` ${t("missing.more", { count: missingLabels.length - 4 })}` : "");
 
-  const isAr = locale === "ar";
+  const steps = useTranslations("admin.purchases.steps");
   const sellerDone = Boolean(form.sellerId);
   const typeDone = form.kind !== "FullPc" || form.buildName.trim().length > 0;
   const linesDone = form.lines.length > 0 && form.lines.every((l) => l.modelName.trim().length > 0 && Number(l.unitCost) > 0);
   const paymentDone = !missing.some((m) => m.line === null && m.field !== "sellerId" && m.field !== "buildName");
 
   const stages = [
-    { id: "purchase-step-seller", num: 1, label: isAr ? "المورد" : "Seller", done: sellerDone },
-    { id: "purchase-step-type", num: 2, label: isAr ? "نوع التوريد" : "Intake Type", done: typeDone },
-    { id: "purchase-step-lines", num: 3, label: isAr ? `القطع (${form.lines.length})` : `Items (${form.lines.length})`, done: linesDone },
-    { id: "purchase-step-payment", num: 4, label: isAr ? "الدفع والاستلام" : "Payment", done: paymentDone && linesDone }
+    { id: "purchase-step-seller", num: 1, label: steps("seller"), done: sellerDone },
+    { id: "purchase-step-type", num: 2, label: steps("kind"), done: typeDone },
+    { id: "purchase-step-lines", num: 3, label: steps("items", { count: form.lines.length }), done: linesDone },
+    { id: "purchase-step-payment", num: 4, label: steps("payment"), done: paymentDone && linesDone }
   ];
 
   function jumpToStage(stageId: string) {
@@ -185,7 +186,7 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
     <>
       {!readOnly ? (
         <nav
-          aria-label={isAr ? "مراحل فاتورة الشراء" : "Purchase steps"}
+          aria-label={steps("label")}
           className="grid grid-cols-2 gap-2 rounded-2xl border border-border/70 bg-surface p-2.5 shadow-2xs sm:grid-cols-4"
         >
           {stages.map((stage) => (
@@ -251,6 +252,7 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
           />
         </div>
       </fieldset>
+      {purchase && <PurchaseCommissions purchase={purchase} dirty={dirty} />}
       {purchase ? <SellerPaymentCard purchase={purchase} onUpdated={onUpdated} onStale={onStale} /> : null}
       <FormMessage message={submit.errors.general ?? error("lines") ?? error("sellerId") ?? null} />
       {submitted && missing.length > 0 ? (
@@ -260,7 +262,7 @@ export function PurchaseForm({ purchase, today, lookups, onUpdated, onReceived, 
       ) : null}
       {readOnly ? null : (
         <PurchaseActions
-          purchase={purchase} form={form} onValidate={validate} submit={submit}
+          purchase={purchase} form={form} dirty={dirty} onValidate={validate} submit={submit}
           onCreated={() => {
             setCreated(true);
             if (!draftKey) return;

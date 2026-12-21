@@ -45,10 +45,18 @@ public sealed class EmailCodeSignInService(
             .Where(item => item.NormalizedEmail == address.Normalized)
             .Select(item => new { item.Id, item.Email, item.IsActive, item.Person.FullName })
             .SingleOrDefaultAsync(cancellationToken);
-        if (account is { IsActive: false })
+        var now = timeProvider.GetUtcNow().ToUniversalTime();
+        if (account is not null)
         {
-            var now = timeProvider.GetUtcNow().ToUniversalTime();
-            return new EmailCodeTicket(now.Add(EmailCodeService.Lifetime), now.Add(EmailCodeService.ResendCooldown));
+            var isRestricted = !account.IsActive || await db.AccountRestrictions.AsNoTracking().AnyAsync(
+                restriction => restriction.UserAccountId == account.Id &&
+                               restriction.RevokedAtUtc == null &&
+                               (restriction.Type == AccountRestrictionType.Ban ||
+                                (restriction.Type == AccountRestrictionType.Suspension &&
+                                 (restriction.ExpiresAtUtc == null || restriction.ExpiresAtUtc > now))),
+                cancellationToken);
+            if (isRestricted)
+                return new EmailCodeTicket(now.Add(EmailCodeService.Lifetime), now.Add(EmailCodeService.ResendCooldown));
         }
 
         var recipient = account is null
@@ -64,7 +72,7 @@ public sealed class EmailCodeSignInService(
     {
         var address = NormalizeEmail(email);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var check = await codes.VerifyAsync(db, address.Normalized, code, EmailCodePurpose.SignIn, cancellationToken);
+        var check = await codes.VerifyAsync(db, address.Normalized, code?.Trim(), EmailCodePurpose.SignIn, cancellationToken);
         if (!check.Succeeded)
             return new EmailCodeSignInResult(EmailCodeSignInStatus.InvalidCode, check.AttemptsLeft);
 

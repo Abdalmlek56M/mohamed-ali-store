@@ -23,7 +23,7 @@ interface ReasonDialogProps {
   confirmLabel: string;
   danger?: boolean;
   success: string;
-  onConfirm: (text: string) => Promise<void>;
+  onConfirm: (text: string, headers: Record<string, string>) => Promise<void>;
   onClose: () => void;
 }
 
@@ -34,8 +34,8 @@ export function ReasonDialog({ open, title, body, label, field, maxLength, valid
   const [text, setText] = useState("");
 
   async function confirm() {
-    await submit.run(async () => {
-      await onConfirm(text.trim());
+    await submit.run(async (headers) => {
+      await onConfirm(text.trim(), headers);
       setText("");
       onClose();
     }, success);

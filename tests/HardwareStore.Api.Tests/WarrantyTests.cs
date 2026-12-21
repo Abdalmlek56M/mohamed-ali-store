@@ -55,14 +55,21 @@ public sealed class WarrantyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixt
     public async Task While_the_warranty_is_hidden_delivery_still_issues_it_for_the_admin_and_the_customer_pages_are_not_found()
     {
         var database = await fixture.CreateDatabaseAsync();
-        var retail = database.CreateRetailServices(warrantyEnabled: false);
+        var clock = new MutableTimeProvider(DateTimeOffset.UtcNow);
+        var retail = database.CreateRetailServices(clock, warrantyEnabled: false);
         var userId = Guid.NewGuid();
-        var (item, _) = await SoldAsync(retail, Line("Off GPU"), userId: userId);
+        var (item, order) = await SoldAsync(retail, Line("Off GPU"), userId: userId);
 
         Assert.Equal(1, await AdminTotalAsync(retail));
         Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.LookupAsync(item.Code)));
         Assert.Equal(404, await StatusCodeAsync(() => retail.Warranties.EnsureEnabledAsync()));
         Assert.Empty(await retail.Warranties.ListMineAsync(userId));
+
+        var enabled = database.CreateRetailServices(clock, warrantyEnabled: true);
+        var visible = Assert.Single((await enabled.Warranties.LookupAsync(item.Code)).Items);
+        Assert.Equal(WarrantyStatus.Active, visible.Status);
+        Assert.Equal(order.Id, Assert.Single(await enabled.Warranties.ListMineAsync(userId)).OrderId);
+        Assert.Equal(1, await AdminTotalAsync(enabled));
     }
 
     [Fact]
@@ -168,19 +175,88 @@ public sealed class WarrantyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixt
     public async Task Public_lookup_returns_a_flat_newest_first_list_without_order_phone_or_serial()
     {
         var (retail, clock) = await StartAsync();
-        var (first, firstOrder) = await SoldAsync(retail, Line("Lookup GPU", serial: "SN-SHARED-9"));
+        const string serial = "SN-SHARED-9";
+        var firstBuyer = Guid.NewGuid();
+        var secondBuyer = Guid.NewGuid();
+        var (item, firstOrder) = await SoldAsync(retail, Line("Lookup GPU", serial: serial), userId: firstBuyer);
+        var unit = Assert.Single(item.Units);
+        await ReturnAsNewAsync(retail, firstOrder, unit.Id);
         clock.Advance(TimeSpan.FromHours(1));
-        var (second, secondOrder) = await SoldAsync(retail, Line("Lookup RAM", serial: "SN-SHARED-9"));
+        var request = Checkout([StockLine(item.Id)], OrderFulfillment.Pickup, phone: "01123456789");
+        var secondOrder = await DeliverAsync(retail, await retail.CheckoutAsync(request, Policy(secondBuyer)));
+        Assert.Equal(unit.Id, Assert.Single(Assert.Single(secondOrder.Items).Components).UnitId);
 
         var result = await retail.Warranties.LookupAsync("sn-shared-9");
+        Assert.Collection(result.Items,
+            newest => Assert.Equal((item.Code, WarrantyStatus.Active), (newest.Code, newest.Status)),
+            oldest => Assert.Equal((item.Code, WarrantyStatus.Void), (oldest.Code, oldest.Status)));
+        Assert.True(result.Items[0].StartsAtUtc > result.Items[1].StartsAtUtc);
 
-        Assert.Equal([second.Code, first.Code], result.Items.Select(item => item.Code));
+        var first = await OnlyAdminRowAsync(retail, firstOrder.Reference);
+        var second = await OnlyAdminRowAsync(retail, secondOrder.Reference);
+        Assert.Equal((serial, "Returned"), (first.SerialNumber, first.VoidReason));
+        Assert.Equal(serial, second.SerialNumber);
+        Assert.NotNull(first.InvoiceNumber);
+        Assert.NotNull(second.InvoiceNumber);
+        Assert.NotEqual(first.InvoiceNumber, second.InvoiceNumber);
+        await AssertWarrantyOwnershipAsync(retail, firstBuyer, first);
+        await AssertWarrantyOwnershipAsync(retail, secondBuyer, second);
+
         var json = JsonSerializer.Serialize(result);
-        Assert.DoesNotContain("SN-SHARED-9", json);
+        Assert.DoesNotContain(serial, json);
         Assert.DoesNotContain(firstOrder.Reference, json);
         Assert.DoesNotContain(secondOrder.Reference, json);
+        Assert.DoesNotContain(first.InvoiceNumber, json);
+        Assert.DoesNotContain(second.InvoiceNumber, json);
         Assert.DoesNotContain("01289186840", json);
+        Assert.DoesNotContain("01123456789", json);
         Assert.DoesNotContain("Customer", json);
+    }
+
+    [Fact]
+    public async Task Resale_uses_the_new_serial_and_keeps_each_sales_warranty_terms()
+    {
+        var (retail, clock) = await StartAsync();
+        var (item, firstOrder) = await SoldAsync(retail, Line("Original GPU", serial: "SN-ORIGINAL-08"));
+        var unit = Assert.Single(item.Units);
+        await ReturnAsNewAsync(retail, firstOrder, unit.Id);
+        await retail.StockItems.SetUnitSerialAsync(unit.Id, new UnitSerialRequest("SN-RESALE-08"), true, true);
+        var current = await retail.StockItems.GetAsync(item.Id, true, true);
+        await retail.StockItems.UpdateAsync(item.Id, new StockItemUpdate("Renamed GPU", current.CategoryId, current.BrandId,
+            current.ProductId, current.Price, current.WithBoardExtra, current.AloneExtra, "Resale warranty", 6,
+            current.HasBox, current.IsHidden, current.InternalNote, current.Specs, current.RowVersion));
+
+        var secondOrder = await retail.CheckoutAsync(Checkout([StockLine(item.Id)], OrderFulfillment.Pickup));
+        secondOrder = await retail.StatusAsync(secondOrder, OrderStatus.Confirmed);
+        current = await retail.StockItems.GetAsync(item.Id, true, true);
+        await retail.StockItems.UpdateAsync(item.Id, new StockItemUpdate("Updated catalog GPU", current.CategoryId, current.BrandId,
+            current.ProductId, current.Price, current.WithBoardExtra, current.AloneExtra, "Later catalog warranty", 12,
+            current.HasBox, current.IsHidden, current.InternalNote, current.Specs, current.RowVersion));
+        clock.Advance(TimeSpan.FromDays(1));
+        secondOrder = await retail.StatusesAsync(secondOrder, OrderStatus.Preparing, OrderStatus.Delivered);
+
+        var original = await OnlyAdminRowAsync(retail, "SN-ORIGINAL-08");
+        Assert.Equal((firstOrder.Id, "Original GPU", Store, "SN-ORIGINAL-08", WarrantyStatus.Void),
+            (original.OrderId, original.Name, original.Label, original.SerialNumber, original.Status));
+        AssertNear(original.StartsAtUtc.AddMonths(3), original.EndsAtUtc);
+        var resale = await OnlyAdminRowAsync(retail, "SN-RESALE-08");
+        Assert.Equal((secondOrder.Id, "Renamed GPU", "Resale warranty", "SN-RESALE-08", WarrantyStatus.Active),
+            (resale.OrderId, resale.Name, resale.Label, resale.SerialNumber, resale.Status));
+        AssertNear(clock.GetUtcNow().AddMonths(6), resale.EndsAtUtc);
+    }
+
+    private static async Task ReturnAsNewAsync(RetailTestServices retail, OrderView order, Guid unitId)
+    {
+        var line = Assert.Single(order.Items);
+        var pending = await retail.Returns.CreateReturnAsync(new ReturnCreateRequest(order.Id, line.Id, unitId, 0m, "Returned sealed"), Actor);
+        await retail.Returns.InspectReturnAsync(pending.Id, new ReturnInspectRequest("New", null, pending.RowVersion), Actor);
+    }
+
+    private static async Task AssertWarrantyOwnershipAsync(RetailTestServices retail, Guid buyer, WarrantyAdminView expected)
+    {
+        var warranty = Assert.Single(await retail.Warranties.ListMineAsync(buyer));
+        Assert.Equal((expected.OrderId, expected.OrderReference, expected.InvoiceNumber, expected.Status),
+            (warranty.OrderId, warranty.OrderReference, warranty.InvoiceNumber, warranty.Status));
     }
 
     [Fact]
@@ -193,6 +269,21 @@ public sealed class WarrantyPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixt
             Assert.Equal(item.Code, Assert.Single((await retail.Warranties.LookupAsync(query)).Items).Code);
         Assert.Empty((await retail.Warranties.LookupAsync("MA-9999")).Items);
         Assert.Equal(400, await StatusCodeAsync(() => retail.Warranties.LookupAsync(" ")));
+    }
+
+    [Fact]
+    public async Task Explicit_serial_lookup_never_matches_the_customer_phone()
+    {
+        const string serial = "01289186840";
+        var (retail, _) = await StartAsync();
+        var (item, _) = await SoldAsync(retail, Line("Numeric serial GPU", serial: serial), phone: "01123456789");
+        await SoldAsync(retail, Line("Matching customer phone GPU"), phone: serial);
+
+        Assert.Equal(400, await StatusCodeAsync(() => retail.Warranties.LookupAsync(serial)));
+        var result = await retail.Warranties.LookupAsync("SN:" + serial);
+        Assert.Equal(item.Code, Assert.Single(result.Items).Code);
+        Assert.DoesNotContain(serial, JsonSerializer.Serialize(result));
+        Assert.Empty((await retail.Warranties.LookupAsync("SN:01123456789")).Items);
     }
 
     [Theory]

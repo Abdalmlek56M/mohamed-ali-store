@@ -27,7 +27,7 @@ public static class RequestPhotoRules
     /// <summary>Unknown, replaced or expired token is a 404 (the customer learns nothing); a full request is a 409.</summary>
     public static CustomerRequest EnsureCanAdd(CustomerRequest? request, DateTimeOffset now)
     {
-        if (request is null || request.PhotoTokenExpiresAtUtc is not { } expires || expires <= now)
+        if (request is null || !AcceptsPhotos(request.Type) || request.PhotoTokenExpiresAtUtc is not { } expires || expires <= now)
             throw new StorefrontException(404, "The photo upload link is not valid.");
         if (request.Photos.Count >= MaxPhotos)
             throw new StorefrontException(409, $"A request can have at most {MaxPhotos} photos.");

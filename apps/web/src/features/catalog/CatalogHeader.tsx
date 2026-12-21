@@ -1,7 +1,7 @@
 import { BadgeCheck, Layers, Package, Tag } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
-import { cx, ICON_STROKE } from "@/components/ds/variants";
+import { cx, ICON_STROKE, PAGE_ICON, PAGE_SURFACE } from "@/components/ds/variants";
 import { Link } from "@/i18n/navigation";
 import { categoryPath, type CategoryNode } from "@/lib/categories";
 import { localizedName } from "@/lib/localized-name";
@@ -38,9 +38,10 @@ export async function CatalogHeader({ state, tree, category, title, total }: Cat
           ...(trail.at(-1)?.label === title ? [] : [{ label: title }])
         ]}
       />
-      <div className="grid grid-cols-1 items-center gap-4 rounded-2xl bg-surface p-4 shadow-sm lg:grid-cols-[1fr_auto_1fr] lg:px-6 lg:py-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 lg:justify-start">
-          <h1 className="font-display text-h2 text-text md:text-h1">{title}</h1>
+      <div className={cx(PAGE_SURFACE, "grid grid-cols-1 items-center gap-4 p-4 lg:grid-cols-[1fr_auto_1fr] lg:px-6 lg:py-5")}>
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <span className={PAGE_ICON}><Layers size={24} aria-hidden /></span>
+          <h1 className="min-w-0 flex-1 font-display text-h2 font-bold text-text [overflow-wrap:anywhere] md:text-h1">{title}</h1>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-primary-soft via-primary-soft/80 to-surface-2 px-3.5 py-1 text-small font-semibold text-link shadow-2xs ring-1 ring-link/15 lg:hidden">
             <Package className="size-3.5 shrink-0" strokeWidth={ICON_STROKE} aria-hidden="true" />
             <span className="font-price font-bold tabular-nums">{total}</span>

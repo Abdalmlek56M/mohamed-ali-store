@@ -108,11 +108,22 @@ public sealed class SalesPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
     public async Task Checkout_can_pick_the_with_board_price_and_pickup_skips_fee_and_upfront()
     {
         var (retail, _, _) = await StartAsync();
+        var boardCategoryId = Guid.NewGuid();
+        var buildRule = new BuildPriceRule(new HashSet<Guid>(), new HashSet<Guid> { boardCategoryId });
+        var board = await retail.ReceiveItemAsync(new ReceiptLine("B550 Board", "New", 2, 500m, 1000m, boardCategoryId));
+        await retail.PublishAsync(board);
         var item = await retail.ReceiveItemAsync(new ReceiptLine("Board GPU", "New", 2, 100m, 1000m, WithBoardExtra: 150m, AloneExtra: 300m));
         await retail.PublishAsync(item);
 
-        var withBoard = await retail.CheckoutAsync(Checkout([StockLine(item.Id, 1, priceOption: "WithBoard")], OrderFulfillment.Pickup));
-        Assert.Equal((1150m, 0m, 1150m), (withBoard.Subtotal, withBoard.DeliveryFee, withBoard.Total));
+        // P05-DEC-05: Online WithBoard requires a qualifying motherboard 1:1 in the same order.
+        var noBoardPolicy = Policy() with { BuildPrice = buildRule };
+        Assert.Equal(400, await RetailSales.StatusCodeAsync(() => retail.CheckoutAsync(
+            Checkout([StockLine(item.Id, 1, priceOption: "WithBoard")], OrderFulfillment.Pickup), noBoardPolicy)));
+
+        var withBoard = await retail.CheckoutAsync(Checkout(
+            [StockLine(board.Id, 1, priceOption: "Alone"), StockLine(item.Id, 1, priceOption: "WithBoard")],
+            OrderFulfillment.Pickup), noBoardPolicy);
+        Assert.Equal((2150m, 0m, 2150m), (withBoard.Subtotal, withBoard.DeliveryFee, withBoard.Total));
         Assert.Equal(0m, withBoard.UpfrontAmount);
         Assert.False(withBoard.PaymentRequired);
         Assert.Null(withBoard.Address);
@@ -337,6 +348,27 @@ public sealed class SalesPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
     }
 
     [Fact]
+    public async Task Pending_orders_recheck_all_current_blacklist_matches_on_read_and_confirmation()
+    {
+        var (retail, _, _) = await StartAsync();
+        var item = await retail.PublishedItemAsync("Recheck GPU", 2, 1000m);
+        const string phone = "01001112222";
+        var first = await retail.Blacklist.AddAsync(new BlacklistRequest(null, null, phone, null, null, "First"), Actor);
+        var second = await retail.Blacklist.AddAsync(new BlacklistRequest(null, null, phone, null, null, "Second"), Actor);
+        var order = await retail.CheckoutAsync(Checkout([StockLine(item.Id)], phone: phone));
+        Assert.True(order.IsBlacklisted);
+        await retail.Blacklist.RemoveAsync(first.Id, Actor);
+        Assert.True((await retail.Orders.GetAdminOrderDetailAsync(order.Id, false)).Order.IsBlacklisted);
+        Assert.Equal(409, await RetailSales.StatusCodeAsync(() => retail.StatusAsync(order, OrderStatus.Confirmed)));
+        await retail.Blacklist.RemoveAsync(second.Id, Actor);
+        Assert.False((await retail.Orders.GetAdminOrderDetailAsync(order.Id, false)).Order.IsBlacklisted);
+        Assert.False(Assert.Single(await retail.Orders.ListOrdersAsync(OrderStatus.New)).IsBlacklisted);
+        var confirmed = await retail.StatusAsync(order, OrderStatus.Confirmed);
+        Assert.Equal(OrderStatus.Confirmed, confirmed.Status);
+        Assert.False(confirmed.IsBlacklisted);
+    }
+
+    [Fact]
     public async Task Blacklist_matches_email_and_address_too()
     {
         var (retail, _, _) = await StartAsync();
@@ -366,7 +398,11 @@ public sealed class SalesPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
         var second = await retail.CheckoutAsync(Checkout([StockLine(item.Id)], phone: "01005556666"));
         var confirmedBefore = await retail.StatusAsync(
             await retail.CheckoutAsync(Checkout([StockLine(item.Id)], phone: "01005556666")), OrderStatus.Confirmed);
-        var stranger = await retail.CheckoutAsync(Checkout([StockLine(item.Id)], phone: "01007778888"));
+        // The checkout helper gives everybody the same Cairo address unless one is specified.
+        // A different phone alone is still an address match under R06-05.
+        var sameAddress = await retail.CheckoutAsync(Checkout([StockLine(item.Id)], phone: "01007778888"));
+        var stranger = await retail.CheckoutAsync(Checkout([StockLine(item.Id)], phone: "01006668888",
+            address: new OrderAddress("GZ", "Dokki", "Tahrir St", "B1", null)));
 
         Assert.Equal(400, await RetailSales.StatusCodeAsync(() => retail.Blacklist.AddAsync(new BlacklistRequest(first.Id, null, null, null, null, " "), Actor)));
         Assert.Equal(404, await RetailSales.StatusCodeAsync(() => retail.Blacklist.AddAsync(new BlacklistRequest(Guid.NewGuid(), null, null, null, null, "x"), Actor)));
@@ -377,6 +413,7 @@ public sealed class SalesPostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture
         Assert.True((await ReloadAsync(retail, first.Id)).IsBlacklisted);
         Assert.True((await ReloadAsync(retail, second.Id)).IsBlacklisted);
         Assert.False((await ReloadAsync(retail, confirmedBefore.Id)).IsBlacklisted);
+        Assert.True((await ReloadAsync(retail, sameAddress.Id)).IsBlacklisted);
         Assert.False((await ReloadAsync(retail, stranger.Id)).IsBlacklisted);
 
         await retail.Blacklist.RemoveAsync(entry.Id, Actor);

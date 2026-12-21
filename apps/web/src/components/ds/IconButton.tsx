@@ -19,7 +19,7 @@ export interface IconButtonProps extends Omit<ActionElementProps, "children" | "
   /** Where the tooltip opens; "bottom" for buttons at the top edge of a panel (drawer and dialog close). */
   tooltipSide?: "top" | "bottom";
   /** Horizontal alignment of the tooltip; use "end" for buttons near the trailing edge. */
-  tooltipAlign?: "center" | "end";
+  tooltipAlign?: "center" | "end" | "start";
 }
 
 export function IconButton({

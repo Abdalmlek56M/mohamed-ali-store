@@ -22,6 +22,8 @@ public sealed class MoneyMovement
     public decimal Amount { get; set; }
     public required string Source { get; set; }
     public Guid SourceId { get; set; }
+    /// <summary>Only for actual receipts against a previously paid commission reversal.</summary>
+    public Guid? CommissionReversalId { get; set; }
     /// <summary>Human reference of the source: the order reference or the purchase code.</summary>
     public string? Reference { get; set; }
     public string? Note { get; set; }

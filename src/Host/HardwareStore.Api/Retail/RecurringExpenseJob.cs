@@ -1,3 +1,4 @@
+using HardwareStore.Modules.Identity;
 using HardwareStore.Modules.Retail;
 
 /// <summary>Every hour, posts the recurring monthly expenses whose day has come (business time) — see <see cref="RecurringExpenseService"/>.</summary>
@@ -14,7 +15,8 @@ public sealed class RecurringExpenseJob(IServiceScopeFactory scopeFactory, ILogg
             {
                 using var scope = scopeFactory.CreateScope();
                 var result = await scope.ServiceProvider.GetRequiredService<RecurringExpenseService>()
-                    .PostDueAsync(scope.ServiceProvider.GetRequiredService<TimeZoneInfo>(), stoppingToken);
+                    .PostDueAsync(scope.ServiceProvider.GetRequiredService<TimeZoneInfo>(), stoppingToken,
+                        scope.ServiceProvider.GetRequiredService<IdentityAdministrationService>().IsActiveStaffAsync);
                 if (result.Blocked > 0) logger.LogWarning("{Blocked} recurring expense(s) could not be posted (check the account balance).", result.Blocked);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }

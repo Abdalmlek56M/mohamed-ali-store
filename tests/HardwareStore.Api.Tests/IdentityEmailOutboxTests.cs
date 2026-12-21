@@ -15,6 +15,48 @@ public sealed class IdentityEmailOutboxPostgreSqlTests(OwnerBootstrapPostgreSqlF
     : IClassFixture<OwnerBootstrapPostgreSqlFixture>
 {
     [Fact]
+    public async Task Retention_is_bounded_and_only_clears_expired_codes_and_delivered_code_messages()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var now = new DateTimeOffset(2026, 12, 21, 8, 0, 0, TimeSpan.Zero);
+        var factory = new OutboxContextFactory(database.ConnectionString);
+        await using var db = factory.CreateDbContext();
+        var retention = new IdentityRetention(factory, new MutableTimeProvider(now));
+        EmailCode Code(DateTimeOffset expires) => new()
+        {
+            Id = Guid.NewGuid(), NormalizedEmail = $"{Guid.NewGuid():N}@example.test",
+            Purpose = "StepUp", CreatedAtUtc = expires.AddMinutes(-5), ExpiresAtUtc = expires, ProtectedCode = [1]
+        };
+        for (var i = 0; i <= IdentityRetention.BatchSize; i++) db.EmailCodes.Add(Code(now.AddDays(-8)));
+        db.EmailCodes.AddRange(Code(now.AddDays(-7)), Code(now.AddMinutes(5)));
+        IdentityEmailOutboxMessage Message(string kind, string status, DateTimeOffset? processed) => new()
+        {
+            Id = Guid.NewGuid(), Kind = kind, Status = status, CreatedAtUtc = now.AddDays(-40),
+            NextAttemptAtUtc = now.AddDays(-35), ProcessedAtUtc = processed, ProtectedPayload = [1]
+        };
+        const string otp = IdentityEmailOutboxWriter.EmailCodeKind;
+        var old = now.AddDays(-31);
+        db.EmailOutbox.AddRange(
+            Message(otp, IdentityEmailOutboxStatus.Sent, old),
+            Message(otp, IdentityEmailOutboxStatus.Sent, now.AddDays(-30)),
+            Message(otp, IdentityEmailOutboxStatus.Pending, null),
+            Message(otp, IdentityEmailOutboxStatus.Processing, null),
+            Message(otp, IdentityEmailOutboxStatus.Failed, null),
+            Message(otp, IdentityEmailOutboxStatus.DeadLetter, old),
+            Message(IdentityEmailOutboxWriter.NewDeviceSignInKind, IdentityEmailOutboxStatus.Sent, old));
+        await db.SaveChangesAsync();
+        var preview = new RetentionCounts(IdentityRetention.BatchSize + 1, 1);
+        Assert.Equal(preview, await retention.RunAsync(preview: true));
+        Assert.Equal(preview, await retention.RunAsync(preview: true));
+        Assert.Equal(new RetentionCounts(IdentityRetention.BatchSize, 1), await retention.RunAsync(preview: false));
+        Assert.Equal(new RetentionCounts(1, 0), await retention.RunAsync(preview: false));
+        Assert.Equal(new RetentionCounts(0, 0), await retention.RunAsync(preview: false));
+        Assert.Equal(2, await db.EmailCodes.CountAsync());
+        Assert.Equal(6, await db.EmailOutbox.CountAsync());
+        Assert.True(await db.EmailOutbox.AnyAsync(m => m.Kind == IdentityEmailOutboxWriter.NewDeviceSignInKind));
+    }
+
+    [Fact]
     public async Task Enqueue_stores_only_encrypted_payload_and_sends_once()
     {
         var database = await fixture.CreateDatabaseAsync();
@@ -182,6 +224,33 @@ public sealed class IdentityEmailOutboxPostgreSqlTests(OwnerBootstrapPostgreSqlF
         {
             Directory.Delete(keyDirectory, recursive: true);
         }
+    }
+
+    [Fact]
+    public async Task Stuck_processing_message_is_recovered_after_processing_timeout()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        var now = new DateTimeOffset(2026, 11, 9, 12, 0, 0, TimeSpan.Zero);
+        var clock = new MutableTimeProvider(now);
+        var provider = new CapturingEmailProvider();
+        var writer = CreateWriter(database, clock);
+        await writer.EnqueueAsync(
+            IdentityEmailOutboxWriter.StaffInvitationKind,
+            null,
+            new OutboxStaffInvitationPayload("stuck@example.test", "Stuck Staff", ["Sales"], "http://localhost/login"));
+
+        await using (var db = database.CreateIdentityContext())
+        {
+            var row = await db.EmailOutbox.SingleAsync();
+            row.Status = IdentityEmailOutboxStatus.Processing;
+            row.ProcessingAtUtc = now.AddMinutes(-11);
+            await db.SaveChangesAsync();
+        }
+
+        var processor = CreateProcessor(database, clock, provider, writer);
+        Assert.Equal(1, await processor.ProcessDueAsync(CancellationToken.None));
+        var delivered = Assert.Single(provider.StaffInvitations);
+        Assert.Equal("stuck@example.test", delivered.Email);
     }
 
     private static IdentityEmailOutboxWriter CreateWriter(

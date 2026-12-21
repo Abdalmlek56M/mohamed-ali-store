@@ -1,5 +1,6 @@
 "use client";
 
+import { BRAND_NAME } from "@/lib/seo/brand";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ScaledPaper } from "@/components/document/ScaledPaper";
@@ -27,7 +28,7 @@ export function InvoicePreview({ storeName, prefix, backgroundLogo, warrantyQr, 
   const tp = useTranslations("admin.settings.invoicePreview");
   const ti = useTranslations("admin.settings.invoice");
   const [bwMode, setBwMode] = useState(false);
-  const name = storeName.trim() || "Mohamed Ali";
+  const name = storeName.trim() || BRAND_NAME;
 
   return (
     <figure className="m-0 flex flex-col gap-2.5">

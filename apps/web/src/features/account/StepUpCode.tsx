@@ -22,27 +22,31 @@ export function StepUpCode({ onConfirm, onCancel }: StepUpCodeProps) {
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<"send" | "wrong" | "failed" | null>(null);
+  const [problem, setProblem] = useState<"send" | "wrong" | "denied" | "failed" | "limited" | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [resent, setResent] = useState(false);
 
   useEffect(() => {
-    if (!sent || secondsLeft <= 0) return;
+    if (secondsLeft <= 0) return;
     const timer = window.setTimeout(() => setSecondsLeft((left) => Math.max(0, left - 1)), 1000);
     return () => window.clearTimeout(timer);
-  }, [sent, secondsLeft]);
+  }, [secondsLeft]);
 
   async function send(again = false) {
     setBusy(true);
     setProblem(null);
     try {
-      await unwrap(browserApi().POST("/api/v1/identity/step-up/request"));
+      const ticket = await unwrap(browserApi().POST("/api/v1/identity/step-up/request"));
       setSent(true);
       setCode("");
-      setSecondsLeft(60);
+      setSecondsLeft(ticket?.resendAfterSeconds ?? 60);
       setResent(again);
-    } catch {
-      setProblem("send");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 429) {
+        const retry = (error.problem as { retryAfterSeconds?: unknown }).retryAfterSeconds;
+        if (typeof retry === "number" && retry > 0) setSecondsLeft(retry);
+        setProblem("limited");
+      } else setProblem("send");
     } finally {
       setBusy(false);
     }
@@ -54,7 +58,9 @@ export function StepUpCode({ onConfirm, onCancel }: StepUpCodeProps) {
     try {
       await onConfirm(code);
     } catch (error) {
-      setProblem(error instanceof ApiError && error.status === 403 ? "wrong" : "failed");
+      setProblem(error instanceof ApiError && error.status === 403
+        ? ("stepUpCode" in error.fieldErrors ? "wrong" : "denied")
+        : "failed");
     } finally {
       setBusy(false);
     }
@@ -73,7 +79,9 @@ export function StepUpCode({ onConfirm, onCancel }: StepUpCodeProps) {
           {sent ? (
             <Button loading={busy} disabled={code.length !== 6} onClick={() => void confirm()}>{t("confirm")}</Button>
           ) : (
-            <Button loading={busy} onClick={() => void send()}>{t("send")}</Button>
+            <Button loading={busy} disabled={secondsLeft > 0} onClick={() => void send()}>
+              {secondsLeft > 0 ? t("resendIn", { seconds: secondsLeft }) : t("send")}
+            </Button>
           )}
         </>
       }

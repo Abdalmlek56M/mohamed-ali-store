@@ -80,6 +80,23 @@ public static class PartnerRules
         return amount < 0 && !lossSharing ? 0m : amount;
     }
 
+    /// <summary>
+    /// Partner share on a unit sale separating owner-approved below-cost promotional losses (P05-FIN-01) from regular losses:
+    /// the store absorbs 100% of promotional loss on partner-financed units unless an explicit promotional-loss agreement exists;
+    /// general <c>LossSharingEnabled</c> alone does not charge promotional losses to the partner, while regular losses keep their existing rules.
+    /// </summary>
+    public static decimal ShareForSale(decimal profit, decimal percent, bool lossSharing,
+        decimal promotionalLossAmount, bool explicitPromotionalLossAgreement = false)
+    {
+        var roundedProfit = decimal.Round(profit, 2);
+        var promoLoss = Math.Max(0m, decimal.Round(promotionalLossAmount, 2));
+        if (roundedProfit >= 0m || promoLoss == 0m || explicitPromotionalLossAgreement)
+            return Share(roundedProfit, percent, lossSharing);
+
+        var nonPromotionalProfit = decimal.Round(roundedProfit + promoLoss, 2);
+        return nonPromotionalProfit >= 0m ? 0m : Share(nonPromotionalProfit, percent, lossSharing);
+    }
+
     /// <summary>Whole-shop base = store net profit after expenses minus what financed partners earned in the month (owner decision 14 Nov 2026).</summary>
     public static decimal WholeShopBase(decimal storeNetResult, decimal financedShares) =>
         decimal.Round(storeNetResult - financedShares, 2);

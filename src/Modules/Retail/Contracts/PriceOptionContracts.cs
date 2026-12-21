@@ -1,3 +1,5 @@
+using HardwareStore.Common.Domain;
+
 namespace HardwareStore.Modules.Retail;
 
 /// <summary>
@@ -40,4 +42,32 @@ public sealed class PriceOptionRule(IReadOnlyDictionary<Guid, PriceOptionSet> re
 public interface IPriceOptionSource
 {
     Task<PriceOptionRule> LoadAsync(CancellationToken cancellationToken = default);
+    Task<PriceOptionRule> LoadFreshAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
+}
+
+/// <summary>
+/// Hierarchical Arabic/English price tier labels (P05-DEC-05):
+/// Product (StockItem.PriceLabels) -> Category (leaf -> parent -> root) -> Store (SalesSettings) -> UI Default.
+/// </summary>
+public sealed class PriceLabelRule(
+    PriceTierLabels? storeLabels,
+    IReadOnlyDictionary<Guid, IReadOnlyList<PriceTierLabels?>> categoryChains)
+{
+    public static PriceLabelRule Empty { get; } = new(null, new Dictionary<Guid, IReadOnlyList<PriceTierLabels?>>());
+
+    public PriceLabelResolution.Resolved ResolveForItem(Guid? categoryId, PriceTierLabels? own) =>
+        PriceLabelResolution.Resolve(
+            storeLabels,
+            categoryId is Guid id && categoryChains.TryGetValue(id, out var chain) ? chain : [],
+            own);
+
+    public PriceTierLabels? EffectiveForItem(Guid? categoryId, PriceTierLabels? own) =>
+        ResolveForItem(categoryId, own).Effective;
+}
+
+/// <summary>Where Retail reads Store + Category price tier labels; Host implements it from Storefront + Catalog.</summary>
+public interface IPriceLabelSource
+{
+    Task<PriceLabelRule> LoadAsync(CancellationToken cancellationToken = default);
+    Task<PriceLabelRule> LoadFreshAsync(CancellationToken cancellationToken = default) => LoadAsync(cancellationToken);
 }

@@ -22,6 +22,7 @@ import { EMPTY_BUILDS_STATE } from "@/features/builds/build-query";
 import { loadShippingRates } from "@/features/checkout/load-shipping-rates";
 import { featureFacts } from "@/features/home/home-rules";
 import { ProductGallery } from "@/features/product/ProductGallery";
+import { BuildIllustration } from "@/features/builds/BuildIllustration";
 import { ProductIconActions } from "@/features/product/ProductIconActions";
 import { PurchaseFeatures } from "@/features/product/PurchaseFeatures";
 import { productStock } from "@/features/product/product-rules";
@@ -93,7 +94,15 @@ export default async function BuildPage({ params }: Props) {
       <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("builds"), href: "/builds" }, { label: title }]} />
 
       <div className="grid items-start gap-6 md:grid-cols-2 lg:grid-cols-[11fr_9fr] lg:gap-10">
-        <ProductGallery photos={build.photos} alt={title} />
+        {build.photos.length > 0 ? <ProductGallery photos={build.photos} alt={title} /> : (
+          <a href="#build-parts" className="group overflow-hidden rounded-2xl border border-border bg-surface focus-visible:outline-2 focus-visible:outline-focus">
+            <BuildIllustration className="h-36 md:h-72 lg:h-96" />
+            <span className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 text-small font-bold text-link group-hover:bg-primary-soft">
+              {t("parts.title")}
+              <span className="rounded-full bg-primary-soft px-3 py-1 tabular-nums">{td("bundleParts", { count: build.units.length })}</span>
+            </span>
+          </a>
+        )}
         <div className="flex min-w-0 flex-col gap-5 lg:sticky lg:top-24">
           <div className="flex items-start justify-between gap-3">
             <div className="flex min-w-0 flex-col gap-2">

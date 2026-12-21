@@ -1,5 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using HardwareStore.Common.Domain;
 using HardwareStore.Common.Domain.Paging;
 using HardwareStore.Modules.Auditing;
 using HardwareStore.Modules.Identity.Authentication;
@@ -57,6 +58,31 @@ public sealed class IdentityUserAdministrationService(
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         return account is null ? null : MapUser(account);
     }
+
+    public async Task<IReadOnlyList<AdminIdentityUser>> GetPayrollStaffAsync(CancellationToken cancellationToken)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var accounts = await StaffAccounts(db)
+            .Include(account => account.Person)
+            .Include(account => account.UserRoles)
+            .ThenInclude(userRole => userRole.Role)
+            .ToListAsync(cancellationToken);
+        return accounts.Select(MapUser)
+            .OrderByDescending(user => user.IsActive)
+            .ThenBy(user => user.FullName, StringComparer.OrdinalIgnoreCase)
+            .ThenBy(user => user.Id)
+            .ToList();
+    }
+
+    public async Task<bool> IsActiveStaffAsync(Guid userId, CancellationToken cancellationToken)
+    {
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        return await StaffAccounts(db).AnyAsync(account => account.Id == userId && account.IsActive, cancellationToken);
+    }
+
+    private static IQueryable<UserAccount> StaffAccounts(IdentityDbContext db) =>
+        db.UserAccounts.AsNoTracking().Where(account => account.MergedIntoAccountId == null &&
+            account.UserRoles.Any(userRole => !EF.Functions.ILike(userRole.Role.Code, PersonClassificationPolicy.CustomerRoleCode)));
 
     /// <summary>
     /// Invites a staff member by email: the account is created unverified with its roles, and an email
@@ -216,10 +242,12 @@ public sealed class IdentityUserAdministrationService(
                 .Include(item => item.UserRoles)
                 .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
                 ?? throw new IdentityException(404, "User was not found.");
+            if (account.MergedIntoAccountId is not null)
+                throw new IdentityException(409, "A merged account cannot be modified.");
 
             var deactivating = account.IsActive && !request.IsActive;
             if (deactivating)
-                await IdentityAdministrationSupport.EnsureNotLastOwnerAsync(db, account.Id, cancellationToken);
+                await support.EnsureNotLastOwnerAsync(db, account.Id, cancellationToken);
 
             var profileChanged =
                 !string.Equals(account.Person.FullName, fullName, StringComparison.Ordinal) ||
@@ -234,7 +262,7 @@ public sealed class IdentityUserAdministrationService(
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            await IdentityAdministrationSupport.EnsureAdministrativeAccessAsync(db, cancellationToken);
+            await support.EnsureAdministrativeAccessAsync(db, cancellationToken);
             await support.WriteAuditAsync(
                 db,
                 transaction,
@@ -284,9 +312,13 @@ public sealed class IdentityUserAdministrationService(
             var targetAuthority = await support.GetUserAuthorityAsync(db, id, cancellationToken)
                 ?? throw new IdentityException(404, "User was not found.");
             var account = await db.UserAccounts
+                .Include(item => item.Person)
                 .Include(item => item.UserRoles)
+                .ThenInclude(userRole => userRole.Role)
                 .SingleOrDefaultAsync(item => item.Id == id, cancellationToken)
                 ?? throw new IdentityException(404, "User was not found.");
+            if (account.MergedIntoAccountId is not null)
+                throw new IdentityException(409, "A merged account cannot be modified.");
 
             var roles = await db.Roles
                 .Include(role => role.RolePermissions)
@@ -309,8 +341,14 @@ public sealed class IdentityUserAdministrationService(
                 grants);
 
             var willBeOwner = roles.Any(role => role.Code == "Owner");
+            var willManageUsers = grants.Any(grant => grant.Permissions.Contains("System.ManageUsers"));
+            if ((willBeOwner || willManageUsers) && await support.HasActiveRestrictionAsync(db, account.Id, cancellationToken))
+                throw new IdentityException(409, "A restricted account cannot be assigned Owner or user management roles.");
             if (account.IsActive && targetAuthority.IsOwner && !willBeOwner)
-                await IdentityAdministrationSupport.EnsureNotLastOwnerAsync(db, account.Id, cancellationToken);
+                await support.EnsureNotLastOwnerAsync(db, account.Id, cancellationToken);
+
+            PersonClassificationPolicy.ApplyForRoles(account.Person,
+                account.UserRoles.Select(userRole => userRole.Role.Code).Concat(roles.Select(role => role.Code)));
 
             var currentRoleIds = account.UserRoles
                 .Select(userRole => userRole.RoleId)
@@ -326,7 +364,7 @@ public sealed class IdentityUserAdministrationService(
             account.AuthorizationVersion++;
             await support.RevokeSessionsAsync(db, account.Id, cancellationToken);
             await db.SaveChangesAsync(cancellationToken);
-            await IdentityAdministrationSupport.EnsureAdministrativeAccessAsync(db, cancellationToken);
+            await support.EnsureAdministrativeAccessAsync(db, cancellationToken);
             await support.WriteAuditAsync(
                 db,
                 transaction,
@@ -366,13 +404,15 @@ public sealed class IdentityUserAdministrationService(
             if (term.Length > 100)
                 term = term[..100];
             var digits = new string(term.Where(char.IsAsciiDigit).ToArray());
+            var pattern = LikePattern.Contains(term);
+            var digitsPattern = digits.Length >= 4 ? LikePattern.Contains(digits) : null;
             query = query.Where(account =>
-                EF.Functions.ILike(account.Username, $"%{term}%") ||
-                EF.Functions.ILike(account.Email, $"%{term}%") ||
-                EF.Functions.ILike(account.Person.FullName, $"%{term}%") ||
+                EF.Functions.ILike(account.Username, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(account.Email, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(account.Person.FullName, pattern, LikePattern.Escape) ||
                 (account.Person.PhoneNumber != null &&
-                 (EF.Functions.ILike(account.Person.PhoneNumber, $"%{term}%") ||
-                  (digits.Length >= 4 && EF.Functions.ILike(account.Person.PhoneNumber, $"%{digits}%")))));
+                 (EF.Functions.ILike(account.Person.PhoneNumber, pattern, LikePattern.Escape) ||
+                  (digitsPattern != null && EF.Functions.ILike(account.Person.PhoneNumber, digitsPattern, LikePattern.Escape)))));
         }
         if (isActive.HasValue)
             query = query.Where(account => account.IsActive == isActive.Value);

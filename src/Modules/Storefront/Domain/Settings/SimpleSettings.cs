@@ -7,7 +7,7 @@ public static class WatermarkPosition
     public static readonly IReadOnlyList<string> All = ["TopLeft", "TopRight", "BottomLeft", "BottomRight", "Center"];
 }
 
-/// <summary>Watermark applied to item/build photos on upload (2.9). Off until the owner turns it on.</summary>
+/// <summary>Watermark for commercial product photos, including stock items and ready builds.</summary>
 public sealed record WatermarkSettings : IStoreSettingsSection<WatermarkSettings>
 {
     public static string Key => "watermark";
@@ -18,13 +18,15 @@ public sealed record WatermarkSettings : IStoreSettingsSection<WatermarkSettings
     public string Position { get; init; } = "BottomRight";
     public int OpacityPercent { get; init; } = 40;
     public int SizePercent { get; init; } = 20;
+    /// <summary>Legacy contract field. Article images always remain unwatermarked on upload.</summary>
     public bool ApplyToArticles { get; init; }
 
     public WatermarkSettings Normalize() => this with
     {
         Position = SettingsValues.OneOf(Position, WatermarkPosition.All, "Watermark position"),
         OpacityPercent = SettingsValues.Range(OpacityPercent, 5, 100, "Watermark opacity"),
-        SizePercent = SettingsValues.Range(SizePercent, 5, 50, "Watermark size")
+        SizePercent = SettingsValues.Range(SizePercent, 5, 50, "Watermark size"),
+        ApplyToArticles = false
     };
 }
 
@@ -32,6 +34,7 @@ public sealed record WatermarkSettings : IStoreSettingsSection<WatermarkSettings
 public sealed record ReviewSettings : IStoreSettingsSection<ReviewSettings>
 {
     public static string Key => "reviews";
+    public static bool AvailableForLaunch => false;
     public static ReviewSettings Read(StoreSettings settings) => settings.Reviews;
     public static void Write(StoreSettings settings, ReviewSettings value) => settings.Reviews = value;
 
@@ -159,6 +162,7 @@ public sealed record SalesSettings : IStoreSettingsSection<SalesSettings>
     public int ReservationHours { get; init; } = 24;
     public bool ReservationAutoRelease { get; init; }
     public decimal PosMaxDiscountPercent { get; init; } = 10m;
+    public bool RequireSerialOrReasonOnDelivery { get; init; }
     public string? PriceAloneLabelAr { get; init; }
     public string? PriceAloneLabelEn { get; init; }
     public string? PriceWithBoardLabelAr { get; init; }

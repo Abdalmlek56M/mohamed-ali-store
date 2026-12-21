@@ -17,6 +17,14 @@ public sealed class ProblemDetailsExceptionHandler(
         {
             // Expected business failure: not logged as an error, mapped the same way for every module.
             httpContext.Response.StatusCode = appException.StatusCode;
+            // Exception middleware clears headers before dispatching to this handler.
+            if (appException.StatusCode == StatusCodes.Status429TooManyRequests &&
+                appException.Extensions?.TryGetValue("retryAfterSeconds", out var seconds) == true &&
+                seconds is int retryAfter && retryAfter >= 0)
+            {
+                httpContext.Response.Headers.RetryAfter = retryAfter.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                httpContext.Response.Headers.CacheControl = "no-store";
+            }
             var problem = appException.Errors is { Count: > 0 } errors
                 ? new HttpValidationProblemDetails(errors.ToDictionary(pair => pair.Key, pair => pair.Value))
                 : new ProblemDetails();

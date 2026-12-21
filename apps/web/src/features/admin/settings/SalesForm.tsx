@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { TextField } from "@/features/admin/kit/TextField";
+import { ChoiceTile } from "@/components/ds/ChoiceTile";
 import { CheckField } from "./CheckField";
 import { FieldGrid, FieldNote, SubSection } from "./FieldGrid";
 import { SectionForm, useSectionSave } from "./SectionForm";
@@ -18,13 +19,26 @@ export function SalesForm({ view, onSaved, onStale }: SectionProps) {
   return (
     <SectionForm
       title={t("title")} hint={t("hint")} dirty={dirty} onReset={reset} busy={submit.busy} error={submit.errors.general} dialog={submit.dialog}
-      onSubmit={() => void save((rowVersion) => saveSales(salesValue(form), rowVersion))}
+      onSubmit={() => void save((rowVersion, headers) => saveSales(salesValue(form), rowVersion, headers))}
     >
       <FieldGrid>
         <TextField label={t("reservationHours")} name="reservationHours" type="number" min="1" max="720" step="1" ltr required value={form.reservationHours} onChange={(reservationHours) => set({ reservationHours })} />
       </FieldGrid>
       <CheckField label={t("autoRelease")} hint={t("autoReleaseHint")} checked={form.reservationAutoRelease} onChange={(reservationAutoRelease) => set({ reservationAutoRelease })} />
       <FieldNote>{t("reservationHint")}</FieldNote>
+
+      {form.requireSerialOrReasonOnDelivery !== undefined && (
+        <fieldset className="m-0 min-w-0 space-y-3 border-0 p-0" disabled={submit.busy}>
+          <legend className="font-semibold text-text">{t("serialRule")}</legend>
+          <div className="grid gap-3 lg:grid-cols-2">
+            <ChoiceTile name="serialPolicy" value="warn" title={t("serialWarn")} description={t("serialWarnHint")}
+              checked={!form.requireSerialOrReasonOnDelivery} onChange={() => set({ requireSerialOrReasonOnDelivery: false })} />
+            <ChoiceTile name="serialPolicy" value="require" title={t("serialRequire")} description={t("serialRequireHint")}
+              checked={form.requireSerialOrReasonOnDelivery} onChange={() => set({ requireSerialOrReasonOnDelivery: true })} />
+          </div>
+          <FieldNote>{t("serialRuleHint")}</FieldNote>
+        </fieldset>
+      )}
 
       <SubSection title={t("posTitle")}>
         <FieldGrid>

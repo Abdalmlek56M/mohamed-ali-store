@@ -18,6 +18,7 @@ internal sealed class PurchaseLineConfiguration : IEntityTypeConfiguration<Purch
         {
             t.HasCheckConstraint("ck_purchase_lines_condition", "condition IN ('New','Used')");
             t.HasCheckConstraint("ck_purchase_lines_quantity", "quantity BETWEEN 1 AND 1000");
+            t.HasCheckConstraint("ck_purchase_lines_received", "received_quantity >= 0 AND cancelled_quantity >= 0 AND received_quantity + cancelled_quantity <= quantity");
             t.HasCheckConstraint("ck_purchase_lines_money", "unit_cost >= 0 AND line_total >= 0 AND price >= 0");
         });
         e.HasKey(x => x.Id);
@@ -30,6 +31,8 @@ internal sealed class PurchaseLineConfiguration : IEntityTypeConfiguration<Purch
         e.Property(x => x.ModelName).HasColumnName("model_name").HasMaxLength(ModelName.MaxLength).IsRequired();
         e.Property(x => x.Condition).HasColumnName("condition").HasMaxLength(8).IsRequired();
         e.Property(x => x.Quantity).HasColumnName("quantity");
+        e.Property(x => x.ReceivedQuantity).HasColumnName("received_quantity");
+        e.Property(x => x.CancelledQuantity).HasColumnName("cancelled_quantity");
         e.Property(x => x.UnitCost).HasColumnName("unit_cost").HasPrecision(18, 2);
         e.Property(x => x.LineTotal).HasColumnName("line_total").HasPrecision(18, 2);
         e.Property(x => x.Price).HasColumnName("price").HasPrecision(18, 2);

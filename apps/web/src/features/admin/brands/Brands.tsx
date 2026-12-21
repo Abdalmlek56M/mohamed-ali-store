@@ -16,7 +16,7 @@ import { usePermissions } from "../use-permissions";
 import { BrandForm } from "./BrandForm";
 import { BrandList } from "./BrandList";
 import { BrandLogoCard } from "./BrandLogoCard";
-import { filterBrands } from "./brand-rules";
+import { applyBrandLogo, filterBrands } from "./brand-rules";
 import { fetchBrands, reorderBrands, type Brand } from "./brands-api";
 
 /** ADM-Brands: the brand list (with a search, a hand order and the logos) on the start side and the edit / create panel on the end side. */
@@ -25,7 +25,7 @@ export function Brands() {
   const { has } = usePermissions();
   const toast = useToast();
   const canManage = has("Catalog.ManageTaxonomy");
-  const { state, reload } = useLoad(useCallback(() => fetchBrands(), []));
+  const { state, reload, updateData } = useLoad(useCallback(() => fetchBrands(), []));
   const categories = useLoad(useCallback(() => fetchCategories(), []));
   const [pending, setPending] = useState<{ ids: string[]; over: readonly Brand[] } | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -69,8 +69,8 @@ export function Brands() {
       {state.status === "error" ? (
         <ErrorPanel message={t("failed")} retryLabel={t("retry")} onRetry={reload} />
       ) : (
-        <div className="grid gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
-          <div className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-3">
+        <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-2 rounded-2xl border border-border bg-surface p-3">
             <label htmlFor="brand-search" className="sr-only">{t("search")}</label>
             <input
               id="brand-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("search")}
@@ -87,7 +87,7 @@ export function Brands() {
             {orderable && shown.length > 1 ? <p className="m-0 px-1 text-xs text-text-3">{t("orderHint")}</p> : null}
           </div>
 
-          <section ref={panelRef} className={cardClass({ className: "scroll-mt-20 gap-4" })}>
+          <section ref={panelRef} className={cardClass({ className: "min-w-0 scroll-mt-20 gap-4 [overflow-wrap:anywhere]" })}>
             {creating ? (
               <>
                 <h2 className="m-0 text-[17px] font-bold">{t("createTitle")}</h2>
@@ -97,10 +97,10 @@ export function Brands() {
               <>
                 <h2 className="m-0 text-[17px] font-bold">{t("editTitle", { name: selected.name })}</h2>
                 <BrandForm
-                  key={`${selected.id}-${selected.rowVersion}`} brand={selected} tree={tree} canManage={canManage}
+                  key={selected.id} brand={selected} tree={tree} canManage={canManage}
                   onSaved={saved} onStale={reload} onCancel={() => setSelectedId(null)}
                 />
-                <BrandLogoCard brand={selected} onChanged={() => reload()} />
+                <BrandLogoCard brand={selected} onChanged={(saved) => updateData((data) => applyBrandLogo(data, saved))} />
               </>
             ) : (
               <p className="m-0 text-sm text-text-3">{t("empty")}</p>

@@ -22,6 +22,7 @@ public static class ExportEndpoints
                 .RequirePermission(dataset.Permission)
                 .Produces<Stream>(StatusCodes.Status200OK, "text/csv", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     "application/xml");
+            if (dataset.AdditionalPermission is { } permission) route.RequirePermission(permission);
             if (dataset.RequiresStepUp) route.RequireStepUp();
         }
         return endpoints;

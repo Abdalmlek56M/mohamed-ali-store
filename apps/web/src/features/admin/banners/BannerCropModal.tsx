@@ -1,7 +1,7 @@
 "use client";
 
-import { Crop, Crosshair, Upload } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { Check, Crop, Crosshair } from "lucide-react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Alert } from "@/components/ds/Alert";
 import { Badge } from "@/components/ds/Badge";
@@ -53,7 +53,7 @@ export function BannerCropModal({
 }: BannerCropModalProps) {
   const t = useTranslations("admin.banners.crop");
   const spec = BANNER_SIZE_GUIDE[placement][target];
-  const objectUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
+  const [failed, setFailed] = useState(false);
   const [natural, setNatural] = useState<{ w: number; h: number } | null>(null);
   const [cropMode, setCropMode] = useState<"recommended" | "original">("recommended");
   const [zoom, setZoom] = useState(1);
@@ -63,9 +63,11 @@ export function BannerCropModal({
   const imgRef = useRef<HTMLImageElement | null>(null);
 
   useEffect(() => {
-    if (!objectUrl) return;
+    if (!file || !imgRef.current) return;
+    const objectUrl = URL.createObjectURL(file);
+    imgRef.current.src = objectUrl;
     return () => URL.revokeObjectURL(objectUrl);
-  }, [objectUrl]);
+  }, [file]);
 
   const fit = natural ? evaluateBannerImageFit(natural.w, natural.h, placement, target) : null;
 
@@ -78,7 +80,7 @@ export function BannerCropModal({
 
   async function handleConfirm() {
     if (!file) return;
-    if (cropMode === "original" && zoom === 1) {
+    if (cropMode === "original") {
       await onConfirm({ file, focalX, focalY });
       return;
     }
@@ -91,8 +93,7 @@ export function BannerCropModal({
 
     setExporting(true);
     try {
-      const targetW = Math.min(spec.width, Math.max(natural.w, spec.width));
-      const targetH = Math.round(targetW * (spec.height / spec.width));
+      setFailed(false);
       const outW = Math.min(spec.width, 1920);
       const outH = Math.round(outW * (spec.height / spec.width));
       const desiredRatio = outW / outH;
@@ -108,30 +109,25 @@ export function BannerCropModal({
       cropW = cropW / zoom;
       cropH = cropH / zoom;
 
-      const centerX = (focalX / 100) * natural.w;
-      const centerY = (focalY / 100) * natural.h;
-      const sx = Math.max(0, Math.min(natural.w - cropW, centerX - cropW / 2));
-      const sy = Math.max(0, Math.min(natural.h - cropH, centerY - cropH / 2));
+      // CSS object-position and transform-origin anchor the same percentage.
+      const sx = (natural.w - cropW) * (focalX / 100);
+      const sy = (natural.h - cropH) * (focalY / 100);
 
       const canvas = document.createElement("canvas");
-      canvas.width = Math.min(targetW, outW);
-      canvas.height = Math.min(targetH, outH);
+      canvas.width = outW;
+      canvas.height = outH;
       const ctx = canvas.getContext("2d");
-      if (!ctx) {
-        await onConfirm({ file, focalX, focalY });
-        return;
-      }
+      if (!ctx) throw new Error("canvas");
       ctx.imageSmoothingEnabled = true;
       ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, sx, sy, cropW, cropH, 0, 0, canvas.width, canvas.height);
 
       const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/webp", 0.9));
-      if (!blob) {
-        await onConfirm({ file, focalX, focalY });
-        return;
-      }
+      if (!blob || blob.type !== "image/webp") throw new Error("webp");
       const croppedFile = new File([blob], file.name.replace(/\.[^.]+$/, "") + ".webp", { type: "image/webp" });
       await onConfirm({ file: croppedFile, focalX: 50, focalY: 50 });
+    } catch {
+      setFailed(true);
     } finally {
       setExporting(false);
     }
@@ -161,7 +157,8 @@ export function BannerCropModal({
           <Alert tone="info">{t("warningRatio", { recommended: spec.label })}</Alert>
         ) : null}
 
-        {objectUrl ? (
+        {failed ? <Alert tone="warning">{t("failed")}</Alert> : null}
+        {file ? (
           <div className="flex flex-col gap-2">
             <div className="flex items-center justify-between text-caption text-text-2">
               <span className="inline-flex items-center gap-1.5">
@@ -184,7 +181,7 @@ export function BannerCropModal({
               {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview for interactive cropping */}
               <img
                 ref={imgRef}
-                src={objectUrl}
+                onError={() => setFailed(true)}
                 alt=""
                 onLoad={(event) => {
                   const el = event.currentTarget;
@@ -192,7 +189,7 @@ export function BannerCropModal({
                 }}
                 style={{
                   objectPosition: `${focalX}% ${focalY}%`,
-                  transform: `scale(${zoom})`,
+                  transform: cropMode === "recommended" ? `scale(${zoom})` : undefined,
                   transformOrigin: `${focalX}% ${focalY}%`
                 }}
                 className={cx("h-full w-full transition-transform duration-150", cropMode === "recommended" ? "object-cover" : "max-h-80 object-contain")}
@@ -242,7 +239,7 @@ export function BannerCropModal({
           <Button variant="ghost" onClick={onClose} disabled={busy || exporting}>
             {t("cancel")}
           </Button>
-          <Button variant="primary" iconStart={Upload} loading={busy || exporting} onClick={() => void handleConfirm()}>
+          <Button variant="primary" iconStart={Check} disabled={!natural} loading={busy || exporting} onClick={() => void handleConfirm()}>
             {t("applyAndUpload")}
           </Button>
         </div>

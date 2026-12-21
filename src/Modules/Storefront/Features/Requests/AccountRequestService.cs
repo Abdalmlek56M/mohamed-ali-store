@@ -1,4 +1,6 @@
 using HardwareStore.Common.Domain;
+using System.Data.Common;
+using HardwareStore.Common.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace HardwareStore.Modules.Storefront;
@@ -29,9 +31,9 @@ public sealed class AccountRequestService(IDbContextFactory<StorefrontDbContext>
     }
 
     /// <summary>Moves a merged account's requests to the account that was kept; safe to run again.</summary>
-    public async Task<int> MoveAsync(Guid sourceId, Guid targetId, CancellationToken cancellationToken = default)
+    public async Task<int> MoveAsync(Guid sourceId, Guid targetId, DbTransaction shared, CancellationToken cancellationToken = default)
     {
-        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var db = await contextFactory.CreateEnlistedAsync(shared, cancellationToken);
         var requests = await db.CustomerRequests.Where(request => request.UserAccountId == sourceId).ToListAsync(cancellationToken);
         if (requests.Count == 0) return 0;
         foreach (var request in requests)

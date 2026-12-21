@@ -152,7 +152,7 @@ public sealed class IdentityEmailOutboxProcessor(
                 FROM identity_email_outbox
                 WHERE status IN ('Pending', 'Failed')
                   AND next_attempt_at_utc <= {now}
-                ORDER BY created_at_utc
+                ORDER BY created_at_utc, id
                 LIMIT 10
                 FOR UPDATE SKIP LOCKED
                 """)

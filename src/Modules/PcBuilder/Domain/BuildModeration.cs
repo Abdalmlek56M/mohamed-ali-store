@@ -46,7 +46,7 @@ public static class BuildModerationRules
     /// <summary>A decision is approve or reject, and only a public build can have one.</summary>
     public static void EnsureCanDecide(BuildVisibility visibility, BuildModerationStatus decision)
     {
-        if (decision == BuildModerationStatus.Pending) throw new PcBuilderException(400, "A decision is Approved or Rejected.");
+        if (!Enum.IsDefined(decision) || decision == BuildModerationStatus.Pending) throw new PcBuilderException(400, "A decision is Approved or Rejected.");
         if (visibility != BuildVisibility.Public) throw new PcBuilderException(409, "Only a public build can be approved or rejected.");
     }
 }

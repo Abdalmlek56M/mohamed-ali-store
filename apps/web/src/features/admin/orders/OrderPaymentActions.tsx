@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { ApiError } from "@mas/api-client";
+import { useToast } from "../kit/Toast";
 import { useTranslations } from "next-intl";
 import { SelectField } from "@/features/admin/kit/SelectField";
 import { TextField } from "@/features/admin/kit/TextField";
@@ -8,7 +10,7 @@ import type { MoneyAccount } from "../expenses/expenses-api";
 import { usePermissions } from "../use-permissions";
 import { FormMessage } from "../kit/PageHeader";
 import { ReasonDialog } from "./ReasonDialog";
-import { RecordPaymentDialog } from "./RecordPaymentDialog";
+import { RecordPaymentDialog, type PendingPayment } from "./RecordPaymentDialog";
 import { setPaymentStatus, waiveDeposit, waivePayment } from "./orders-api";
 import {
   canSetPaymentStatus, canTakePayment, canWaiveDeposit, canWaivePayment, SETTABLE_PAYMENT_STATUSES, waiverReasonValid
@@ -46,20 +48,21 @@ function PaymentStatusForm(props: OrderActionProps) {
   );
 }
 
-/** Record money in a review dialog, set the verified-transfer status, or waive the payment (needs `Finance.VerifyPayment`). */
-export function OrderPaymentActions(props: OrderActionProps & { accounts: readonly MoneyAccount[] | null; isPrimary?: boolean }) {
+/** Verification and owner-only waivers have separate authorization. */
+export function OrderPaymentActions(props: OrderActionProps & { accounts: readonly MoneyAccount[] | null; owner: boolean; isPrimary?: boolean }) {
   const { order, accounts, isPrimary = false } = props;
   const t = useTranslations("admin.orders");
   const { has } = usePermissions();
   const { apply } = useOrderAction(props);
   const [recording, setRecording] = useState(false);
+  const [pendingPayment, setPendingPayment] = useState<PendingPayment | null>(null);
   const [waiving, setWaiving] = useState(false);
   const [waivingDeposit, setWaivingDeposit] = useState(false);
-  if (!has("Finance.VerifyPayment")) return null;
-  const take = canTakePayment(order);
-  const setStatus = canSetPaymentStatus(order);
-  const waive = canWaivePayment(order);
-  const waiveDepositOnly = canWaiveDeposit(order);
+  const toast = useToast();
+  const take = has("Finance.VerifyPayment") && canTakePayment(order);
+  const setStatus = has("Finance.VerifyPayment") && canSetPaymentStatus(order);
+  const waive = props.owner && canWaivePayment(order);
+  const waiveDepositOnly = props.owner && canWaiveDeposit(order);
   if (!take && !setStatus && !waive && !waiveDepositOnly) return null;
 
   return (
@@ -74,8 +77,9 @@ export function OrderPaymentActions(props: OrderActionProps & { accounts: readon
           {t("payment.record.button")}
         </Button>
       ) : null}
-      {recording ? (
+      {recording && take ? (
         <RecordPaymentDialog
+          pending={pendingPayment} setPending={setPendingPayment}
           order={order} accounts={accounts} onUpdated={props.onUpdated} onStale={props.onStale} onClose={() => setRecording(false)}
         />
       ) : null}
@@ -100,14 +104,19 @@ export function OrderPaymentActions(props: OrderActionProps & { accounts: readon
           open={waivingDeposit} title={t("payment.waiveDeposit.title")} body={t("payment.waiveDeposit.body", { amount: order.depositAmount ?? 0 })}
           label={t("payment.waiveDeposit.reason")} field="reason" maxLength={500} valid={waiverReasonValid}
           confirmLabel={t("payment.waiveDeposit.confirm")} success={t("payment.waiveDeposit.done")}
-          onClose={() => setWaivingDeposit(false)} onConfirm={(reason) => apply(() => waiveDeposit(order.id, reason, order.rowVersion))}
+          onClose={() => setWaivingDeposit(false)} onConfirm={(reason, headers) => apply(() => waiveDeposit(order.id, reason, order.rowVersion, headers))}
         />
       ) : null}
       {waive ? (
         <ReasonDialog
           open={waiving} title={t("payment.waive.title")} body={t("payment.waive.body")} label={t("payment.waive.reason")} field="reason"
           maxLength={500} valid={waiverReasonValid} confirmLabel={t("payment.waive.confirm")} success={t("payment.waive.done")}
-          onClose={() => setWaiving(false)} onConfirm={(reason) => apply(() => waivePayment(order.id, reason, order.rowVersion))}
+          onClose={() => setWaiving(false)} onConfirm={(reason, headers) => apply(() => waivePayment(order.id, reason, order.rowVersion, headers), error => {
+            if (error instanceof ApiError && error.problem.code === "PAYMENT_ALREADY_COLLECTED") {
+              toast(t("payment.collected"), "error");
+            }
+            return false;
+          })}
         />
       ) : null}
     </div>

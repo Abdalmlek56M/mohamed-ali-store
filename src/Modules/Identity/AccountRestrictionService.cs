@@ -54,8 +54,8 @@ public sealed class AccountRestrictionService(
             throw new IdentityException(400, "A restriction reason of at least 5 characters is required.");
         if (request.Reason.Trim().Length > 1000)
             throw new IdentityException(400, "The restriction reason is too long.");
-        if (targetAccountId == actorId)
-            throw new IdentityException(409, "An administrator cannot restrict their own account.");
+        if (type == AccountRestrictionType.Ban && request.ExpiresAtUtc is not null)
+            throw new IdentityException(400, "A permanent ban cannot have an expiry date.");
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         if (request.ExpiresAtUtc is not null && request.ExpiresAtUtc <= now)
             throw new IdentityException(400, "The restriction expiry must be in the future.");
@@ -64,6 +64,8 @@ public sealed class AccountRestrictionService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
+            if (targetAccountId == actorId)
+                throw new IdentityException(409, "An administrator cannot restrict their own account.");
             await IdentityAdministrationSupport.LockAuthorizationStateAsync(db, cancellationToken);
             var actor = await adminSupport.RequireActorAsync(db, actorId, cancellationToken);
             var targetAuthority = await adminSupport.GetUserAuthorityAsync(db, targetAccountId, cancellationToken)
@@ -72,6 +74,8 @@ public sealed class AccountRestrictionService(
             var target = await db.UserAccounts.Include(item => item.UserRoles).ThenInclude(item => item.Role)
                 .SingleOrDefaultAsync(item => item.Id == targetAccountId, cancellationToken)
                 ?? throw new IdentityException(404, "Account was not found.");
+            if (target.MergedIntoAccountId is not null)
+                throw new IdentityException(409, "A merged account cannot be modified.");
             if (target.UserRoles.Any(role => role.Role.Code == "Owner"))
                 throw new IdentityException(409, "Owner accounts cannot be restricted.");
             var restriction = new AccountRestriction
@@ -101,9 +105,10 @@ public sealed class AccountRestrictionService(
             await transaction.CommitAsync(cancellationToken);
             return Map(restriction, now);
         }
-        catch
+        catch (Exception exception)
         {
             await SafeRollbackAsync(transaction);
+            await adminSupport.TryWriteRejectionAuditAsync(actorId, "ApplyRestriction", exception, cancellationToken);
             throw;
         }
     }
@@ -116,6 +121,8 @@ public sealed class AccountRestrictionService(
     {
         if (string.IsNullOrWhiteSpace(request.Reason) || request.Reason.Trim().Length < 5)
             throw new IdentityException(400, "A reinstatement reason of at least 5 characters is required.");
+        if (request.Reason.Trim().Length > 1000)
+            throw new IdentityException(400, "The reinstatement reason is too long.");
         var now = timeProvider.GetUtcNow().ToUniversalTime();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -144,9 +151,10 @@ public sealed class AccountRestrictionService(
             await transaction.CommitAsync(cancellationToken);
             return Map(restriction, now);
         }
-        catch
+        catch (Exception exception)
         {
             await SafeRollbackAsync(transaction);
+            await adminSupport.TryWriteRejectionAuditAsync(actorId, "ReinstateRestriction", exception, cancellationToken);
             throw;
         }
     }

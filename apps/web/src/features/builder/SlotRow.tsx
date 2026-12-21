@@ -17,6 +17,8 @@ import { SlotIcon } from "./SlotIcon";
 type Part = Schemas["BuilderPartView"];
 
 interface SlotRowProps {
+  priceOption: string;
+  insideDrawer?: boolean;
   slot: string;
   name: string;
   /** The parts chosen in this slot. */
@@ -42,7 +44,7 @@ interface SlotRowProps {
  * One slot of the build: its icon and name, a problem badge, what is chosen (a row per part, with a quantity stepper for memory and fans and a
  * remove button) and the Choose / Change button. The open slot has a blue frame and holds the picker under its parts.
  */
-export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisible, onToggle, onClear, onRemove, onQuantity, children }: SlotRowProps) {
+export function SlotRow({ priceOption, insideDrawer, slot, name, held, open, follow, severity, warrantyVisible, onToggle, onClear, onRemove, onQuantity, children }: SlotRowProps) {
   const t = useTranslations("builder.slots");
   const ti = useTranslations("builder.issues");
   const panelId = useId();
@@ -70,14 +72,19 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
 
   return (
     <li
-      id={`builder-slot-${slot}`}
+      id={insideDrawer ? undefined : `builder-slot-${slot}`}
       ref={row}
       className={cx(
         "group/slot scroll-mt-24 overflow-hidden rounded-2xl border bg-surface transition-[border-color,box-shadow] duration-300 ease-standard motion-reduce:transition-none",
-        open ? "border-primary shadow-md ring-4 ring-primary/15" : filled ? "border-primary/45 shadow-xs hover:border-primary hover:shadow-sm" : "border-border hover:border-border-strong hover:shadow-sm"
+        insideDrawer && severity === "conflict" ? "border-danger/60" : open ? "border-primary shadow-md ring-4 ring-primary/15" : filled ? "border-primary/45 shadow-xs hover:border-primary hover:shadow-sm" : "border-border hover:border-border-strong hover:shadow-sm"
       )}
     >
-      <div className="flex flex-wrap items-center gap-2.5 p-3.5 sm:flex-nowrap sm:gap-3 sm:p-4">
+      {insideDrawer && severity ? (
+        <div className="bg-surface-2 px-3 py-2">
+          <Badge tone={severity === "conflict" ? "danger" : "warning"} icon={TriangleAlert}>{ti(severity)}</Badge>
+        </div>
+      ) : null}
+      {!insideDrawer ? <div className="flex flex-wrap items-center gap-2.5 p-3.5 sm:flex-nowrap sm:gap-3 sm:p-4">
         <span
           className={cx(
             "inline-flex size-11 shrink-0 items-center justify-center rounded-xl transition-colors duration-200 ease-standard",
@@ -101,17 +108,18 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
             {action}
           </Button>
         </div>
-      </div>
+      </div> : null}
       {filled ? (
         <ul className="divide-y divide-border border-t border-border">
           {held.map((part) => (
             <li key={part.item.code} className="p-3 sm:p-4">
               <BuildPartRow
                 part={part}
+                priceOption={priceOption}
                 warrantyVisible={warrantyVisible}
                 controls={
                   takesQuantity(slot) && !several ? (
-                    <QuantityStepper size="sm" value={part.quantity} max={partCeiling(part, held)} onChange={(value) => onQuantity(slot, part.item.code, value)} />
+                    <QuantityStepper mobileTouch size="sm" value={part.quantity} max={partCeiling(part, held)} onChange={(value) => onQuantity(slot, part.item.code, value)} />
                   ) : undefined
                 }
                 actions={
@@ -123,7 +131,8 @@ export function SlotRow({ slot, name, held, open, follow, severity, warrantyVisi
                     ) : null}
                     <IconButton
                       icon={X}
-                      size="sm"
+                      size="md"
+                      className="size-11"
                       tooltipAlign="end"
                       label={several ? t("removeModel", { model: part.item.modelName }) : t("remove", { slot: name })}
                       onClick={() => (several ? onRemove(part.item.code) : onClear(slot))}

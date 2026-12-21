@@ -41,3 +41,8 @@ export function stocktakeProgress(matched: number, expected: number): number {
   if (expected <= 0) return matched > 0 ? 100 : 0;
   return Math.min(100, Math.max(0, Math.round((matched / expected) * 100)));
 }
+
+/** Validate the full scan instead of truncating it into a different barcode. */
+export function validScanLength(code: string) {
+  return code.trim().length <= 128;
+}

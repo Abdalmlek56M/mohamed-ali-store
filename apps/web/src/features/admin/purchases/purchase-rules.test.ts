@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import type { Purchase } from "./purchases-api.ts";
 import {
-  dropPhotoCopy, emptyLine, emptyPurchase, lineFromItem, pickModel, toLineRequest, typeModel, isDraft, isOverpaid, kindKey, lineQuantity,
-  lineDisplayName, lineMargin, missingFields, repeatedSerialLines, purchaseFromView, purchaseTotal, remainingAmount, sellerFormValid, statusKey,
+  receiptNeedsDisburse, dropPhotoCopy, emptyLine, emptyPurchase, lineFromItem, pickModel, toLineRequest, typeModel, isDraft, isOverpaid, kindKey, lineQuantity,
+  lineDisplayName, lineMargin, missingFields, repeatedSerialLines, prepareSerialBatch, purchaseFromView, purchaseTotal, remainingAmount, sellerFormValid, statusKey,
   toPurchaseRequest, toSellerRequest, emptySeller, looksLikePhone, sellerQuery, withMethod, type LineForm, type PurchaseForm
 } from "./purchase-rules.ts";
 
@@ -37,6 +37,10 @@ describe("purchase money", () => {
   });
 
   it("clears the payment fields the method does not use", () => {
+    const paid = form({ paymentMethod: "BankTransfer", paidAmount: "19.90", moneyAccountId: "bank" });
+    assert.equal(toPurchaseRequest(paid).moneyAccountId, "bank");
+    assert.equal(toPurchaseRequest({ ...paid, payFromCash: false }).moneyAccountId, null);
+    assert.equal(toPurchaseRequest(withMethod(paid, "Wallet")).moneyAccountId, null);
     const tradeIn = withMethod(form({ paidAmount: "500", tradeInValue: "300", tradeInNote: "cable" }), "TradeIn");
     assert.equal(tradeIn.paidAmount, "");
     assert.equal(tradeIn.tradeInValue, "300");
@@ -76,12 +80,14 @@ describe("purchase form", () => {
       seller: { id: "s9", kind: "Person", name: "A", phone: "010" }, kind: "FullPc", keepAsBuild: true, buildName: "B", purchaseDate: "2026-11-01", notes: null,
       paymentMethod: "CashAndTradeIn", paidAmount: 700, tradeInValue: 300, tradeInNote: "fan",
       lines: [{
-        categoryId: "c", productId: null, modelName: "M", condition: "New", quantity: 2, unitCost: 100, price: 150, withBoardExtra: null, aloneExtra: 10,
+        id: "line-1", categoryId: "c", productId: null, modelName: "M", condition: "New", quantity: 2, unitCost: 100, price: 150, withBoardExtra: null, aloneExtra: 10,
         serialNumber: null, partnerPercent: null, partnerId: null, isHidden: true, warrantyLabel: null, hasBox: true, internalNote: null, specs: { a: "1" }
       }]
     } as unknown as Purchase;
     const restored = purchaseFromView(view, (index) => `k${index}`);
     assert.equal(restored.sellerId, "s9");
+    assert.equal(toLineRequest(firstLine(restored.lines)).id, "line-1");
+    assert.equal("id" in toLineRequest(emptyLine("local")), false);
     assert.equal(restored.paymentMethod, "CashAndTradeIn");
     assert.equal(restored.paidAmount, "700");
     assert.equal(firstLine(restored.lines).key, "k0");
@@ -105,6 +111,12 @@ describe("missing fields", () => {
   it("keeps a used serial optional and asks for the quantity on a new line", () => {
     assert.deepEqual(missingFields(form({ lines: [completeLine({ serialNumber: " " })] })), []);
     assert.deepEqual(missingFields(form({ lines: [completeLine({ condition: "New", quantity: "0" })] })).map((entry) => entry.label), ["quantity"]);
+  });
+
+  it("accepts decimal-digit quantities within the purchase line limit", () => {
+    for (const [input, expected] of [["01", 1], [" 1000 ", 1000], ["1001", 0], ["1e2", 0], ["0x10", 0], ["1.5", 0]] as const) {
+      assert.equal(lineQuantity(line({ condition: "New", quantity: input })), expected);
+    }
   });
 
   it("asks for the cost and the sale price, and flags bad optional amounts", () => {
@@ -217,4 +229,32 @@ describe("repeated serial numbers", () => {
   it("flags nothing when every serial is different or empty", () => {
     assert.equal(repeatedSerialLines([line({ key: "a", serialNumber: "1" }), line({ key: "b", serialNumber: "2" })]).size, 0);
   });
+  it("keeps each pasted serial separate, in order, and counts repeats across the draft and paste", () => {
+    assert.deepEqual(
+      prepareSerialBatch([" SN 001 ", "", "sn003", "SN 003", "SN004"], new Set(["sn001"]), 2),
+      { serials: ["sn003", "SN004"], duplicates: 2 }
+    );
+  });
+  it("rejects the whole pasted group if a serial is too long or available lines run out", () => {
+    assert.deepEqual(prepareSerialBatch(["SN1", "x".repeat(65)], new Set(), 2), { error: "length" });
+    assert.deepEqual(prepareSerialBatch(["SN1", "SN2"], new Set(), 1), { error: "capacity" });
+  });
+});
+
+it("separates stock receipt from a debit, including unavailable amounts", () => {
+  assert.equal(receiptNeedsDisburse(true, 0), false);
+  assert.equal(receiptNeedsDisburse(false, 800), false);
+  assert.equal(receiptNeedsDisburse(true, 800), true);
+  assert.equal(receiptNeedsDisburse(true, null), true);
+  assert.equal(receiptNeedsDisburse(true, Number.NaN), true);
+});
+
+it("rejects an overlong serial or a serial assigned to multiple units", () => {
+  const hasError = (quantity: string, serialNumber: string) => missingFields(form({
+    lines: [completeLine({ condition: "New", quantity, serialNumber })]
+  })).some(field => field.field === "serialNumber");
+  assert.equal(hasError("1", "A".repeat(64)), false);
+  assert.equal(hasError("1", "A".repeat(65)), true);
+  assert.equal(hasError("2", "SN1"), true);
+  assert.equal(hasError("2", ""), false);
 });

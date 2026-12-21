@@ -22,11 +22,13 @@ export interface CardDisplayOptions {
 export function StoreProductCard({
   model,
   sizes,
+  eager,
   variant,
   displayOptions
 }: {
   model: ItemCardModel;
   sizes?: string;
+  eager?: boolean;
   variant?: ProductCardVariant;
   displayOptions?: CardDisplayOptions;
 }) {
@@ -62,6 +64,7 @@ export function StoreProductCard({
         onNotify={action.kind === "notify" ? () => setNotifyOpen(true) : undefined}
         variant={variant}
         sizes={sizes}
+        eager={eager}
         className="h-full w-full"
       />
       {showQuickView && quickViewOpen ? (

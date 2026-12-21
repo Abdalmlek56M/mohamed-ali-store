@@ -14,7 +14,7 @@ export interface UseLoadOptions {
 }
 
 /** Runs `load` on mount (and again after `reload()`); `load` must be stable (module-level or `useCallback`). */
-export function useLoad<T>(load: () => Promise<T>, area?: StoreArea, options?: UseLoadOptions): { state: Load<T>; reload: () => void } {
+export function useLoad<T>(load: () => Promise<T>, area?: StoreArea, options?: UseLoadOptions): { state: Load<T>; reload: () => void; updateData: (patch: (data: T) => T) => void } {
   const [attempt, setAttempt] = useState(0);
   const [revision, setRevision] = useState(0);
   const refetchOnReturn = options?.refetchOnReturn === true;
@@ -54,5 +54,11 @@ export function useLoad<T>(load: () => Promise<T>, area?: StoreArea, options?: U
   }, [attempt, load, revision]);
 
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
-  return { state: result && result.attempt === attempt ? result.state : LOADING, reload };
+  // Apply an acknowledged mutation without unmounting sibling forms or patching a newer load.
+  const updateData = useCallback((patch: (data: T) => T) => {
+    setResult(current => current?.attempt === attempt && current.state.status === "ready"
+      ? { attempt, state: { status: "ready", data: patch(current.state.data) } }
+      : current);
+  }, [attempt]);
+  return { state: result && result.attempt === attempt ? result.state : LOADING, reload, updateData };
 }

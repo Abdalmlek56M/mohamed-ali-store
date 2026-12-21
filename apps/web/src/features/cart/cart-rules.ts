@@ -1,3 +1,4 @@
+import type { PriceLabels } from "../../lib/categories.ts";
 import type { Condition } from "../../lib/condition.ts";
 import { defaultOption, isBuildOnly, offeredOptions } from "../product/price-options.ts";
 
@@ -6,6 +7,7 @@ export type PriceOption = "Alone" | "WithBoard" | "InBuild";
 export type LineKind = "Item" | "Build";
 
 export interface CartLine {
+  priceLabels?: PriceLabels | null;
   /** `Item` = a stock item (MA-...); `Build` = a ready-made build (BLD-...), always priced InBuild. */
   kind: LineKind;
   code: string;
@@ -36,6 +38,7 @@ const PRICE_OPTIONS: readonly string[] = ["Alone", "WithBoard", "InBuild"];
 type LineId = Pick<CartLine, "code" | "priceOption">;
 
 interface ItemSource {
+  priceLabels?: PriceLabels | null;
   code: string;
   modelName: string;
   condition: Condition;
@@ -47,6 +50,7 @@ interface ItemSource {
 /** A cart line for a stock item bought as `priceOption` at `unitPrice`. */
 export function itemLine(item: ItemSource, priceOption: PriceOption, unitPrice: number, quantity = 1): CartLine {
   return {
+    ...(item.priceLabels ? { priceLabels: item.priceLabels } : {}),
     kind: "Item", code: item.code, modelName: item.modelName, condition: item.condition, warrantyLabel: item.warrantyLabel,
     thumbnailStorageKey: item.thumbnailStorageKey, priceOption, unitPrice, quantity, maxQuantity: item.available
   };

@@ -15,3 +15,14 @@ export function supplierKindKey(kind: string): SupplierKind | null {
 export function owedOnlyFilter(value: string): boolean {
   return value === "1" || value === "true";
 }
+
+/** Totals already include every matching page. Never add credit notes to cash receipts. */
+export function settlementTotals(totals: {
+  refundToAccountTotal: number | null; deductFromOwedTotal: number | null; creditNoteTotal: number | null;
+}, method: string) {
+  return ([
+    ["RefundToAccount", totals.refundToAccountTotal],
+    ["DeductFromOwed", totals.deductFromOwedTotal],
+    ["CreditNote", totals.creditNoteTotal]
+  ] as const).filter(([key, amount]) => (!method || key === method) && amount != null);
+}

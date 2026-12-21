@@ -19,7 +19,7 @@
 - Phone-to-PC ephemeral barcode bridge (`ScannerBridgeService`): 256-bit CSPRNG pairing token, push-only anonymous mobile endpoint, owner-bound staff long-poll, 15-min sliding TTL (30-min cap), zero store data exposure, `noindex`, and excluded from GA4/Meta Pixel analytics.
 - Server & container hardening: Kestrel `AddServerHeader = false`, 15 MB global `MaxRequestBodySize`, Next.js `poweredByHeader: false`, Docker `no-new-privileges:true`, `cap_drop: [ALL]`, memory & PID limits, and Nginx `server_tokens off` + HSTS `includeSubDomains` + dotfile blocking. Full audit report in `docs/security-audit-report.md`.
 - Public DTOs exclude cost/supplier/serial/partner/private data, except the invoice link (below).
-- Warranty lookup: anonymous, rate-limited 20 / 10 min per IP (`warranty-lookup`); phone masked to last 3 digits; no name, serial or prices.
+- Public warranty lookup accepts item codes and serials only. The rate limit is 20 requests per 10 minutes per IP (`warranty-lookup`). Results omit phone digits, customer names, serials and prices. Invoice QR codes and email links open the search page without a customer identifier.
 - Shared builds: `GET /api/v1/builder/saved/{token}` is open to anyone with the link, except a **private** build, which is a 404 to everyone but its signed-in owner (the web page forwards the visitor's cookie for that). Only a signed-in creator can save a build as private or public; a public build is listed (`GET /api/v1/builder/community`) only after an admin approves it (`/api/v1/admin/customer-builds`, `Catalog.ManageProducts`, every decision audited with who made it); a change to a public build's name, usage or parts sends it back to the queue. Hearts and likes `PUT|DELETE /api/v1/builder/saved/{token}/reactions/{Heart|Like}`: signed-in only, idempotent, rate-limited `builder-reaction` 60 / 10 min per IP, only on a build the account can open.
 - Invoice link `GET /api/v1/invoices/{token}`: anonymous, 32-byte unguessable token (the only access control), rate-limited (order-tracking policy), `no-store`. Returns the full customer document by design (name, phone, address, lines, serials, prices).
 - Quote `POST /api/v1/store/quote`: anonymous, rate-limited, no customer data, no invoice number.
@@ -45,7 +45,7 @@
 4. **Every write is audited** (actor, time, before/after); the audit log is append-only.
 5. **No hard deletes** of business data — soft delete to trash; purge is owner-only and audited.
 6. **Validate every input** (length, range, enum, file type/size); uploads re-encoded server-side (also strips EXIF/GPS).
-7. **Customer lookups don't leak**: warranty-by-phone shows masked data; OTP/login responses are generic.
+7. **Customer lookups** use the public warranty response without contact details. OTP and login replies are generic.
 8. **Rate-limit anything public that sends email/WhatsApp or searches by phone** (notify-me, warranty lookup, tracking).
 9. Destructive admin actions and the step-up list above require a fresh email code (`X-Step-Up-Code`).
 

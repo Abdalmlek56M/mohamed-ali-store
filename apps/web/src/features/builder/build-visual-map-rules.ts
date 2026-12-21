@@ -1,6 +1,6 @@
 import type { Evaluation } from "./builder-summary.ts";
 import { powerAdvice, powerFillPercent, type PowerAdvice } from "./builder-summary.ts";
-import { compatibilityStatus, pieceCount, slotSeverities, type CompatibilityStatus, type Severity } from "./builder-view-rules.ts";
+import { buildStatus, pieceCount, slotSeverities, type CompatibilityStatus, type Severity } from "./builder-view-rules.ts";
 import type { SlotInfo } from "./SlotList.tsx";
 
 export type VisualNodeStatus = "empty" | "picked" | "warning" | "conflict";
@@ -279,7 +279,8 @@ function nodeStatus(
   if (severity === "conflict") return "conflict";
   if (slot === "PSU" && heldCount > 0 && advice.state === "over") return "conflict";
   if (severity === "warning") return "warning";
-  if (slot === "PSU" && (advice.state === "near" || advice.state === "noSupply")) return "warning";
+  if (slot === "PSU" && (advice.state === "near" || advice.state === "noSupply" || advice.state === "missingCapacity")) return "warning";
+  if (slot === "GPU" && advice.state === "unverified") return "warning";
   return heldCount > 0 ? "picked" : "empty";
 }
 
@@ -310,7 +311,7 @@ export function buildVisualMapModel({
   const severities = slotSeverities(evaluation.issues);
   const advice = powerAdvice(evaluation);
   const fillPercent = powerFillPercent(advice);
-  const status = compatibilityStatus(evaluation);
+  const status = buildStatus(evaluation);
 
   const bySlot = new Map<string, VisualMapNode>();
   const extraNodes: VisualMapNode[] = [];

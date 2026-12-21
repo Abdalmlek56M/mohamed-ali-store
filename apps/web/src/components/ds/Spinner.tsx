@@ -15,7 +15,7 @@ export function Spinner({ size = "md", decorative = false, className }: SpinnerP
   const t = useTranslations("ds");
   return (
     <span role={decorative ? undefined : "status"} aria-hidden={decorative || undefined} className={cx("inline-flex", className)}>
-      <LoaderCircle className={cx("animate-spin", SIZES[size])} strokeWidth={ICON_STROKE} aria-hidden="true" />
+      <LoaderCircle className={cx("motion-safe:animate-spin", SIZES[size])} strokeWidth={ICON_STROKE} aria-hidden="true" />
       {decorative ? null : <span className="sr-only">{t("loading")}</span>}
     </span>
   );

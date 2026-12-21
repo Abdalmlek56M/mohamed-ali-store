@@ -8,6 +8,7 @@ public static class WarrantyRules
 {
     private const int MaxQueryLength = 64;
     private const int MinSerialLength = 4;
+    private const string SerialPrefix = "SN:";
     public const int MaxExtensionMonths = 36;
     private const string QueryHint = "Enter a phone number, invoice number or item code.";
 
@@ -33,13 +34,20 @@ public static class WarrantyRules
     public static bool IsPublicLookup(WarrantyLookupKind kind) => kind is WarrantyLookupKind.Code or WarrantyLookupKind.Serial;
 
     /// <summary>
-    /// Reads the search text: an invoice number (INV-2026-0001), MA- an item code, MAS- an order reference
-    /// (staff use), all digits a phone number, anything else a serial number.
+    /// Reads the search text. SN: explicitly selects the serial field before invoice, item code,
+    /// order reference, phone, and ordinary serial classification.
     /// </summary>
     public static (WarrantyLookupKind Kind, string Value) ParseLookup(string? query)
     {
         var text = query?.Trim();
-        if (string.IsNullOrEmpty(text) || text.Length > MaxQueryLength) throw new RetailException(400, QueryHint);
+        if (string.IsNullOrEmpty(text)) throw new RetailException(400, QueryHint);
+        if (text.StartsWith(SerialPrefix, StringComparison.OrdinalIgnoreCase))
+        {
+            var serial = text[SerialPrefix.Length..].Trim();
+            if (serial.Length is 0 or > StockItemRules.MaxSerialLength) throw new RetailException(400, QueryHint);
+            return (WarrantyLookupKind.Serial, serial);
+        }
+        if (text.Length > MaxQueryLength) throw new RetailException(400, QueryHint);
         var upper = text.ToUpperInvariant();
         if (InvoiceRules.TryParseNumber(text, out var invoiceNumber)) return (WarrantyLookupKind.InvoiceNumber, invoiceNumber);
         if (upper.StartsWith("MA-", StringComparison.Ordinal)) return (WarrantyLookupKind.Code, upper);

@@ -1,9 +1,10 @@
 import type { ProductCardData } from "../../components/ds/ProductCard.tsx";
-import { effectiveSpecs, type CategoryNode } from "../../lib/categories.ts";
+import { categoryById, effectiveSpecs, type CategoryNode } from "../../lib/categories.ts";
 import { parseCondition } from "../../lib/condition.ts";
 import { mediaUrl } from "../../lib/media.ts";
 import { itemLine, type CartLine } from "../cart/cart-rules.ts";
-import { defaultOption, isBuildOnly, offeredOptions, priceOf, type Prices } from "../product/price-options.ts";
+import { tierText, defaultOption, isBuildOnly, offeredOptions, type Prices } from "../product/price-options.ts";
+import { comparisonData, unitQuote } from "../product/comparison-rules.ts";
 import { cardSpecs } from "../product/spec-rows.ts";
 
 /** The part of a store item card (`StoreItemCard`) the adapter reads. */
@@ -18,6 +19,7 @@ export interface CardItem {
   thumbnailStorageKey: string | null;
   warrantyLabel: string | null;
   priceOptions: readonly string[];
+  priceLabels?: CategoryNode["priceLabels"];
   specs: Readonly<Record<string, string>>;
   brandId?: string | null;
   offerPrice?: number | null;
@@ -66,9 +68,7 @@ export function toItemCard(item: CardItem, context: CardContext): ItemCardModel 
   if (!condition) return null;
   const offered = offeredOptions(item.priceOptions);
   const option = defaultOption(offered);
-  const regularPrice = priceOf(item.prices, option);
-  const hasOffer = item.offerPrice != null && item.offerPrice > 0 && item.offerPrice < regularPrice;
-  const price = hasOffer ? item.offerPrice! : regularPrice;
+  const { price, previousPrice } = unitQuote(item, option);
   const soldOut = item.available <= 0;
   const buildOnly = isBuildOnly(offered);
   const builderHref = `/builder?parts=${encodeURIComponent(item.code)}`;
@@ -79,13 +79,15 @@ export function toItemCard(item: CardItem, context: CardContext): ItemCardModel 
 
   const card: ProductCardData = {
     id: item.slug,
+    priceLabel: tierText(item.priceLabels, option, context.locale ?? "en") ?? undefined,
     name: item.modelName,
     href: `/p/${item.slug}`,
     ...(item.thumbnailStorageKey ? { imageSrc: mediaUrl(item.thumbnailStorageKey) } : {}),
     ...(brand ? { brand } : {}),
     ...(spec ? { spec } : {}),
     price,
-    ...(hasOffer ? { previousPrice: regularPrice } : {}),
+    previousPrice,
+    comparison: comparisonData(item, item.categoryId ? categoryById(context.tree, item.categoryId)?.slug : undefined, brand),
     condition: condition === "New" ? "new" : "used",
     ...stockOf(item.available, item.condition === "Used")
   };

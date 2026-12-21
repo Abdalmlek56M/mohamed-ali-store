@@ -20,6 +20,8 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
 
     private sealed class Env(OwnerBootstrapDatabase database, IdentityLoginApiFactory factory) : IAsyncDisposable
     {
+        private readonly HashSet<string> guestReceipts = new(StringComparer.Ordinal);
+
         public OwnerBootstrapDatabase Database { get; } = database;
         public IdentityLoginApiFactory Factory { get; } = factory;
         public RetailTestServices Retail { get; } = database.CreateRetailServices();
@@ -86,7 +88,8 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
             using var scope = Factory.Services.CreateScope();
             var receipt = await scope.ServiceProvider.GetRequiredService<CustomerRequestService>().SubmitAsync(
                 new CustomerRequestSubmission(CustomerRequestType.NotifyMe, "Ahmed", phone, email, null, null, null, null, null, model, null, itemCode,
-                    null, null, null, condition), null);
+                    null, null, null, condition), null, [.. guestReceipts], CancellationToken.None);
+            guestReceipts.Add(receipt.Code!);
             return receipt.Code!;
         }
 
@@ -175,7 +178,7 @@ public sealed class NotifyMeTests(OwnerBootstrapPostgreSqlFixture fixture) : ICl
     }
 
     [Fact]
-    public async Task The_same_phone_asking_again_for_the_same_model_gets_the_same_code_until_it_is_closed()
+    public async Task The_same_guest_asking_again_by_phone_for_the_same_model_gets_the_same_code_until_it_is_closed()
     {
         await using var env = await Env.StartAsync(fixture);
         var sold = await env.SoldOutAsync("RX 6600");

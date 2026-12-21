@@ -1,3 +1,4 @@
+using System.Data;
 using HardwareStore.Modules.Identity.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -47,13 +48,16 @@ public sealed class NotificationService(
         CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead, cancellationToken);
         var rows = await db.UserNotifications.AsNoTracking()
             .Where(item => item.UserAccountId == accountId)
             .OrderByDescending(item => item.CreatedAtUtc)
+            .ThenByDescending(item => item.Id)
             .Take(100)
             .ToListAsync(cancellationToken);
         var unread = await db.UserNotifications.CountAsync(
             item => item.UserAccountId == accountId && !item.IsRead, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
         return new NotificationPage(
             rows.Select(item => new NotificationView(
                 item.Id, item.Kind, item.TitleKey, item.BodyKey, item.LinkUrl,

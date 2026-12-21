@@ -549,6 +549,9 @@
           "400": {
             "description": "Bad Request"
           },
+          "409": {
+            "description": "Conflict"
+          },
           "default": {
             "description": "Error (ProblemDetails).",
             "content": {
@@ -993,6 +996,41 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SystemConnections"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/system/reset/dependencies": {
+      "get": {
+        "tags": [
+          "admin/system"
+        ],
+        "description": "Permission: \u0060System.ResetData\u0060.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResetDependencies"
                 }
               }
             }
@@ -2362,6 +2400,45 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CouponCheckView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/store/cart/evaluate": {
+      "post": {
+        "tags": [
+          "store"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CartEvaluateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartEvaluationView"
                 }
               }
             }
@@ -4065,7 +4142,7 @@
         "tags": [
           "admin/customers"
         ],
-        "description": "Permission: \u0060Customers.Manage\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "description": "Permission: \u0060Customers.View\u0060, \u0060Customers.Manage\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -5362,6 +5439,76 @@
           "admin/system"
         ],
         "description": "Permission: \u0060Finance.ViewReports\u0060.",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              },
+              "application/xml": {
+                "schema": {
+                  "$ref": "#/components/schemas/Stream"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/system/export/business-report": {
+      "get": {
+        "tags": [
+          "admin/system"
+        ],
+        "description": "Permission: \u0060Finance.ViewReports\u0060, \u0060Inventory.ViewCosts\u0060.",
         "parameters": [
           {
             "name": "format",
@@ -7380,6 +7527,108 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OfferUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/content/offers/{id}/below-cost-preview": {
+      "get": {
+        "tags": [
+          "admin/content"
+        ],
+        "description": "Permission: \u0060Sales.ApproveBelowCostOffer\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferBelowCostImpactView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/content/offers/{id}/approve-below-cost": {
+      "post": {
+        "tags": [
+          "admin/content"
+        ],
+        "description": "Permission: \u0060Sales.ApproveBelowCostOffer\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferBelowCostApprovalRequest"
               }
             }
           },
@@ -11504,6 +11753,59 @@
         ]
       }
     },
+    "/api/v1/admin/retail/pos/suppliers": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Sales.CreatePOS\u0060, \u0060Sales.ViewCustomerContact\u0060, \u0060Sales.SelectPosSupplier\u0060.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfPosSupplierView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/retail/orders/{id}/status": {
       "post": {
         "tags": [
@@ -11677,7 +11979,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.VerifyPayment\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "description": "Role: \u0060Owner\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -11733,7 +12035,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.VerifyPayment\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "description": "Role: \u0060Owner\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -11789,7 +12091,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.VerifyPayment\u0060.",
+        "description": "Permission: \u0060Finance.VerifyPayment\u0060 or \u0060Sales.CollectPickupCash\u0060 (Pickup \u002B Cash only). Signed-in user.",
         "parameters": [
           {
             "name": "id",
@@ -11806,6 +12108,100 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/OrderPaymentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/orders/pickup-cash-accounts": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Sales.CollectPickupCash\u0060, \u0060Finance.VerifyPayment\u0060, or \u0060Finance.ViewVaults\u0060. Signed-in user.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CashAccountOptionView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/orders/{id}/pre-delivery-refund": {
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Finance.Disburse\u0060, \u0060Finance.ViewVaults\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreDeliveryRefundRequest"
               }
             }
           },
@@ -12008,12 +12404,68 @@
         ]
       }
     },
+    "/api/v1/admin/retail/orders/{id}/customer-contact": {
+      "put": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Sales.ApproveOrder\u0060, \u0060Sales.ViewCustomerContact\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCustomerContactUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/retail/orders/{id}/transfer-receipt": {
       "get": {
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Sales.ViewOrders\u0060.",
+        "description": "Signed-in user.",
         "parameters": [
           {
             "name": "id",
@@ -12501,6 +12953,163 @@
         ]
       }
     },
+    "/api/v1/admin/retail/returns/stock-review": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Inventory.StockAdjust\u0060.",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfReturnStockReviewEntry"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/returns/{id}/relist-options": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Inventory.StockAdjust\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnRelistOptions"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/returns/{id}/relist": {
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Inventory.StockAdjust\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnRelistRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnRelistResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/retail/returns/lookup": {
       "get": {
         "tags": [
@@ -12607,6 +13216,13 @@
             "schema": {
               "type": "string",
               "format": "uuid"
+            }
+          },
+          {
+            "name": "X-Step-Up-Code",
+            "in": "header",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -12763,7 +13379,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Purchasing.ReceiveGoods\u0060.",
+        "description": "Signed-in user.",
         "requestBody": {
           "content": {
             "application/json": {
@@ -12781,6 +13397,107 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupplierReturnView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/supplier-returns/paged": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Purchasing.View\u0060.",
+        "parameters": [
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "purchaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "settlement",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierReturnPageView"
                 }
               }
             }
@@ -12823,6 +13540,14 @@
             "in": "query",
             "schema": {
               "type": "string"
+            }
+          },
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         ],
@@ -13785,7 +14510,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.ManageExpenses\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "description": "Permission: \u0060Finance.ManageExpenses\u0060, \u0060Finance.Disburse\u0060, \u0060Finance.ViewVaults\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
         "parameters": [
           {
             "name": "userId",
@@ -14167,7 +14892,7 @@
         "tags": [
           "admin/retail"
         ],
-        "description": "Permission: \u0060Finance.ViewReports\u0060.",
+        "description": "Permission: \u0060Finance.ViewReports\u0060, \u0060Inventory.ViewCosts\u0060.",
         "parameters": [
           {
             "name": "from",
@@ -14712,6 +15437,55 @@
         ]
       }
     },
+    "/api/v1/admin/retail/partners/{id}/return-settlements": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Finance.ViewReports\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PartnerReturnSettlementView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/retail/partners/month-close": {
       "post": {
         "tags": [
@@ -14903,6 +15677,893 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/UnitView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/beneficiaries": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "includeInactive",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CommissionBeneficiaryView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionBeneficiaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionBeneficiaryView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/beneficiaries/{id}": {
+      "put": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionBeneficiaryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionBeneficiaryView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/agreements": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "beneficiaryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "purchaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "purchaseLineId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ItemCommissionAgreementView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemCommissionAgreementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemCommissionAgreementView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/agreements/paged": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "beneficiaryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "purchaseId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "purchaseLineId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfItemCommissionAgreementView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/agreements/preview": {
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionPreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionPreviewView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/agreements/{id}/cancel": {
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionCancelAgreementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemCommissionAgreementView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/beneficiaries/{id}/statement": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agreementId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entriesPage",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "entriesPageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          },
+          {
+            "name": "payoutsPage",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "payoutsPageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionStatementView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/beneficiaries/{id}/entries": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "agreementId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "unitId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfCommissionLedgerEntryView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/beneficiaries/{id}/payouts": {
+      "get": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Signed-in user.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfCommissionPayoutView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Finance.Disburse\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionPayoutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionPayoutView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/retail/commissions/beneficiaries/{id}/entries/{entryId}/recoveries": {
+      "post": {
+        "tags": [
+          "admin/retail"
+        ],
+        "description": "Permission: \u0060Finance.VerifyPayment\u0060, \u0060Finance.ViewVaults\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "entryId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CommissionRecoveryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommissionRecoveryView"
                 }
               }
             }
@@ -16541,6 +18202,89 @@
         ]
       }
     },
+    "/api/v1/admin/catalog/products/paged": {
+      "get": {
+        "tags": [
+          "admin/catalog"
+        ],
+        "description": "Permission: \u0060Catalog.View\u0060.",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categoryId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "brandId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfProductSummaryView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/catalog/products/{id}": {
       "get": {
         "tags": [
@@ -16894,7 +18638,17 @@
         "tags": [
           "admin/catalog"
         ],
-        "description": "Permission: \u0060Catalog.ManageMedia\u0060.",
+        "description": "Permission: \u0060System.Purge\u0060. Step-up: send the emailed code in \u0060X-Step-Up-Code\u0060.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CatalogMediaCleanupRequest"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -17098,6 +18852,75 @@
         ]
       }
     },
+    "/api/v1/admin/purchasing/sellers/person-link-candidates": {
+      "get": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.ManageSuppliers\u0060.",
+        "parameters": [
+          {
+            "name": "includeLinked",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            }
+          },
+          {
+            "name": "sellerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerPersonLinkCandidatesReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/purchasing/sellers/{id}": {
       "get": {
         "tags": [
@@ -17222,6 +19045,182 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SellerProfileView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/purchasing/sellers/{id}/credits": {
+      "get": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.View\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierCreditLedgerView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/purchasing/sellers/{id}/link-person": {
+      "post": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.ManageSuppliers\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SellerLinkPersonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerPersonLinkResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/purchasing/sellers/{id}/unlink-person": {
+      "post": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.ManageSuppliers\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerView"
                 }
               }
             }
@@ -17555,6 +19554,62 @@
         ]
       }
     },
+    "/api/v1/admin/purchasing/purchases/{id}/cancel-remaining": {
+      "post": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.CreateOrder\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/purchasing/purchases/{id}/receive": {
       "post": {
         "tags": [
@@ -17572,6 +19627,15 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseReceiveRequest"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -17601,12 +19665,124 @@
         ]
       }
     },
+    "/api/v1/admin/purchasing/purchases/{id}/post-bill": {
+      "post": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.PostBill\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PurchaseVersionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
+    "/api/v1/admin/purchasing/purchases/{id}/apply-credit": {
+      "post": {
+        "tags": [
+          "admin/purchasing"
+        ],
+        "description": "Permission: \u0060Purchasing.PostBill\u0060.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplySupplierCreditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error (ProblemDetails).",
+            "content": {
+              "application/problem\u002Bjson": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ]
+      }
+    },
     "/api/v1/admin/purchasing/purchases/{id}/payments": {
       "post": {
         "tags": [
           "admin/purchasing"
         ],
-        "description": "Permission: \u0060Purchasing.ReceiveGoods\u0060.",
+        "description": "Permission: \u0060Finance.Disburse\u0060.",
         "parameters": [
           {
             "name": "id",
@@ -19084,6 +21260,16 @@
             "items": {
               "$ref": "#/components/schemas/AdminOrderUnitView"
             }
+          },
+          "serialSummary": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderSerialSummaryView"
+              }
+            ]
           }
         }
       },
@@ -19148,6 +21334,38 @@
           },
           "hasReturn": {
             "type": "boolean"
+          },
+          "serialState": {
+            "type": "string",
+            "default": "Missing"
+          },
+          "hasSerial": {
+            "type": "boolean",
+            "default": false
+          },
+          "serialEditable": {
+            "type": "boolean",
+            "default": false
+          },
+          "missingSerialReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingSerialRecordedByUserAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "missingSerialRecordedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -19229,6 +21447,35 @@
         "type": "object",
         "properties": {
           "requestToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApplySupplierCreditRequest": {
+        "required": [
+          "amount",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
             "type": [
               "null",
               "string"
@@ -20887,6 +23134,29 @@
           }
         }
       },
+      "BannerRowConfig": {
+        "required": [
+          "layout",
+          "bannerIds"
+        ],
+        "type": "object",
+        "properties": {
+          "layout": {
+            "type": "string"
+          },
+          "bannerIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "reverseMobile": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
       "BlacklistRequest": {
         "required": [
           "orderId",
@@ -21363,6 +23633,30 @@
             "additionalProperties": {
               "type": "string"
             }
+          },
+          "offerPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerEndsAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
           }
         }
       },
@@ -21483,6 +23777,27 @@
           },
           "isAvailable": {
             "type": "boolean"
+          },
+          "originalUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -21776,6 +24091,484 @@
           }
         }
       },
+      "CartEvaluatedLineView": {
+        "required": [
+          "kind",
+          "code",
+          "slug",
+          "modelName",
+          "condition",
+          "warrantyLabel",
+          "thumbnailStorageKey",
+          "priceOption",
+          "previousPriceOption",
+          "quantity",
+          "requestedQuantity",
+          "maxQuantity",
+          "unitPrice",
+          "previousUnitPrice",
+          "originalUnitPrice",
+          "offerUnitPrice",
+          "offerDiscountAmount",
+          "offerId",
+          "offerEndsAtUtc",
+          "lineTotal",
+          "offeredPriceOptions",
+          "priceChanged",
+          "reasons"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "slug": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "condition": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "warrantyLabel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "thumbnailStorageKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "priceOption": {
+            "type": "string"
+          },
+          "previousPriceOption": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "requestedQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "previousUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "originalUnitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerDiscountAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "offerEndsAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "lineTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "offeredPriceOptions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priceChanged": {
+            "type": "boolean"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
+          }
+        }
+      },
+      "CartEvaluateLineRequest": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "priceOption": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "expectedPriceOption": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CartEvaluateRequest": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CartEvaluateLineRequest"
+            }
+          },
+          "couponCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "governorate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fulfillmentMethod": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "expectedSubtotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "expectedCouponDiscount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "expectedCouponCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previousPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CartEvaluationView": {
+        "required": [
+          "lines",
+          "removedLines",
+          "usesBuildPrice",
+          "bundleConditionLost",
+          "originalSubtotal",
+          "offerDiscountTotal",
+          "itemsSubtotalBeforeCoupon",
+          "coupon",
+          "couponDiscount",
+          "subtotal",
+          "minimumOrder",
+          "meetsMinimumOrder",
+          "deliveryFee",
+          "deliveryTime",
+          "freeShippingMinimum",
+          "freeShippingRemaining",
+          "total",
+          "upfrontAmount",
+          "depositAmount",
+          "hasChanges",
+          "requiresCustomerConfirmation",
+          "canCheckout",
+          "evaluatedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartEvaluatedLineView"
+            }
+          },
+          "removedLines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartRemovedLineView"
+            }
+          },
+          "usesBuildPrice": {
+            "type": "boolean"
+          },
+          "bundleConditionLost": {
+            "type": "boolean"
+          },
+          "originalSubtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "offerDiscountTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "itemsSubtotalBeforeCoupon": {
+            "type": "number",
+            "format": "double"
+          },
+          "coupon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CouponCheckView"
+              }
+            ]
+          },
+          "couponDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "minimumOrder": {
+            "type": "number",
+            "format": "double"
+          },
+          "meetsMinimumOrder": {
+            "type": "boolean"
+          },
+          "deliveryFee": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "deliveryTime": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "freeShippingMinimum": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "freeShippingRemaining": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "upfrontAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "depositAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasChanges": {
+            "type": "boolean"
+          },
+          "requiresCustomerConfirmation": {
+            "type": "boolean"
+          },
+          "canCheckout": {
+            "type": "boolean"
+          },
+          "evaluatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "withBoardConditionLost": {
+            "type": "boolean",
+            "default": false
+          },
+          "qualifyingBoardCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "evaluatedPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "couponChanged": {
+            "type": "boolean",
+            "default": false
+          },
+          "couponChangeReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CartRemovedLineView": {
+        "required": [
+          "code",
+          "modelName",
+          "previousPriceOption",
+          "requestedQuantity",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previousPriceOption": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "CashAccountOptionView": {
+        "required": [
+          "id",
+          "name",
+          "sortOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CatalogLayoutConfig": {
         "type": "object",
         "properties": {
@@ -21835,6 +24628,26 @@
             "items": {
               "type": "string"
             }
+          },
+          "previewToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CatalogMediaCleanupRequest": {
+        "required": [
+          "previewToken"
+        ],
+        "type": "object",
+        "properties": {
+          "previewToken": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -22348,6 +25161,884 @@
               "null",
               "string"
             ]
+          },
+          "expectedSubtotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "expectedCouponDiscount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommissionBeneficiaryRequest": {
+        "required": [
+          "kind",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isActive": {
+            "type": "boolean",
+            "default": true
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommissionBeneficiaryView": {
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "phone",
+          "userAccountId",
+          "isActive",
+          "notes",
+          "createdAtUtc",
+          "updatedAtUtc",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "CommissionCancelAgreementRequest": {
+        "required": [
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommissionLedgerEntryView": {
+        "required": [
+          "id",
+          "agreementId",
+          "beneficiaryId",
+          "beneficiaryName",
+          "unitId",
+          "purchaseId",
+          "purchaseLineId",
+          "orderId",
+          "basis",
+          "basisAmount",
+          "ratePercent",
+          "fixedAmount",
+          "amount",
+          "paidAmount",
+          "entryType",
+          "status",
+          "sourceEventType",
+          "sourceEventId",
+          "reversedEntryId",
+          "note",
+          "actorUserAccountId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agreementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beneficiaryName": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "purchaseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "purchaseLineId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "orderId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "basisAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "ratePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "entryType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "sourceEventType": {
+            "type": "string"
+          },
+          "sourceEventId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reversedEntryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "reversedPaidAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "reversedUnpaidAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "recoveredAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "recoverableAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "purchaseCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "agreementReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommissionPayoutRequest": {
+        "required": [
+          "amount",
+          "method"
+        ],
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "method": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "moneyAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "occurredOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommissionPayoutView": {
+        "required": [
+          "id",
+          "beneficiaryId",
+          "beneficiaryName",
+          "amount",
+          "method",
+          "moneyAccountId",
+          "occurredOn",
+          "reference",
+          "note",
+          "actorUserAccountId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beneficiaryName": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "method": {
+            "type": "string"
+          },
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommissionPreviewItemRequest": {
+        "required": [
+          "beneficiaryId",
+          "beneficiaryName",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "beneficiaryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "beneficiaryName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "basis": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ratePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
+      "CommissionPreviewLineView": {
+        "required": [
+          "agreementId",
+          "isExisting",
+          "beneficiaryId",
+          "beneficiaryName",
+          "basis",
+          "accrualTrigger",
+          "ratePercent",
+          "fixedAmount",
+          "basisAmount",
+          "estimatedAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "agreementId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isExisting": {
+            "type": "boolean"
+          },
+          "beneficiaryId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "beneficiaryName": {
+            "type": "string"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "accrualTrigger": {
+            "type": "string"
+          },
+          "ratePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "basisAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "estimatedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CommissionPreviewRequest": {
+        "required": [
+          "purchaseLineId",
+          "unitId",
+          "unitCost"
+        ],
+        "type": "object",
+        "properties": {
+          "purchaseLineId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "salePrice": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "discountAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "directExpenseAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "proposed": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/CommissionPreviewItemRequest"
+            }
+          }
+        }
+      },
+      "CommissionPreviewView": {
+        "required": [
+          "unitCost",
+          "netSalePrice",
+          "profitBeforeCommission",
+          "totalEstimatedObligation",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "unitCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "netSalePrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "profitBeforeCommission": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "totalEstimatedObligation": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionPreviewLineView"
+            }
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "CommissionRecoveryRequest": {
+        "required": [
+          "operationId",
+          "moneyAccountId",
+          "amount"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CommissionRecoveryView": {
+        "required": [
+          "operationId",
+          "entryId",
+          "moneyAccountId",
+          "amount",
+          "occurredOn",
+          "note",
+          "actorUserAccountId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "operationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CommissionStatementView": {
+        "required": [
+          "beneficiary",
+          "accruedTotal",
+          "paidTotal",
+          "reversedTotal",
+          "outstandingTotal",
+          "pendingAfterPayoutReviewTotal",
+          "entries",
+          "payouts"
+        ],
+        "type": "object",
+        "properties": {
+          "beneficiary": {
+            "$ref": "#/components/schemas/CommissionBeneficiaryView"
+          },
+          "accruedTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "paidTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "reversedTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "outstandingTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "pendingAfterPayoutReviewTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionLedgerEntryView"
+            }
+          },
+          "payouts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionPayoutView"
+            }
+          },
+          "totalReversedAccrual": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "payableBalance": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "payoutsTotalAmount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "entriesPage": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "entriesPageSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "entriesTotalCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "entriesHasMore": {
+            "type": "boolean",
+            "default": false
+          },
+          "payoutsPage": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "payoutsPageSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "payoutsTotalCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "payoutsHasMore": {
+            "type": "boolean",
+            "default": false
+          },
+          "totalsComplete": {
+            "type": "boolean",
+            "default": true
+          },
+          "recoveredTotal": {
+            "type": "number",
+            "format": "double",
+            "default": 0
           }
         }
       },
@@ -22699,6 +26390,23 @@
               "null",
               "string"
             ]
+          },
+          "channel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasOfferItems": {
+            "type": "boolean",
+            "default": false
+          },
+          "eligibleOrderTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -22725,6 +26433,24 @@
               "null",
               "string"
             ]
+          },
+          "evaluatedForPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "eligibleSubtotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "excludedOfferLinesCount": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -22806,6 +26532,10 @@
             "type": "integer",
             "format": "int64",
             "default": 0
+          },
+          "allowWithOffers": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -22970,6 +26700,10 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "allowWithOffers": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -23756,6 +27490,53 @@
           "discountAmount": {
             "type": "number",
             "format": "double"
+          },
+          "originalUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerDiscountAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "offerTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerAppliedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -24809,7 +28590,10 @@
             "type": "string"
           },
           "cost": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "daysInStock": {
@@ -24884,15 +28668,24 @@
             "format": "double"
           },
           "cost": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "margin": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "marginPercent": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           }
         }
@@ -24915,15 +28708,24 @@
             "format": "double"
           },
           "cost": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "margin": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "marginPercent": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           }
         }
@@ -24945,7 +28747,10 @@
             "format": "double"
           },
           "netItemProfit": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           }
         }
@@ -25003,7 +28808,10 @@
             "format": "double"
           },
           "netProfit": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "orders": {
@@ -25047,15 +28855,24 @@
         "type": "object",
         "properties": {
           "stockValueAtCost": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "partnerDues": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "cashAvailable": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "accounts": {
@@ -25100,7 +28917,10 @@
             "format": "int32"
           },
           "costTotal": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "oldest": {
@@ -25241,7 +29061,10 @@
             "$ref": "#/components/schemas/DashboardStockAging"
           },
           "partnerProfitsThisMonth": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "$ref": "#/components/schemas/DashboardPartnerProfit"
             }
@@ -26203,6 +30026,15 @@
             "items": {
               "$ref": "#/components/schemas/CustomizerSectionConfig"
             }
+          },
+          "bannerRows": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/BannerRowConfig"
+            }
           }
         }
       },
@@ -26321,6 +30153,12 @@
               "null",
               "string"
             ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -26403,6 +30241,53 @@
             "items": {
               "$ref": "#/components/schemas/InvoicePartView"
             }
+          },
+          "originalUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerDiscountAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "offerTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerAppliedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -26462,6 +30347,12 @@
             "format": "uuid"
           },
           "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serialState": {
             "type": [
               "null",
               "string"
@@ -26634,6 +30525,222 @@
           }
         }
       },
+      "ItemCommissionAgreementRequest": {
+        "required": [
+          "beneficiaryId",
+          "purchaseId",
+          "purchaseLineId",
+          "unitId",
+          "basis"
+        ],
+        "type": "object",
+        "properties": {
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchaseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "purchaseLineId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "basis": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ratePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "purchaseRowVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "ItemCommissionAgreementView": {
+        "required": [
+          "id",
+          "beneficiaryId",
+          "beneficiaryName",
+          "beneficiaryKind",
+          "purchaseId",
+          "purchaseLineId",
+          "unitId",
+          "basis",
+          "accrualTrigger",
+          "ratePercent",
+          "fixedAmount",
+          "status",
+          "notes",
+          "createdByUserAccountId",
+          "createdAtUtc",
+          "cancelledAtUtc",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beneficiaryId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "beneficiaryName": {
+            "type": "string"
+          },
+          "beneficiaryKind": {
+            "type": "string"
+          },
+          "purchaseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "purchaseLineId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "accrualTrigger": {
+            "type": "string"
+          },
+          "ratePercent": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "fixedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "type": "string"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdByUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "cancelledAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "purchaseCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "agreementReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ItemPriceOptions": {
         "required": [
           "alone",
@@ -26772,6 +30879,25 @@
             ]
           },
           "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MissingSerialExceptionInput": {
+        "required": [
+          "unitId",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
             "type": [
               "null",
               "string"
@@ -27037,6 +31163,13 @@
               "null",
               "string"
             ]
+          },
+          "operationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -27257,6 +31390,173 @@
           }
         }
       },
+      "OfferBelowCostApprovalRequest": {
+        "required": [
+          "reason",
+          "rowVersion",
+          "scopeHash"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "scopeHash": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OfferBelowCostImpactView": {
+        "required": [
+          "offerId",
+          "rowVersion",
+          "status",
+          "startsAtUtc",
+          "endsAtUtc",
+          "hasBoundedWindow",
+          "alreadyApproved",
+          "scopeHash",
+          "items",
+          "totalAffectedUnits",
+          "totalMaxExposure",
+          "hasPartnerFinancedUnits"
+        ],
+        "type": "object",
+        "properties": {
+          "offerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "status": {
+            "type": "string"
+          },
+          "startsAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "hasBoundedWindow": {
+            "type": "boolean"
+          },
+          "alreadyApproved": {
+            "type": "boolean"
+          },
+          "scopeHash": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfferBelowCostItemImpactView"
+            }
+          },
+          "totalAffectedUnits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalMaxExposure": {
+            "type": "number",
+            "format": "double"
+          },
+          "hasPartnerFinancedUnits": {
+            "type": "boolean"
+          }
+        }
+      },
+      "OfferBelowCostItemImpactView": {
+        "required": [
+          "targetId",
+          "itemKind",
+          "targetCode",
+          "targetName",
+          "basePrice",
+          "offerPrice",
+          "minUnitCost",
+          "maxUnitCost",
+          "availableUnits",
+          "affectedUnitsCount",
+          "minLossPerUnit",
+          "maxLossPerUnit",
+          "maxTotalExposure",
+          "partnerFinancedUnitsCount"
+        ],
+        "type": "object",
+        "properties": {
+          "targetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "itemKind": {
+            "type": "string"
+          },
+          "targetCode": {
+            "type": "string"
+          },
+          "targetName": {
+            "type": "string"
+          },
+          "basePrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "offerPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "minUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxUnitCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "availableUnits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "affectedUnitsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minLossPerUnit": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxLossPerUnit": {
+            "type": "number",
+            "format": "double"
+          },
+          "maxTotalExposure": {
+            "type": "number",
+            "format": "double"
+          },
+          "partnerFinancedUnitsCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "OfferInput": {
         "required": [
           "titleAr",
@@ -27320,6 +31620,10 @@
             "items": {
               "$ref": "#/components/schemas/OfferItemInput"
             }
+          },
+          "allowBelowCostDraft": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -27493,6 +31797,10 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "allowBelowCostDraft": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -27571,6 +31879,37 @@
             "items": {
               "$ref": "#/components/schemas/OfferItemView"
             }
+          },
+          "belowCostApproved": {
+            "type": "boolean",
+            "default": false
+          },
+          "belowCostApprovedByUserAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "belowCostApprovedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "belowCostApprovalReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "belowCostScopeEndsAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -27590,6 +31929,41 @@
               "string"
             ]
           },
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "street": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "building": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "landmark": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OrderAddressDetails": {
+        "required": [
+          "area",
+          "street",
+          "building",
+          "landmark"
+        ],
+        "type": "object",
+        "properties": {
           "area": {
             "type": [
               "null",
@@ -27705,6 +32079,60 @@
             ]
           },
           "whatsAppNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OrderCustomerContactUpdateRequest": {
+        "required": [
+          "phone",
+          "phoneHasWhatsApp",
+          "whatsAppNumber",
+          "customerEmail",
+          "address",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phoneHasWhatsApp": {
+            "type": "boolean"
+          },
+          "whatsAppNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "customerEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "address": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderAddressDetails"
+              }
+            ]
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "note": {
             "type": [
               "null",
               "string"
@@ -27838,6 +32266,53 @@
             "items": {
               "$ref": "#/components/schemas/OrderComponentView"
             }
+          },
+          "originalUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerDiscountAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "offerTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerAppliedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -27932,6 +32407,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -27956,6 +32437,42 @@
               "null",
               "string"
             ]
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OrderPreDeliveryRefundView": {
+        "required": [
+          "id",
+          "amount",
+          "moneyAccountId",
+          "reason",
+          "actorUserAccountId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
           },
           "createdAtUtc": {
             "type": "string",
@@ -28003,6 +32520,46 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "OrderSerialSummaryView": {
+        "required": [
+          "totalUnits",
+          "withSerialCount",
+          "missingSerialCount",
+          "documentedMissingCount",
+          "undocumentedMissingCount",
+          "hasMissingSerials"
+        ],
+        "type": "object",
+        "properties": {
+          "totalUnits": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "withSerialCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missingSerialCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "documentedMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "undocumentedMissingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMissingSerials": {
+            "type": "boolean"
+          },
+          "requireSerialOrReasonOnDelivery": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -28055,6 +32612,15 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "missingSerialReasons": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MissingSerialExceptionInput"
+            }
           }
         }
       },
@@ -28376,6 +32942,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "preDeliveryRefunds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/OrderPreDeliveryRefundView"
+            }
           }
         }
       },
@@ -28508,6 +33083,64 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/BuilderOptionView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfCommissionLedgerEntryView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionLedgerEntryView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfCommissionPayoutView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CommissionPayoutView"
             }
           },
           "page": {
@@ -28669,6 +33302,64 @@
           }
         }
       },
+      "PagedResultOfItemCommissionAgreementView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemCommissionAgreementView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfPosSupplierView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PosSupplierView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "PagedResultOfProductSummaryView": {
         "required": [
           "items",
@@ -28711,6 +33402,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/PurchaseListItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfReturnStockReviewEntry": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnStockReviewEntry"
             }
           },
           "page": {
@@ -29281,6 +34001,98 @@
           }
         }
       },
+      "PartnerReturnSettlementView": {
+        "required": [
+          "id",
+          "supplierReturnId",
+          "partnerId",
+          "partnerName",
+          "unitId",
+          "acquisitionCost",
+          "recoveredAmount",
+          "varianceAmount",
+          "settlementType",
+          "cashCollected",
+          "lossSharingEnabled",
+          "partnerDebtCreated",
+          "priorSaleEarningReversed",
+          "outcomeStatus",
+          "requiresOwnerDecision",
+          "note",
+          "actorUserAccountId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "supplierReturnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partnerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "partnerName": {
+            "type": "string"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "acquisitionCost": {
+            "type": "number",
+            "format": "double"
+          },
+          "recoveredAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "varianceAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "settlementType": {
+            "type": "string"
+          },
+          "cashCollected": {
+            "type": "boolean"
+          },
+          "lossSharingEnabled": {
+            "type": "boolean"
+          },
+          "partnerDebtCreated": {
+            "type": "number",
+            "format": "double"
+          },
+          "priorSaleEarningReversed": {
+            "type": "boolean"
+          },
+          "outcomeStatus": {
+            "type": "string"
+          },
+          "requiresOwnerDecision": {
+            "type": "boolean"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PartnerSettlementView": {
         "required": [
           "id",
@@ -29627,6 +34439,60 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PersonLinkSnapshot": {
+        "required": [
+          "personId",
+          "personCode",
+          "fullName",
+          "phoneNumber",
+          "normalizedPhone",
+          "isCustomer",
+          "isSupplier",
+          "isEmployee",
+          "isActive",
+          "hasLoginAccount"
+        ],
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "personCode": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": "string"
+          },
+          "phoneNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "normalizedPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isCustomer": {
+            "type": "boolean"
+          },
+          "isSupplier": {
+            "type": "boolean"
+          },
+          "isEmployee": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "hasLoginAccount": {
+            "type": "boolean"
           }
         }
       },
@@ -30044,6 +34910,40 @@
           "customerBlacklisted": {
             "type": "boolean",
             "default": false
+          },
+          "hasMissingSerials": {
+            "type": "boolean",
+            "default": false
+          },
+          "offerDiscountTotal": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "staffDiscount": {
+            "type": "number",
+            "format": "double",
+            "default": 0
+          },
+          "evaluatedPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "couponChanged": {
+            "type": "boolean",
+            "default": false
+          },
+          "couponChangeReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requiresConfirmation": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -30089,6 +34989,46 @@
           },
           "belowCost": {
             "type": "boolean"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerDiscountAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "offerTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "offerEndsAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -30210,6 +35150,145 @@
               "null",
               "string"
             ]
+          },
+          "expectedSubtotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "expectedCouponDiscount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "previousPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supplierId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "supplierRowVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "PosSupplierView": {
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PreDeliveryRefundRequest": {
+        "required": [
+          "moneyAccountId",
+          "reason",
+          "rowVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "moneyAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PriceTierLabels": {
+        "type": "object",
+        "properties": {
+          "aloneAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "aloneEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withBoardAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "withBoardEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inBuildAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inBuildEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isEmpty": {
+            "type": "boolean"
           }
         }
       },
@@ -31143,6 +36222,13 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -31206,11 +36292,17 @@
             "format": "int32"
           },
           "unitCost": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "lineTotal": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "price": {
@@ -31288,6 +36380,30 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "receivedQuantity": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "cancelledQuantity": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "remainingQuantity": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
           }
         }
       },
@@ -31327,11 +36443,17 @@
             "format": "date"
           },
           "total": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "remaining": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "lineCount": {
@@ -31341,6 +36463,26 @@
           "createdAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "isBillPosted": {
+            "type": "boolean",
+            "default": false
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "receivedTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -31382,6 +36524,229 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "moneyAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PurchasePaymentView": {
+        "required": [
+          "id",
+          "method",
+          "moneyAccountId",
+          "amount",
+          "occurredOn",
+          "paidAtUtc",
+          "actorUserAccountId",
+          "isAdvance",
+          "reference",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "method": {
+            "type": "string"
+          },
+          "moneyAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "occurredOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "paidAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "isAdvance": {
+            "type": "boolean"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PurchaseReceiptBatchLineView": {
+        "required": [
+          "id",
+          "purchaseLineId",
+          "quantity",
+          "unitCost",
+          "lineTotal",
+          "serialNumbers"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purchaseLineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitCost": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lineTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "serialNumbers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PurchaseReceiptBatchView": {
+        "required": [
+          "id",
+          "batchNumber",
+          "idempotencyKey",
+          "receivedByUserAccountId",
+          "receivedAtUtc",
+          "totalQuantity",
+          "batchTotal",
+          "notes",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "batchNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "receivedByUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receivedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "totalQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "batchTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceiptBatchLineView"
+            }
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -31397,6 +36762,75 @@
           },
           "items": {
             "$ref": "#/components/schemas/ReceiptResult"
+          },
+          "batch": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PurchaseReceiptBatchView"
+              }
+            ]
+          }
+        }
+      },
+      "PurchaseReceiveLineRequest": {
+        "required": [
+          "purchaseLineId",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "purchaseLineId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "serialNumbers": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PurchaseReceiveRequest": {
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "idempotencyKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceiveLineRequest"
+            }
           }
         }
       },
@@ -31487,6 +36921,13 @@
           "payFromCash": {
             "type": "boolean",
             "default": true
+          },
+          "moneyAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -31566,18 +37007,27 @@
             ]
           },
           "total": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "paymentMethod": {
             "type": "string"
           },
           "paidAmount": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "tradeInValue": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "tradeInNote": {
@@ -31587,7 +37037,10 @@
             ]
           },
           "remaining": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "receivedAtUtc": {
@@ -31628,6 +37081,104 @@
           },
           "payFromCash": {
             "type": "boolean"
+          },
+          "moneyAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "isBillPosted": {
+            "type": "boolean",
+            "default": false
+          },
+          "billPostedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "billPostedByUserAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "requiresDisbursementOnReceipt": {
+            "type": "boolean",
+            "default": false
+          },
+          "payments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PurchasePaymentView"
+            }
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "receivedTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cancelledTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "returnDeductedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "cancelledRemainingAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "cancelledRemainingByUserAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "receiptBatches": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PurchaseReceiptBatchView"
+            }
+          },
+          "creditAppliedAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -31690,6 +37241,34 @@
             "items": {
               "$ref": "#/components/schemas/QuotePartView"
             }
+          },
+          "originalUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerDiscountAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "offerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -31928,6 +37507,10 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "payrollManaged": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -32072,6 +37655,25 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "ResetDependencies": {
+        "required": [
+          "orderFinance",
+          "stockFinance",
+          "customerSupplier"
+        ],
+        "type": "object",
+        "properties": {
+          "orderFinance": {
+            "type": "boolean"
+          },
+          "stockFinance": {
+            "type": "boolean"
+          },
+          "customerSupplier": {
+            "type": "boolean"
           }
         }
       },
@@ -32391,6 +37993,165 @@
           }
         }
       },
+      "ReturnRelistOptions": {
+        "required": [
+          "returnId",
+          "rowVersion",
+          "original",
+          "matches"
+        ],
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "original": {
+            "$ref": "#/components/schemas/ReturnRelistTemplate"
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReturnRelistTemplate"
+            }
+          }
+        }
+      },
+      "ReturnRelistRequest": {
+        "required": [
+          "rowVersion",
+          "templateStockItemId",
+          "templateRowVersion",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "templateStockItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "templateRowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ReturnRelistResult": {
+        "required": [
+          "returnId",
+          "unitId",
+          "stockItemId",
+          "stockItemCode",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stockItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "stockItemCode": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ReturnRelistTemplate": {
+        "required": [
+          "id",
+          "code",
+          "condition",
+          "modelName",
+          "rowVersion",
+          "price"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "condition": {
+            "type": "string"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "ReturnStockReviewEntry": {
+        "required": [
+          "returnId",
+          "rowVersion",
+          "unitId",
+          "modelName",
+          "sourceStockItemCode",
+          "inspectionCondition",
+          "inspectedAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "returnId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "rowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "modelName": {
+            "type": "string"
+          },
+          "sourceStockItemCode": {
+            "type": "string"
+          },
+          "inspectionCondition": {
+            "type": "string"
+          },
+          "inspectedAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ReturnView": {
         "required": [
           "id",
@@ -32405,7 +38166,8 @@
           "inspectedByUserAccountId",
           "inspectedAtUtc",
           "createdAtUtc",
-          "rowVersion"
+          "rowVersion",
+          "canReject"
         ],
         "type": "object",
         "properties": {
@@ -32477,6 +38239,9 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "canReject": {
+            "type": "boolean"
           },
           "category": {
             "type": [
@@ -32657,6 +38422,9 @@
           "posMaxDiscountPercent": {
             "type": "number",
             "format": "double"
+          },
+          "requireSerialOrReasonOnDelivery": {
+            "type": "boolean"
           },
           "priceAloneLabelAr": {
             "type": [
@@ -32996,6 +38764,29 @@
           }
         }
       },
+      "SellerLinkPersonRequest": {
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "createNewPerson": {
+            "type": "boolean",
+            "default": false
+          },
+          "rowVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        }
+      },
       "SellerListItem": {
         "required": [
           "id",
@@ -33043,15 +38834,24 @@
             "format": "int32"
           },
           "totalPurchased": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "totalPaid": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "totalOwed": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "lastPurchaseDate": {
@@ -33064,6 +38864,154 @@
           "createdAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SellerPersonLinkCandidateItem": {
+        "required": [
+          "sellerId",
+          "sellerKind",
+          "sellerName",
+          "sellerPhone",
+          "linkedPersonId",
+          "personLinkedAtUtc",
+          "sellerRowVersion",
+          "classification",
+          "candidates"
+        ],
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerKind": {
+            "type": "string"
+          },
+          "sellerName": {
+            "type": "string"
+          },
+          "sellerPhone": {
+            "type": "string"
+          },
+          "linkedPersonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "personLinkedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "sellerRowVersion": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonLinkSnapshot"
+            }
+          }
+        }
+      },
+      "SellerPersonLinkCandidatesReport": {
+        "required": [
+          "totalSellers",
+          "linkedCount",
+          "unlinkedCount",
+          "exactPhoneSingleMatchCount",
+          "ambiguousSharedPhoneCount",
+          "nameOnlyCandidateCount",
+          "noMatchCount",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "totalSellers": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "linkedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unlinkedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "exactPhoneSingleMatchCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ambiguousSharedPhoneCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameOnlyCandidateCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noMatchCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SellerPersonLinkCandidateItem"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "totalItems": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
+      "SellerPersonLinkResult": {
+        "required": [
+          "seller",
+          "person",
+          "linkedNow"
+        ],
+        "type": "object",
+        "properties": {
+          "seller": {
+            "$ref": "#/components/schemas/SellerView"
+          },
+          "person": {
+            "$ref": "#/components/schemas/PersonLinkSnapshot"
+          },
+          "linkedNow": {
+            "type": "boolean"
           }
         }
       },
@@ -33087,15 +39035,24 @@
             "format": "int32"
           },
           "totalPurchased": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "totalPaid": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "totalOwed": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "lastPurchaseDate": {
@@ -33110,6 +39067,39 @@
             "items": {
               "$ref": "#/components/schemas/PurchaseListItem"
             }
+          },
+          "returnTotals": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SupplierReturnTotalsView"
+              }
+            ]
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "availableCredit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "usedCredit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -33253,12 +39243,27 @@
             "format": "int32"
           },
           "owedSellers": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "totalOwed": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -33333,6 +39338,27 @@
           "rowVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "personId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "personLinkedAtUtc": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "personLinkedByUserAccountId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -34224,6 +40250,54 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "effectivePriceOptions": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ItemPriceOptions"
+              }
+            ]
+          },
+          "priceOptionsInherited": {
+            "type": "boolean",
+            "default": true
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
+          },
+          "inheritedPriceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
+          },
+          "effectivePriceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
+          },
+          "priceLabelsSource": {
+            "type": "string",
+            "default": "Default"
           }
         }
       },
@@ -34490,6 +40564,16 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
           }
         }
       },
@@ -35851,6 +41935,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
           }
         }
       },
@@ -35965,6 +42059,16 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "priceLabels": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PriceTierLabels"
+              }
+            ]
           }
         }
       },
@@ -36537,6 +42641,159 @@
         "type": "string",
         "format": "binary"
       },
+      "SupplierCreditEntryView": {
+        "required": [
+          "id",
+          "sellerId",
+          "entryType",
+          "amount",
+          "sourceSupplierReturnId",
+          "purchaseId",
+          "reference",
+          "note",
+          "actorUserAccountId",
+          "createdAtUtc"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "entryType": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "sourceSupplierReturnId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "purchaseId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorUserAccountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAtUtc": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SupplierCreditLedgerView": {
+        "required": [
+          "sellerId",
+          "availableCredit",
+          "issuedTotal",
+          "usedTotal",
+          "reversedTotal",
+          "entries"
+        ],
+        "type": "object",
+        "properties": {
+          "sellerId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "availableCredit": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "issuedTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "usedTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "reversedTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "entries": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierCreditEntryView"
+            }
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 50
+          },
+          "totalEntries": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          }
+        }
+      },
       "SupplierReturnCreateRequest": {
         "required": [
           "sellerId",
@@ -36627,6 +42884,105 @@
           }
         }
       },
+      "SupplierReturnPageView": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplierReturnView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SupplierReturnTotalsView"
+          }
+        }
+      },
+      "SupplierReturnTotalsView": {
+        "required": [
+          "totalCount",
+          "totalAmount",
+          "refundToAccountCount",
+          "refundToAccountTotal",
+          "deductFromOwedCount",
+          "deductFromOwedTotal",
+          "creditNoteCount",
+          "creditNoteTotal",
+          "redactedFields"
+        ],
+        "type": "object",
+        "properties": {
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalAmount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "refundToAccountCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "refundToAccountTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "deductFromOwedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deductFromOwedTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "creditNoteCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "creditNoteTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "redactedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SupplierReturnUnitCandidate": {
         "required": [
           "unitId",
@@ -36660,7 +43016,10 @@
             ]
           },
           "acquisitionCost": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "status": {
@@ -36672,6 +43031,15 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -36750,7 +43118,10 @@
             "type": "string"
           },
           "refundAmount": {
-            "type": "number",
+            "type": [
+              "null",
+              "number"
+            ],
             "format": "double"
           },
           "refundAccountId": {
@@ -36776,6 +43147,15 @@
           "createdAtUtc": {
             "type": "string",
             "format": "date-time"
+          },
+          "redactedFields": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

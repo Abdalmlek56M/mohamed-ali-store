@@ -6,7 +6,7 @@ export interface CartSpecLabels {
   /** What a build line says instead of a condition. */
   build: string;
   /** The price options that need saying; `Alone` is the plain price and says nothing. */
-  option: Readonly<Record<Exclude<PriceOption, "Alone">, string>>;
+  option: Readonly<Record<Exclude<PriceOption, "Alone">, string> & { Alone?: string }>;
 }
 
 /** One id for a cart line: the same code can be in the cart with two price options. */
@@ -27,7 +27,7 @@ export function cartLineHref(line: Pick<CartLine, "kind" | "code">): string {
 export function cartLineSpec(line: CartLine, labels: CartSpecLabels, warrantyVisible: boolean): string | undefined {
   const parts = [
     line.kind === "Build" ? labels.build : line.condition ? labels.condition[line.condition] : null,
-    line.kind === "Build" || line.priceOption === "Alone" ? null : labels.option[line.priceOption],
+    line.kind === "Build" ? null : labels.option[line.priceOption],
     warrantyVisible ? line.warrantyLabel : null
   ].filter((part): part is string => Boolean(part));
   return parts.length > 0 ? parts.join(" · ") : undefined;

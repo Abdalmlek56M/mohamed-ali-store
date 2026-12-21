@@ -1,10 +1,12 @@
 "use client";
 
-import { BadgeCheck, Cpu, Heart, MessageCircle, Monitor, Percent, Phone, RefreshCw, ShieldCheck, Tag, User } from "lucide-react";
+import { BadgeCheck, Cpu, Heart, MessageCircle, MessageSquarePlus, Monitor, Percent, Phone, RefreshCw, ShieldCheck, Tag, User } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import type { BarContact, NavCategory, NavLinkItem } from "@/components/ds/bar-types";
+import { IconButton } from "@/components/ds/IconButton";
+import { FeedbackNotice } from "@/features/feedback/FeedbackNotice";
 import { MainHeader } from "@/components/ds/MainHeader";
 import { MobileHeader } from "@/components/ds/MobileHeader";
 import { NavBar } from "@/components/ds/NavBar";
@@ -108,7 +110,7 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
         logoHref="/"
         searchPlaceholder={t("search.placeholder")}
         searchField={<SiteSearch categories={[]} menuCategories={menuCategories} />}
-        actions={<NotificationBell />}
+        actions={<><IconButton href="/feedback" label={t("footer.feedback")} icon={MessageSquarePlus} tooltipSide="bottom" /><NotificationBell /></>}
         account={account}
         wishlist={{ href: "/account/favourites", label: t("header.wishlist"), count: hearts.length }}
         cart={{ ...cartEntry, total: cart.subtotal, onOpen: opensMiniCart(pathname, true) ? cart.open : undefined }}
@@ -158,9 +160,18 @@ export function SiteHeader({ phone, whatsapp, address, addressTitle, addressHref
               ) : null}
           </ul>
         )}
-        menuFooter={(close) => <SiteBarControls englishEnabled={englishEnabled} variant="menu" onNavigate={close} />}
+        menuFooter={(close) => (
+          <div className="flex w-full flex-col gap-1">
+            <Link href="/feedback" onClick={close} className={MENU_ROW}>
+              <MessageSquarePlus className="size-5 text-link" strokeWidth={ICON_STROKE} aria-hidden="true" />
+              {t("footer.feedback")}
+            </Link>
+            <SiteBarControls englishEnabled={englishEnabled} variant="menu" onNavigate={close} />
+          </div>
+        )}
         className="lg:hidden"
       />
+      {pathname === "/" && !announcement && <FeedbackNotice />}
     </>
   );
 }

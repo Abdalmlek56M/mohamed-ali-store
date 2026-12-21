@@ -29,12 +29,13 @@ export function sentryOrigin(dsn: string | undefined): string | null {
   }
 }
 
-export function contentSecurityPolicy({ sentryDsn, gaId, metaPixelId }: CspSources): string {
+export function contentSecurityPolicy({ sentryDsn, gaId, metaPixelId }: CspSources, page: "default" | "customizer" | "preview" = "default"): string {
   const script = ["'self'", "'unsafe-inline'", "'wasm-unsafe-eval'", `${GOOGLE_SIGN_IN}client`, CLOUDFLARE_INSIGHTS_SCRIPT];
   const connect = ["'self'", "data:", "blob:", GOOGLE_SIGN_IN, CLOUDFLARE_INSIGHTS_CONNECT];
   const img = ["'self'", "data:", "blob:", "https://*.googleusercontent.com"];
   const frame = [GOOGLE_SIGN_IN, "https://www.youtube-nocookie.com", "https://www.youtube.com"];
 
+  if (page === "customizer") frame.push("'self'");
   const sentry = sentryOrigin(sentryDsn);
   if (sentry) connect.push(sentry);
   if (gaId) {
@@ -61,7 +62,7 @@ export function contentSecurityPolicy({ sentryDsn, gaId, metaPixelId }: CspSourc
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'none'",
+    page === "preview" ? "frame-ancestors 'self'" : "frame-ancestors 'none'",
     "upgrade-insecure-requests"
   ].join("; ");
 }

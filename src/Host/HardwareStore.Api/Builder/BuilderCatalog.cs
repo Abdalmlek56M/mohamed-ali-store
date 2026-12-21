@@ -78,9 +78,10 @@ public sealed class BuilderCatalogLoader(TaxonomyService taxonomy)
     public async Task<BuilderCatalog> LoadAsync(CancellationToken cancellationToken) =>
         BuilderCatalog.From(await taxonomy.GetCategoriesAsync(cancellationToken));
 
-    /// <summary>The in-build price rule for checkout and quotes; the category tree is read only when a line asks for that price.</summary>
+    /// <summary>The build/with-board price rule for checkout and quotes; loaded whenever any line asks for InBuild, WithBoard, or omits PriceOption.</summary>
     public async Task<BuildPriceRule?> BuildPriceRuleForAsync(IReadOnlyList<OrderLineRequest>? lines, CancellationToken cancellationToken) =>
-        lines?.Any(line => line.PriceOption?.Trim() == OrderPriceOption.InBuild) == true
+        lines?.Any(line => string.IsNullOrWhiteSpace(line.PriceOption)
+            || line.PriceOption.Trim() is OrderPriceOption.InBuild or OrderPriceOption.WithBoard) == true
             ? (await LoadAsync(cancellationToken)).BuildPriceRule
             : null;
 }

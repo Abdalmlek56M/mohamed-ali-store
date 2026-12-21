@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { compatibilityStatus, nextEmptySlot, partCeiling, pieceCount, powerTone, slotSeverities, sortOptionGroups } from "./builder-view-rules.ts";
+import { compatibilityStatus, nextEmptySlot, partCeiling, pieceCount, powerTone, shouldHideMobileBuildBar, slotSeverities, sortOptionGroups } from "./builder-view-rules.ts";
 
 const issue = (level: string, slot: string, otherSlot: string | null = null, code = "SpecMismatch") => ({ level, code, slot, otherSlot, specKey: null });
 const slots = [{ slot: "CPU" }, { slot: "BOARD" }, { slot: "RAM" }];
@@ -55,5 +55,13 @@ describe("builder view rules", () => {
     const input = [pricey, blocked, cheap, selected];
     assert.deepEqual(sortOptionGroups(input, "priceAsc").map((g) => g.id), ["sel", "cheap", "pricey", "blocked"]);
     assert.deepEqual(sortOptionGroups(input, "priceDesc").map((g) => g.id), ["sel", "pricey", "cheap", "blocked"]);
+  });
+
+  it("keeps the mobile/tablet build bar visible when the footer peeks at scrollY=0 and hides it once scrolled into the footer", () => {
+    assert.equal(shouldHideMobileBuildBar(true, 0, 966, 1024), false);
+    assert.equal(shouldHideMobileBuildBar(true, 30, 880, 1024), false);
+    assert.equal(shouldHideMobileBuildBar(true, 200, 950, 1024), false);
+    assert.equal(shouldHideMobileBuildBar(true, 400, 566, 1024), true);
+    assert.equal(shouldHideMobileBuildBar(false, 400, 566, 1024), false);
   });
 });

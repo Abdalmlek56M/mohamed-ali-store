@@ -6,7 +6,21 @@ import { unwrap, type Schemas } from "@mas/api-client";
 import { browserApi } from "@/lib/api/browser";
 import { required } from "@/lib/api/required";
 import { EMPTY_EVALUATION, type Evaluation } from "./builder-summary";
-import { builderPath, cleanShareName, clearSlot, parsePartsParam, partsOf, partsParam, pickInSlot, removeCode, setQuantity, type BuilderParams, type PartInput } from "./builder-state";
+import {
+  builderPath,
+  cleanShareName,
+  clearSlot,
+  parsePartsParam,
+  partsOf,
+  partsParam,
+  pickInSlot,
+  removeCode,
+  resolveBuilderEvaluation,
+  setQuantity,
+  type BuilderParams,
+  type EvaluatedBuild,
+  type PartInput
+} from "./builder-state";
 import { DEFAULT_VISIBILITY, type Visibility } from "./build-visibility";
 import { createShareLink, type ShareLink } from "./share-link";
 
@@ -19,12 +33,11 @@ export function useBuilder(start: BuilderParams) {
   const [ready, setReady] = useState(!opensExisting);
   const [openFailed, setOpenFailed] = useState(false);
   const [unmatched, setUnmatched] = useState<Unmatched[]>([]);
-  const [evaluated, setEvaluated] = useState<{ key: string; evaluation: Evaluation } | null>(null);
+  const [evaluated, setEvaluated] = useState<EvaluatedBuild<Evaluation> | null>(null);
   const [failedKey, setFailedKey] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   useStoreChanges((areas) => {
     if (!areas.has("catalog") || !parts.length) return;
-    setEvaluated(null);
     setFailedKey(null);
     setAttempt((value) => value + 1);
   });
@@ -50,7 +63,7 @@ export function useBuilder(start: BuilderParams) {
         if (opened.name) setName(opened.name);
         for (const part of opened.evaluation.parts) knownSlots.current.set(part.item.code, part.slot);
         const openedParts = partsOf(opened.evaluation);
-        setEvaluated({ key: partsParam(openedParts), evaluation: opened.evaluation });
+        setEvaluated({ key: partsParam(openedParts), attempt: 0, evaluation: opened.evaluation });
         setParts(openedParts);
         setUnmatched(opened.unmatched);
         setReady(true);
@@ -72,7 +85,7 @@ export function useBuilder(start: BuilderParams) {
       .then((evaluation) => {
         if (cancelled) return;
         for (const part of evaluation.parts) knownSlots.current.set(part.item.code, part.slot);
-        setEvaluated({ key, evaluation });
+        setEvaluated({ key, attempt, evaluation });
         setFailedKey(null);
       })
       .catch(() => {
@@ -88,9 +101,9 @@ export function useBuilder(start: BuilderParams) {
     window.history.replaceState(window.history.state, "", `${window.location.pathname}${key ? `?parts=${encodeURIComponent(key)}` : ""}`);
   }, [ready, key]);
 
-  const pick = useCallback((slot: string, code: string) => {
+  const pick = useCallback((slot: string, code: string, available?: number) => {
     knownSlots.current.set(code, slot);
-    setParts((current) => pickInSlot(current, knownSlots.current, slot, code));
+    setParts((current) => pickInSlot(current, knownSlots.current, slot, code, available));
   }, []);
 
   const clear = useCallback((slot: string) => setParts((current) => clearSlot(current, knownSlots.current, slot)), []);
@@ -113,14 +126,16 @@ export function useBuilder(start: BuilderParams) {
     }
   }, [parts, name, visibility, shareKey]);
 
+  const { evaluation, checking, checkFailed } = resolveBuilderEvaluation(key, attempt, evaluated, failedKey, EMPTY_EVALUATION);
+
   return {
     parts,
     ready,
     openFailed,
     unmatched,
-    evaluation: key === "" ? EMPTY_EVALUATION : (evaluated?.evaluation ?? EMPTY_EVALUATION),
-    checking: key !== "" && evaluated?.key !== key && failedKey !== key,
-    checkFailed: failedKey === key,
+    evaluation,
+    checking,
+    checkFailed,
     retryCheck() {
       setFailedKey(null);
       setAttempt((value) => value + 1);

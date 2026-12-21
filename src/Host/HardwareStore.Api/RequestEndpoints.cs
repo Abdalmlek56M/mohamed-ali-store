@@ -2,6 +2,7 @@ using HardwareStore.Common.Domain;
 using HardwareStore.Modules.Catalog;
 using HardwareStore.Modules.Identity.Authorization;
 using HardwareStore.Modules.Storefront;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.RateLimiting;
@@ -44,13 +45,19 @@ public static class RequestEndpoints
     }
 
     private static async Task<Accepted<CustomerRequestReceipt>> SubmitAsync(CustomerRequestSubmission request, CustomerRequestService requests,
-        StoreSettingsService settings, HttpContext context, CancellationToken ct)
+        StoreSettingsService settings, IDataProtectionProvider dataProtection, IWebHostEnvironment environment, HttpContext context, CancellationToken ct)
     {
         context.Response.Headers.CacheControl = "no-store";
         if (CustomerRequestRules.ServiceOffer(request.Type) && !(await settings.GetAdminAsync(ct)).Controls.ServicesEnabled)
             throw new StorefrontException(404, "This request is not available.");
         Guid? userId = context.TryGetUserId(out var id) ? id : null;
-        return TypedResults.Accepted((string?)null, await requests.SubmitAsync(request, userId, ct));
+        if (userId is not null)
+            return TypedResults.Accepted((string?)null, await requests.SubmitAsync(request, userId, ct));
+        var guestReceipts = new GuestRequestReceipts(context, dataProtection, environment);
+        var priorReceipts = guestReceipts.Read();
+        var receipt = await requests.SubmitAsync(request, null, priorReceipts, ct);
+        if (receipt.Code is { } code) guestReceipts.Remember(code, priorReceipts);
+        return TypedResults.Accepted((string?)null, receipt);
     }
 
     /// <summary>
@@ -132,14 +139,8 @@ public static class RequestEndpoints
     private static async Task<Ok<CustomerRequestView>> SetNoteAsync(Guid id, RequestNoteRequest request, RequestFollowUpService followUp, CancellationToken ct) =>
         TypedResults.Ok(await followUp.SetNoteAsync(id, request.InternalNote, request.RowVersion, ct));
 
-    /// <summary>Saves the written answer, then tells the customer's bell when the request belongs to an account.</summary>
     private static async Task<Ok<CustomerRequestView>> ReplyAsync(Guid id, RequestReplyRequest request, RequestFollowUpService followUp,
-        CustomerNotificationService notifications, CancellationToken ct)
-    {
-        var view = await followUp.ReplyAsync(id, request.Reply, request.RowVersion, ct);
-        if (view.UserAccountId is { } accountId) await notifications.AddRequestReplyAsync(accountId, view.Code, ct);
-        return TypedResults.Ok(view);
-    }
+        CancellationToken ct) => TypedResults.Ok(await followUp.ReplyAsync(id, request.Reply, request.RowVersion, ct));
 
     private static async Task<Ok<CustomerRequestView>> ConvertAsync(Guid id, RequestConvertRequest request, HttpContext context,
         RequestPurchaseConversion conversion, CancellationToken ct)

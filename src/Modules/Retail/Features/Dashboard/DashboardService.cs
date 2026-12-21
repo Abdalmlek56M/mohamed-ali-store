@@ -6,7 +6,7 @@ namespace HardwareStore.Modules.Retail;
 /// <summary>
 /// The owner's dashboard: money KPIs for a period against the previous period of the same length, the shop state now,
 /// a 30-day chart, what is waiting for action and the sales breakdowns. Sales use the same definition as the business report
-/// (completed orders by their last update).
+/// (completed orders by their recorded business date and returns by their inspection date).
 /// </summary>
 public sealed class DashboardService(IDbContextFactory<RetailDbContext> contextFactory, BusinessReportService reports,
     RecurringExpenseService recurring, TimeProvider timeProvider)
@@ -45,8 +45,9 @@ public sealed class DashboardService(IDbContextFactory<RetailDbContext> contextF
         Change(current.GrossSales, previous.GrossSales), Change(current.NetProfit, previous.NetProfit),
         Change(current.Orders, previous.Orders), Change(current.AverageOrder, previous.AverageOrder));
 
-    private static decimal? Change(decimal current, decimal previous) =>
-        previous == 0 ? null : decimal.Round((current - previous) / Math.Abs(previous) * 100, 1);
+    private static decimal? Change(decimal? current, decimal? previous) =>
+        current is decimal value && previous is decimal baseline && baseline != 0
+            ? decimal.Round((value - baseline) / Math.Abs(baseline) * 100, 1) : null;
 
     private static async Task<IReadOnlyList<DashboardDay>> DailySeriesAsync(RetailDbContext db, DateOnly to, TimeZoneInfo zone, CancellationToken cancellationToken)
     {
@@ -55,18 +56,24 @@ public sealed class DashboardService(IDbContextFactory<RetailDbContext> contextF
         var orders = DashboardBreakdowns.CompletedOrders(db, orderTimes.Keys);
         var rows = await orders.Select(order => new
         {
-            order.Id, order.Total,
-            Net = order.Items.SelectMany(item => item.Components).Sum(component => component.NetProfit)
+            order.Id,
+            Total = order.PaymentStatus == PaymentStatus.Waived ? 0m : order.Total,
+            Net = order.PaymentStatus == PaymentStatus.Waived
+                ? order.Items.SelectMany(item => item.Components).Sum(component => -component.CostAmount - component.DirectExpenseAmount)
+                : order.Items.SelectMany(item => item.Components).Sum(component => component.NetProfit)
         }).ToListAsync(cancellationToken);
         var byDay = rows.Where(row => orderTimes.ContainsKey(row.Id))
             .GroupBy(row => BusinessDay.Of(orderTimes[row.Id], zone))
-            .ToDictionary(group => group.Key);
+            .ToDictionary(group => group.Key, group => (Sales: group.Sum(row => row.Total), Profit: group.Sum(row => row.Net)));
+        var (fromUtc, toUtc) = BusinessDay.Range(first, to, zone);
+        var returns = await BusinessReportService.ReadReturnImpactsAsync(db, fromUtc, toUtc, cancellationToken);
+        var returnProfitByDay = returns.GroupBy(item => BusinessDay.Of(item.InspectedAtUtc, zone))
+            .ToDictionary(group => group.Key, group => group.Sum(item => item.Impact.RestockedCostAmount - item.Impact.RefundAmount));
         return Enumerable.Range(0, ChartDays).Select(offset =>
         {
             var date = first.AddDays(offset);
-            return byDay.TryGetValue(date, out var day)
-                ? new DashboardDay(date, decimal.Round(day.Sum(row => row.Total), 2), decimal.Round(day.Sum(row => row.Net), 2))
-                : new DashboardDay(date, 0, 0);
+            var day = byDay.GetValueOrDefault(date);
+            return new DashboardDay(date, decimal.Round(day.Sales, 2), decimal.Round(day.Profit + returnProfitByDay.GetValueOrDefault(date), 2));
         }).ToList();
     }
 }

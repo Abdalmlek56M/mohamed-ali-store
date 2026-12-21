@@ -66,8 +66,12 @@ public sealed class CustomerAdminService(
                 account.MergedIntoAccountId,
                 DefaultGovernorate = db.CustomerAddresses.Where(address => address.UserAccountId == account.Id && address.IsDefault && !address.IsDeleted)
                     .Select(address => address.Governorate).FirstOrDefault(),
-                ActiveSessions = db.AuthSessions.Count(session => session.UserAccountId == account.Id && session.RevokedAtUtc == null &&
-                    session.IdleExpiresAtUtc > now && session.AbsoluteExpiresAtUtc > now)
+                ActiveSessions = account.IsActive
+                    ? db.AuthSessions.Count(session => session.UserAccountId == account.Id && session.RevokedAtUtc == null &&
+                        session.IdleExpiresAtUtc > now && session.AbsoluteExpiresAtUtc > now &&
+                        session.AuthorizationVersion == account.AuthorizationVersion &&
+                        db.AuthorizationStates.Any(state => state.Id == 1 && state.RbacRevision == session.RbacRevision))
+                    : 0
             })
             .SingleOrDefaultAsync(cancellationToken) ?? throw NotFound();
         return new CustomerAccountView(row.Id, row.PersonCode, row.FullName, row.Email, row.PhoneNumber, row.IsActive, row.IsEmailVerified,

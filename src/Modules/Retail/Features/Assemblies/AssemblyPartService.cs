@@ -10,29 +10,34 @@ namespace HardwareStore.Modules.Retail;
 /// </summary>
 public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> contextFactory, TimeProvider timeProvider)
 {
-    public async Task<AssemblyView> AddPartAsync(Guid assemblyId, AssemblyAddPartRequest request, bool includeCosts = true, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> AddPartAsync(Guid assemblyId, AssemblyAddPartRequest request, bool includeCosts = true,
+        CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             var assembly = await AssemblyEditing.LoadEditableAsync(db, assemblyId, request.RowVersion, cancellationToken);
+            EnsureReservedMode(assembly);
             EnsureRoom(assembly);
             AssemblyEditing.Link(assembly, await AssemblyEditing.LoadAvailableUnitAsync(db, request.UnitId, cancellationToken), 0m);
-            return await FinishAddAsync(db, transaction, assembly, includeCosts, cancellationToken);
+            return await FinishAddAsync(db, transaction, assembly, includeCosts, includeSerials, cancellationToken);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
-    /// <summary>Throws (404, 409) when a part cannot be added now: the build is gone, closed, changed by someone else or full. Checked before money moves.</summary>
+    /// <summary>Throws (404, 409) when a part cannot be added now: the build is gone, closed, display-only, changed by someone else or full. Checked before money moves.</summary>
     public async Task EnsureCanAddPartAsync(Guid assemblyId, long rowVersion, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        EnsureRoom(await AssemblyEditing.LoadEditableAsync(db, assemblyId, rowVersion, cancellationToken));
+        var assembly = await AssemblyEditing.LoadEditableAsync(db, assemblyId, rowVersion, cancellationToken);
+        EnsureReservedMode(assembly);
+        EnsureRoom(assembly);
     }
 
     /// <summary>The new part becomes its own single-piece stock item (MA code) placed straight into the build.</summary>
-    public async Task<AssemblyView> AddNewPartAsync(Guid assemblyId, AssemblyNewPartRequest request, bool includeCosts = true, CancellationToken cancellationToken = default)
+    public async Task<AssemblyView> AddNewPartAsync(Guid assemblyId, AssemblyNewPartRequest request, bool includeCosts = true,
+        CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         if (request.Part.Quantity != 1) throw new RetailException(400, "A new build part is one piece.");
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -40,20 +45,21 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
         try
         {
             var assembly = await AssemblyEditing.LoadEditableAsync(db, assemblyId, request.RowVersion, cancellationToken);
+            EnsureReservedMode(assembly);
             EnsureRoom(assembly);
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             var item = (await StockItemFactory.CreateAsync(db, request.Part, new ReceiptSource(null, null, null, null), null, now, cancellationToken)).Single();
             var unit = item.Units.Single();
             unit.StockItem = item;
             AssemblyEditing.Link(assembly, unit, 0m);
-            return await FinishAddAsync(db, transaction, assembly, includeCosts, cancellationToken);
+            return await FinishAddAsync(db, transaction, assembly, includeCosts, includeSerials, cancellationToken);
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     /// <summary>Saves the build's typed parts (not in stock, nothing reserved); a linked stock item must exist and keeps its code for display.</summary>
     public async Task<AssemblyView> SetPlannedPartsAsync(Guid assemblyId, AssemblyPlannedPartsRequest request, bool includeCosts = true,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         var parts = AssemblyRules.CleanPlannedParts(request.Parts);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -64,13 +70,20 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
             .ToDictionaryAsync(item => item.Id, item => item.Code, cancellationToken);
         if (codes.Count != linkedIds.Count) throw new RetailException(404, "A linked stock item was not found.");
         assembly.PlannedParts = parts.Select(part => part with { StockItemCode = part.StockItemId is Guid id ? codes[id] : null }).ToList();
+        if (assembly.Status == AssemblyStatus.Published)
+        {
+            if (assembly.StockMode == AssemblyStockMode.DisplayOnly)
+                AssemblyRules.EnsureDisplayPartsLinked(assembly);
+            else
+                AssemblyRules.EnsureNoPlannedParts(assembly);
+        }
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
     }
 
     public async Task<AssemblyView> UpdatePartAsync(Guid assemblyId, Guid unitId, AssemblyPartUpdateRequest request,
-        bool includeCosts = true, CancellationToken cancellationToken = default)
+        bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         AssemblyRules.ValidatePartPrice(request.PartPrice);
         StockItemRules.ValidateWarranty(request.WarrantyLabel, request.WarrantyMonths);
@@ -89,12 +102,12 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
         }
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
     }
 
     /// <summary>Returns the changed builds: the source first, then the target build when the part moved into one.</summary>
     public async Task<IReadOnlyList<AssemblyView>> RemovePartAsync(Guid assemblyId, Guid unitId, AssemblyRemovePartRequest request,
-        bool includeCosts = true, CancellationToken cancellationToken = default)
+        bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         if (request.TargetAssemblyId == assemblyId) throw new RetailException(400, "Choose another build to move the part into.");
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -106,6 +119,8 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
             var unit = link.Unit;
             AssemblyEditing.Unlink(db, source, link);
             AllocationMath.Rebalance(source.Units.ToList());
+            if (source.Status == AssemblyStatus.Published && source.StockMode == AssemblyStockMode.Reserved && source.Units.Count == 0)
+                source.Status = AssemblyStatus.Draft;
             var now = timeProvider.GetUtcNow().ToUniversalTime();
             AssemblyEditing.Touch(source, now);
             Assembly? target = null;
@@ -113,6 +128,7 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
             {
                 target = await AssemblyEditing.LoadEditableAsync(db, targetId,
                     request.TargetRowVersion ?? throw new RetailException(400, "The target build version is required."), cancellationToken);
+                EnsureReservedMode(target);
                 EnsureRoom(target);
                 AssemblyEditing.Link(target, unit, 0m);
                 AssemblyEditing.ResetAllocations(target);
@@ -125,8 +141,8 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
             await AssemblyEditing.SaveAsync(db, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return target is null
-                ? [AssemblyMapping.ToView(source, includeCosts)]
-                : [AssemblyMapping.ToView(source, includeCosts), AssemblyMapping.ToView(target, includeCosts)];
+                ? [AssemblyMapping.ToView(source, includeCosts, includeSerials)]
+                : [AssemblyMapping.ToView(source, includeCosts, includeSerials), AssemblyMapping.ToView(target, includeCosts, includeSerials)];
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
@@ -136,7 +152,7 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
     /// each taking the other's price share. Returns this build first, then the other build when one was involved.
     /// </summary>
     public async Task<IReadOnlyList<AssemblyView>> ReplacePartAsync(Guid assemblyId, Guid unitId, AssemblyReplacePartRequest request,
-        bool includeCosts = true, CancellationToken cancellationToken = default)
+        bool includeCosts = true, CancellationToken cancellationToken = default, bool includeSerials = false)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -173,20 +189,26 @@ public sealed class AssemblyPartService(IDbContextFactory<RetailDbContext> conte
             await AssemblyEditing.SaveAsync(db, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
             return other is null
-                ? [AssemblyMapping.ToView(assembly, includeCosts)]
-                : [AssemblyMapping.ToView(assembly, includeCosts), AssemblyMapping.ToView(other, includeCosts)];
+                ? [AssemblyMapping.ToView(assembly, includeCosts, includeSerials)]
+                : [AssemblyMapping.ToView(assembly, includeCosts, includeSerials), AssemblyMapping.ToView(other, includeCosts, includeSerials)];
         }
         catch { await transaction.RollbackQuietlyAsync(); throw; }
     }
 
     private async Task<AssemblyView> FinishAddAsync(RetailDbContext db, IDbContextTransaction transaction, Assembly assembly,
-        bool includeCosts, CancellationToken cancellationToken)
+        bool includeCosts, bool includeSerials, CancellationToken cancellationToken)
     {
         AssemblyEditing.ResetAllocations(assembly);
         AssemblyEditing.Touch(assembly, timeProvider.GetUtcNow().ToUniversalTime());
         await AssemblyEditing.SaveAsync(db, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
-        return AssemblyMapping.ToView(assembly, includeCosts);
+        return AssemblyMapping.ToView(assembly, includeCosts, includeSerials);
+    }
+
+    private static void EnsureReservedMode(Assembly assembly)
+    {
+        if (assembly.StockMode == AssemblyStockMode.DisplayOnly)
+            throw new RetailException(409, "Physical units cannot be attached to a display-only build. Update its planned parts or switch to Reserved stock mode.");
     }
 
     private static AssemblyUnit FindPart(Assembly assembly, Guid unitId) =>

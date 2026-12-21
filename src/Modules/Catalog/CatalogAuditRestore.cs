@@ -10,7 +10,8 @@ internal static class CatalogAuditRestore
         .AddAuditRestoreTarget<CatalogDbContext, CatalogCategory>(
             nameof(CatalogCategory.Name), nameof(CatalogCategory.NameEn), nameof(CatalogCategory.Description), nameof(CatalogCategory.SortOrder), nameof(CatalogCategory.IsActive),
             nameof(CatalogCategory.ShowInMenu), nameof(CatalogCategory.ShowInBuilder), nameof(CatalogCategory.SpecDefinitions),
-            nameof(CatalogCategory.PriceAlone), nameof(CatalogCategory.PriceWithBoard), nameof(CatalogCategory.PriceInBuild))
+            nameof(CatalogCategory.PriceAlone), nameof(CatalogCategory.PriceWithBoard), nameof(CatalogCategory.PriceInBuild),
+            nameof(CatalogCategory.IconKey), nameof(CatalogCategory.PriceLabels))
         .AddAuditRestoreTarget<CatalogDbContext, CatalogBrand>(
             nameof(CatalogBrand.Name), nameof(CatalogBrand.Description), nameof(CatalogBrand.SupportUrl), nameof(CatalogBrand.IsActive))
         .AddAuditRestoreTarget<CatalogDbContext, CatalogProduct>(

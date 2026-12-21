@@ -1,4 +1,4 @@
-import type { ComponentType, HTMLInputTypeAttribute, ReactNode } from "react";
+import { useId, type ComponentType, type HTMLInputTypeAttribute, type ReactNode } from "react";
 import { latinNumber } from "@/lib/digits";
 
 export const FIELD_BASE =
@@ -22,6 +22,7 @@ export interface TextFieldProps {
   placeholder?: string;
   required?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   hint?: string;
   error?: string | null;
   dir?: "ltr" | "rtl";
@@ -51,6 +52,7 @@ export function TextField({
   placeholder,
   required,
   disabled,
+  readOnly,
   hint,
   error,
   dir,
@@ -66,15 +68,16 @@ export function TextField({
   endSlot,
   labelClassName
 }: TextFieldProps) {
-  const errorId = `${name}-error`;
-  const hintId = `${name}-hint`;
+  const fieldId = useId();
+  const errorId = `${fieldId}-error`;
+  const hintId = `${fieldId}-hint`;
   const describedBy = error ? errorId : hint ? hintId : undefined;
   const numeric = type === "number";
 
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
       <span className={`flex min-w-0 flex-wrap items-center justify-between gap-1.5 text-caption font-semibold text-text-2${labelClassName ? ` ${labelClassName}` : ""}`}>
-        <span>{label}</span>
+        <span id={fieldId}>{label}</span>
         {labelEnd}
       </span>
       <span className="relative flex items-center">
@@ -90,6 +93,7 @@ export function TextField({
           value={value}
           required={required}
           disabled={disabled}
+          readOnly={readOnly}
           max={numeric ? undefined : max}
           min={numeric ? undefined : min}
           step={numeric ? undefined : step}
@@ -108,6 +112,7 @@ export function TextField({
               : undefined
           }
           dir={ltr ? "ltr" : dir}
+          aria-labelledby={fieldId}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
           onChange={(event) => onChange(numeric ? latinNumber(event.target.value) : event.target.value)}

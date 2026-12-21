@@ -256,7 +256,10 @@ export function PhotoGallery({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="m-0 font-display text-h4 font-bold text-text">{t("title", { count: photos.length })}</h3>
+          <h2 className="m-0 flex items-center gap-2 font-display text-h3 font-bold text-text">
+            <span className="grid size-9 place-items-center rounded-xl bg-primary-soft text-link"><Camera size={19} aria-hidden /></span>
+            {t("title", { count: photos.length })}
+          </h2>
           <span className="text-caption text-text-3">{t("specHint")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">

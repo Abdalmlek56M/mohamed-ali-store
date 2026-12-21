@@ -3,13 +3,14 @@ import type { Schemas } from "@mas/api-client";
 import { BuildPartRow } from "./BuildPartRow";
 
 interface SharedBuildPartsProps {
+  priceOption: string;
   parts: Schemas["BuilderPartView"][];
   slotNames: Readonly<Record<string, string>>;
   warrantyVisible: boolean;
 }
 
 /** The parts of a shared build, one row each: photo, slot, model, condition and the price at which the build sells it. */
-export function SharedBuildParts({ parts, slotNames, warrantyVisible }: SharedBuildPartsProps) {
+export function SharedBuildParts({ priceOption, parts, slotNames, warrantyVisible }: SharedBuildPartsProps) {
   const t = useTranslations("sharedBuild");
 
   return (
@@ -20,7 +21,7 @@ export function SharedBuildParts({ parts, slotNames, warrantyVisible }: SharedBu
       <ul className="divide-y divide-border">
         {parts.map((part) => (
           <li key={part.item.code} className="p-4">
-            <BuildPartRow part={part} slotName={slotNames[part.slot] ?? part.slot} warrantyVisible={warrantyVisible} />
+            <BuildPartRow priceOption={priceOption} part={part} slotName={slotNames[part.slot] ?? part.slot} warrantyVisible={warrantyVisible} />
           </li>
         ))}
       </ul>

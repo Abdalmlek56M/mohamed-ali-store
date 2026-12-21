@@ -55,61 +55,44 @@ public sealed class ScheduledChangesJob(
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        DateTimeOffset? nextCatalog = null;
-        DateTimeOffset? nextContent = null;
-        var lastCatalogKey = "";
-        var lastContentKey = "";
-        var needsReload = true;
-
+        var since = _clock.GetUtcNow();
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                var catalogKey = changes.CatalogKey;
-                var contentKey = changes.ContentKey;
-                var now = _clock.GetUtcNow().ToUniversalTime();
-
-                if (needsReload || catalogKey != lastCatalogKey || contentKey != lastContentKey)
-                {
-                    (nextCatalog, nextContent) = await LoadNextBoundariesAsync(now, stoppingToken);
-                    lastCatalogKey = catalogKey;
-                    lastContentKey = contentKey;
-                    needsReload = false;
-                }
-
-                var wait = ScheduledTransitionRules.NextWait(now, nextCatalog, nextContent);
-                if (wait > TimeSpan.Zero)
-                {
-                    using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(stoppingToken);
-                    var delayTask = Task.Delay(wait, _clock, delayCts.Token);
-                    var changeTask = changes.WaitForChangeAsync(delayCts.Token);
-                    var finished = await Task.WhenAny(delayTask, changeTask);
-                    await delayCts.CancelAsync();
-                    try { await finished; }
-                    catch (OperationCanceledException) when (!stoppingToken.IsCancellationRequested) { }
-                    if (finished == changeTask)
-                    {
-                        if (changes.CatalogKey != lastCatalogKey || changes.ContentKey != lastContentKey)
-                            needsReload = true;
-                        continue;
-                    }
-                }
-
-                var after = _clock.GetUtcNow().ToUniversalTime();
-                var due = ScheduledTransitionRules.DueAreas(after, nextCatalog, nextContent);
-                if (due != StoreChanges.Area.None)
-                    changes.Publish(due);
-                needsReload = true;
+                since = await RunCycleAsync(changes, _clock, since, LoadNextBoundariesAsync, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             catch (Exception exception)
             {
                 logger.LogError(exception, "Scheduled storefront transition check failed.");
-                needsReload = true;
                 try { await Task.Delay(TimeSpan.FromSeconds(30), _clock, stoppingToken); }
                 catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
             }
         }
+    }
+
+    internal static async Task<DateTimeOffset> RunCycleAsync(
+        StoreChanges signals, TimeProvider clock, DateTimeOffset since,
+        Func<DateTimeOffset, CancellationToken, Task<(DateTimeOffset? Catalog, DateTimeOffset? Content)>> load,
+        CancellationToken cancellationToken)
+    {
+        var changed = signals.ScheduleChanged;
+        var started = clock.GetUtcNow();
+        var (catalog, content) = await load(since, cancellationToken);
+        var wait = ScheduledTransitionRules.NextWait(clock.GetUtcNow(), catalog, content);
+        if (wait > TimeSpan.Zero)
+        {
+            try { await changed.WaitAsync(wait, clock, cancellationToken); }
+            catch (TimeoutException) { /* Scheduled boundary or periodic refresh. */ }
+        }
+
+        var now = clock.GetUtcNow();
+        var due = ScheduledTransitionRules.DueAreas(now, catalog, content);
+        // Recheck the interval covered by the query if a concurrent edit changed the schedule.
+        var rescan = changed.IsCompleted;
+        if (due != StoreChanges.Area.None) signals.Publish(due);
+        return rescan ? started : now;
     }
 
     internal async Task<(DateTimeOffset? NextCatalog, DateTimeOffset? NextContent)> LoadNextBoundariesAsync(

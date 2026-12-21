@@ -172,4 +172,22 @@ public sealed class BusinessReportRulesTests
 
         Assert.Equal(40m, view.PartnerAccrued);
     }
+
+    [Fact]
+    public void Waived_completed_order_records_zero_sales_and_real_cost_loss_without_fake_profit()
+    {
+        var waivedOrder = Order(DateTimeOffset.Parse("2026-10-01T10:00:00Z"), DateTimeOffset.Parse("2026-10-05T10:00:00Z"), 2000m, 1200m, 800m);
+        waivedOrder.PaymentStatus = PaymentStatus.Waived;
+        waivedOrder.PaymentRequired = false;
+
+        var view = BusinessReportRules.Summarize(new DateOnly(2026, 10, 1), new DateOnly(2026, 10, 31),
+            [waivedOrder], [], [], [], [], []);
+
+        Assert.Equal(0m, view.GrossSales);
+        Assert.Equal(0m, view.Discounts);
+        Assert.Equal(1200m, view.CostOfGoods);
+        Assert.Equal(-1200m, view.NetItemProfit);
+        Assert.Equal(-1200m, view.StoreNetResult);
+        Assert.Equal(1, view.CompletedOrders);
+    }
 }

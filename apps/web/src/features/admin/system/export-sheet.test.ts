@@ -4,6 +4,11 @@ import {
   columnKey, computeSheetTotals, defaultVisibleColumnIndices, displayCell, isNumeric, isSummableColumn, parseCsv, printColumnKind, statusBadgeTone
 } from "./export-sheet.ts";
 
+it("treats business report money as EGP and leaves counts out of monetary totals", () => {
+  const totals = computeSheetTotals(parseCsv("gross sales,item direct expenses,general overhead,store net result,partner recoverable,completed orders,returns\n900,20,120,-50.25,45,3,1"));
+  assert.deepEqual(totals.filter(total => total.isMoney).map(total => total.sum), [900, 20, 120, -50.25, 45]);
+});
+
 describe("parseCsv", () => {
   it("reads the server's CSV: byte-order mark, quotes, commas and line breaks inside cells", () => {
     const sheet = parseCsv('﻿code,name,note\r\nMA-1,"Ryzen 5, box","said ""hi""\r\nthen left"\r\nMA-2,كارت,\r\n');

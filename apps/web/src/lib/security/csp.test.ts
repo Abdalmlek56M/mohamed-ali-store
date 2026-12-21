@@ -20,6 +20,15 @@ describe("content security policy", () => {
     assert.ok(!policy.includes("googletagmanager") && !policy.includes("facebook"));
   });
 
+  it("restricts same-origin embedding to the customizer preview", () => {
+    const editor = contentSecurityPolicy({}, "customizer");
+    const preview = contentSecurityPolicy({}, "preview");
+    assert.match(directive(editor, "frame-src"), /'self'/);
+    assert.equal(directive(editor, "frame-ancestors"), "frame-ancestors 'none'");
+    assert.equal(directive(preview, "frame-ancestors"), "frame-ancestors 'self'");
+    assert.doesNotMatch(directive(contentSecurityPolicy({}), "frame-src"), /'self'/);
+  });
+
   it("adds the Google tag, Meta pixel and Sentry hosts only when configured", () => {
     const policy = contentSecurityPolicy({ sentryDsn: "https://key@o12.ingest.de.sentry.io/34", gaId: "G-ABC123", metaPixelId: "1234567890" });
     assert.ok(directive(policy, "script-src").includes("https://www.googletagmanager.com"));

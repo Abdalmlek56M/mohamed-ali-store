@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HardwareStore.Modules.Retail;
 
@@ -15,7 +16,7 @@ public sealed class CouponService(IDbContextFactory<RetailDbContext> contextFact
         return coupons.Select(coupon => ToView(coupon, stats.GetValueOrDefault(coupon.Id), now, includeMoney)).ToList();
     }
 
-    public async Task<CouponView> CreateAsync(CouponInput input, CancellationToken cancellationToken = default)
+    public async Task<CouponView> CreateAsync(CouponInput input, CancellationToken cancellationToken = default, bool includeMoney = false)
     {
         var values = CouponRules.Normalize(input);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
@@ -24,52 +25,115 @@ public sealed class CouponService(IDbContextFactory<RetailDbContext> contextFact
         var coupon = new Coupon { Id = Guid.CreateVersion7(), Code = values.Code, SourceName = values.SourceName, DiscountKind = values.DiscountKind, CreatedAtUtc = now };
         Apply(coupon, values, now);
         db.Coupons.Add(coupon);
-        await db.SaveChangesAsync(cancellationToken);
-        return ToView(coupon, null, now);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            throw CouponRules.Field("code", "Another coupon already has this code.");
+        }
+        return ToView(coupon, null, now, includeMoney);
     }
 
-    /// <summary>Edits a coupon; the code itself is fixed once an order used it, so the report keeps matching what was shared.</summary>
-    public async Task<CouponView> UpdateAsync(Guid id, CouponInput input, CancellationToken cancellationToken = default)
+    /// <summary>Edits a coupon under row lock so concurrent redemptions serialize cleanly; the code is fixed once used on any order.</summary>
+    public async Task<CouponView> UpdateAsync(Guid id, CouponInput input, CancellationToken cancellationToken = default, bool includeMoney = false)
     {
         var values = CouponRules.Normalize(input);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var coupon = await db.Coupons.SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken)
-            ?? throw new RetailException(404, "Coupon was not found.");
-        if (coupon.RowVersion != input.RowVersion) throw new RetailException(409, "The coupon was changed by someone else. Reload it.");
-        if (values.Code != coupon.Code)
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            if (await db.Orders.AnyAsync(order => order.CouponId == id, cancellationToken))
-                throw CouponRules.Field("code", "This code was already used on orders, so it cannot be renamed. Make a new coupon instead.");
-            await EnsureCodeFreeAsync(db, values.Code, id, cancellationToken);
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM coupons WHERE id = {id} FOR UPDATE", cancellationToken);
+            var coupon = await db.Coupons.SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken)
+                ?? throw new RetailException(404, "Coupon was not found.");
+            if (coupon.RowVersion != input.RowVersion) throw new RetailException(409, "The coupon was changed by someone else. Reload it.");
+            if (values.Code != coupon.Code)
+            {
+                if (await db.Orders.AnyAsync(order => order.CouponId == id, cancellationToken))
+                    throw CouponRules.Field("code", "This code was already used on orders, so it cannot be renamed. Make a new coupon instead.");
+                await EnsureCodeFreeAsync(db, values.Code, id, cancellationToken);
+            }
+            var now = timeProvider.GetUtcNow().ToUniversalTime();
+            Apply(coupon, values, now);
+            coupon.RowVersion++;
+            await db.SaveChangesAsync(cancellationToken);
+            var stats = await Stats(db, id).SingleOrDefaultAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return ToView(coupon, stats, now, includeMoney);
         }
-        var now = timeProvider.GetUtcNow().ToUniversalTime();
-        Apply(coupon, values, now);
-        coupon.RowVersion++;
-        await db.SaveChangesAsync(cancellationToken);
-        return ToView(coupon, await Stats(db, id).SingleOrDefaultAsync(cancellationToken), now);
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaction.RollbackQuietlyAsync();
+            throw new RetailException(409, "The coupon was changed by someone else. Reload it.");
+        }
+        catch (DbUpdateException exception) when (IsUniqueViolation(exception))
+        {
+            await transaction.RollbackQuietlyAsync();
+            throw CouponRules.Field("code", "Another coupon already has this code.");
+        }
+        catch
+        {
+            await transaction.RollbackQuietlyAsync();
+            throw;
+        }
     }
 
-    /// <summary>Only a coupon no order used can be deleted; a used one is turned off instead, so its results stay.</summary>
+    /// <summary>Only a coupon no order used can be deleted (locked against concurrent redemptions); a used one is turned off instead.</summary>
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var coupon = await db.Coupons.SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken)
-            ?? throw new RetailException(404, "Coupon was not found.");
-        if (await db.Orders.AnyAsync(order => order.CouponId == id, cancellationToken))
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        try
+        {
+            await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM coupons WHERE id = {id} FOR UPDATE", cancellationToken);
+            var coupon = await db.Coupons.SingleOrDefaultAsync(entry => entry.Id == id, cancellationToken)
+                ?? throw new RetailException(404, "Coupon was not found.");
+            if (await db.Orders.AnyAsync(order => order.CouponId == id, cancellationToken))
+                throw new RetailException(409, "This coupon was used on orders. Turn it off instead of deleting it.");
+            db.Coupons.Remove(coupon);
+            await db.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            await transaction.RollbackQuietlyAsync();
+            throw new RetailException(409, "The coupon was changed by someone else. Reload it.");
+        }
+        catch (DbUpdateException exception) when (IsForeignKeyViolation(exception))
+        {
+            await transaction.RollbackQuietlyAsync();
             throw new RetailException(409, "This coupon was used on orders. Turn it off instead of deleting it.");
-        db.Coupons.Remove(coupon);
-        await db.SaveChangesAsync(cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackQuietlyAsync();
+            throw;
+        }
     }
 
     /// <summary>"Try this code" at checkout or in POS; nothing is saved and the real discount is worked out again with the order.</summary>
-    public async Task<CouponCheckView> CheckAsync(CouponCheckRequest request, CancellationToken cancellationToken = default)
+    public async Task<CouponCheckView> CheckAsync(CouponCheckRequest request, CancellationToken cancellationToken = default,
+        Guid? customerUserAccountId = null)
     {
-        if (request.OrderTotal < 0) throw new RetailException(400, "The order total must be zero or more.");
+        if (request.OrderTotal < 0m || decimal.Round(request.OrderTotal, 2) != request.OrderTotal)
+            throw new RetailException(400, "The order total must be zero or more.");
+        if (request.OrderTotal > CouponRules.MaxMoney)
+            throw new RetailException(400, "The amount is too large.");
+        if (request.EligibleOrderTotal is decimal eligible && (eligible < 0m || decimal.Round(eligible, 2) != eligible || eligible > CouponRules.MaxMoney))
+            throw new RetailException(400, "The order total must be zero or more.");
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var (_, view) = await CouponRedemption.CheckAsync(db, request.Code, request.Phone, request.OrderTotal,
-            timeProvider.GetUtcNow().ToUniversalTime(), cancellationToken);
+            timeProvider.GetUtcNow().ToUniversalTime(), cancellationToken, customerUserAccountId,
+            request.HasOfferItems, request.EligibleOrderTotal);
         return view;
     }
+
+    private static bool IsUniqueViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
+
+    private static bool IsForeignKeyViolation(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation };
 
     private sealed record CouponStats(Guid CouponId, int Uses, int CompletedUses, decimal Revenue, decimal DiscountGiven, DateTimeOffset? LastUsedAtUtc);
 
@@ -96,6 +160,7 @@ public sealed class CouponService(IDbContextFactory<RetailDbContext> contextFact
         coupon.MinOrderTotal = values.MinOrderTotal;
         coupon.MaxUses = values.MaxUses;
         coupon.OncePerCustomer = values.OncePerCustomer;
+        coupon.AllowWithOffers = values.AllowWithOffers;
         coupon.StartsAtUtc = values.StartsAtUtc;
         coupon.EndsAtUtc = values.EndsAtUtc;
         coupon.IsActive = values.IsActive;
@@ -105,5 +170,5 @@ public sealed class CouponService(IDbContextFactory<RetailDbContext> contextFact
     private static CouponView ToView(Coupon coupon, CouponStats? stats, DateTimeOffset now, bool includeMoney = false) => new(coupon.Id, coupon.Code, coupon.SourceName,
         coupon.DiscountKind, coupon.DiscountValue, coupon.MaxDiscount, coupon.MinOrderTotal, coupon.MaxUses, coupon.OncePerCustomer,
         coupon.StartsAtUtc, coupon.EndsAtUtc, coupon.IsActive, CouponRules.IsRunning(coupon, now), stats?.Uses ?? 0, stats?.CompletedUses ?? 0,
-        includeMoney ? stats?.Revenue ?? 0m : null, includeMoney ? stats?.DiscountGiven ?? 0m : null, stats?.LastUsedAtUtc, coupon.CreatedAtUtc, coupon.UpdatedAtUtc, coupon.RowVersion);
+        includeMoney ? stats?.Revenue ?? 0m : null, includeMoney ? stats?.DiscountGiven ?? 0m : null, stats?.LastUsedAtUtc, coupon.CreatedAtUtc, coupon.UpdatedAtUtc, coupon.RowVersion, coupon.AllowWithOffers);
 }

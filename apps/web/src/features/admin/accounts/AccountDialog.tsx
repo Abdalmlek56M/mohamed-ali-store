@@ -42,7 +42,7 @@ export function AccountDialog({ account, onSaved, onStale, onClose }: {
   return (
     <Dialog open onClose={onClose} title={account ? t("editTitle", { name: account.name }) : t("newTitle")}>
       <form className="flex flex-col gap-3" onSubmit={(event) => { event.preventDefault(); void save(); }}>
-        <TextField label={t("name")} name="name" value={form.name} onChange={(name) => set({ name })} error={submit.errors.fields.name} required />
+        <TextField label={t("name")} name="name" value={form.name} onChange={(name) => set({ name })} error={submit.errors.fields.name} maxLength={60} required />
         <SelectField
           label={t("kind")} name="kind" value={form.kind} onChange={(kind) => set({ kind })} disabled={account !== null}
           options={ACCOUNT_KINDS.map((value) => ({ value, label: t(`kinds.${value}`) }))}
@@ -51,7 +51,7 @@ export function AccountDialog({ account, onSaved, onStale, onClose }: {
           label={t("openingBalance")} name="openingBalance" type="number" step="0.01" ltr value={form.openingBalance}
           onChange={(openingBalance) => set({ openingBalance })} error={submit.errors.fields.openingBalance}
         />
-        <TextField label={t("sortOrder")} name="sortOrder" type="number" ltr value={form.sortOrder} onChange={(sortOrder) => set({ sortOrder })} />
+        <TextField label={t("sortOrder")} name="sortOrder" type="number" step="1" ltr value={form.sortOrder} onChange={(sortOrder) => set({ sortOrder })} />
         <CheckField label={t("active")} hint={t("activeHint")} checked={form.isActive} onChange={(isActive) => set({ isActive })} />
         <FormMessage message={submit.errors.general} />
         <div className="flex flex-wrap justify-end gap-2">

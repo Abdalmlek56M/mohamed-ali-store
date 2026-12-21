@@ -127,6 +127,8 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
         var raw = request.Code?.Trim();
         if (string.IsNullOrWhiteSpace(raw) && request.UnitId is null)
             throw new RetailException(400, "Enter or scan an item code or serial number.");
+        if (raw is { Length: > 128 })
+            throw new RetailException(400, "Scanned code must be at most 128 characters.");
 
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
@@ -191,8 +193,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
                             .Where(u => u.StockItemId == stockItem.Id && u.Status == UnitStatus.Available)
                             .OrderBy(u => u.CreatedAtUtc)
                             .ToListAsync(cancellationToken);
-                        var candidate = itemUnits.FirstOrDefault(u => !scannedUnitIds.Contains(u.Id));
-                        if (candidate is not null)
+                        foreach (var candidate in itemUnits.Where(u => !scannedUnitIds.Contains(u.Id)))
                         {
                             await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM inventory_units WHERE id = {candidate.Id} FOR UPDATE", cancellationToken);
                             var lockedCandidate = await db.Units.AsNoTracking().Include(u => u.StockItem)
@@ -201,6 +202,7 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
                             {
                                 matchedUnit = lockedCandidate;
                                 outcome = StocktakeScanOutcome.Matched;
+                                break;
                             }
                         }
 
@@ -355,43 +357,65 @@ public sealed class StocktakeService(IDbContextFactory<RetailDbContext> contextF
 
     public async Task<(string Code, ExportTable Table)> ExportAsync(Guid id, bool includeCosts, bool includeSerials = false, CancellationToken cancellationToken = default)
     {
-        var detail = await GetDetailAsync(id, includeCosts, includeSerials, cancellationToken);
-        List<string> columns = ["result", "code", "model", "condition", "serial", "scanned code", "scanned at"];
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+        var session = await db.StocktakeSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == id, cancellationToken)
+            ?? throw new RetailException(404, "Stocktake session was not found.");
+        var scans = await db.StocktakeScans.AsNoTracking().Where(s => s.SessionId == id)
+            .OrderByDescending(s => s.ScannedAtUtc).ThenBy(s => s.Id).Take(ExportRules.ReadLimit).ToListAsync(cancellationToken);
+        ExportRules.EnsureWithinLimit(scans.Count);
+        var remaining = ExportRules.ReadLimit - scans.Count;
+        var matched = scans.Where(s => s.Outcome == StocktakeScanOutcome.Matched && s.UnitId.HasValue)
+            .Select(s => s.UnitId!.Value).ToList();
+        var missingUnits = session.Status == StocktakeStatus.Open
+            ? await db.Units.AsNoTracking().Where(unit => unit.Status == UnitStatus.Available && !matched.Contains(unit.Id))
+                .OrderBy(unit => unit.StockItem.Code).ThenBy(unit => unit.SerialNumber).ThenBy(unit => unit.Id)
+                .Take(remaining)
+                .Select(unit => new StocktakeMissingUnitView(unit.Id, unit.StockItem.Code, unit.Name, unit.Condition,
+                    includeSerials ? unit.SerialNumber : null, includeCosts ? unit.AcquisitionCost : null))
+                .ToListAsync(cancellationToken)
+            : session.MissingSnapshot.Take(remaining).Select(unit => new StocktakeMissingUnitView(unit.UnitId, unit.StockItemCode,
+                unit.Name, unit.Condition, includeSerials ? unit.SerialNumber : null, includeCosts ? unit.AcquisitionCost : null)).ToList();
+        ExportRules.EnsureWithinLimit(scans.Count + missingUnits.Count);
+
+        List<string> columns = ["result", "code", "model", "condition"];
+        if (includeSerials) columns.Add("serial");
+        columns.AddRange(["scanned code", "scanned at"]);
         if (includeCosts) columns.Add("cost");
 
         var rows = new List<IReadOnlyList<ExportCell>>();
-        foreach (var scan in detail.Scans)
+        foreach (var entry in scans)
         {
+            var scan = MapScan(entry, includeSerials);
             List<ExportCell> cells =
             [
                 ExportCell.Text(scan.Outcome),
                 ExportCell.Text(scan.ItemCode),
                 ExportCell.Text(scan.ItemName),
-                ExportCell.Text(scan.Condition),
-                ExportCell.Text(scan.SerialNumber),
-                ExportCell.Text(scan.ScannedCode),
-                ExportCell.Instant(scan.ScannedAtUtc, businessZone)
+                ExportCell.Text(scan.Condition)
             ];
+            if (includeSerials) cells.Add(ExportCell.Text(scan.SerialNumber));
+            cells.Add(ExportCell.Text(scan.ScannedCode));
+            cells.Add(ExportCell.Instant(scan.ScannedAtUtc, businessZone));
             if (includeCosts) cells.Add(ExportCell.Number(null));
             rows.Add(cells);
         }
-        foreach (var missing in detail.MissingUnits)
+        foreach (var missing in missingUnits)
         {
             List<ExportCell> cells =
             [
                 ExportCell.Text("Missing"),
                 ExportCell.Text(missing.StockItemCode),
                 ExportCell.Text(missing.Name),
-                ExportCell.Text(missing.Condition),
-                ExportCell.Text(missing.SerialNumber),
-                ExportCell.Text(null),
-                ExportCell.Text(null)
+                ExportCell.Text(missing.Condition)
             ];
+            if (includeSerials) cells.Add(ExportCell.Text(missing.SerialNumber));
+            cells.Add(ExportCell.Text(null));
+            cells.Add(ExportCell.Text(null));
             if (includeCosts) cells.Add(ExportCell.Number(missing.AcquisitionCost));
             rows.Add(cells);
         }
 
-        return (detail.Session.Code, new ExportTable(columns, rows));
+        return (session.Code, new ExportTable(columns, rows));
     }
 
     private async Task<StocktakeScanResult> DuplicateResultAsync(RetailDbContext db, StocktakeSession session,

@@ -2,10 +2,12 @@
 
 import { Camera, ChevronLeft, ChevronRight, ImageOff, Maximize2, ZoomIn, ZoomOut } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useCallback, useRef, useState, type CSSProperties, type PointerEvent, type TouchEvent } from "react";
+import { useCallback, useState, type CSSProperties, type PointerEvent } from "react";
+import { ProductPhoto } from "@/components/ds/ProductPhoto";
 import { Badge } from "@/components/ds/Badge";
 import { IconButton } from "@/components/ds/IconButton";
 import { cx, ICON_STROKE } from "@/components/ds/variants";
+import { useGallerySwipe } from "./use-gallery-swipe";
 import { mediaUrl } from "@/lib/media";
 import { ProductGalleryViewer } from "./ProductGalleryViewer";
 import { wrapIndex } from "./product-rules";
@@ -17,8 +19,6 @@ export interface Photo {
   isRealConditionPhoto?: boolean;
 }
 
-const SWIPE_MIN = 40;
-
 /**
  * Product photos with explicit user-controlled cursor-tracking zoom,
  * true rounded photo clipping (even for real camera photos), swipe on touch, and an interactive Lightbox viewer.
@@ -29,7 +29,6 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
   const [viewerOpen, setViewerOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [origin, setOrigin] = useState("50% 50%");
-  const touchStart = useRef<number | null>(null);
   const count = photos.length;
   const current = photos[selected];
 
@@ -43,17 +42,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
     setSelected(index);
   }
 
-  function swipeStart(event: TouchEvent) {
-    touchStart.current = event.touches[0]?.clientX ?? null;
-  }
-
-  function swipeEnd(event: TouchEvent) {
-    const start = touchStart.current;
-    touchStart.current = null;
-    if (start === null) return;
-    const end = event.changedTouches[0]?.clientX ?? start;
-    if (Math.abs(end - start) >= SWIPE_MIN) move(end < start ? 1 : -1);
-  }
+  const swipe = useGallerySwipe(move);
 
   function aim(event: PointerEvent<HTMLButtonElement>) {
     if (!zoomed) return;
@@ -64,9 +53,8 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
   return (
     <div className="flex min-w-0 flex-col gap-3">
       <div
-        className="relative h-[340px] overflow-hidden rounded-2xl border-0 bg-photo shadow-sm sm:h-[420px] lg:h-[480px]"
-        onTouchStart={swipeStart}
-        onTouchEnd={swipeEnd}
+        className="relative h-[clamp(280px,88vw,340px)] overflow-hidden rounded-2xl border-0 bg-photo shadow-sm sm:h-[420px] lg:h-[480px]"
+        {...swipe}
         style={{ touchAction: "pan-y" }}
       >
         {current ? (
@@ -79,18 +67,19 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
               if (zoomed) setOrigin("50% 50%");
             }}
             className={cx(
-              "absolute inset-3 flex items-center justify-center overflow-hidden rounded-2xl bg-photo p-3 sm:inset-4 sm:p-4",
+              "absolute inset-x-3 inset-y-12 flex items-center justify-center overflow-hidden rounded-2xl bg-photo p-3 sm:inset-4 sm:p-4",
               zoomed ? "cursor-zoom-out" : "cursor-pointer"
             )}
           >
-            {/* eslint-disable-next-line @next/next/no-img-element -- intrinsic ratio lets border-radius round opaque camera photos cleanly */}
-            <img
+            <ProductPhoto
               key={current.storageKey}
               src={mediaUrl(current.storageKey)}
+              fallbackSrc={mediaUrl(current.thumbnailStorageKey)}
+              loading="eager"
               alt={current.altText?.trim() || alt}
               style={{ transformOrigin: origin } as CSSProperties}
               className={cx(
-                "max-h-full max-w-full h-auto w-auto rounded-2xl object-contain motion-reduce:transition-none",
+                "product-image max-h-full max-w-full h-auto w-auto rounded-2xl object-contain motion-reduce:transition-none",
                 zoomed
                   ? "scale-[2.0] transition-[transform-origin] duration-75 ease-out"
                   : "scale-100 shadow-xs transition-transform duration-300 ease-standard"
@@ -121,7 +110,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                 setZoomed((value) => !value);
               }}
               className={cx(
-                "inline-flex size-9 items-center justify-center rounded-full shadow-sm ring-1 ring-border/50 backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard active:scale-95",
+                "inline-flex size-11 items-center justify-center rounded-full shadow-sm ring-1 ring-border/50 backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard active:scale-95",
                 zoomed
                   ? "bg-primary text-on-primary ring-primary"
                   : "bg-surface/90 text-text-2 hover:bg-primary-soft hover:text-link"
@@ -137,7 +126,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                 setZoomed(false);
                 setViewerOpen(true);
               }}
-              className="inline-flex size-9 items-center justify-center rounded-full bg-surface/90 text-text-2 shadow-sm ring-1 ring-border/50 backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-95"
+              className="inline-flex size-11 items-center justify-center rounded-full bg-surface/90 text-text-2 shadow-sm ring-1 ring-border/50 backdrop-blur-md transition-[background-color,color,transform] duration-200 ease-standard hover:bg-primary-soft hover:text-link active:scale-95"
             >
               <Maximize2 className="size-4" strokeWidth={ICON_STROKE} aria-hidden="true" />
             </button>
@@ -145,13 +134,13 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
         ) : null}
         {count > 1 ? (
           <>
-            <div className="absolute start-3 top-1/2 hidden -translate-y-1/2 md:block">
-              <IconButton icon={ChevronLeft} flipInRtl variant="outline" label={t("previous")} onClick={() => move(-1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
+            <div className="absolute start-3 bottom-1.5 md:bottom-auto md:top-1/2 md:-translate-y-1/2">
+              <IconButton icon={ChevronLeft} tooltipAlign="start" flipInRtl variant="outline" label={t("previous")} onClick={() => move(-1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
             </div>
-            <div className="absolute end-3 top-1/2 hidden -translate-y-1/2 md:block">
-              <IconButton icon={ChevronRight} flipInRtl variant="outline" label={t("next")} onClick={() => move(1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
+            <div className="absolute end-3 bottom-1.5 md:bottom-auto md:top-1/2 md:-translate-y-1/2">
+              <IconButton icon={ChevronRight} tooltipAlign="end" flipInRtl variant="outline" label={t("next")} onClick={() => move(1)} className="rounded-full border-0 bg-surface/90 shadow-md backdrop-blur-md" />
             </div>
-            <span dir="ltr" className="pointer-events-none absolute inset-x-0 bottom-3 mx-auto w-fit rounded-full bg-secondary/90 px-3 py-0.5 font-price text-caption tabular-nums text-on-secondary backdrop-blur-xs">
+            <span dir="ltr" aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-4 mx-auto w-fit rounded-full bg-secondary/90 px-3 py-0.5 font-price text-caption tabular-nums text-on-secondary backdrop-blur-xs">
               {selected + 1} / {count}
             </span>
           </>
@@ -172,8 +161,7 @@ export function ProductGallery({ photos, alt }: { photos: readonly Photo[]; alt:
                   index === selected ? "border-2 border-primary shadow-xs" : "border border-border/70 opacity-80 hover:border-border-strong hover:opacity-100"
                 )}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={mediaUrl(photo.thumbnailStorageKey)} alt="" loading="lazy" className="max-h-full max-w-full h-auto w-auto rounded-lg object-contain" />
+                <ProductPhoto src={mediaUrl(photo.thumbnailStorageKey)} alt="" loading="lazy" className="max-h-full max-w-full h-auto w-auto rounded-lg object-contain" />
               </button>
             </li>
           ))}

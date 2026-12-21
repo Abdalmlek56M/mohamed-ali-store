@@ -146,6 +146,11 @@ public sealed class BuilderRulesTests
     public void Hardware_unit_suffixes_like_650W_and_320mm_are_parsed_for_power_and_clearance_checks()
     {
         Assert.Equal(650m, BuilderRules.ParseLeadingNumber("650W"));
+        Assert.Equal(1000m, BuilderRules.ParseLeadingNumber("1 kW", "power_w"));
+        Assert.Equal(320m, BuilderRules.ParseLeadingNumber("32 cm", "gpu_length_mm"));
+        Assert.Null(BuilderRules.ParseLeadingNumber("320 W", "max_gpu_length_mm"));
+        Assert.Null(BuilderRules.ParseLeadingNumber("650 mm", "power_w"));
+        Assert.Null(BuilderRules.ParseLeadingNumber("650 W peak", "power_w"));
         Assert.Equal(320.5m, BuilderRules.ParseLeadingNumber(" 320.5 mm "));
         Assert.Null(BuilderRules.ParseLeadingNumber("2x16GB"));
         Assert.Null(BuilderRules.ParseLeadingNumber("120-240mm"));

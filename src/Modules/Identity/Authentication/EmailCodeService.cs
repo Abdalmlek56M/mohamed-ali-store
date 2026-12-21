@@ -14,7 +14,7 @@ public static class EmailCodePurpose
 }
 
 /// <summary>When the sent code expires and when the user may ask for another one (the UI's resend timer).</summary>
-public sealed record EmailCodeTicket(DateTimeOffset ExpiresAtUtc, DateTimeOffset ResendAvailableAtUtc);
+public sealed record EmailCodeTicket(DateTimeOffset ExpiresAtUtc, DateTimeOffset ResendAvailableAtUtc, bool Issued = true);
 
 /// <summary>Result of checking a code: success, or how many tries are left on the current code.</summary>
 public sealed record EmailCodeCheck(bool Succeeded, int AttemptsLeft);
@@ -34,7 +34,8 @@ public sealed class EmailCodeService(
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(5);
     public static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan HourlyWindow = TimeSpan.FromHours(1);
-    private const int HourlyLimit = 5;
+    private const int SignInHourlyLimit = 5;
+    private const int StepUpHourlyLimit = 15;
 
     private readonly IDataProtector _protector =
         dataProtectionProvider.CreateProtector("HardwareStore.Identity.EmailCode.v1");
@@ -61,11 +62,12 @@ public sealed class EmailCodeService(
             .OrderBy(code => code.CreatedAtUtc)
             .Select(code => new { code.CreatedAtUtc, code.ExpiresAtUtc })
             .ToListAsync(cancellationToken);
-        var throttledUntil = ThrottledUntil(recent.Select(code => code.CreatedAtUtc).ToList(), now);
+        var limit = purpose == EmailCodePurpose.StepUp ? StepUpHourlyLimit : SignInHourlyLimit;
+        var throttledUntil = ThrottledUntil(recent.Select(code => code.CreatedAtUtc).ToList(), now, limit);
         if (throttledUntil is { } retryAt)
         {
             await transaction.CommitAsync(cancellationToken);
-            return new EmailCodeTicket(recent[^1].ExpiresAtUtc, retryAt);
+            return new EmailCodeTicket(recent[^1].ExpiresAtUtc, retryAt, Issued: false);
         }
 
         await db.EmailCodes
@@ -138,10 +140,14 @@ public sealed class EmailCodeService(
         return new EmailCodeCheck(true, MaxAttempts - active.Attempts);
     }
 
-    private static DateTimeOffset? ThrottledUntil(IReadOnlyList<DateTimeOffset> createdInWindow, DateTimeOffset now)
+    private static DateTimeOffset? ThrottledUntil(IReadOnlyList<DateTimeOffset> createdInWindow, DateTimeOffset now, int limit)
     {
-        if (createdInWindow.Count >= HourlyLimit)
-            return createdInWindow[^HourlyLimit].Add(HourlyWindow);
+        if (createdInWindow.Count >= limit)
+        {
+            var hourly = createdInWindow[^limit].Add(HourlyWindow);
+            var cooldown = createdInWindow[^1].Add(ResendCooldown);
+            return hourly > cooldown ? hourly : cooldown;
+        }
         if (createdInWindow.Count > 0 && now - createdInWindow[^1] < ResendCooldown)
             return createdInWindow[^1].Add(ResendCooldown);
         return null;

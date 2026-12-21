@@ -20,9 +20,18 @@ public static class CatalogModuleRegistration
         if (string.IsNullOrWhiteSpace(mediaRoot))
             mediaRoot = Path.Combine(contentRootPath, "App_Data", "catalog-media");
 
+        var provider = configuration["Catalog:Media:Provider"];
+        if (string.IsNullOrWhiteSpace(provider))
+            provider = CatalogMediaOptions.LocalProvider;
+        if (!string.Equals(provider, CatalogMediaOptions.LocalProvider, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException(
+                $"Unsupported Catalog:Media:Provider '{provider}'. Only '{CatalogMediaOptions.LocalProvider}' is currently enabled.");
+
         services.AddSingleton(new CatalogMediaOptions
         {
             RootPath = Path.GetFullPath(mediaRoot),
+            Provider = CatalogMediaOptions.LocalProvider,
+            OrphanCleanupEnabled = bool.TryParse(configuration["Catalog:Media:OrphanCleanupEnabled"], out var cleanupEnabled) && cleanupEnabled,
             MaxUploadBytes = ReadInt(configuration, "Catalog:Media:MaxUploadBytes", 12 * 1024 * 1024),
             MaxStoredBytes = ReadInt(configuration, "Catalog:Media:MaxStoredBytes", 8 * 1024 * 1024),
             MaxSourceDimension = ReadInt(configuration, "Catalog:Media:MaxSourceDimension", 8192),

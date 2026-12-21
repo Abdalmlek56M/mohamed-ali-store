@@ -7,6 +7,8 @@ using HardwareStore.Modules.Identity;
 using HardwareStore.Modules.Retail;
 using HardwareStore.Modules.Storefront;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Xunit;
@@ -15,7 +17,7 @@ using static HardwareStore.Api.Tests.RetailSales;
 
 namespace HardwareStore.Api.Tests;
 
-/// <summary>Invoices issued on delivery, the public invoice link, admin and customer lists, warranty search by invoice and quotes (roadmap 2.6).</summary>
+/// <summary>Invoices issued on delivery, the public invoice link, admin and customer lists, warranty lookup by item code or serial and quotes (roadmap 2.6).</summary>
 [Trait("Category", "RequiresDocker")]
 public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixture)
     : IClassFixture<OwnerBootstrapPostgreSqlFixture>
@@ -194,6 +196,215 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
     }
 
+    [Theory]
+    [InlineData("original@example.test")]
+    [InlineData(null)]
+    public async Task Reprinting_keeps_the_issuer_and_each_build_part_as_they_were_at_delivery(string? email)
+    {
+        await using var env = await Env.StartAsync(fixture);
+        await using var scope = env.Factory.Services.CreateAsyncScope();
+        var taxonomy = scope.ServiceProvider.GetRequiredService<TaxonomyService>();
+        var categoryInput = new CategoryInput("Original RAM category", "snapshot-memory", null, null, null, 0, true, null);
+        var category = await taxonomy.SaveCategoryAsync(null, categoryInput);
+        var ram = await env.Retail.ReceiveItemAsync(new ReceiptLine("Original RAM", "New", 2, 100m, 600m, category.Id));
+        var units = ram.Units.Select(unit => unit.Id).ToArray();
+        var build = await env.PublishedBuildAsync("Original build", 1200m, units);
+        var order = await env.Retail.CheckoutAsync(Checkout([BuildLine(build.Id)], OrderFulfillment.Pickup));
+        await SaveInvoiceSettingsAsync(env, "Issuing store", "Original terms", "Original pickup", "201001234567", true, email);
+
+        var delivered = await env.DeliverAsync(order);
+        var atDelivery = await env.InvoiceOfAsync(delivered);
+        var invoiceUrl = $"/api/v1/invoices/{atDelivery.Invoice.AccessToken}";
+        Assert.Equal(("Issuing store", "Original terms", "Original pickup", true, true),
+            (atDelivery.Branding.StoreName, atDelivery.Branding.TermsLine, atDelivery.Branding.PickupAddress,
+                atDelivery.Branding.ShowBackgroundLogo, atDelivery.Branding.ShowWarrantyQr));
+        Assert.Equal("201001234567", Assert.Single(atDelivery.Branding.Contacts).Value);
+        Assert.Equal(email, atDelivery.Branding.Email);
+
+        await SaveInvoiceSettingsAsync(env, "Renamed store", "New terms", "New pickup", "201009876543", false, "current@example.test");
+        await taxonomy.SaveCategoryAsync(category.Id, categoryInput with { Name = "Renamed RAM category", RowVersion = category.RowVersion });
+        await using (var db = env.Database.CreateRetailContext())
+        {
+            var stock = await db.StockItems.SingleAsync(item => item.Id == ram.Id);
+            stock.ModelName = "Renamed RAM";
+            stock.Price = 950m;
+            foreach (var unit in await db.Units.Where(unit => units.Contains(unit.Id)).ToListAsync())
+                unit.Name = "Renamed RAM";
+            await db.SaveChangesAsync();
+        }
+        await env.PostStatusAsync(delivered.Id, await env.RowVersionAsync(delivered.Id), OrderStatus.Delivered);
+
+        var reprint = await Env.GetAsync<InvoiceDocument>(env.Anonymous, invoiceUrl);
+        Assert.Equal(atDelivery.Branding with { Contacts = reprint.Branding.Contacts }, reprint.Branding);
+        Assert.Equal(atDelivery.Branding.Contacts.ToArray(), reprint.Branding.Contacts.ToArray());
+        Assert.Equal((atDelivery.Invoice.Number, atDelivery.Invoice.IssuedAtUtc, 1200m),
+            (reprint.Invoice.Number, reprint.Invoice.IssuedAtUtc, reprint.Invoice.Total));
+        var printedBuild = Assert.Single(reprint.Invoice.Lines);
+        Assert.Equal(1200m, printedBuild.LineTotal);
+        Assert.Equal(2, printedBuild.Parts.Count);
+        Assert.All(printedBuild.Parts, part => Assert.Equal((ram.Code, "Original RAM", "New", category.Id, "Original RAM category"),
+            (part.Code, part.Name, part.Condition, part.CategoryId, part.Category)));
+        Assert.NotNull(reprint.WarrantyLookupUrl);
+        await using var retail = env.Database.CreateRetailContext();
+        Assert.Equal(1, await retail.Invoices.CountAsync());
+
+        var (_, nextOrder) = await env.DeliveredAsync("Next issue GPU");
+        var next = await env.InvoiceOfAsync(nextOrder);
+        Assert.Equal(("Renamed store", "New terms", "New pickup", false, false),
+            (next.Branding.StoreName, next.Branding.TermsLine, next.Branding.PickupAddress,
+                next.Branding.ShowBackgroundLogo, next.Branding.ShowWarrantyQr));
+        Assert.Equal("201009876543", Assert.Single(next.Branding.Contacts).Value);
+        Assert.Equal("current@example.test", next.Branding.Email);
+        Assert.Null(next.WarrantyLookupUrl);
+    }
+
+    [Fact]
+    public async Task Reprinting_reads_current_payment_return_warranty_and_privacy_state()
+    {
+        await using var env = await Env.StartAsync(fixture);
+        var (item, order) = await env.DeliveredAsync("Live invoice GPU", serial: "SN-INVOICE-LIVE-1",
+            fulfillment: OrderFulfillment.Delivery);
+        var issued = await env.InvoiceOfAsync(order);
+        var invoiceUrl = $"/api/v1/invoices/{issued.Invoice.AccessToken}";
+        Assert.Equal((100m, order.Total - 100m, 0m), (issued.Invoice.Paid, issued.Invoice.Remaining, issued.Invoice.Refunded));
+        var originalPart = Assert.Single(Assert.Single(issued.Invoice.Lines).Parts);
+        var warranty = Assert.Single((await env.Retail.Warranties.ListAdminAsync(item.Code, null, 1, true, true)).Items);
+        var extended = await env.Retail.Warranties.ExtendAsync(warranty.Id,
+            new WarrantyExtendRequest(2, "Extend coverage", warranty.RowVersion), env.StaffId);
+        // Shipping was prepaid separately. The refund till must also cover that portion if required.
+        var cash = await env.Retail.FundAsync(order.PaidAmount, MoneyAccountKind.Cash);
+        var paid = await env.Retail.Payments.AddPaymentAsync(order.Id,
+            new OrderPaymentRequest(OrderPaymentMethod.Cash, order.Remaining, null, order.RowVersion, cash.Id), env.StaffId);
+
+        var paidDoc = await Env.GetAsync<InvoiceDocument>(env.Anonymous, invoiceUrl);
+        var paidPart = Assert.Single(Assert.Single(paidDoc.Invoice.Lines).Parts);
+        Assert.Equal((order.Total, 0m, 0m), (paidDoc.Invoice.Paid, paidDoc.Invoice.Remaining, paidDoc.Invoice.Refunded));
+        Assert.NotEqual(originalPart.WarrantyEndsAtUtc, paidPart.WarrantyEndsAtUtc);
+        Assert.Equal(extended.EndsAtUtc, paidPart.WarrantyEndsAtUtc);
+
+        var soldUnit = Assert.Single((await env.Retail.Orders.GetAdminOrderDetailAsync(paid.Id, true)).Units);
+        Assert.True(soldUnit.MaxRefund > 0m);
+        var returned = await env.Retail.Returns.CreateReturnAsync(
+            new ReturnCreateRequest(paid.Id, soldUnit.OrderItemId, soldUnit.UnitId, soldUnit.MaxRefund, "Buyer return"), env.StaffId);
+        await env.Retail.Returns.InspectReturnAsync(returned.Id, new ReturnInspectRequest("New", null, returned.RowVersion, cash.Id), env.StaffId);
+
+        var returnedDoc = await Env.GetAsync<InvoiceDocument>(env.Anonymous, invoiceUrl);
+        Assert.Equal(soldUnit.MaxRefund, returnedDoc.Invoice.Refunded);
+        Assert.Equal(WarrantyStatus.Void, Assert.Single(Assert.Single(returnedDoc.Invoice.Lines).Parts).WarrantyStatus);
+
+        await WarrantySwitch.SetAsync(env.Factory.Services, false, env.StaffId);
+        var hidden = await Env.GetAsync<InvoiceDocument>(env.Anonymous, invoiceUrl);
+        var hiddenPart = Assert.Single(Assert.Single(hidden.Invoice.Lines).Parts);
+        Assert.False(hidden.WarrantyEnabled);
+        Assert.False(hidden.Branding.ShowWarrantyQr);
+        Assert.Null(hidden.WarrantyLookupUrl);
+        Assert.Equal((null, null, null), (hiddenPart.WarrantyLabel, hiddenPart.WarrantyStatus, hiddenPart.WarrantyEndsAtUtc));
+        Assert.Equal("SN-INVOICE-LIVE-1", hiddenPart.SerialNumber);
+        Assert.Equal(BuyerPhone, hidden.Invoice.PhoneNumber);
+
+        var (restricted, _) = await env.SignedInAsync("restricted-invoice", "Sales.ViewOrders");
+        var restrictedDoc = await env.InvoiceOfAsync(order, restricted);
+        var restrictedPart = Assert.Single(Assert.Single(restrictedDoc.Invoice.Lines).Parts);
+        Assert.Equal("********840", restrictedDoc.Invoice.PhoneNumber);
+        Assert.Null(restrictedDoc.Invoice.Address);
+        Assert.Equal((string.Empty, string.Empty), (restrictedDoc.Invoice.AccessToken, restrictedDoc.InvoiceUrl));
+        Assert.Null(restrictedPart.SerialNumber);
+        Assert.Equal(UnitSerialState.Redacted, restrictedPart.SerialState);
+
+        await WarrantySwitch.SetAsync(env.Factory.Services, true, env.StaffId);
+        var visibleAgain = await Env.GetAsync<InvoiceDocument>(env.Anonymous, invoiceUrl);
+        Assert.True(visibleAgain.Branding.ShowWarrantyQr);
+        Assert.NotNull(visibleAgain.WarrantyLookupUrl);
+        Assert.Equal(WarrantyStatus.Void, Assert.Single(Assert.Single(visibleAgain.Invoice.Lines).Parts).WarrantyStatus);
+    }
+
+    [Fact]
+    public async Task Single_unit_reprint_does_not_fill_a_missing_category_or_replace_issuance_snapshots_on_retry()
+    {
+        await using var env = await Env.StartAsync(fixture);
+        var (item, order) = await env.DeliveredAsync("Uncategorized GPU", serial: "SN-M88-1");
+        await using var db = env.Database.CreateRetailContext();
+        var issued = await db.Invoices.AsNoTracking().SingleAsync();
+        var part = await db.OrderItemComponents.AsNoTracking().SingleAsync();
+        Assert.NotNull(issued.IssuerSnapshot);
+        Assert.NotNull(part.PartSnapshot);
+        Assert.Equal(issued.IssuedAtUtc, issued.IssuerSnapshotCapturedAtUtc);
+        Assert.Equal(issued.IssuedAtUtc, part.PartSnapshotCapturedAtUtc);
+        var stock = await db.StockItems.SingleAsync(s => s.Id == item.Id);
+        Assert.Null(stock.CategoryId);
+        await using var scope = env.Factory.Services.CreateAsyncScope();
+        var taxonomy = scope.ServiceProvider.GetRequiredService<TaxonomyService>();
+        var later = await taxonomy.SaveCategoryAsync(null,
+            new CategoryInput("Assigned later", "after-issuance", null, null, null, 0, true, null));
+        stock.CategoryId = later.Id;
+        (await db.Units.SingleAsync(u => u.StockItemId == item.Id)).Name = "Replacement name";
+        await db.SaveChangesAsync();
+        await env.PostStatusAsync(order.Id, await env.RowVersionAsync(order.Id), OrderStatus.Delivered);
+
+        var document = await Env.GetAsync<InvoiceDocument>(env.Anonymous, $"/api/v1/invoices/{issued.AccessToken}");
+        var line = Assert.Single(document.Invoice.Lines);
+        var printed = Assert.Single(line.Parts);
+        Assert.Null(printed.CategoryId);
+        Assert.Null(printed.Category);
+        Assert.Equal(("Uncategorized GPU", "Uncategorized GPU", "SN-M88-1"), (line.Name, printed.Name, printed.SerialNumber));
+        Assert.Equal(issued.IssuerSnapshot, (await db.Invoices.AsNoTracking().SingleAsync()).IssuerSnapshot);
+        Assert.Equal(part.PartSnapshot, (await db.OrderItemComponents.AsNoTracking().SingleAsync()).PartSnapshot);
+    }
+
+    [Fact]
+    public async Task Legacy_invoices_with_no_issuer_or_part_snapshot_use_current_settings_and_keep_the_existing_identity()
+    {
+        await using var env = await Env.StartAsync(fixture);
+        var (item, order) = await env.DeliveredAsync("Legacy original model", serial: "SN-LEGACY-1");
+        var issued = (await env.InvoiceOfAsync(order)).Invoice;
+        await using var db = env.Database.CreateRetailContext();
+        // Exercise both directions against a real delivered order in this test's disposable database.
+        var migrator = db.GetService<IMigrator>();
+        await migrator.MigrateAsync("20261220080001_M87_PosSupplierIdentity");
+        await migrator.MigrateAsync("20261220102547_M88_InvoiceDocumentSnapshots");
+        var row = await db.Invoices.SingleAsync(invoice => invoice.OrderId == order.Id);
+        Assert.Null(row.IssuerSnapshot);
+        Assert.Null(row.IssuerSnapshotCapturedAtUtc);
+        var component = await db.OrderItemComponents.SingleAsync();
+        Assert.Null(component.PartSnapshot);
+        Assert.Null(component.PartSnapshotCapturedAtUtc);
+        var unit = await db.Units.SingleAsync(unit => unit.StockItemId == item.Id);
+        unit.Name = "Legacy live model";
+        await db.SaveChangesAsync();
+        await SaveInvoiceSettingsAsync(env, "Current store", "Current terms", "Current pickup", "201001234567", false, "current@example.test");
+
+        var document = await Env.GetAsync<InvoiceDocument>(env.Anonymous, $"/api/v1/invoices/{issued.AccessToken}");
+        Assert.Equal((issued.Number, issued.IssuedAtUtc, issued.Total, issued.AccessToken),
+            (document.Invoice.Number, document.Invoice.IssuedAtUtc, document.Invoice.Total, document.Invoice.AccessToken));
+        Assert.Equal(("Current store", "Current terms", "Current pickup", false, false),
+            (document.Branding.StoreName, document.Branding.TermsLine, document.Branding.PickupAddress,
+                document.Branding.ShowBackgroundLogo, document.Branding.ShowWarrantyQr));
+        Assert.Equal("current@example.test", document.Branding.Email);
+        var line = Assert.Single(document.Invoice.Lines);
+        Assert.Equal("Legacy original model", line.Name);
+        var part = Assert.Single(line.Parts);
+        Assert.Equal((item.Code, "Legacy live model", "SN-LEGACY-1"), (part.Code, part.Name, part.SerialNumber));
+    }
+
+    private static async Task SaveInvoiceSettingsAsync(Env env, string name, string terms, string pickup, string phone, bool show, string? email)
+    {
+        await using var scope = env.Factory.Services.CreateAsyncScope();
+        var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
+        var current = await settings.GetAdminAsync();
+        var withStore = await settings.UpdateSectionAsync(current.StoreInfo with { Name = name, PickupAddress = pickup, Email = email },
+            current.RowVersion, env.StaffId);
+        var withInvoice = await settings.UpdateSectionAsync(current.Invoice with { TermsLine = terms, ShowBackgroundLogo = show, ShowWarrantyQr = show },
+            withStore.RowVersion, env.StaffId);
+        await settings.UpdateSectionAsync(new ContactLinkSettings
+        {
+            Links =
+            [
+                new ContactLink { Platform = ContactPlatform.Phone, Value = phone, ShowOnInvoice = true },
+                new ContactLink { Platform = ContactPlatform.Facebook, Value = "https://www.facebook.com/store" }
+            ]
+        }, withInvoice.RowVersion, env.StaffId);
+    }
+
     // ---------------------------------------------------------------- public document
 
     [Fact]
@@ -220,7 +431,8 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         Assert.True(document.Branding.ShowWarrantyQr);
         Assert.False(string.IsNullOrWhiteSpace(document.Branding.StoreName));
         Assert.EndsWith($"/i/{token}", document.InvoiceUrl);
-        Assert.Contains(Uri.EscapeDataString(invoice.Number), document.WarrantyLookupUrl);
+        var warrantyBase = env.Factory.Services.GetRequiredService<OrderLinks>().WarrantyLookupBase;
+        Assert.Equal(warrantyBase.GetLeftPart(UriPartial.Path), document.WarrantyLookupUrl);
     }
 
     [Fact]
@@ -234,8 +446,11 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         var item = await env.Retail.ReceiveItemAsync(new ReceiptLine("Typed GPU", "New", 2, 100m, 500m, category.Id));
         await env.Retail.PublishAsync(item);
         var plain = await env.SellableAsync("Plain GPU");
-        var order = await env.DeliverAsync(await env.Retail.CheckoutAsync(
-            Checkout([StockLine(item.Id), StockLine(plain.Id)], OrderFulfillment.Pickup), Policy()));
+        var draft = await env.Retail.CheckoutAsync(
+            Checkout([StockLine(item.Id), StockLine(plain.Id)], OrderFulfillment.Pickup), Policy());
+        await using (var db = env.Database.CreateRetailContext())
+            await db.Units.Where(u => u.StockItemId == item.Id).ExecuteUpdateAsync(u => u.SetProperty(x => x.Name, "Issued GPU"));
+        var order = await env.DeliverAsync(draft);
         var token = (await env.InvoiceOfAsync(order)).Invoice.AccessToken;
 
         var document = await Env.GetAsync<InvoiceDocument>(env.Anonymous, $"/api/v1/invoices/{token}");
@@ -243,6 +458,7 @@ public sealed class InvoicePostgreSqlTests(OwnerBootstrapPostgreSqlFixture fixtu
         var parts = document.Invoice.Lines.SelectMany(line => line.Parts).ToList();
         var typed = Assert.Single(parts, part => part.Code == item.Code);
         Assert.Equal((category.Id, "كروت شاشة"), (typed.CategoryId, typed.Category));
+        Assert.Equal("Issued GPU", document.Invoice.Lines.Single(l => l.Code == item.Code).Name);
         var untyped = Assert.Single(parts, part => part.Code == plain.Code);
         Assert.Equal(((Guid?)null, (string?)null), (untyped.CategoryId, untyped.Category));
     }

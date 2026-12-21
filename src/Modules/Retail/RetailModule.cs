@@ -25,6 +25,7 @@ public static class RetailRegistration
         services.AddScoped<AssemblyService>();
         services.AddScoped<AssemblyPartService>();
         services.AddScoped<OrderService>();
+        services.AddScoped<CartEvaluationService>();
         services.AddScoped<OrderStatusService>();
         services.AddScoped<OrderPaymentService>();
         services.AddScoped<OrderFulfillmentService>();
@@ -35,7 +36,9 @@ public static class RetailRegistration
         services.AddScoped<PosService>();
         services.AddScoped<CouponService>();
         services.AddScoped<ReturnService>();
+        services.AddScoped<ReturnStockReviewService>();
         services.AddScoped<SupplierReturnService>();
+        services.AddScoped<CommissionService>();
         services.AddScoped<WarrantyService>();
         services.AddScoped<CustomerSalesService>();
         services.AddScoped<InvoiceService>();

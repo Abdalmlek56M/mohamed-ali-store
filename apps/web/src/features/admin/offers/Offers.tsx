@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { formatDate } from "@/lib/format";
 import { useLoad } from "@/lib/hooks/use-load";
@@ -14,7 +14,7 @@ import { EditSheet } from "../kit/EditSheet";
 import { OfferStatusBadge } from "./OfferActions";
 import { OfferForm } from "./OfferForm";
 import { offerDiscount } from "./offer-rules";
-import { fetchOfferAssemblies, fetchOffers, fetchOfferStockItems, fetchProducts, type Offer } from "./offers-api";
+import { fetchOffers, type Offer } from "./offers-api";
 import { PlusIcon } from "@/components/ds/icons";
 import { Button } from "../kit/Button";
 
@@ -25,22 +25,31 @@ export function Offers() {
   const t = useTranslations("admin.offers");
   const locale = useLocale();
   const { values, set } = useUrlFilters(FILTERS);
+  const [reviewId, setReviewId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
-  const load = useCallback(async () => {
-    const [offers, products, stockItems, assemblies] = await Promise.all([
-      fetchOffers(),
-      fetchProducts().catch(() => []),
-      fetchOfferStockItems().catch(() => []),
-      fetchOfferAssemblies().catch(() => [])
-    ]);
-    return { offers, products, stockItems, assemblies };
-  }, []);
-  const { state, reload } = useLoad(load);
-  const data = state.status === "ready" ? state.data : { offers: [], products: [], stockItems: [], assemblies: [] };
+  const { state, reload, updateData } = useLoad(fetchOffers);
+  const offers = state.status === "ready" ? state.data : [];
   const activeId = creating ? null : values.id || null;
-  const selected = data.offers.find((offer) => offer.id === activeId) ?? null;
+  const selected = offers.find((offer) => offer.id === activeId) ?? null;
   const today = cairoToday(new Date());
-  const closeSheet = () => { setCreating(false); set({ id: "" }); };
+  const rechecking = activeId !== null && reviewId === activeId;
+  function recheck(id: string) {
+    setReviewId(id);
+    reload();
+  }
+  const closeSheet = () => { setReviewId(null); setCreating(false); set({ id: "" }); };
+
+  // Reloading the entire table removes the selected row and triggers the drawer's close handler.
+  function saved(offer: Offer) {
+    setReviewId(null);
+    updateData(rows => rows.some(row => row.id === offer.id)
+      ? rows.map(row => row.id === offer.id ? offer : row)
+      : [offer, ...rows]);
+    if (creating || activeId !== offer.id) {
+      setCreating(false);
+      set({ id: offer.id });
+    }
+  }
 
   function discount(offer: Offer): string {
     const range = offerDiscount(offer.items);
@@ -87,13 +96,13 @@ export function Offers() {
       ) : (
         <>
           {state.status === "loading" ? <LoadingCard className="h-48" /> : (
-            <DataTable label={t("title")} columns={columns} state={{ status: "ready", data: data.offers }} onRetry={reload} rowKey={(offer) => offer.id} empty={t("empty")} />
+            <DataTable label={t("title")} columns={columns} state={{ status: "ready", data: offers }} onRetry={reload} rowKey={(offer) => offer.id} empty={t("empty")} />
           )}
-          <EditSheet open={creating || selected !== null} title={creating ? t("newTitle") : t("editTitle")} onClose={closeSheet}>
-            {creating ? (
-              <OfferForm key="new" offer={null} products={data.products} stockItems={data.stockItems} assemblies={data.assemblies} today={today} onSaved={(saved) => { setCreating(false); set({ id: saved.id }); reload(); }} onStale={reload} onCancel={closeSheet} onReload={reload} />
+          <EditSheet open={creating || selected !== null || (rechecking && state.status === "loading")} title={creating ? t("newTitle") : t("editTitle")} onClose={closeSheet}>
+            {rechecking && state.status === "loading" ? <LoadingCard className="h-48" /> : creating ? (
+              <OfferForm key="new" offer={null} onRecheck={recheck} today={today} onSaved={saved} onStale={reload} onCancel={closeSheet} onReload={reload} />
             ) : selected ? (
-              <OfferForm key={`${selected.id}-${selected.rowVersion}`} offer={selected} products={data.products} stockItems={data.stockItems} assemblies={data.assemblies} today={today} onSaved={(saved) => { set({ id: saved.id }); reload(); }} onStale={reload} onCancel={closeSheet} onReload={reload} />
+              <OfferForm key={`${selected.id}-${selected.rowVersion}`} offer={selected} rechecking={rechecking} onRecheck={recheck} today={today} onSaved={saved} onStale={reload} onCancel={closeSheet} onReload={reload} />
             ) : null}
           </EditSheet>
         </>

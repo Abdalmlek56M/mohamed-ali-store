@@ -1,5 +1,7 @@
 "use client";
 
+import { SLUG_LIMIT, validSlug } from "../kit/taxonomy-rules";
+
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { SelectField } from "@/features/admin/kit/SelectField";
@@ -93,7 +95,7 @@ export function CategoryForm({ tree, category, parentId, canManage, onSaved, onS
       <div className="grid gap-3 sm:grid-cols-2">
         <TextField label={t("fields.name")} name="name" value={form.name} onChange={(name) => set({ name })} required error={submit.errors.fields.name} />
         <TextField label={t("fields.nameEn")} name="nameEn" ltr value={form.nameEn} onChange={(nameEn) => set({ nameEn })} error={submit.errors.fields.nameEn} />
-        <TextField label={t("fields.slug")} name="slug" value={form.slug} onChange={(slug) => set({ slug })} ltr required error={submit.errors.fields.slug} />
+        <TextField label={t("fields.slug")} name="slug" maxLength={SLUG_LIMIT} value={form.slug} onChange={(slug) => set({ slug })} ltr required error={form.slug && !validSlug(form.slug) ? t("slugHint") : submit.errors.fields.slug} />
         <SelectField
           label={t("fields.parent")} name="parentId" value={form.parentId} onChange={(next) => set({ parentId: next })}
           options={[

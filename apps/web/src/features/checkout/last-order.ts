@@ -1,6 +1,6 @@
 import type { Schemas } from "@mas/api-client";
 
-export type PlacedOrder = Schemas["CustomerOrderView"];
+export type PlacedOrder = Schemas["CustomerOrderView"] & { receiptUpload?: "sent" | "failed" };
 
 const KEY = "mas.lastOrder";
 

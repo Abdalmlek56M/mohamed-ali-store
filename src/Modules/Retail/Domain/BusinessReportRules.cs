@@ -65,15 +65,17 @@ public static class BusinessReportRules
         IReadOnlyList<PartnerSettlement> settlements,
         IReadOnlyList<PartnerAdjustment> openAdjustments)
     {
-        var gross = decimal.Round(orders.Sum(order => order.Total), 2);
-        var discounts = decimal.Round(orders.SelectMany(order => order.Items).Sum(item => item.DiscountAmount), 2);
+        var gross = decimal.Round(orders.Sum(order => order.PaymentStatus == PaymentStatus.Waived ? 0m : order.Total), 2);
+        var discounts = decimal.Round(orders.Sum(order => order.PaymentStatus == PaymentStatus.Waived ? 0m : order.Items.Sum(item => item.DiscountAmount)), 2);
         var refunds = decimal.Round(inspectedReturns.Sum(item => item.RefundAmount), 2);
         var soldCogs = orders.SelectMany(order => order.Items).SelectMany(item => item.Components).Sum(item => item.CostAmount);
         var restockedCost = inspectedReturns.Sum(item => item.RestockedCostAmount);
         var cogs = decimal.Round(soldCogs - restockedCost, 2);
         var itemDirect = decimal.Round(orders.SelectMany(order => order.Items).Sum(item => item.DirectExpenseAmount), 2);
         var netItem = decimal.Round(
-            orders.SelectMany(order => order.Items).SelectMany(item => item.Components).Sum(item => item.NetProfit)
+            orders.Sum(order => order.PaymentStatus == PaymentStatus.Waived
+                ? order.Items.SelectMany(item => item.Components).Sum(component => -component.CostAmount - component.DirectExpenseAmount)
+                : order.Items.SelectMany(item => item.Components).Sum(component => component.NetProfit))
             - refunds + restockedCost, 2);
         var additionalDirect = decimal.Round(expenses.Where(item => item.Classification == ExpenseClassification.Direct).Sum(item => item.Amount), 2);
         var overhead = decimal.Round(expenses.Where(item => item.Classification == ExpenseClassification.GeneralOverhead).Sum(item => item.Amount), 2);

@@ -8,52 +8,32 @@ import { IconButton } from "@/components/ds/IconButton";
 import { TextField } from "@/components/ds/TextField";
 import { ICON_STROKE } from "@/components/ds/variants";
 import { useCouponProblemText } from "@/lib/coupon-problem-text";
-import { checkCoupon } from "./coupon-api";
+import type { CheckoutCoupon } from "./use-checkout-coupon";
 
-export interface AppliedCoupon {
-  code: string;
-  discount: number;
-}
-
-interface CouponBoxProps {
-  /** The order total the code is checked against (before the coupon). */
-  orderTotal: number;
-  /** The phone of the order when it is filled and valid. */
-  phone: string | null;
-  applied: AppliedCoupon | null;
-  /** A refusal to show (a problem code from the check or from the order), or null. */
-  problem: string | null;
-  onApplied: (coupon: AppliedCoupon) => void;
-  onRemoved: () => void;
-  onProblem: (problem: string | null) => void;
-}
-
-/** The coupon field in the order summary: type a code and press apply, then the applied code with a remove button. */
-export function CouponBox({ orderTotal, phone, applied, problem, onApplied, onRemoved, onProblem }: CouponBoxProps) {
+export function CouponBox({ coupon }: { coupon: CheckoutCoupon }) {
   const t = useTranslations("checkout.coupon");
   const problemText = useCouponProblemText();
   const [draft, setDraft] = useState("");
-  const [checking, setChecking] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const { applied, problem, failed, checking, needsPhone } = coupon;
 
-  async function apply() {
-    const code = draft.trim();
-    if (!code || checking) return;
-    setChecking(true);
-    setFailed(false);
-    onProblem(null);
-    try {
-      const answer = await checkCoupon(code, orderTotal, phone);
-      if (answer.problem) onProblem(answer.problem);
-      else {
-        onApplied({ code: answer.code ?? code.toUpperCase(), discount: answer.discount });
-        setDraft("");
-      }
-    } catch {
-      setFailed(true);
-    } finally {
-      setChecking(false);
-    }
+  if (checking || needsPhone) {
+    return (
+      <div className="flex items-center justify-between gap-2 rounded-xl bg-surface-2 px-3 py-2 text-small text-text">
+        <span role="status">{t(needsPhone ? "finishPhone" : "checking")}</span>
+        <IconButton icon={X} label={t("remove", { code: coupon.code })} size="sm" onClick={coupon.remove} />
+      </div>
+    );
+  }
+
+  if (coupon.review) {
+    return (
+      <div className="flex flex-col gap-2 rounded-xl bg-surface-2 p-3 text-small">
+        <p role="alert">{problem ? problemText(problem) : t("changed")}</p>
+        <Button type="button" variant="outline" onClick={problem ? coupon.remove : coupon.accept}>
+          {problem ? t("without") : t("accept")}
+        </Button>
+      </div>
+    );
   }
 
   if (applied) {
@@ -61,10 +41,10 @@ export function CouponBox({ orderTotal, phone, applied, problem, onApplied, onRe
       <div className="flex items-center justify-between gap-3 rounded-sm bg-success-soft px-3 py-2 text-body">
         <span className="flex min-w-0 flex-wrap items-center gap-2 text-text">
           <Check className="size-4 shrink-0 text-success" strokeWidth={ICON_STROKE} aria-hidden="true" />
-          {t("applied")}
+          {coupon.rechecked ? t("rechecked") : t("applied")}
           <b dir="ltr" className="font-price tabular-nums">{applied.code}</b>
         </span>
-        <IconButton icon={X} label={t("remove", { code: applied.code })} size="sm" onClick={onRemoved} />
+        <IconButton icon={X} label={t("remove", { code: applied.code })} size="sm" onClick={() => { setDraft(""); coupon.remove(); }} />
       </div>
     );
   }
@@ -73,17 +53,18 @@ export function CouponBox({ orderTotal, phone, applied, problem, onApplied, onRe
     <div className="flex items-start gap-2">
       <TextField
         wrapperClassName="flex-1" label={t("label")} name="couponCode" dir="ltr" value={draft} maxLength={30} autoComplete="off" placeholder={t("placeholder")}
-        onChange={(event) => setDraft(event.target.value.toUpperCase())}
+        onChange={(event) => { coupon.remove(); setDraft(event.target.value.toUpperCase()); }}
         onKeyDown={(event) => {
           if (event.key !== "Enter") return;
           event.preventDefault();
-          void apply();
+          if (draft.trim()) coupon.apply(draft);
         }}
         error={problem ? problemText(problem) : failed ? t("failed") : undefined}
       />
-      <Button type="button" variant="outline" className="mt-6.5" disabled={!draft.trim()} loading={checking} onClick={() => void apply()}>
+      <Button type="button" variant="outline" className="mt-6.5" disabled={!draft.trim()} onClick={() => coupon.apply(draft)}>
         {t("apply")}
       </Button>
+      {failed ? <IconButton icon={X} label={t("remove", { code: coupon.code })} onClick={coupon.remove} /> : null}
     </div>
   );
 }

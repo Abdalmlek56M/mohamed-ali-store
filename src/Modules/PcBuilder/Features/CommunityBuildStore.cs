@@ -34,6 +34,7 @@ public sealed class CommunityBuildStore(IDbContextFactory<PcBuilderDbContext> co
     /// <summary>Public builds with this status: the queue (oldest request first) or the decided ones (latest decision first).</summary>
     public async Task<PagedResult<SavedBuild>> ListForModerationAsync(BuildModerationStatus status, int page, int pageSize, CancellationToken cancellationToken = default)
     {
+        if (!Enum.IsDefined(status)) throw new PcBuilderException(400, "Moderation status must be Pending, Approved or Rejected.");
         var request = PageRequest.Of(page, pageSize);
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var matching = db.SavedBuilds.AsNoTracking()
@@ -47,6 +48,7 @@ public sealed class CommunityBuildStore(IDbContextFactory<PcBuilderDbContext> co
     /// <summary>Approves or rejects a public build; the deciding account and the time go on its moderation record (which the audit log keeps).</summary>
     public async Task<SavedBuild> DecideAsync(string token, BuildModerationStatus decision, Guid actorId, CancellationToken cancellationToken = default)
     {
+        if (string.IsNullOrWhiteSpace(token) || token.Length > 64) throw SavedBuildStore.NotFound();
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var build = await db.SavedBuilds.Include(entry => entry.Moderation).SingleOrDefaultAsync(entry => entry.Token == token, cancellationToken)
             ?? throw SavedBuildStore.NotFound();
@@ -55,7 +57,8 @@ public sealed class CommunityBuildStore(IDbContextFactory<PcBuilderDbContext> co
         moderation.Status = decision;
         moderation.DecidedByUserId = actorId;
         moderation.DecidedAtUtc = timeProvider.GetUtcNow().ToUniversalTime();
-        await db.SaveChangesAsync(cancellationToken);
+        try { await db.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateConcurrencyException) { throw SavedBuildStore.Conflict(); }
         return build;
     }
 

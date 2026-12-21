@@ -2,12 +2,19 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   boardColumns,
+  canEditOrderContact,
+  contactUpdate,
+  contactIssue,
+  ORDER_STATUSES,
+  validOrderPhone,
   canSetPaymentStatus,
+  canCollectPickupCash,
   canTakePayment,
   canMarkUnreachable,
   canWaiveDeposit,
   canWaivePayment,
   completeBlock,
+  confirmationConflict,
   customerWhatsAppNumber,
   orderWhatsAppNumber,
   eventPaymentAmount,
@@ -21,6 +28,7 @@ import {
   orderTimeline,
   orderTrail,
   paymentAmountValid,
+  paymentOpen,
   primaryOrderAction,
   reservationHoursValid,
   reservationState
@@ -28,11 +36,69 @@ import {
 
 const order = (patch: Record<string, unknown> = {}) => ({
   status: "New", fulfillmentMethod: "Delivery", isBlacklisted: false, paymentStatus: "Unpaid", paymentRequired: true,
-  upfrontDue: 0, remaining: 1000, reservedUntilUtc: null as string | null, reservationExpiredAtUtc: null as string | null,
+  upfrontDue: 0, paidAmount: 0, remaining: 1000, reservedUntilUtc: null as string | null, reservationExpiredAtUtc: null as string | null,
   ...patch
 });
 
 describe("order workflow", () => {
+  it("only allows contact correction before handoff with both grants", () => {
+    assert.deepEqual(ORDER_STATUSES.filter(status => canEditOrderContact({ status }, true, true)), ["New", "Confirmed", "Preparing"]);
+    assert.equal(canEditOrderContact(order(), false, true), false);
+    assert.equal(canEditOrderContact(order(), true, false), false);
+    assert.equal(contactIssue(409, "ORDER_CONTACT_EDIT_LOCKED"), "locked");
+    assert.equal(contactIssue(409, "BLACKLIST_CONFLICT"), "blocked");
+    assert.equal(contactIssue(409, "COUPON_ALREADY_USED"), "used");
+    assert.equal(contactIssue(409, "COUPON_CONFLICT"), "coupon");
+  });
+
+  it("sends only changed address details and keeps Arabic phone digits and optional email unambiguous", () => {
+    const address = { area: "New", street: "Main", building: "", landmark: "" };
+    const draft = { phone: "٠١٢٣٤٥٦٧٨٩٠", same: true, whatsApp: "01000000000", email: " ", address, note: "" };
+    const target = { rowVersion: 4, fulfillmentMethod: "Delivery", address: { ...address, governorate: "C" } };
+    assert.equal(validOrderPhone(draft.phone), true);
+    assert.equal(validOrderPhone("0101234567a"), false);
+    assert.deepEqual(contactUpdate(target, draft), {
+      phone: "01234567890", phoneHasWhatsApp: true, whatsAppNumber: null, customerEmail: null, note: null, address: null, rowVersion: 4
+    });
+    const change = { ...draft, address: { ...address, street: "Second" } };
+    assert.deepEqual(contactUpdate(target, change).address, { area: "New", street: "Second", building: null, landmark: null });
+    assert.equal(contactUpdate({ ...target, fulfillmentMethod: "Pickup" }, change).address, null);
+  });
+
+  it("offers pickup cash only within the granted pickup scope and while a balance is open", () => {
+    const pickup = { ...order(), fulfillmentMethod: "Pickup" };
+    assert.equal(canCollectPickupCash(pickup, true), true);
+    assert.equal(canCollectPickupCash(pickup, false), false);
+    assert.equal(canCollectPickupCash(order(), true), false);
+    assert.equal(canCollectPickupCash({ ...pickup, remaining: 0 }, true), false);
+    for (const status of ["Completed", "Cancelled"]) assert.equal(canCollectPickupCash({ ...pickup, status }, true), false);
+    for (const paymentStatus of ["Paid", "Waived", "Refunded"]) {
+      assert.equal(canCollectPickupCash({ ...pickup, paymentStatus }, true), false);
+    }
+  });
+
+  it("keeps closed and settled orders read-only even if the remaining amount is positive", () => {
+    for (const state of [{ status: "Completed" }, { status: "Cancelled" },
+      { paymentStatus: "Refunded" }, { paymentStatus: "Waived" }, { paymentStatus: "Paid" }]) {
+      const closed = order(state);
+      assert.equal(paymentOpen(closed), false);
+      assert.equal(canSetPaymentStatus(closed), false);
+      assert.equal(canTakePayment(closed), false);
+      assert.equal(canWaivePayment(closed), false);
+      assert.equal(canWaiveDeposit({ ...closed, depositAmount: 50, upfrontAmount: 50, paidAmount: 0 }), false);
+    }
+    assert.equal(paymentOpen(order({ paymentStatus: "PendingVerification" })), true);
+  });
+  it("limits price review to this new online order and its own lines", () => {
+    const current = { id: "order", channel: "Online", status: "New", items: [{ id: "a" }, { id: "b" }] };
+    const conflict = { code: "ORDER_CONFIRMATION_COST_CONFLICT", orderId: current.id, orderItemIds: ["b", "unknown", "b"] };
+    assert.deepEqual(confirmationConflict(current, conflict), ["b"]);
+    assert.deepEqual(confirmationConflict(current, { ...conflict, orderItemIds: null }), []);
+    assert.equal(confirmationConflict(current, { ...conflict, orderId: "another" }), null);
+    assert.equal(confirmationConflict(current, { ...conflict, code: "SERIAL_REASON_REQUIRED" }), null);
+    assert.equal(confirmationConflict({ ...current, channel: "POS" }, conflict), null);
+    assert.equal(confirmationConflict({ ...current, status: "Confirmed" }, conflict), null);
+  });
   it("walks delivery through Shipped and pickup straight to Delivered", () => {
     assert.equal(nextStatus(order({ status: "Preparing" })), "Shipped");
     assert.equal(nextStatus(order({ status: "Preparing", fulfillmentMethod: "Pickup" })), "Delivered");
@@ -84,6 +150,8 @@ describe("payments", () => {
 
   it("waives only an unpaid open order", () => {
     assert.equal(canWaivePayment(order()), true);
+    assert.equal(canWaivePayment(order({ paidAmount: 0.01 })), false);
+    assert.equal(canWaivePayment(order({ paidAmount: 500, remaining: 1500 })), false);
     assert.equal(canWaivePayment(order({ paymentStatus: "Paid" })), false);
     assert.equal(canWaivePayment(order({ status: "Completed" })), false);
   });
@@ -96,6 +164,8 @@ describe("payments", () => {
   });
 
   it("accepts a positive amount with at most 2 decimals up to what is left", () => {
+    assert.equal(paymentAmountValid("19.90", 20), true);
+    assert.equal(paymentAmountValid("1e2", 1000), false);
     assert.equal(paymentAmountValid("250.5", 1000), true);
     assert.equal(paymentAmountValid("1000", 1000), true);
     assert.equal(paymentAmountValid("1000.01", 1000), false);

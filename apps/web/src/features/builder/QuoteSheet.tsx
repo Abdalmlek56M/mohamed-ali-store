@@ -1,5 +1,7 @@
 "use client";
 
+import { previousLineAmount } from "../product/offer-rules";
+import { BRAND_NAME } from "@/lib/seo/brand";
 import { Check, Copy, Download, Pencil, Printer, TriangleAlert } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -8,27 +10,29 @@ import { Badge } from "@/components/ds/Badge";
 import { BrandLogo } from "@/components/ds/BrandLogo";
 import { Button } from "@/components/ds/Button";
 import { EmptyState } from "@/components/ds/EmptyState";
+import { tierText } from "../product/price-options";
 import { Price } from "@/components/ds/Price";
 import { Skeleton } from "@/components/ds/Skeleton";
 import { BAR_CONTAINER, cx } from "@/components/ds/variants";
 import { browserApi } from "@/lib/api/browser";
 import { required } from "@/lib/api/required";
 import { parseCondition } from "@/lib/condition";
-import { formatDate, formatEgp } from "@/lib/format";
+import { formatDateTimeFull, formatEgp } from "@/lib/format";
 import { copyQuotePng, downloadQuotePng, renderQuotePng } from "./quote-png";
 import { parseUsage } from "@/lib/usage";
-import { builderPath, partsOf, type PartInput } from "./builder-state";
+import { builderPath, type PartInput } from "./builder-state";
 import type { Evaluation } from "./builder-summary";
-import { compatibilityStatus, pieceCount } from "./builder-view-rules";
+import { buildStatus, pieceCount } from "./builder-view-rules";
 import { ConditionTag } from "./ConditionTag";
 import { IssueList } from "./IssueList";
 import { withoutPowerIssues } from "./issue-text";
+import { quoteMatchesCheck, savedPartsForQuote } from "./quote-rules";
 import { PartPhoto } from "./PartPhoto";
 
 type Quote = Schemas["QuoteDocument"];
 type Outcome =
   | { status: "ready"; document: Quote; evaluation: Evaluation; parts: PartInput[] }
-  | { status: "unavailable" }
+  | { status: "changed" | "unavailable" }
   | { status: "failed" };
 
 const CONFLICT = 409;
@@ -38,11 +42,13 @@ async function loadQuote(parts: PartInput[], saved: string | null): Promise<Outc
   try {
     const api = browserApi();
     const source = saved ? await required(unwrap(api.GET("/api/v1/builder/saved/{token}", { params: { path: { token: saved } } }))) : null;
-    const quoteParts = source ? partsOf(source.evaluation) : parts;
+    const quoteParts = source ? savedPartsForQuote(source.evaluation) : parts;
+    if (!quoteParts) return { status: "unavailable" };
     const [document, evaluation] = await Promise.all([
       required(unwrap(api.POST("/api/v1/builder/quote", { body: { name: source?.name ?? null, usage: source?.usage ?? null, parts: quoteParts } }))),
       required(unwrap(api.POST("/api/v1/builder/check", { body: { parts: quoteParts } })))
     ]);
+    if (!quoteMatchesCheck(quoteParts, document.quote, evaluation)) return { status: "changed" };
     return { status: "ready", document, evaluation, parts: quoteParts };
   } catch (error) {
     return error instanceof ApiError && (error.status === CONFLICT || error.status === 404) ? { status: "unavailable" } : { status: "failed" };
@@ -62,6 +68,7 @@ interface QuoteSheetProps {
 export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: QuoteSheetProps) {
   const t = useTranslations("builder.quote");
   const ts = useTranslations("builder.summary");
+  const conditions = useTranslations("common.condition");
   const td = useTranslations("ds");
   const tu = useTranslations("usage");
   const locale = useLocale();
@@ -93,7 +100,7 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
         <EmptyState
           className="rounded-md border border-border bg-surface"
           icon={TriangleAlert}
-          title={t(outcome.status === "unavailable" ? "unavailable" : "failed")}
+          title={t(outcome.status)}
           action={
             <Button href={recoveryHref} variant="outline">
               {t("backToBuilder")}
@@ -105,8 +112,9 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
   }
 
   const { quote } = outcome.document;
+  const pricedOn = t("pricedOn", { date: formatDateTimeFull(quote.pricedAtUtc, locale) });
   const usage = parseUsage(quote.usage);
-  const status = compatibilityStatus(outcome.evaluation);
+  const status = buildStatus(outcome.evaluation);
   const partOf = new Map(outcome.evaluation.parts.map((part) => [part.item.code, part]));
 
   async function exportPng(mode: "copy" | "download") {
@@ -116,10 +124,10 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
       const count = pieceCount(quote.lines);
       const blob = await renderQuotePng({
         locale,
-        storeName: "Mohamed Ali Computer Store",
+        storeName: BRAND_NAME,
         documentLabel: t("document"),
         title: quote.title || t("label"),
-        dateText: t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) }),
+        dateText: pricedOn,
         partsSummary: `${ts("parts")} ${count}`,
         itemHeader: t("item"),
         qtyHeader: t("quantity"),
@@ -186,12 +194,12 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
           </div>
           <div className="flex flex-col gap-1 text-start sm:text-end">
             <p className="font-display text-h2 uppercase tracking-wide">{t("document")}</p>
-            <p className="text-small opacity-80">{t("pricedOn", { date: formatDate(quote.pricedAtUtc, locale) })}</p>
+            <time className="text-small opacity-80" dateTime={quote.pricedAtUtc}>{pricedOn}</time>
           </div>
         </header>
         <div className="flex flex-col gap-3 border-b border-border bg-surface-2/60 px-5 py-4 sm:px-8 print:px-4 print:py-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 dir="auto" className="font-display text-h2">
+            <h1 dir="auto" className="min-w-0 font-display text-h2 [overflow-wrap:anywhere]">
               <bdi>{quote.title || t("label")}</bdi>
             </h1>
             <div className="flex flex-wrap items-center gap-2">
@@ -241,20 +249,22 @@ export function QuoteSheet({ parts, saved, slotNames, specNames, domain }: Quote
                           <PartPhoto storageKey={part?.item.thumbnailStorageKey ?? null} sizes="56px" className="hidden size-12 shrink-0 rounded-sm sm:block sm:size-14 print:size-8" />
                           <div className="flex min-w-0 flex-col gap-1 print:gap-0">
                             {part ? <span className="text-caption text-text-3 print:text-[10px]">{slotNames[part.slot] ?? part.slot}</span> : null}
-                            <span dir="auto" className="text-body font-medium print:text-small">
+                            <span dir="auto" className="text-body font-medium [overflow-wrap:anywhere] print:text-small">
                               <bdi>{line.name}</bdi>
                             </span>
+                            {part && <span dir="auto" className="break-words text-caption text-text-2 empty:hidden">{tierText(part.item.priceLabels, outcome.evaluation.priceOption, locale)}</span>}
                             {condition ? (
-                              <span className="print:hidden">
-                                <ConditionTag condition={condition} />
-                              </span>
+                              <>
+                                <span className="print:hidden"><ConditionTag condition={condition} /></span>
+                                <span className="hidden text-caption print:block">{conditions(condition)}</span>
+                              </>
                             ) : null}
                           </div>
                         </div>
                       </td>
                       <td className="whitespace-nowrap px-2 py-2.5 text-center font-price tabular-nums sm:px-3 sm:py-3 print:py-1">{line.quantity}</td>
                       <td className="whitespace-nowrap px-2 py-2.5 text-end sm:px-3 sm:py-3 print:py-1">
-                        <Price amount={line.lineTotal} size="md" className="items-end" />
+                        <Price amount={line.lineTotal} previousAmount={previousLineAmount(line)} size="md" className="items-end" />
                       </td>
                     </tr>
                   );

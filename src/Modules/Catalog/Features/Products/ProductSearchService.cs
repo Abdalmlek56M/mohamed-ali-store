@@ -1,3 +1,4 @@
+using HardwareStore.Common.Domain;
 using HardwareStore.Common.Domain.Paging;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,14 +21,15 @@ public sealed class ProductSearchService(
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var categoryIds = await CategoryHierarchy.GetEffectiveIdsAsync(db, cancellationToken);
         if (categoryIds.Length == 0) return [];
+        var pattern = LikePattern.Contains(term);
         var rows = await db.Products.AsNoTracking()
             .Where(product => product.Status == CatalogProductStatus.Published &&
                               categoryIds.Contains(product.CategoryId) &&
                               (product.BrandId == null || product.Brand!.IsActive) &&
-                              (EF.Functions.ILike(product.Name, $"%{term}%") ||
-                               EF.Functions.ILike(product.Sku, $"%{term}%") ||
-                               (product.Brand != null && EF.Functions.ILike(product.Brand.Name, $"%{term}%")) ||
-                               EF.Functions.ILike(product.Category.Name, $"%{term}%")))
+                              (EF.Functions.ILike(product.Name, pattern, LikePattern.Escape) ||
+                               EF.Functions.ILike(product.Sku, pattern, LikePattern.Escape) ||
+                               (product.Brand != null && EF.Functions.ILike(product.Brand.Name, pattern, LikePattern.Escape)) ||
+                               EF.Functions.ILike(product.Category.Name, pattern, LikePattern.Escape)))
             .OrderBy(product => product.Name)
             .Take(limit)
             .Select(product => new
@@ -97,11 +99,12 @@ public sealed class ProductSearchService(
             var term = search.Trim();
             if (term.Length > 160)
                 throw new CatalogValidationException("search", "Search text must not exceed 160 characters.");
+            var pattern = LikePattern.Contains(term);
             query = query.Where(product =>
-                EF.Functions.ILike(product.Name, $"%{term}%") ||
-                EF.Functions.ILike(product.Sku, $"%{term}%") ||
-                (product.Brand != null && EF.Functions.ILike(product.Brand.Name, $"%{term}%")) ||
-                EF.Functions.ILike(product.Category.Name, $"%{term}%"));
+                EF.Functions.ILike(product.Name, pattern, LikePattern.Escape) ||
+                EF.Functions.ILike(product.Sku, pattern, LikePattern.Escape) ||
+                (product.Brand != null && EF.Functions.ILike(product.Brand.Name, pattern, LikePattern.Escape)) ||
+                EF.Functions.ILike(product.Category.Name, pattern, LikePattern.Escape));
         }
 
         if (specificationFilters is { Count: > 0 })

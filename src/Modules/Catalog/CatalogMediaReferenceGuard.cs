@@ -11,4 +11,8 @@ public interface IMediaReferenceGuard
     Task<IReadOnlyList<MediaReferenceInfo>> FindReferencesAsync(
         string storageKey,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Returns every live media key this module holds, used by media audit and orphan cleanup.</summary>
+    Task<IReadOnlyCollection<string>> GetReferencedKeysAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyCollection<string>>([]);
 }

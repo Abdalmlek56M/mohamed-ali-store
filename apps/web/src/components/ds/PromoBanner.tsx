@@ -49,6 +49,8 @@ const TONES: Record<PromoBannerTone, string> = {
 };
 
 interface PromoBannerProps extends PromoBannerData {
+  placement?: "hero" | "split" | "strip" | "section" | "side";
+  previewDevice?: "mobile" | "desktop";
   size?: PromoBannerSize;
   tone?: PromoBannerTone;
   /** First banner of the page: loads the photo eagerly. */
@@ -77,6 +79,8 @@ export function PromoBanner({
   icon = "builder",
   isArtwork,
   size = "md",
+  placement = size === "lg" ? "hero" : "side",
+  previewDevice,
   tone = "navy",
   priority = false,
   className
@@ -90,45 +94,35 @@ export function PromoBanner({
   if (isFullArtwork && primaryImage) {
     const hasMobileVariant = Boolean(mobileImageSrc && imageSrc);
     const fitClass = displayMode === "contain" ? "object-contain" : "object-cover";
-    const aspectClass =
-      size === "lg"
-        ? hasMobileVariant
-          ? "aspect-[4/3] sm:aspect-[21/9]"
-          : "aspect-[16/9] sm:aspect-[21/9]"
-        : hasMobileVariant
-          ? "aspect-[16/6] sm:aspect-[16/7]"
-          : "aspect-[16/7]";
+    const mobileRatio = { hero: "aspect-square", split: "aspect-square", side: "aspect-square", strip: "aspect-[27/10]", section: "aspect-[2/1]" };
+    const desktopRatio = { hero: "aspect-[3/1]", split: "aspect-[2/1]", side: "aspect-[3/2]", strip: "aspect-[6/1]", section: "aspect-[3/1]" };
+    const responsiveRatio = { hero: "sm:aspect-[3/1]", split: "sm:aspect-[2/1]", side: "sm:aspect-[3/2]", strip: "sm:aspect-[6/1]", section: "sm:aspect-[3/1]" };
+    const aspectClass = previewDevice === "mobile" || (!imageSrc && mobileImageSrc && !previewDevice) ? mobileRatio[placement]
+      : previewDevice === "desktop" || !hasMobileVariant ? desktopRatio[placement]
+      : cx(mobileRatio[placement], responsiveRatio[placement]);
     const frame = cx(
       "relative block w-full overflow-hidden rounded-2xl bg-surface-2 shadow-xs sm:rounded-3xl",
       aspectClass,
       className
     );
-    const desktopStyle = { objectPosition: `${focalX}% ${focalY}%` };
-    const mobileStyle = { objectPosition: `${mobileFocalX}% ${mobileFocalY}%` };
     const artwork = (
       <>
-        {imageSrc ? (
+        <picture className="absolute inset-0">
+          {hasMobileVariant ? <source media="(max-width: 639px)" srcSet={mobileImageSrc} /> : null}
           <Image
-            src={imageSrc}
+            src={primaryImage}
             alt={title}
             fill
-            priority={priority}
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             sizes={size === "lg" ? "100vw" : "(min-width: 1024px) 50vw, 100vw"}
-            style={desktopStyle}
-            className={cx(fitClass, hasMobileVariant && "hidden sm:block")}
+            style={{
+              "--banner-focus": imageSrc ? `${focalX}% ${focalY}%` : `${mobileFocalX}% ${mobileFocalY}%`,
+              "--banner-mobile-focus": `${mobileFocalX}% ${mobileFocalY}%`
+            } as React.CSSProperties}
+            className={cx(fitClass, hasMobileVariant ? "[object-position:var(--banner-mobile-focus)] sm:[object-position:var(--banner-focus)]" : "[object-position:var(--banner-focus)]")}
           />
-        ) : null}
-        {mobileImageSrc ? (
-          <Image
-            src={mobileImageSrc}
-            alt={title}
-            fill
-            priority={priority}
-            sizes="100vw"
-            style={mobileStyle}
-            className={cx(fitClass, hasMobileVariant && "sm:hidden")}
-          />
-        ) : null}
+        </picture>
         {overlayStrength === "strong" ? (
           <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-bar/80 via-bar/35 to-transparent p-4 text-on-bar sm:p-6">
             <p className="m-0 font-display text-h4 font-bold text-on-bar sm:text-h3">{title}</p>

@@ -23,12 +23,14 @@ public sealed class CustomerRequestService(
 
 
     /// <summary>
-    /// A filled honeypot stores nothing; the same request sent again within ten minutes returns the first code. A notify-me request
-    /// waits for a model: the same phone asking again for a model it already waits for gets the same code, and a model that can be
-    /// bought now is refused.
+    /// A filled honeypot stores nothing. Only requests owned by the same account or evidenced by the guest's prior receipts
+    /// can be reused. A notify-me request waits for a model: it can be reused while open, and a model available now is refused.
     /// </summary>
+    public Task<CustomerRequestReceipt> SubmitAsync(CustomerRequestSubmission submission, Guid? userAccountId,
+        CancellationToken cancellationToken = default) => SubmitAsync(submission, userAccountId, [], cancellationToken);
+
     public async Task<CustomerRequestReceipt> SubmitAsync(CustomerRequestSubmission submission, Guid? userAccountId,
-        CancellationToken cancellationToken = default)
+        string[] guestRequestCodes, CancellationToken cancellationToken)
     {
         if (!string.IsNullOrWhiteSpace(submission.Website)) return new CustomerRequestReceipt(null);
         var now = timeProvider.GetUtcNow().ToUniversalTime();
@@ -36,15 +38,28 @@ public sealed class CustomerRequestService(
         var draft = CustomerRequestRules.CheckSubmission(submission, today);
         var target = draft.Type == CustomerRequestType.NotifyMe ? await ResolveTargetAsync(draft, cancellationToken) : null;
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
-        var existing = target is null
-            ? await RecentDuplicateAsync(db, draft, now, cancellationToken)
-            : await db.CustomerRequests.Where(NotifyMeRules.OpenFilter)
-                .Where(item => item.Phone == draft.Phone && item.ModelKey == target.ModelKey)
-                .FirstOrDefaultAsync(cancellationToken);
+        CustomerRequest? existing = null;
+        if (userAccountId is not null || guestRequestCodes.Length > 0)
+        {
+            var owned = userAccountId is not null
+                ? db.CustomerRequests.Where(item => item.UserAccountId == userAccountId)
+                : db.CustomerRequests.Where(item => item.UserAccountId == null && guestRequestCodes.Contains(item.Code));
+            existing = target is null
+                ? await RecentDuplicateAsync(owned, draft, now, cancellationToken)
+                : await owned.Where(NotifyMeRules.OpenFilter)
+                    .Where(item => item.Phone == draft.Phone && item.ModelKey == target.ModelKey)
+                    .OrderBy(item => item.CreatedAtUtc).ThenBy(item => item.Id)
+                    .FirstOrDefaultAsync(cancellationToken);
+        }
         if (existing is not null)
         {
             var renewedToken = IssuePhotoToken(existing, now);
-            if (renewedToken is not null) await db.SaveChangesAsync(cancellationToken);
+            if (renewedToken is not null)
+            {
+                existing.RowVersion++;
+                try { await db.SaveChangesAsync(cancellationToken); }
+                catch (DbUpdateConcurrencyException) { throw new StorefrontException(409, "The request changed, try again."); }
+            }
             return new CustomerRequestReceipt(existing.Code, renewedToken);
         }
         if (target is not null && NotifyMeRules.Pick((await stock.FindAvailableAsync([target.ModelKey], cancellationToken)).GetValueOrDefault(target.ModelKey),
@@ -108,14 +123,18 @@ public sealed class CustomerRequestService(
         return NotifyMeRules.Target(code, draft.ModelName, model);
     }
 
-    private static Task<CustomerRequest?> RecentDuplicateAsync(StorefrontDbContext db, CustomerRequestDraft draft, DateTimeOffset now,
+    private static Task<CustomerRequest?> RecentDuplicateAsync(IQueryable<CustomerRequest> owned, CustomerRequestDraft draft, DateTimeOffset now,
         CancellationToken cancellationToken)
     {
         var since = now - DuplicateWindow;
-        var key = draft.Message ?? draft.ModelName ?? draft.ItemCode;
-        return db.CustomerRequests
-            .Where(item => item.Phone == draft.Phone && item.Type == draft.Type && item.ServiceKind == draft.ServiceKind
-                && item.CreatedAtUtc >= since && (item.Message ?? item.ModelName ?? item.ItemCode) == key)
+        return owned
+            .Where(item => item.Phone == draft.Phone && item.Type == draft.Type && item.CreatedAtUtc >= since
+                && item.Name == draft.Name && item.Email == draft.Email && item.Governorate == draft.Governorate
+                && item.Source == draft.Source && item.Subject == draft.Subject && item.Message == draft.Message
+                && item.PartType == draft.PartType && item.ModelName == draft.ModelName && item.OwnedFor == draft.OwnedFor
+                && item.ItemCode == draft.ItemCode && item.ServiceKind == draft.ServiceKind && item.PreferredDate == draft.PreferredDate
+                && item.Condition == draft.Condition)
+            .OrderBy(item => item.CreatedAtUtc).ThenBy(item => item.Id)
             .FirstOrDefaultAsync(cancellationToken);
     }
 

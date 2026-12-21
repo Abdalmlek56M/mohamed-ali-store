@@ -111,9 +111,9 @@ public sealed class TaxonomyService(
     {
         var name = CatalogValidation.Required(input.Name, "name", 160);
         var nameEn = CatalogValidation.Optional(input.NameEn, "nameEn", 160);
-        var slug = CatalogValidation.Slug(input.Slug);
+        var slug = CatalogValidation.Slug(input.Slug, 160);
         var description = CatalogValidation.Optional(input.Description, "description", 2000);
-        var iconKey = CatalogValidation.Optional(input.IconStorageKey, "iconStorageKey", 512);
+        var iconKey = CatalogValidation.OptionalPublicAssetKey(input.IconStorageKey, "iconStorageKey", "categories/");
         var icon = CategoryIcons.Normalize(input.IconKey);
         var code = CategorySpecSchema.NormalizeCategoryCode(input.Code);
         if (input.SortOrder < 0)
@@ -188,9 +188,9 @@ public sealed class TaxonomyService(
         CancellationToken cancellationToken = default)
     {
         var name = CatalogValidation.Required(input.Name, "name", 160);
-        var slug = CatalogValidation.Slug(input.Slug);
+        var slug = CatalogValidation.Slug(input.Slug, 160);
         var description = CatalogValidation.Optional(input.Description, "description", 2000);
-        var logoKey = CatalogValidation.Optional(input.LogoStorageKey, "logoStorageKey", 512);
+        var logoKey = CatalogValidation.OptionalPublicAssetKey(input.LogoStorageKey, "logoStorageKey", "brands/");
         var supportUrl = CatalogValidation.Optional(input.SupportUrl, "supportUrl", 512);
         if (supportUrl is not null &&
             (!Uri.TryCreate(supportUrl, UriKind.Absolute, out var supportUri) ||

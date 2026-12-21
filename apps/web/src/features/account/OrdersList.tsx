@@ -27,7 +27,7 @@ function StatusBadge({ status }: { status: string }) {
 
 function OrderNumber({ order }: { order: Order }) {
   return (
-    <Link href={`/account/orders/${order.id}`} className="font-price font-semibold text-link hover:underline">
+    <Link href={`/account/orders/${order.id}`} className="min-w-0 font-price font-semibold text-link [overflow-wrap:anywhere] hover:text-primary-hover">
       <bdi dir="ltr">{order.reference}</bdi>
     </Link>
   );
@@ -110,10 +110,10 @@ function Overview({ orders }: { orders: Order[] }) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-3 gap-3">
-        <StatCard label={t("stats.orders")} value={String(stats.total)} icon={Package} />
-        <StatCard label={t("stats.inProgress")} value={String(stats.inProgress)} icon={Hourglass} />
-        <StatCard label={t("stats.delivered")} value={String(stats.delivered)} icon={CircleCheck} />
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <StatCard compactMobile label={t("stats.orders")} value={String(stats.total)} icon={Package} />
+        <StatCard compactMobile label={t("stats.inProgress")} value={String(stats.inProgress)} icon={Hourglass} />
+        <StatCard compactMobile label={t("stats.delivered")} value={String(stats.delivered)} icon={CircleCheck} />
       </div>
       <section aria-labelledby="orders-title" className="flex flex-col gap-3">
         <h2 id="orders-title" className="font-display text-h3 text-text">{t("title")}</h2>

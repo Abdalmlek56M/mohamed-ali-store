@@ -33,7 +33,8 @@ import { BRAND_NAME, BRAND_NAME_AR } from "@/lib/seo/brand";
 import { organizationJsonLd, websiteJsonLd } from "@/lib/seo/structured-data";
 import { absoluteUrl, localizedPath } from "@/lib/seo/urls";
 import { loadStorefront, loadStorefrontPreviewLayout, type StorefrontData } from "@/lib/storefront";
-import { sectionVisibilityClass, stripBannerGridClass, type CustomizerSection } from "@/lib/storefront-layout";
+import { sectionVisibilityClass, type CustomizerSection } from "@/lib/storefront-layout";
+import { BannerRows } from "@/features/home/BannerRows";
 
 const FAQ_LIMIT = 5;
 
@@ -245,31 +246,7 @@ export default async function HomePage({
         break;
       case "stripBanners":
         content = stripBanners.length > 0 ? (
-          <section className={stripBannerGridClass(stripBanners.length, homepage.stripColumnsDesktop, homepage.stripColumnsMobile)}>
-            {stripBanners.map((b) => (
-              <div key={b.id} className="min-w-0">
-                <PromoBanner
-                  size="sm"
-                  tone={b.tone}
-                  title={b.title}
-                  {...(b.text ? { text: b.text } : {})}
-                  ctaLabel={b.ctaLabel ?? th(b.href === "/builder" ? "hero.builder.cta" : "hero.details")}
-                  href={b.href ?? null}
-                  {...bannerVisual(b.href, b.imageSrc ?? b.mobileImageSrc)}
-                  {...(b.imageSrc ? { imageSrc: b.imageSrc } : {})}
-                  {...(b.mobileImageSrc ? { mobileImageSrc: b.mobileImageSrc } : {})}
-                  focalX={b.focalX}
-                  focalY={b.focalY}
-                  mobileFocalX={b.mobileFocalX}
-                  mobileFocalY={b.mobileFocalY}
-                  displayMode={b.displayMode}
-                  overlayStrength={b.overlayStrength}
-                  icon="offers"
-                  className="h-full"
-                />
-              </div>
-            ))}
-          </section>
+          <BannerRows homepage={homepage} banners={stripBanners} details={th("hero.details")} builder={th("hero.builder.cta")} />
         ) : null;
         break;
       case "offers":
@@ -284,14 +261,13 @@ export default async function HomePage({
                 {sectionBanners[railIndex] ? (
                   <PromoBanner
                     size="md"
+                    placement="section"
                     tone={sectionBanners[railIndex]!.tone}
                     title={sectionBanners[railIndex]!.title}
                     {...(sectionBanners[railIndex]!.text ? { text: sectionBanners[railIndex]!.text } : {})}
                     ctaLabel={sectionBanners[railIndex]!.ctaLabel ?? th("hero.details")}
                     href={sectionBanners[railIndex]!.href ?? null}
-                    {...bannerVisual(sectionBanners[railIndex]!.href, sectionBanners[railIndex]!.imageSrc ?? sectionBanners[railIndex]!.mobileImageSrc)}
-                    {...(sectionBanners[railIndex]!.imageSrc ? { imageSrc: sectionBanners[railIndex]!.imageSrc } : {})}
-                    {...(sectionBanners[railIndex]!.mobileImageSrc ? { mobileImageSrc: sectionBanners[railIndex]!.mobileImageSrc } : {})}
+                    {...bannerVisual(sectionBanners[railIndex]!.href, sectionBanners[railIndex]!.imageSrc, sectionBanners[railIndex]!.mobileImageSrc)}
                     focalX={sectionBanners[railIndex]!.focalX}
                     focalY={sectionBanners[railIndex]!.focalY}
                     mobileFocalX={sectionBanners[railIndex]!.mobileFocalX}

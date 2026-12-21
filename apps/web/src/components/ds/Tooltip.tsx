@@ -5,7 +5,7 @@ interface TooltipProps {
   label: string;
   children: ReactNode;
   side?: "top" | "bottom";
-  align?: "center" | "end";
+  align?: "center" | "end" | "start";
   className?: string;
 }
 
@@ -21,7 +21,7 @@ export function Tooltip({ label, children, side = "top", align = "center", class
         role="tooltip"
         className={cx(
           "pointer-events-none absolute z-50 w-max max-w-60 rounded-xs bg-secondary px-2 py-1 text-caption text-on-secondary shadow-md hidden animate-fade-in motion-reduce:animate-none",
-          align === "end" ? "end-0" : "start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
+          align === "end" ? "end-0" : align === "start" ? "start-0" : "start-1/2 -translate-x-1/2 rtl:translate-x-1/2",
           "group-has-[:focus-visible]/tip:block group-hover/tip:block",
           side === "top" ? "bottom-full mb-1.5" : "top-full mt-1.5"
         )}

@@ -27,8 +27,8 @@ public sealed class TrashService(IEnumerable<ITrashSource> sources, TrashAuditor
 
     public async Task PurgeAsync(string kind, Guid id, Guid actorId, CancellationToken cancellationToken)
     {
-        await Source(kind).PurgeAsync(id, cancellationToken);
-        await audit.PurgedAsync(kind, id, actorId, cancellationToken);
+        await Source(kind).PurgeAsync(id, cancellationToken,
+            committed => audit.PurgedAsync(kind, committed, actorId, CancellationToken.None));
     }
 
     /// <summary>Purges every item deleted more than the retention period ago; returns how many went.</summary>
@@ -36,12 +36,18 @@ public sealed class TrashService(IEnumerable<ITrashSource> sources, TrashAuditor
     {
         var before = TrashRules.PurgeDueBeforeUtc(timeProvider.GetUtcNow());
         var purged = 0;
+        var failures = new List<Exception>();
         foreach (var source in sources)
-            foreach (var id in await source.PurgeExpiredAsync(before, cancellationToken))
+        {
+            try
             {
-                await audit.PurgedAsync(source.Kind, id, null, cancellationToken);
-                purged++;
+                var ids = await source.PurgeExpiredAsync(before, cancellationToken,
+                    id => audit.PurgedAsync(source.Kind, id, null, CancellationToken.None));
+                purged += ids.Count;
             }
+            catch (Exception error) when (error is not OperationCanceledException) { failures.Add(error); }
+        }
+        if (failures.Count != 0) throw new AggregateException("One or more trash sources failed.", failures);
         return purged;
     }
 

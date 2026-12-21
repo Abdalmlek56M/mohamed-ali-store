@@ -24,6 +24,7 @@ internal sealed class CouponConfiguration : IEntityTypeConfiguration<Coupon>
         e.Property(x => x.MinOrderTotal).HasColumnName("min_order_total").HasPrecision(18, 2);
         e.Property(x => x.MaxUses).HasColumnName("max_uses");
         e.Property(x => x.OncePerCustomer).HasColumnName("once_per_customer");
+        e.Property(x => x.AllowWithOffers).HasColumnName("allow_with_offers").HasDefaultValue(false);
         e.Property(x => x.StartsAtUtc).HasColumnName("starts_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.EndsAtUtc).HasColumnName("ends_at_utc").HasColumnType("timestamp with time zone");
         e.Property(x => x.IsActive).HasColumnName("is_active");

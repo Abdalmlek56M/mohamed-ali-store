@@ -1,7 +1,8 @@
 "use client";
 
 import { ImageOff } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { tierText } from "../product/price-options";
+import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ds/Alert";
 import { Amount } from "@/components/ds/Amount";
@@ -16,7 +17,8 @@ import type { CartLine } from "@/features/cart/cart-rules";
 import { Link } from "@/i18n/navigation";
 import { mediaUrl } from "@/lib/media";
 import { orderTotal } from "./checkout-view-rules";
-import { CouponBox, type AppliedCoupon } from "./CouponBox";
+import { CouponBox } from "./CouponBox";
+import type { CheckoutCoupon } from "./use-checkout-coupon";
 import { useFieldError, type SectionProps } from "./form-parts";
 import type { Quote } from "./use-quote";
 
@@ -34,23 +36,17 @@ interface CheckoutSummaryProps extends Pick<SectionProps, "form" | "set" | "erro
   busy: boolean;
   /** True on the final checkout step so earlier steps do not show a competing Confirm button on mobile. */
   canSubmit?: boolean;
-  coupon: {
-    applied: AppliedCoupon | null;
-    problem: string | null;
-    phone: string | null;
-    onApplied: (coupon: AppliedCoupon) => void;
-    onRemoved: () => void;
-    onProblem: (problem: string | null) => void;
-  };
+  coupon: CheckoutCoupon;
   /** Why the last send failed (already worded), shown above the button. */
   problem: ReactNode;
 }
 
-const POLICY_LINK = "text-link underline hover:no-underline";
+const POLICY_LINK = "rounded-xs font-semibold text-link focus-visible:ring-2";
 
 /** The items, the coupon, the amounts (shipping and deposit from the quote), the terms and the Place Order button. */
 export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quote, minimum, freeShippingMinimum, warrantyVisible, busy, canSubmit = true, coupon, problem }: CheckoutSummaryProps) {
   const t = useTranslations("checkout.summary");
+  const locale = useLocale();
   const tSpec = useTranslations("cart.spec");
   const error = useFieldError(errors);
   const discount = coupon.applied?.discount ?? 0;
@@ -79,7 +75,7 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
             </div>
             {minimum !== null ? <Alert tone="warning">{t.rich("minimum", { amount: () => <Amount amount={minimum} className="text-text" /> })}</Alert> : null}
             {problem}
-            <Button type="submit" size="lg" fullWidth loading={busy} disabled={minimum !== null} className="min-h-[48px] rounded-xl shadow-sm">
+            <Button type="submit" size="lg" fullWidth loading={busy} disabled={minimum !== null || coupon.blocked} className="min-h-[48px] rounded-xl shadow-sm">
               {t("confirm")}
             </Button>
           </div>
@@ -118,23 +114,19 @@ export function CheckoutSummary({ form, set, errors, lines, count, subtotal, quo
                 <bdi>{line.modelName}</bdi>
               </span>
               <div className="flex flex-wrap items-center justify-between gap-2">
-                {line.priceOption && (line.priceOption === "WithBoard" || line.priceOption === "InBuild") ? (
-                  <span className="inline-flex w-fit items-center rounded-full bg-primary-soft/70 px-2 py-0.5 text-[11px] font-semibold text-link">
-                    {tSpec(line.priceOption)}
+                <span className="text-caption text-text-2">×{line.quantity}</span>
+                {line.kind === "Item" && (line.priceOption !== "Alone" || tierText(line.priceLabels, line.priceOption, locale)) ? (
+                  <span className="max-w-full break-words rounded-lg bg-primary-soft/70 px-2 py-0.5 text-caption font-semibold text-link">
+                    {tierText(line.priceLabels, line.priceOption, locale) ?? (line.priceOption !== "Alone" ? tSpec(line.priceOption) : "")}
                   </span>
-                ) : (
-                  <span className="text-[11px] font-medium text-text-3">×{line.quantity}</span>
-                )}
+                ) : null}
                 <Price amount={line.unitPrice * line.quantity} size="sm" />
               </div>
             </div>
           </li>
         ))}
       </ul>
-      <CouponBox
-        orderTotal={subtotal} phone={coupon.phone} applied={coupon.applied} problem={coupon.problem}
-        onApplied={coupon.onApplied} onRemoved={coupon.onRemoved} onProblem={coupon.onProblem}
-      />
+      <CouponBox coupon={coupon} />
       <FreeShipping minimum={freeShippingMinimum} total={subtotal - discount} remaining={quote ? (quote.freeShippingRemaining ?? null) : undefined} />
     </OrderSummary>
   );

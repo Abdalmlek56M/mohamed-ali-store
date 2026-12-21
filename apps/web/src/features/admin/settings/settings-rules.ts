@@ -4,7 +4,6 @@ import type { Schemas } from "@mas/api-client";
 export type SettingsView = Schemas["StoreSettingsAdminView"];
 export type StoreInfo = Schemas["StoreInfoSettings"];
 export type WhatsAppSettings = Schemas["WhatsAppTemplateSettings"];
-export type ReviewSettings = Schemas["ReviewSettings"];
 export type LanguageSettings = Schemas["LanguageSettings"];
 export type InvoiceSettings = Schemas["InvoiceSettings"];
 export type LeadSourceSettings = Schemas["LeadSourceSettings"];
@@ -20,7 +19,6 @@ export const SETTINGS_SECTIONS = [
   "payment",
   "controls",
   "whatsapp-templates",
-  "reviews",
   "language",
   "invoice",
   "lead-sources",
@@ -122,22 +120,6 @@ export const whatsAppValue = (form: WhatsAppForm): WhatsAppSettings => ({
   backInStock: form.backInStock.trim()
 });
 
-// —— Reviews ——————————————————————————————————————————————————————————————————
-export interface ReviewsForm {
-  enabled: boolean;
-  minimumCountToShowStars: string;
-}
-
-export const reviewsForm = (value: ReviewSettings): ReviewsForm => ({
-  enabled: value.enabled ?? false,
-  minimumCountToShowStars: String(value.minimumCountToShowStars ?? 3)
-});
-
-export const reviewsValue = (form: ReviewsForm): ReviewSettings => ({
-  enabled: form.enabled,
-  minimumCountToShowStars: numberValue(form.minimumCountToShowStars)
-});
-
 // —— Language —————————————————————————————————————————————————————————————————
 export interface LanguageForm {
   defaultLanguage: string;
@@ -219,6 +201,7 @@ export const warrantyValue = (form: WarrantyForm): WarrantyOptionSettings => ({
 
 // —— Sales ————————————————————————————————————————————————————————————————————
 export interface SalesForm {
+  requireSerialOrReasonOnDelivery?: boolean;
   reservationHours: string;
   reservationAutoRelease: boolean;
   posMaxDiscountPercent: string;
@@ -231,6 +214,7 @@ export interface SalesForm {
 }
 
 export const salesForm = (value: SalesSettings): SalesForm => ({
+  requireSerialOrReasonOnDelivery: value.requireSerialOrReasonOnDelivery,
   reservationHours: String(value.reservationHours ?? 24),
   reservationAutoRelease: value.reservationAutoRelease ?? false,
   posMaxDiscountPercent: String(value.posMaxDiscountPercent ?? 10),
@@ -243,6 +227,7 @@ export const salesForm = (value: SalesSettings): SalesForm => ({
 });
 
 export const salesValue = (form: SalesForm): SalesSettings => ({
+  ...(form.requireSerialOrReasonOnDelivery === undefined ? {} : { requireSerialOrReasonOnDelivery: form.requireSerialOrReasonOnDelivery }),
   reservationHours: numberValue(form.reservationHours),
   reservationAutoRelease: form.reservationAutoRelease,
   posMaxDiscountPercent: numberValue(form.posMaxDiscountPercent),
@@ -262,15 +247,13 @@ export interface WatermarkForm {
   position: string;
   opacityPercent: string;
   sizePercent: string;
-  applyToArticles: boolean;
 }
 
 export const watermarkForm = (value: WatermarkSettings): WatermarkForm => ({
   enabled: value.enabled ?? false,
   position: value.position ?? "BottomRight",
   opacityPercent: String(value.opacityPercent ?? 40),
-  sizePercent: String(value.sizePercent ?? 20),
-  applyToArticles: value.applyToArticles ?? false
+  sizePercent: String(value.sizePercent ?? 20)
 });
 
 export const watermarkValue = (form: WatermarkForm): WatermarkSettings => ({
@@ -278,7 +261,7 @@ export const watermarkValue = (form: WatermarkForm): WatermarkSettings => ({
   position: form.position,
   opacityPercent: numberValue(form.opacityPercent),
   sizePercent: numberValue(form.sizePercent),
-  applyToArticles: form.applyToArticles
+  applyToArticles: false
 });
 
 // —— Backup ———————————————————————————————————————————————————————————————————

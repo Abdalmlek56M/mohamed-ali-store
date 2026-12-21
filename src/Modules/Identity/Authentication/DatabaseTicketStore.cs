@@ -20,7 +20,6 @@ public sealed class DatabaseTicketStore(
 {
     private const int MaxKeyAllocationAttempts = 4;
     private static readonly TimeSpan ActivityWriteInterval = TimeSpan.FromMinutes(5);
-    private static readonly object RequestSessionKeyItem = new();
     private static readonly object RetrievedSessionKeyItem = new();
     private readonly IDataProtector _protector = dataProtectionProvider.CreateProtector("HardwareStore.AuthenticationTicket.v1");
 
@@ -84,8 +83,6 @@ public sealed class DatabaseTicketStore(
             try
             {
                 await db.SaveChangesAsync();
-                if (httpContextAccessor?.HttpContext is { } currentContext)
-                    currentContext.Items[RequestSessionKeyItem] = rawKey;
                 return rawKey;
             }
             catch (DbUpdateException exception) when (IsUniqueViolation(exception))
@@ -97,17 +94,6 @@ public sealed class DatabaseTicketStore(
         }
 
         throw new InvalidOperationException("Unable to allocate a unique authentication session key.");
-    }
-
-    /// <summary>Revokes only the ticket stored by this request, without reading the response cookie.</summary>
-    public async Task<bool> RevokeSessionCreatedByRequestAsync(HttpContext context)
-    {
-        if (!context.Items.TryGetValue(RequestSessionKeyItem, out var storedKey) || storedKey is not string key)
-            return false;
-
-        await RemoveAsync(key);
-        context.Items.Remove(RequestSessionKeyItem);
-        return true;
     }
 
     public static bool TryGetCurrentRequestSessionKey(HttpContext context, out string sessionKey)

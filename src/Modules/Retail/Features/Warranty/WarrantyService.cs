@@ -75,7 +75,10 @@ public sealed class WarrantyService(IDbContextFactory<RetailDbContext> contextFa
         await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
         var rows = await db.Warranties.AsNoTracking().Where(CustomerOwnership.WarrantiesOf(accountId, phoneKey))
             .OrderByDescending(w => w.StartsAtUtc).ThenBy(w => w.Code)
-            .Join(db.Orders, w => w.OrderId, o => o.Id, (w, o) => new { Warranty = w, o.Reference, o.CustomerName }).ToListAsync(cancellationToken);
+            .Join(db.Orders, w => w.OrderId, o => o.Id, (w, o) => new { Warranty = w, Order = o })
+            .Where(row => row.Warranty.UserAccountId == accountId || row.Order.PosSupplierPersonId == null)
+            .Select(row => new { row.Warranty, row.Order.Reference, row.Order.CustomerName })
+            .ToListAsync(cancellationToken);
         return await AdminViewsAsync(db, rows.Select(row => (row.Warranty, row.Reference, row.CustomerName)).ToList(), now, false, includeSerial, cancellationToken);
     }
 

@@ -11,6 +11,7 @@ export interface SlotInfo {
 }
 
 interface SlotListProps {
+  insideDrawer?: boolean;
   slots: SlotInfo[];
   evaluation: Schemas["BuilderEvaluation"];
   /** The slot whose options are open; `null` when none is. */
@@ -27,7 +28,7 @@ interface SlotListProps {
 }
 
 /** The builder's slots in the API's order, one row each. */
-export function SlotList({ slots, evaluation, openSlot, followOpen, warrantyVisible, onToggle, onClear, onRemove, onQuantity, picker }: SlotListProps) {
+export function SlotList({ insideDrawer, slots, evaluation, openSlot, followOpen, warrantyVisible, onToggle, onClear, onRemove, onQuantity, picker }: SlotListProps) {
   const severities = slotSeverities(evaluation.issues);
 
   return (
@@ -35,6 +36,8 @@ export function SlotList({ slots, evaluation, openSlot, followOpen, warrantyVisi
       {slots.map((entry) => (
         <SlotRow
           key={entry.slot}
+          priceOption={evaluation.priceOption}
+          insideDrawer={insideDrawer}
           slot={entry.slot}
           name={entry.name}
           held={evaluation.parts.filter((part) => part.slot === entry.slot)}

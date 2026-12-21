@@ -52,7 +52,7 @@ public sealed class Phase8SecurityOperationsTests(OwnerBootstrapPostgreSqlFixtur
         {
             var payroll = scope.ServiceProvider.GetRequiredService<StaffPayrollService>();
             await payroll.UpsertSalaryAsync(ownerId, new StaffSalaryUpsertRequest(
-                "Owner Staff", "Manager", 5000m, 15, null, AutoPostMonthly: true, null, null, true), ownerId, BusinessZone);
+                "Owner Staff", "Manager", 5000m, 15, (await retail.AccountAsync()).Id, AutoPostMonthly: true, null, null, true), ownerId, BusinessZone);
 
             // Publish a customizer revision so we prove append-only layout revisions survive full reset too
             var customizer = scope.ServiceProvider.GetRequiredService<StorefrontCustomizerService>();

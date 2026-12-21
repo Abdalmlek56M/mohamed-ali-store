@@ -37,7 +37,7 @@ export function BuildSummary({ evaluation, checking, checkFailed, onRetry, slotC
       </Alert>
     );
   }
-  if (checking) return <p role="status" className="text-small text-text-2">{t("checking")}</p>;
+  if (checking && evaluation.parts.length === 0) return <p role="status" className="text-small text-text-2">{t("checking")}</p>;
 
   return (
     <div aria-busy={checking} className="flex flex-col gap-4">
@@ -48,7 +48,9 @@ export function BuildSummary({ evaluation, checking, checkFailed, onRetry, slotC
           <bdi className="font-price tabular-nums">{filled}</bdi> / <bdi className="font-price tabular-nums">{slotCount}</bdi> {t("filled")}
         </span>
       </div>
-      <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} onSelectSlot={onSelectSlot} />
+      {checking ? <p role="status" className="text-small text-text-2">{t("checking")}</p> : (
+        <BuildFacts evaluation={evaluation} slotNames={slotNames} specNames={specNames} onSelectSlot={onSelectSlot} />
+      )}
       <SummaryActions evaluation={evaluation} checking={checking} slotNames={slotNames} {...actions} />
     </div>
   );

@@ -242,6 +242,85 @@ public sealed class RetailAuthorizationMatrixTests(OwnerBootstrapPostgreSqlFixtu
     }
 
     [Fact]
+    public async Task Business_report_exports_require_both_permissions_and_dashboard_only_shows_authorized_values()
+    {
+        var database = await fixture.CreateDatabaseAsync();
+        await CreateUserAsync(database, "finance-only", ["Finance.ViewReports"]);
+        await CreateUserAsync(database, "costs-only", ["Inventory.ViewCosts"]);
+        await CreateUserAsync(database, "finance-and-costs", ["Finance.ViewReports", "Inventory.ViewCosts"]);
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 10, 15, 12, 0, 0, TimeSpan.Zero));
+        var retail = database.CreateRetailServices(clock);
+        await retail.ReceiveItemAsync(new ReceiptLine("Aged GPU", "Used", 1, 250m, 500m));
+        clock.Advance(TimeSpan.FromDays(39));
+        var previousSale = await retail.ReceiveItemAsync(new ReceiptLine("Previous GPU", "New", 1, 50m, 100m));
+        await retail.CompletedSaleAsync(RetailMoney.PaidSale(previousSale, 100m));
+        clock.Advance(TimeSpan.FromDays(1));
+        var sold = await retail.ReceiveItemAsync(new ReceiptLine("Sold GPU", "New", 1, 100m, 300m));
+        await retail.CompletedSaleAsync(RetailMoney.PaidSale(sold, 300m));
+        await using var factory = CreateFactory(database.ConnectionString, clock);
+
+        const string range = "from=2026-11-24&to=2026-11-24";
+        const string dashboard = "/api/v1/admin/dashboard?" + range;
+        const string report = "/api/v1/admin/retail/reports/business?" + range;
+        const string export = "/api/v1/admin/system/export/business-report?" + range;
+        using var finance = factory.CreatePreflightedClient(new() { HandleCookies = true });
+        using var costs = factory.CreatePreflightedClient(new() { HandleCookies = true });
+        using var full = factory.CreatePreflightedClient(new() { HandleCookies = true });
+        await LoginAsync(finance, factory, "finance-only");
+        await LoginAsync(costs, factory, "costs-only");
+        await LoginAsync(full, factory, "finance-and-costs");
+
+        foreach (var partial in new[] { finance, costs })
+        {
+            Assert.Equal(HttpStatusCode.Forbidden, (await partial.GetAsync(report)).StatusCode);
+            foreach (var format in new[] { "csv", "xlsx", "xml" })
+                Assert.Equal(HttpStatusCode.Forbidden, (await partial.GetAsync($"{export}&format={format}")).StatusCode);
+        }
+        Assert.Equal(HttpStatusCode.Forbidden, (await costs.GetAsync(dashboard)).StatusCode);
+
+        var limited = (await finance.GetFromJsonAsync<AdminDashboardView>(dashboard))!.Dashboard;
+        Assert.Equal((300m, 1, 300m), (limited.Current.GrossSales, limited.Current.Orders, limited.Current.AverageOrder));
+        Assert.Null(limited.Current.NetProfit);
+        Assert.Null(limited.Previous.NetProfit);
+        Assert.Null(limited.Changes.NetProfit);
+        Assert.Equal(300m, limited.Days[^1].GrossSales);
+        Assert.All(limited.Days, day => Assert.Null(day.NetItemProfit));
+        Assert.Equal((300m, null, null, null), CostBreakdown(Assert.Single(limited.TopCategories)));
+        var condition = Assert.Single(limited.NewVsUsed);
+        Assert.Equal((300m, null, null, null), (condition.Sales, condition.Cost, condition.Margin, condition.MarginPercent));
+        Assert.Null(limited.Snapshot.StockValueAtCost);
+        Assert.Null(limited.Snapshot.PartnerDues);
+        Assert.Null(limited.Snapshot.CashAvailable);
+        Assert.Empty(limited.Snapshot.Accounts);
+        Assert.Null(limited.PartnerProfitsThisMonth);
+        Assert.Equal(1, limited.StockAging.Count);
+        Assert.Null(limited.StockAging.CostTotal);
+        Assert.Null(Assert.Single(limited.StockAging.Oldest).Cost);
+
+        var visible = (await full.GetFromJsonAsync<AdminDashboardView>(dashboard))!.Dashboard;
+        Assert.Equal(200m, visible.Current.NetProfit);
+        Assert.Equal(50m, visible.Previous.NetProfit);
+        Assert.Equal(300m, visible.Changes.NetProfit);
+        Assert.Equal(200m, visible.Days[^1].NetItemProfit);
+        Assert.Equal(250m, visible.StockAging.CostTotal);
+        Assert.Null(visible.Snapshot.CashAvailable);
+        var reportView = await full.GetFromJsonAsync<BusinessReportView>(report);
+        Assert.NotNull(reportView);
+        Assert.Equal(100m, reportView.CostOfGoods);
+        var csv = await full.GetStringAsync(export + "&format=csv");
+        Assert.Contains("cost of goods", csv);
+        var cells = csv.Split('\n', StringSplitOptions.RemoveEmptyEntries)[1].Split(',');
+        Assert.Equal("2026-11-24", cells[0]);
+        Assert.Equal(reportView.GrossSales, decimal.Parse(cells[2], System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(reportView.CostOfGoods, decimal.Parse(cells[5], System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(HttpStatusCode.OK, (await full.GetAsync(export + "&format=xlsx")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await full.GetAsync(export + "&format=xml")).StatusCode);
+
+        static (decimal, decimal?, decimal?, decimal?) CostBreakdown(DashboardCategoryRow row) =>
+            (row.Sales, row.Cost, row.Margin, row.MarginPercent);
+    }
+
+    [Fact]
     public async Task Tracking_is_public_and_unknown_tokens_are_not_found()
     {
         var database = await fixture.CreateDatabaseAsync();
@@ -260,9 +339,14 @@ public sealed class RetailAuthorizationMatrixTests(OwnerBootstrapPostgreSqlFixtu
         return await client.SendAsync(request);
     }
 
-    private static IdentityLoginApiFactory CreateFactory(string connectionString) =>
+    private static IdentityLoginApiFactory CreateFactory(string connectionString, TimeProvider? clock = null) =>
         new(connectionString, configureTestServices: services =>
         {
+            if (clock is not null)
+            {
+                services.RemoveAll<TimeProvider>();
+                services.AddSingleton(clock);
+            }
             services.RemoveAll<IDbContextFactory<RetailDbContext>>();
             services.AddDbContextFactory<RetailDbContext>(options => options.UseNpgsql(connectionString));
             services.RemoveAll<IDbContextFactory<StorefrontDbContext>>();

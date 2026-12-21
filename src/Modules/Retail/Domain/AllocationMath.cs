@@ -4,7 +4,7 @@ namespace HardwareStore.Modules.Retail;
 /// Money/percent split rules shared by assemblies, stock claims and partner earnings.
 /// Every split rounds to 2 decimals and gives the rounding remainder to the last row, so parts always add up to the total.
 /// </summary>
-internal static class AllocationMath
+public static class AllocationMath
 {
     /// <summary>True when percentages add up to 100 (within the 0.01 rounding tolerance).</summary>
     public static bool SumsToHundred(IEnumerable<decimal> percents) => Math.Abs(percents.Sum() - 100m) <= 0.01m;
@@ -72,6 +72,28 @@ internal static class AllocationMath
             }
             var amount = decimal.Round(total * percents[index] / 100m, 2);
             result.Add(amount); assigned += amount;
+        }
+        return result;
+    }
+
+    /// <summary>
+    /// Splits <paramref name="total"/> equally across <paramref name="count"/> identical units using integer piasters so
+    /// 300.00 / 3 yields [100.00, 100.00, 100.00] instead of percentage-rounding drift ([99.99, 99.99, 100.02]).
+    /// Any remaining piasters (at most 0.01 per unit) are assigned to the final units.
+    /// </summary>
+    public static List<decimal> AllocateEqual(decimal total, int count)
+    {
+        if (count <= 0) return [];
+        var cents = (long)decimal.Round(total * 100m, 0, MidpointRounding.AwayFromZero);
+        var baseCents = cents / count;
+        var remainder = (int)(cents % count);
+        var step = remainder >= 0 ? 1L : -1L;
+        var extraCount = Math.Abs(remainder);
+        var result = new List<decimal>(count);
+        for (var index = 0; index < count; index++)
+        {
+            var unitCents = baseCents + (index >= count - extraCount ? step : 0L);
+            result.Add(unitCents / 100m);
         }
         return result;
     }

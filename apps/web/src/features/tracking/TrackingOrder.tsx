@@ -1,11 +1,11 @@
-import { Package } from "lucide-react";
+import { Package, Route, ReceiptText } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { Schemas } from "@mas/api-client";
 import { Alert } from "@/components/ds/Alert";
 import { Badge } from "@/components/ds/Badge";
 import { Breadcrumbs } from "@/components/ds/Breadcrumbs";
 import { Price } from "@/components/ds/Price";
-import { BAR_CONTAINER, cx, ICON_STROKE } from "@/components/ds/variants";
+import { BAR_CONTAINER, PAGE_SURFACE, cx, ICON_STROKE } from "@/components/ds/variants";
 import { isOpenOrder, orderBadgeTone } from "@/features/account/order-view-rules";
 import { OrderProgress } from "./OrderProgress";
 import { OrderFact, OrderFacts, OrderSection } from "./OrderSection";
@@ -28,16 +28,16 @@ export function TrackingOrder({ view, token, whatsApp }: { view: Schemas["Tracki
     <div className={cx(BAR_CONTAINER, "py-6 md:py-8")}>
       <div className="mx-auto flex max-w-3xl flex-col gap-5">
         <Breadcrumbs items={[{ label: t("home"), href: "/" }, { label: t("title") }]} />
-        <header className="flex flex-col gap-2">
+        <header className={cx(PAGE_SURFACE, "flex min-w-0 flex-col gap-2 p-4 sm:p-5")}>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <bdi dir="ltr" className="font-price text-h4 tabular-nums text-text-2">{view.reference}</bdi>
             <Badge tone={orderBadgeTone(view.status)}>{tStatus(status)}</Badge>
           </div>
-          <h1 className="font-display text-h1 text-text">{t(`headings.${status}`)}</h1>
+          <h1 className="font-display text-h1 font-bold text-text">{t(`headings.${status}`)}</h1>
           {open && view.deliveryTime ? <p className="text-body-lg text-text-2">{t("expected", { time: view.deliveryTime })}</p> : null}
         </header>
 
-        <OrderSection title={t("timeline")}>
+        <OrderSection heading="h2" icon={Route} title={t("timeline")}>
           <OrderProgress status={view.status} fulfillmentMethod={view.fulfillmentMethod} timeline={view.timeline} />
         </OrderSection>
 
@@ -48,7 +48,7 @@ export function TrackingOrder({ view, token, whatsApp }: { view: Schemas["Tracki
         ) : (
           <>
             <section aria-labelledby="tracking-items-title" className="rounded-md border border-border bg-surface px-4 py-4 md:px-5 md:py-5">
-              <h3 id="tracking-items-title" className="font-display text-h3 text-text">{t("items")}</h3>
+              <h2 id="tracking-items-title" className="font-display text-h3 font-bold text-text">{t("items")}</h2>
               <ul className="mt-2 divide-y divide-border">
                 {view.items.map((item, index) => (
                   <li key={`${index}-${item.name}`} className="flex items-center gap-3 py-3">
@@ -64,7 +64,7 @@ export function TrackingOrder({ view, token, whatsApp }: { view: Schemas["Tracki
               </ul>
             </section>
 
-            <OrderSection title={t("details")}>
+            <OrderSection heading="h2" icon={ReceiptText} title={t("details")}>
               <OrderFacts>
                 {view.maskedPhone ? (
                   <OrderFact label={t("phone")}>

@@ -27,21 +27,24 @@ export function BrandList({ brands, selectedId, onSelect, onReorder }: {
         {brands.map((brand, index) => {
           const active = brand.id === selectedId;
           return (
-            <DragItem key={brand.id} id={brand.id} handle disabled={!onReorder} label={t("drag")} className={`flex min-h-11 items-center gap-1 rounded-xl bg-surface ${active ? "bg-primary-soft" : ""}`}>
+            <DragItem key={brand.id} id={brand.id} handle disabled={!onReorder} label={t("drag")} className={`flex min-h-12 shrink-0 items-center gap-1 rounded-xl ${active ? "bg-primary-soft" : "bg-surface"}`}>
               <button
                 type="button" aria-current={active ? "true" : undefined} onClick={() => onSelect(brand.id)}
-                className={`flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-xl px-2 text-start text-sm hover:bg-surface-2 ${active ? "font-bold" : ""}`}
+                title={t("edit", { name: brand.name })}
+                className={`flex min-h-11 min-w-0 flex-1 items-center gap-1.5 rounded-xl px-1 text-start text-sm hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-focus ${active ? "font-bold text-link" : ""}`}
               >
-                <span className="flex h-7 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-2">
+                <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-2 font-price text-caption font-semibold text-link">
                   {brand.logoStorageKey ? (
                     // eslint-disable-next-line @next/next/no-img-element -- media is served by the API through the same-origin rewrite
                     <img src={mediaUrl(brand.logoStorageKey)} alt="" className="h-full w-full object-contain" />
-                  ) : null}
+                  ) : <span aria-hidden>{brand.name.slice(0, 1)}</span>}
                 </span>
-                <span dir="ltr" className="min-w-0 flex-1 truncate text-start [unicode-bidi:isolate]">{brand.name}</span>
-                {brand.isActive ? null : <StatusBadge tone="neutral">{t("off")}</StatusBadge>}
+                <span className="flex min-w-0 flex-1 flex-col items-start gap-1 py-1">
+                  <bdi className="max-w-full [overflow-wrap:anywhere]">{brand.name}</bdi>
+                  {brand.isActive ? null : <StatusBadge tone="neutral">{t("off")}</StatusBadge>}
+                </span>
+                <PencilIcon size={16} className="shrink-0 text-link" aria-hidden />
               </button>
-              <IconButton icon={PencilIcon} label={t("edit", { name: brand.name })} size="sm" onClick={() => onSelect(brand.id)} />
               {onReorder ? (
                 <span className="flex shrink-0">
                   <IconButton icon={ArrowUpIcon} label={t("moveUp")} size="sm" disabled={index === 0} onClick={() => onReorder(moveKey(ids, index, index - 1))} />

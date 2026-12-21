@@ -11,17 +11,18 @@ export interface OrderActionProps {
   onStale: () => void;
 }
 
-/** A save that returns the updated order: `apply` puts it on screen (a 409 reloads the order first and rethrows); `run` adds the form's busy/error handling. */
+/** A save that returns the updated order: `apply` puts it on screen (unhandled conflicts reload the order first); `run` adds the form's busy/error handling. */
 export function useOrderAction({ onUpdated, onStale }: Pick<OrderActionProps, "onUpdated" | "onStale">) {
   const submit = useSubmit();
-  const apply = async (action: () => Promise<Order>) => {
+  const apply = async (action: () => Promise<Order>, handleConflict?: (error: unknown) => boolean) => {
     try {
       onUpdated(await action());
     } catch (error) {
-      if (isConflict(error)) onStale();
+      if (isConflict(error) && !handleConflict?.(error)) onStale();
       throw error;
     }
   };
-  const run = (action: () => Promise<Order>, success: string) => submit.run(() => apply(action), success);
+  const run = (action: () => Promise<Order>, success: string, handleConflict?: (error: unknown) => boolean) =>
+    submit.run(() => apply(action, handleConflict), success);
   return { submit, run, apply };
 }

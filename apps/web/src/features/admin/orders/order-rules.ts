@@ -3,6 +3,62 @@
  * only the actions the API accepts (the server still decides). Pure, so it is tested.
  */
 import type { Order } from "./orders-api";
+import { latinNumber } from "../../../lib/digits.ts";
+
+export function canEditOrderContact(order: Pick<Order, "status">, approve: boolean, seeContact: boolean) {
+  return approve && seeContact && ["New", "Confirmed", "Preparing"].includes(order.status);
+}
+
+const orderDigits = (value: string) => latinNumber(value).replace(/\D/g, "");
+
+export const validOrderPhone = (value: string) => /^\+?[\d٠-٩۰-۹()\s-]+$/.test(value.trim()) && /^\d{8,15}$/.test(orderDigits(value));
+
+interface ContactDraft {
+  phone: string;
+  same: boolean;
+  whatsApp: string;
+  email: string;
+  note: string;
+  address: Record<"area" | "street" | "building" | "landmark", string>;
+}
+
+export function contactUpdate(order: Pick<Order, "rowVersion" | "fulfillmentMethod" | "address">, draft: ContactDraft) {
+  const { area, street, building, landmark } = draft.address;
+  const changed = (["area", "street", "building", "landmark"] as const).some(key =>
+    draft.address[key].trim() !== (order.address?.[key] ?? "").trim());
+  return {
+    phone: orderDigits(draft.phone),
+    phoneHasWhatsApp: draft.same,
+    whatsAppNumber: draft.same ? null : orderDigits(draft.whatsApp) || null,
+    customerEmail: draft.email.trim() || null,
+    address: order.fulfillmentMethod === "Delivery" && changed
+      ? { area: area.trim(), street: street.trim(), building: building.trim() || null, landmark: landmark.trim() || null }
+      : null,
+    rowVersion: order.rowVersion, note: draft.note.trim() || null
+  };
+}
+
+export function contactIssue(status: number, code: unknown) {
+  if (status === 403) return "denied";
+  if (status === 400) return "invalid";
+  if (status !== 409) return "failed";
+  switch (code) {
+    case "ORDER_CONTACT_EDIT_LOCKED": return "locked";
+    case "BLACKLIST_CONFLICT": return "blocked";
+    case "COUPON_ALREADY_USED": return "used";
+    case "COUPON_CONFLICT": return "coupon";
+    default: return "changed";
+  }
+}
+
+/** Never put server-provided text, amounts or unrelated identifiers into the operator's notice. */
+export function confirmationConflict(order: Pick<Order, "id" | "status" | "channel"> & { items: { id: string }[] },
+  problem: Record<string, unknown>) {
+  if (order.channel !== "Online" || order.status !== "New" || problem.code !== "ORDER_CONFIRMATION_COST_CONFLICT" ||
+      problem.orderId !== order.id) return null;
+  const ids = new Set(Array.isArray(problem.orderItemIds) ? problem.orderItemIds : []);
+  return order.items.filter(item => ids.has(item.id)).map(item => item.id);
+}
 
 type OrderState = Pick<Order,
   "status" | "fulfillmentMethod" | "isBlacklisted" | "paymentStatus" | "paymentRequired" | "upfrontDue" | "remaining">;
@@ -41,7 +97,8 @@ export function orderTrail(order: Pick<Order, "fulfillmentMethod">): OrderStatus
 }
 
 /** The forward step from the current status (not Completed, which has its own action); null when there is none. */
-export function nextStatus(order: Pick<Order, "status" | "fulfillmentMethod">): OrderStatus | null {
+export function nextStatus(order: Pick<Order, "status" | "fulfillmentMethod" | "paymentStatus">): OrderStatus | null {
+  if (order.paymentStatus === "Refunded") return null;
   switch (order.status) {
     case "New": return "Confirmed";
     case "Confirmed": return "Preparing";
@@ -51,7 +108,27 @@ export function nextStatus(order: Pick<Order, "status" | "fulfillmentMethod">): 
   }
 }
 
-export const canCancel = (order: Pick<Order, "status">) => !isClosed(order);
+type Collected = Pick<Order, "status" | "paidAmount" | "refundedAmount">;
+
+export function netCollected(order: Collected): number {
+  return Math.max(0, Math.round(order.paidAmount * 100) - Math.round(order.refundedAmount * 100)) / 100;
+}
+
+export const canCancel = (order: Collected) => !isClosed(order) && netCollected(order) === 0;
+
+export function canRefundBeforeDelivery(order: Collected): boolean {
+  return ["New", "Confirmed", "Preparing", "Shipped"].includes(order.status) && netCollected(order) > 0;
+}
+
+export function refundIssue(code: unknown) {
+  switch (code) {
+    case "INSUFFICIENT_ACCOUNT_BALANCE": return "insufficient";
+    case "NO_REFUNDABLE_BALANCE": return "noBalance";
+    case "POST_DELIVERY_USE_RETURNS": return "returns";
+    case "IDEMPOTENCY_KEY_CONFLICT": return "conflict";
+    default: return "changed";
+  }
+}
 
 /**
  * Why the forward step would be refused, or null when it is allowed: a blacklisted customer's order is confirmed only after
@@ -109,24 +186,31 @@ export function primaryOrderAction(order: OrderState, perms: OrderActionPermissi
 }
 
 /** Money can be recorded while something is left to pay on an open order. */
-export function canTakePayment(order: OrderState): boolean {
-  return !isClosed(order) && order.paymentStatus !== "Waived" && order.paymentStatus !== "Refunded" && order.remaining > 0;
+export function paymentOpen(order: Pick<Order, "status" | "paymentStatus">): boolean {
+  return !isClosed(order) && !["Paid", "Waived", "Refunded"].includes(order.paymentStatus);
 }
 
-export function canWaivePayment(order: OrderState): boolean {
-  return !isClosed(order) && order.paymentStatus !== "Paid" && order.paymentStatus !== "Waived";
+export function canTakePayment(order: OrderState): boolean {
+  return paymentOpen(order) && order.remaining > 0;
+}
+
+export function canCollectPickupCash(order: OrderState, hasPermission: boolean): boolean {
+  return hasPermission && order.fulfillmentMethod === "Pickup" && canTakePayment(order);
+}
+
+export function canWaivePayment(order: Pick<Order, "status" | "paymentStatus" | "paidAmount">): boolean {
+  return paymentOpen(order) && order.paidAmount === 0;
 }
 
 /** The deposit can be waived alone while the order is open, has one, and none of it has been paid (mirrors the API rule). */
 export function canWaiveDeposit(order: DepositState): boolean {
-  return (order.depositAmount ?? 0) > 0 && order.status !== "Completed" && order.status !== "Cancelled"
-    && order.paymentStatus !== "Paid" && order.paymentStatus !== "Waived" && order.paymentStatus !== "Refunded"
+  return (order.depositAmount ?? 0) > 0 && paymentOpen(order)
     && order.paidAmount <= order.upfrontAmount - (order.depositAmount ?? 0);
 }
 
 /** The manual status select is hidden once nothing is left to pay (the API refuses "unpaid" on a paid order). */
 export function canSetPaymentStatus(order: OrderState): boolean {
-  return order.status !== "Cancelled" && order.paymentStatus !== "Waived" && order.paymentStatus !== "Paid" && order.remaining > 0;
+  return paymentOpen(order) && order.remaining > 0;
 }
 
 /** The dashboard's "needs you today" lists that are a view of the orders list: money still due on an order on its way, and reservations that ended. */
@@ -228,6 +312,8 @@ export type OrderEventKey =
   | { key: "status"; status: OrderStatus }
   | { key: "payment"; method: string; amount: string | null }
   | { key: "paymentStatus"; status: PaymentStatus }
+  | { key: "preDeliveryRefund" }
+  | { key: "contactUpdated" }
   | { key: "shipping" | "reservation" | "reservationExpired" | "reservationReleased" | "unreachable" }
   | { key: "other"; type: string };
 
@@ -236,9 +322,11 @@ const PAYMENT_STATUS_EVENTS: readonly string[] = ["Unpaid", "PendingVerification
 /** The server's event types (`Status:Confirmed`, `Payment:Cash`, …) as a label key for the timeline. */
 export function orderEventKey(event: { eventType: string; notes: string | null }): OrderEventKey {
   const [head, tail = ""] = event.eventType.split(":", 2);
+  if (head === "Contact" && tail === "Updated") return { key: "contactUpdated" };
   if (head === "OrderCreated") return { key: "created", channel: event.notes };
   if (head === "Status") return { key: "status", status: orderStatusKey(tail) };
   if (head === "Payment") {
+    if (tail === "PreDeliveryRefund") return { key: "preDeliveryRefund" };
     return PAYMENT_STATUS_EVENTS.includes(tail)
       ? { key: "paymentStatus", status: paymentStatusKey(tail) }
       : { key: "payment", method: tail, amount: event.notes };
@@ -253,7 +341,7 @@ export function orderEventKey(event: { eventType: string; notes: string | null }
 /** The payment form's amount: what is left, as text with at most 2 decimals; a typed amount is valid when 0 < amount ≤ left. */
 export function paymentAmountValid(text: string, remaining: number): boolean {
   const amount = Number(text);
-  return text.trim() !== "" && Number.isFinite(amount) && amount > 0 && Math.round(amount * 100) === amount * 100 && amount <= remaining;
+  return /^(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(text.trim()) && Number.isFinite(amount) && amount > 0 && amount <= remaining;
 }
 
 export const RESERVATION_MAX_HOURS = 720;
@@ -264,7 +352,7 @@ export function reservationHoursValid(text: string): boolean {
 }
 
 /** A waiver needs a reason of at least 5 characters. */
-export const waiverReasonValid = (reason: string) => reason.trim().length >= 5;
+export const waiverReasonValid = (reason: string) => reason.trim().length >= 5 && reason.trim().length <= 500;
 
 /** The number to message the customer on WhatsApp: the phone when it is on WhatsApp, else the separate WhatsApp number, else none. */
 export function orderWhatsAppNumber(order: Pick<Order, "phoneNumber" | "phoneHasWhatsApp" | "whatsAppNumber">): string | null {

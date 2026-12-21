@@ -7,8 +7,8 @@ public static class PermissionCatalog
     public static readonly IReadOnlySet<string> All = new[]
     {
         "Catalog.View", "Catalog.ManageProducts", "Catalog.ManageTaxonomy", "Catalog.ManageMedia",
-        "Sales.ViewOrders", "Sales.LogCommunication", "Sales.ApproveOrder", "Sales.CreatePOS",
-        "Sales.OverrideMinimumPrice", "Sales.FulfillStorePickup", "Sales.ProcessReturn", "Sales.CompleteOrder", "Sales.ViewCustomerContact",
+        "Sales.ViewOrders", "Sales.LogCommunication", "Sales.ApproveOrder", "Sales.CreatePOS", "Sales.SelectPosSupplier",
+        "Sales.OverrideMinimumPrice", "Sales.ApproveBelowCostOffer", "Sales.FulfillStorePickup", "Sales.CollectPickupCash", "Sales.ProcessReturn", "Sales.CompleteOrder", "Sales.ViewCustomerContact",
         "Inventory.View", "Inventory.Transfer", "Inventory.StockCount", "Inventory.StockAdjust", "Inventory.ManageSerials",
         "Inventory.ManageWarehouses", "Inventory.ViewCosts", "Inventory.ViewSerials",
         "Purchasing.View", "Purchasing.ManageSuppliers", "Purchasing.CreateOrder", "Purchasing.ReceiveGoods", "Purchasing.PostBill",
@@ -23,5 +23,5 @@ public static class PermissionCatalog
     }.ToFrozenSet(StringComparer.Ordinal);
 
     /// <summary>Permissions that only the Owner role holds; no other role can be given them.</summary>
-    public static readonly IReadOnlySet<string> OwnerOnly = new[] { "System.Purge", "System.BackupDownload", "System.ResetData", "Audit.Restore", "System.ViewAuditLogs" }.ToFrozenSet(StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> OwnerOnly = new[] { "System.Purge", "System.BackupDownload", "System.ResetData", "Audit.Restore", "System.ViewAuditLogs", "Sales.ApproveBelowCostOffer" }.ToFrozenSet(StringComparer.Ordinal);
 }
