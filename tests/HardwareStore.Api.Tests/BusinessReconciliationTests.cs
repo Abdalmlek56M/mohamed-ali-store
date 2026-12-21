@@ -28,6 +28,53 @@ public sealed class BusinessReconciliationPostgreSqlTests(OwnerBootstrapPostgreS
     }
 
     [Fact]
+    public async Task A14_purchase_sale_partial_return_and_overhead_reconcile_to_the_delivery_example()
+    {
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 10, 5, 10, 0, 0, TimeSpan.Zero));
+        var day = new DateOnly(2026, 10, 5);
+        var database = await fixture.CreateDatabaseAsync();
+        var retail = database.CreateRetailServices(clock);
+        var factory = Factory<PurchasingDbContext>(database);
+        var purchases = new PurchaseService(factory, clock, BusinessZone);
+        var receiver = new PurchaseReceiptTesting(database, purchases, retail).Create();
+        var seller = await new SellerService(factory, clock).CreateAsync(
+            new SellerRequest(SellerKind.Company, "A14", "01011112222", null, null, null, null, null));
+        await retail.FundAsync(10_000m, MoneyAccountKind.Cash);
+        var draft = await purchases.CreateAsync(new PurchaseRequest(
+            seller.Id, PurchaseKind.Parts, false, null, day, null, SellerPaymentMethod.Cash,
+            10_000m, 0m, null, [new PurchaseLineRequest("NVMe 1TB", StockCondition.New, 10, 1000m, 1500m)],
+            PayFromCash: true), Actor);
+        var received = await receiver.ReceiveAsync(draft.Id, Actor);
+        Assert.Equal((10_000m, 0m), (received.Purchase.Total, received.Purchase.Remaining));
+        Assert.Equal(0m, await retail.BalanceAsync(MoneyAccountKind.Cash));
+
+        var item = Assert.Single(received.Items.Items);
+        var sale = await retail.PosAsync(Sale([StockLine(item.Id, 4, 1500m)], confirm: true,
+            payments: [new PosPaymentRequest(OrderPaymentMethod.Cash, 6000m)]));
+        var delivered = await retail.StatusesAsync(sale, OrderStatus.Preparing, OrderStatus.Delivered);
+        var completed = await retail.OrderStatus.CompleteOrderAsync(delivered.Id,
+            new CompleteOrderRequest(delivered.RowVersion, "complete"), Actor);
+        var line = Assert.Single(completed.Items);
+        var unit = line.Components.First().UnitId;
+        var ret = await retail.Returns.CreateReturnAsync(
+            new ReturnCreateRequest(completed.Id, line.Id, unit, 1500m, "Unopened"), Actor);
+        await retail.Returns.InspectReturnAsync(ret.Id, new ReturnInspectRequest("New", null, ret.RowVersion), Actor);
+        Assert.Equal(4500m, await retail.BalanceAsync(MoneyAccountKind.Cash));
+        await retail.Expenses.CreateExpenseAsync(new ExpenseCreateRequest(
+            day, 300m, "إيجار", ExpenseClassification.GeneralOverhead, "A14", null, null), Actor);
+
+        var report = await retail.Reports.BuildReportAsync(day, day);
+        Assert.Equal((6000m, 1500m, 3000m, 1200m),
+            (report.GrossSales, report.Refunds, report.CostOfGoods, report.StoreNetResult));
+        Assert.Equal(4200m, await retail.BalanceAsync(MoneyAccountKind.Cash));
+        var available = await retail.Units.ListUnitsAsync(UnitStatus.Available, null);
+        Assert.Equal(7, available.Count);
+        Assert.Contains(available, x => x.Id == unit);
+        var dashboard = await retail.Dashboard.BuildAsync(day, day, BusinessZone);
+        Assert.Equal((7000m, 1200m), (dashboard.Snapshot.StockValueAtCost, dashboard.Current.NetProfit));
+    }
+
+    [Fact]
     public async Task Full_unit_lifecycle_reconciles_vaults_stock_warranties_partners_reports_and_dashboard_across_months()
     {
         var clock = new MutableTimeProvider(new DateTimeOffset(2026, 10, 5, 10, 0, 0, TimeSpan.Zero));
