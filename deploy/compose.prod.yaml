@@ -7,7 +7,8 @@ name: mas
 x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Production
   ASPNETCORE_URLS: http://+:8080
-  ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=hardware_store_app;Password=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD}
+  # Keep headroom for PostgreSQL maintenance, backups and reserved connections during bursts.
+  ConnectionStrings__Default: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=hardware_store_app;Password=${APP_DB_PASSWORD:?Set APP_DB_PASSWORD};Maximum Pool Size=${APP_DB_POOL_SIZE:-40}
   # Backups need CREATEDB for the restore drill; migrations connection is scoped to the one-shot migrate service only.
   ConnectionStrings__Backup: Host=postgres;Port=5432;Database=${POSTGRES_DB:-mas};Username=${POSTGRES_USER:-mas};Password=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
   DataProtection__KeyRingPath: /home/app/.local/share/HardwareStore/DataProtection/Production
