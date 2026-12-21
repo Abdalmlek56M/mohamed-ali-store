@@ -1,0 +1,155 @@
+#!/usr/bin/python3 -I
+"""Local health and error snapshots for MAS. Never persist raw logs, URLs, headers or bodies."""
+import http.client
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+
+STATE = Path("/var/lib/mas-watch")
+ACCESS = Path("/var/log/nginx/mas.access.log")
+TAIL = 4 * 1024 * 1024
+WINDOW = 300
+CONTAINERS = ("mas-web-1", "mas-api-1", "mas-postgres-1")
+ACCESS_LINE = re.compile(rb'\[([^]]+)\] "([A-Z]+) ([^ ?"]+)[^"]* HTTP/[^"]+" (\d{3}) ')
+ERROR = re.compile(rb"\b(?:ERR|FTL|FATAL|PANIC)\b|(?:^|\s)(?:Type|Reference|Range)?Error:|Unhandled exception")
+
+
+def recent_http(path, now):
+    counts = {"http5xx": 0, "http429": 0, "products5xx": 0, "products403": 0}
+    with path.open("rb") as log:
+        log.seek(0, os.SEEK_END)
+        clipped = log.tell() > TAIL
+        log.seek(max(0, log.tell() - TAIL))
+        if clipped:
+            log.readline()
+        scanned = False
+        for line in log:
+            match = ACCESS_LINE.search(line)
+            if not match:
+                continue
+            try:
+                at = datetime.strptime(match[1].decode("ascii"), "%d/%b/%Y:%H:%M:%S %z")
+            except ValueError:
+                continue
+            if not scanned:
+                clipped = clipped and (now - at).total_seconds() < WINDOW
+                scanned = True
+            if not 0 <= (now - at).total_seconds() < WINDOW:
+                continue
+            status = int(match[4])
+            is_product = re.fullmatch(rb"(?:/ar)?/(?:products/?|p/[^/]+/?)", match[3]) is not None
+            counts["http5xx"] += int(status >= 500)
+            counts["http429"] += int(status == 429)
+            counts["products5xx"] += int(status >= 500 and is_product)
+            counts["products403"] += int(status == 403 and is_product)
+    return counts, clipped or not scanned
+
+
+def docker(*args):
+    return subprocess.run(["/usr/bin/docker", *args], check=True, capture_output=True, timeout=6).stdout
+
+
+def container_errors(name):
+    # Only count lines. One exception may span several lines.
+    logs = subprocess.run(["/usr/bin/docker", "logs", "--since", f"{WINDOW}s", "--tail", "3000", name],
+                          check=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=6).stdout
+    lines = logs.splitlines()
+    return {"error_lines": sum(bool(ERROR.search(line)) for line in lines),
+            "pool_exhausted": b"53300:" in logs, "deadlock": b"40P01:" in logs,
+            "tail_limit": len(lines) >= 3000}
+
+
+def probe(port, path, *markers):
+    conn = http.client.HTTPConnection("127.0.0.1", port, timeout=6)
+    try:
+        conn.request("GET", path)
+        response = conn.getresponse()
+        if response.status != 200:
+            return False
+        body = response.read(1024 * 1024 if path == "/products" else 32768)
+        return all(marker in body for marker in markers)
+    except (OSError, http.client.HTTPException):
+        return False
+    finally:
+        conn.close()
+
+
+def collect(now, previous):
+    alerts = []
+    stats = {"utc": now.isoformat(timespec="seconds"), "window_seconds": WINDOW, "alerts": alerts}
+    for name in CONTAINERS:
+        try:
+            status, restarts, started = docker(
+                "inspect", "--format", "{{.State.Health.Status}} {{.RestartCount}} {{.State.StartedAt}}", name
+            ).decode().strip().split()
+            stats[name] = {"health": status, "restarts": int(restarts), "started": started, **container_errors(name)}
+            prior = previous.get(name, {})
+            if prior and prior.get("started") != started:
+                alerts.append(name + ":restart")
+            if status != "healthy":
+                alerts.append(name + ":health")
+            for issue in ("error_lines", "pool_exhausted", "deadlock"):
+                if stats[name][issue]:
+                    alerts.append(name + ":" + issue)
+        except (OSError, ValueError, subprocess.SubprocessError):
+            alerts.append(name + ":unreadable")
+    for key, port, path, *markers in [
+        ("api", 8181, "/health/ready", b"Healthy"),
+        ("web", 3101, "/robots.txt", b"Sitemap:"),
+        # A 200 error shell can have no cards. Never require a standalone price on conditional offers.
+        ("catalog", 3101, "/products", b"<article ", b"mas-product-card", b'data-comparison-version="1"',
+         b"data-mas-product-id=", b"data-mas-stock=", b'data-currency="EGP"', b"data-mas-final-price="),
+    ]:
+        stats[key] = probe(port, path, *markers)
+        if not stats[key]:
+            alerts.append(key + ":probe")
+    try:
+        stats["nginx"], stats["partial_window"] = recent_http(ACCESS, now)
+        for counter, issue in (("http5xx", "5xx"), ("products403", "products403")):
+            if stats["nginx"][counter]:
+                alerts.append("nginx:" + issue)
+    except OSError:
+        alerts.append("nginx:unreadable")
+    disk = shutil.disk_usage("/srv/mas")
+    stats["free_percent"] = round(100 * disk.free / disk.total, 1)
+    if stats["free_percent"] < 15:
+        alerts.append("disk:low")
+    return stats
+
+
+def save(name, data):
+    target = STATE / name
+    temp = target.with_suffix(".tmp")
+    temp.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+    temp.replace(target)
+
+
+def main():
+    os.umask(0o077)
+    if sys.argv[1:] == ["--check"]:
+        print(json.dumps(collect(datetime.now(timezone.utc), {})))
+        return
+    if len(sys.argv) != 1:
+        sys.exit("Usage: mas-watch [--check]")
+    STATE.mkdir(mode=0o700, exist_ok=True)
+    try:
+        previous = json.loads((STATE / "status.json").read_text(encoding="utf-8"))
+    except (FileNotFoundError, ValueError):
+        previous = {}
+    data = collect(datetime.now(timezone.utc), previous)
+    save("status.json", data)
+    issues = data["alerts"]
+    if issues:
+        save("last-alert.json", data)
+    if issues != previous.get("alerts"):
+        print("<3>MAS alert " + ", ".join(issues) if issues else "<6>MAS checks healthy")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,19 @@
+[Unit]
+Description=Local store health and sanitized error counters
+After=docker.service nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mas-watch
+StateDirectory=mas-watch
+StateDirectoryMode=0700
+TimeoutStartSec=60
+UMask=0077
+Environment=LC_ALL=C
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET
+MemoryMax=128M
+Nice=10

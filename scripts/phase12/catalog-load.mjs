@@ -90,7 +90,7 @@ function pickItem(body, index) {
   return candidates[index % candidates.length];
 }
 
-async function readRoute({ stop, stats, timeoutMs }, route, url, validate) {
+async function readRoute({ stop, stats, timeoutMs, listSample }, route, url, validate) {
   const timeout = AbortSignal.timeout(timeoutMs);
   const signal = AbortSignal.any([stop.signal, timeout]);
   const started = performance.now();
@@ -104,7 +104,9 @@ async function readRoute({ stop, stats, timeoutMs }, route, url, validate) {
     const text = await response.text();
     errorKind = "invalid-response";
     const result = validate(JSON.parse(text));
-    stats[route].timings.push(performance.now() - started);
+    const elapsed = performance.now() - started;
+    stats[route].timings.push(elapsed);
+    if (route === "list") listSample?.timings.push(elapsed);
     if (result.empty) stats[route].empty++;
     return result;
   } catch {
@@ -190,6 +192,7 @@ async function run(config) {
   const stop = new AbortController();
   const warmup = { stop, stats: newStats(), timeoutMs: config["timeout-ms"] };
   const measured = { ...warmup, stats: newStats() };
+  const listPhases = { first: newStats().list, subsequent: newStats().list };
   const interrupt = () => stop.abort("interrupted");
   process.on("SIGINT", interrupt);
   const warmupStarted = performance.now();
@@ -202,7 +205,8 @@ async function run(config) {
       for (let i = 0; i < config.iterations && !stop.signal.aborted; i++) {
         const index = i * config.vus + vu;
         const page = config["page-start"] + index % config["page-count"];
-        await browse(config, measured, page, index, config["think-ms"], i + 1 === config.iterations);
+        const listSample = i === 0 ? listPhases.first : listPhases.subsequent;
+        await browse(config, { ...measured, listSample }, page, index, config["think-ms"], i + 1 === config.iterations);
       }
     }));
   }
@@ -218,7 +222,11 @@ async function run(config) {
       elapsedMs: Math.round(started - warmupStarted),
       routes: summarize(warmup.stats, started - warmupStarted),
     },
-    measured: { elapsedMs: Math.round(elapsedMs), routes: summarize(measured.stats, elapsedMs) },
+    measured: {
+      elapsedMs: Math.round(elapsedMs), routes: summarize(measured.stats, elapsedMs),
+      listLatency: Object.fromEntries(Object.entries(summarize(listPhases, elapsedMs))
+        .map(([phase, { ok, p50Ms, p95Ms, p99Ms }]) => [phase, { ok, p50Ms, p95Ms, p99Ms }])),
+    },
   }, null, 2));
   if (stop.signal.aborted) process.exitCode = 1;
 }

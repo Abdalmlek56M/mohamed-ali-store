@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { hasLocale } from "next-intl";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import type { ReactNode } from "react";
 import { AdminShell } from "@/features/admin/AdminShell";
@@ -21,5 +21,5 @@ export default async function AdminLayout({ children, params }: { children: Reac
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  return <AdminShell>{children}</AdminShell>;
+  return <NextIntlClientProvider><AdminShell>{children}</AdminShell></NextIntlClientProvider>;
 }

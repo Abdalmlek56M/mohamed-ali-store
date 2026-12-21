@@ -35,9 +35,13 @@ if (!string.IsNullOrWhiteSpace(builder.Configuration["Sentry:Dsn"]))
         options.SetBeforeSend(sentryEvent => sentryEvent.Exception is HardwareStore.Common.Domain.AppException ? null : sentryEvent);
     });
 
+// Successful commands are verbose on catalog reads. Keep warnings and failures in every environment.
+var traceSql = builder.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("Logging:TraceSql");
 builder.Host.UseSerilog((_, _, configuration) => configuration
     .MinimumLevel.Information()
     .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+    .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command",
+        traceSql ? LogEventLevel.Information : LogEventLevel.Warning)
     .Enrich.FromLogContext()
     .WriteTo.Console());
 

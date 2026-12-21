@@ -73,3 +73,17 @@ data-category                   معرّف القسم النصي إن وجد
 أعد المحاولة لاحقًا ولا تعتبر ذلك دليلًا على نفاد جميع المنتجات.
 يمكن أيضًا قراءة Product من script[type="application/ld+json"] بصفحة التفاصيل.
 لا تستخدم offers.price للمقارنة إلا بعد التأكد من وجود سعر البيع المنفرد والتوفر.
+
+٣. مثال لاستيراد منتج واحد من بطاقة الإصدار الأول
+
+const stock = card.getAttribute('data-mas-stock')
+const amount = card.getAttribute('data-standalone-price')
+const include = card.getAttribute('data-comparison-version') === '1'
+  && card.getAttribute('data-currency') === 'EGP'
+  && ['in', 'low'].includes(stock)
+  && Number.isFinite(Number(amount)) && Number(amount) > 0
+
+استخدم المعرّف مع الحالة لتفادي تكرار المنتج. السعر بالجنيه لوحدة واحدة.
+احتفظ بآخر قراءة ناجحة إذا تلقيت ردًا مثل 403 أو 429 أو 5xx أو صفحة تحقق.
+عند تعذر الربط أرسل وقت الطلب والمنطقة الزمنية والمسار وحالة HTTP ومعرّف
+طلب Cloudflare إن ظهر، دون ملفات الارتباط أو أي مفاتيح أو بيانات حساب.

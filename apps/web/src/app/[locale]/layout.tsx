@@ -3,7 +3,8 @@ import { IBM_Plex_Sans_Arabic, Plus_Jakarta_Sans } from "next/font/google";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { getMessages, getTranslations, setRequestLocale } from "next-intl/server";
+import { storefrontMessages } from "@/i18n/message-rules";
 import type { ReactNode } from "react";
 import { Analytics } from "@/components/analytics/Analytics";
 import { THEME_COOKIE, THEME_INIT_SCRIPT, parseTheme } from "@/lib/theme-script";
@@ -68,7 +69,8 @@ export default async function LocaleLayout({ children, params }: { children: Rea
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const [jar, messages] = await Promise.all([cookies(), getMessages()]);
+  const theme = parseTheme(jar.get(THEME_COOKIE)?.value);
 
   return (
     <html
@@ -82,7 +84,7 @@ export default async function LocaleLayout({ children, params }: { children: Rea
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body>
-        <NextIntlClientProvider>{children}</NextIntlClientProvider>
+        <NextIntlClientProvider messages={storefrontMessages(messages)}>{children}</NextIntlClientProvider>
         <Analytics />
       </body>
     </html>

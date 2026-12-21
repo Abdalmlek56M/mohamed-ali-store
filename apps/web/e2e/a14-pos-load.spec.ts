@@ -170,7 +170,8 @@ test("A14 isolated cashier, collection, invoice and returns during catalog reads
   }
   if (writes.status === "rejected") throw writes.reason;
   if (photos.status === "rejected") throw photos.reason;
-  const summary = JSON.parse(reads.value.stdout).measured as { routes: Record<string, Route> };
+  const summary = JSON.parse(reads.value.stdout).measured as { routes: Record<string, Route>; listLatency: unknown };
+  console.log("A14 list latency", JSON.stringify(summary.listLatency));
   console.log("A14 routes", JSON.stringify(summary.routes));
   for (const route of Object.values(summary.routes)) {
     expect(route).toMatchObject({ ok: readers * 10, errorCount: 0, empty: 0 });

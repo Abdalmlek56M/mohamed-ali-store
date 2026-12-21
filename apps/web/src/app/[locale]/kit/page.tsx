@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { hasLocale } from "next-intl";
+import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { routing } from "@/i18n/routing";
 import { KitShowcase } from "./KitShowcase";
@@ -26,5 +26,5 @@ export default async function KitPage({ params }: Props) {
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
-  return <KitShowcase />;
+  return <NextIntlClientProvider><KitShowcase /></NextIntlClientProvider>;
 }

@@ -1,5 +1,30 @@
 # Mohamed Ali — Running the project
 
+## A14 local health and error monitoring
+
+Run `python -B deploy/test_mas_watch.py` offline. On the original Linux host, install from the reviewed release directory containing `deploy/`. The monitor assumes the MAS Compose names, loopback ports 8181 and 3101, and the site's Nginx combined log. Its systemd service runs locally with Docker access. Keep the script and units root-owned.
+
+```sh
+sudo install -o root -g root -m 700 deploy/mas-watch.py /usr/local/sbin/mas-watch
+sudo install -o root -g root -m 644 deploy/mas-watch.service deploy/mas-watch.timer /etc/systemd/system/
+sudo systemd-analyze verify /etc/systemd/system/mas-watch.service /etc/systemd/system/mas-watch.timer
+sudo /usr/local/sbin/mas-watch --check
+sudo systemctl daemon-reload
+sudo systemctl start mas-watch.service
+sudo systemctl enable --now mas-watch.timer
+sudo systemctl list-timers mas-watch.timer
+sudo cat /var/lib/mas-watch/status.json
+sudo journalctl -u mas-watch.service --since '1 hour ago'
+```
+
+Every two minutes the service samples a rolling five-minute window. Check UTC freshness and timer status first. An unchanged status for more than five minutes warrants investigating service failures. A deployment causes a restart signal for one sample. The journal records alert transitions and recovery. `last-alert.json` retains the last affected sample, if any. The snapshots contain counters and service metadata only. Neither credentials nor raw request content should be copied into incident notes.
+
+Inspect 5xx, failed probes, restarts, low disk space and DB errors promptly. Review 429 volume for capacity changes. For product 403s compare the public check with the partner's timestamp and HTTP status. Edge blocks may never reach Nginx. A `catalog:probe` alert means the local English catalog failed to respond or its first MiB lacks the expected product markers. An intentionally empty store also triggers this check. Use `node scripts/a14/price-engine-check.mjs` for a deeper public check across both languages.
+
+`partial_window` and `tail_limit` flag incomplete samples. Limits are 4 MiB of the current access log and 3,000 lines per container. Rotation can also shorten coverage. Error lines can overlap across samples and multiple lines can represent a single incident. The timer cannot report a whole-host outage externally. External delivery and independent uptime checks require a configured destination.
+
+Successful EF Core command text is suppressed by default. Local developers can enable it with `Logging__TraceSql=true` in Development only. Warnings, errors and business audit records remain independent. To suspend local monitoring use `sudo systemctl disable --now mas-watch.timer`. This leaves the store and previous snapshots intact.
+
 ## Requirements
 .NET SDK 10, Docker (PostgreSQL + tests use Testcontainers), Node 24 (frontend, phase 4).
 
