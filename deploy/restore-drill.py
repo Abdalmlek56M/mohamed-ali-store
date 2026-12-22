@@ -71,7 +71,8 @@ def read_snapshot(container, db, roles, dump=None):
             FROM pg_tables WHERE schemaname='public' AND tablename='security_audit_events'
         """)
         require(grants == "t", "Restored application grants or audit ownership differ")
-        print(db, "runtime access and security audit grants OK")
+        check_audit_grants(query)
+        print(db, "runtime access and both audit logs' grants OK")
     migrations = set(query('SELECT "MigrationId" FROM "__EFMigrationsHistory"').splitlines())
     keys = set(query("""
         SELECT DISTINCT photo->>k FROM stock_items,
@@ -92,6 +93,22 @@ def read_snapshot(container, db, roles, dump=None):
     """)
     print(db, "migrations", len(migrations), "media references", len(keys), counts)
     return migrations, keys, counts, balances
+
+
+def check_audit_grants(query):
+    # AuditDays is derived from audit entries. Check both persisted append-only journals.
+    protected = query("""
+        SELECT count(*) = 2 AND bool_and(
+            has_table_privilege('hardware_store_app', oid, 'SELECT')
+            AND has_table_privilege('hardware_store_app', oid, 'INSERT')
+            AND NOT has_table_privilege('hardware_store_app', oid, 'UPDATE,DELETE,TRUNCATE')
+            AND NOT has_any_column_privilege('hardware_store_app', oid, 'UPDATE')
+            AND NOT pg_has_role('hardware_store_app', relowner, 'MEMBER'))
+        FROM pg_class
+        WHERE relnamespace = 'public'::regnamespace AND relkind IN ('r','p')
+        AND relname IN ('audit_entries', 'security_audit_events')
+    """)
+    require(protected == "t", "Both audit logs must remain append-only for the application role")
 
 
 def compare_release(container, folder, scheduled, hashes, roles):
