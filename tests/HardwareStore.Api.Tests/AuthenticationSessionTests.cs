@@ -116,6 +116,25 @@ public sealed class PostgreSqlAuthenticationSessionTests(PostgreSqlIdentityFixtu
     }
 
     [Fact]
+    public async Task Customer_idle_boundary_and_account_disable_end_existing_sessions()
+    {
+        var id = await CreateAccountAsync();
+        var clock = new MutableTimeProvider(new DateTimeOffset(2026, 12, 22, 10, 0, 0, TimeSpan.Zero));
+        var store = CreateStore(clock);
+        var key = await store.StoreAsync(CreateTicket(id));
+        clock.Advance(TimeSpan.FromHours(6));
+        Assert.Null(await store.RetrieveAsync(key));
+
+        var active = await store.StoreAsync(CreateTicket(id));
+        Assert.NotNull(await store.RetrieveAsync(active));
+        await using var db = fixture.CreateContext();
+        var account = await db.UserAccounts.SingleAsync(row => row.Id == id);
+        account.IsActive = false;
+        await db.SaveChangesAsync();
+        Assert.Null(await store.RetrieveAsync(active));
+    }
+
+    [Fact]
     public async Task Remembered_admin_session_expires_after_fourteen_days()
     {
         var accountId = await CreateAccountAsync();

@@ -1,0 +1,22 @@
+[Unit]
+Description=Optional external MAS uptime signals
+After=network-online.target mas-watch.service
+ConditionPathExists=/etc/mas-heartbeat/store
+ConditionPathExists=/etc/mas-heartbeat/backup
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+Environment=MAS_BETA=1
+LoadCredential=store:/etc/mas-heartbeat/store
+LoadCredential=backup:/etc/mas-heartbeat/backup
+LoadCredential=status:/var/lib/mas-watch/status.json
+ExecStart=/usr/local/sbin/mas-heartbeat
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=20s
+MemoryMax=96M

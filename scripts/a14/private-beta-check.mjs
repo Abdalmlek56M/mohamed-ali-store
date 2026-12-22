@@ -19,6 +19,15 @@ try {
       const res = await api.request.get(origin + path, { maxRedirects: 0 });
       assert.equal(res.status(), 403, path);
     }
+    const current = await api.request.get(origin + "/api/v1/identity/me");
+    assert.equal(current.status(), 401);
+    const csrf = await api.request.get(origin + "/api/v1/identity/antiforgery");
+    assert.equal(csrf.status(), 200);
+    assert.ok((await csrf.json()).requestToken);
+    // Check attributes without storing or logging the value.
+    const cookie = csrf.headers()["set-cookie"] ?? "";
+    assert.ok(cookie.startsWith("__Host-HardwareStore.CSRF="));
+    assert.ok(/; secure/i.test(cookie) && /; httponly/i.test(cookie) && /; path=\//i.test(cookie));
     const robots = await api.request.get(origin + "/robots.txt");
     assert.match(await robots.text(), /Disallow: \/\s*$/);
     const health = await api.request.get(origin + "/health");
@@ -33,6 +42,15 @@ try {
     if (local) await page.route("**/api/v1/identity/me", route => route.fulfill({ status: 401 }));
     const response = await page.goto(origin + prefix + "/beta", { waitUntil: "domcontentloaded" });
     assert.equal(response.status(), 200);
+    const headers = response.headers();
+    assert.match(headers["content-security-policy"], /frame-ancestors 'none'/);
+    assert.match(headers["content-security-policy"], /object-src 'none'/);
+    assert.equal(headers["x-content-type-options"], "nosniff");
+    if (!local) {
+      assert.match(headers["cache-control"], /no-store/);
+      assert.match(headers["x-robots-tag"], /noindex/);
+      assert.match(headers["strict-transport-security"], /max-age=31536000/);
+    }
     const html = await response.text();
     assert.match(html, /data-private-beta/);
     assert.doesNotMatch(html, /mas-product-card|data-comparison-version/);

@@ -1,0 +1,8 @@
+name = "mas-operations-alerts"
+main = "mas-telegram.mjs"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat"]
+preview_urls = false
+
+[observability]
+enabled = false
