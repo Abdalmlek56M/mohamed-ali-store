@@ -56,7 +56,8 @@ def run(directory, now, beta=True, security=False):
         tokens = [(directory / key).read_text(encoding="ascii").strip() for key in ("store", "backup")]
     except (OSError, ValueError):
         return False
-    if tokens[0] == tokens[1]:
+    if (tokens[0] == tokens[1] or not fresh(status, now)
+            or not isinstance(status.get("alerts"), list)):
         return False
     security_ok = True
     if security:
@@ -71,8 +72,11 @@ def run(directory, now, beta=True, security=False):
                 security_ok = send(key, failure=bool(review) or "nginx:login-failures" in status["alerts"])
         except (OSError, ValueError):
             pass
-    # No signal means the monitor can raise an incident after its grace period.
-    sent = [ok and send(key) for ok, key in zip(healthy(status, now, beta, security and security_ok), tokens)]
+    # A known fault can clear before the missed-heartbeat deadline. Report it now.
+    # Missing/stale telemetry or a stopped host still rely on the external deadline.
+    checks = healthy(status, now, beta, security and security_ok)
+    sent = [send(key, failure=not ok) for ok, key in zip(checks, tokens)]
+    # systemd tracks delivery. A successfully reported incident is not a sender error.
     return all(sent) and security_ok
 
 

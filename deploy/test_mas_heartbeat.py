@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 
 spec = importlib.util.spec_from_file_location("beat", Path(__file__).with_name("mas-heartbeat.py"))
@@ -85,8 +85,55 @@ class HeartbeatTests(unittest.TestCase):
             send.assert_not_called()
             (root / "backup").write_text("synthetic-second")
             (root / "status").write_text(json.dumps(dict(OK, private_beta_ok=False)))
-            self.assertFalse(beat.run(root, NOW))
-            send.assert_called_once_with("synthetic-second")
+            self.assertTrue(beat.run(root, NOW))
+            self.assertEqual(send.call_args_list, [call("synthetic-first", failure=True),
+                                                  call("synthetic-second", failure=False)])
             (root / "status").write_text(json.dumps(OK))
             self.assertTrue(beat.run(root, NOW))
-            self.assertEqual(send.call_count, 3)
+            self.assertEqual(send.call_count, 4)
+
+    @patch.object(beat.http.client, "HTTPSConnection")
+    def test_short_outage_and_recovery_are_reported_on_the_affected_channel_only(self, connect):
+        conn = connect.return_value
+        conn.getresponse.return_value.status = 204
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("store", "backup", "security"):
+                (root / name).write_text("example-only-" + name)
+            for flags, failed in [
+                (["backup:offsite"], {"backup"}),
+                (["nginx:5xx"], {"store"}),
+                (["nginx:login-failures"], {"security"}),
+                (["nginx:5xx", "backup:offsite"], {"store", "backup"}),
+                ([], set()),
+            ]:
+                conn.request.reset_mock()
+                snapshot = dict(OK, alerts=flags, security={"resets": 0}, review=[])
+                (root / "status").write_text(json.dumps(snapshot))
+                self.assertTrue(beat.run(root, NOW, security=True))
+                expected = [call("GET", "/api/v1/heartbeat/example-only-" + name +
+                                 ("/fail" if name in failed else ""))
+                            for name in ("security", "store", "backup")]
+                self.assertEqual(conn.request.call_args_list, expected)
+
+    @patch.object(beat, "send")
+    def test_invalid_snapshot_does_not_report_a_false_incident_or_recovery(self, send):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("store", "backup", "security"):
+                (root / name).write_text("example-only-" + name)
+            for snapshot in [None, [], {}, dict(OK, alerts=None), dict(OK, utc="bad")]:
+                (root / "status").write_text(json.dumps(snapshot))
+                self.assertFalse(beat.run(root, NOW, security=True))
+            send.assert_not_called()
+
+    @patch.object(beat, "send", side_effect=[False, True])
+    def test_failed_delivery_does_not_suppress_the_other_signal(self, send):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("store", "backup"):
+                (root / name).write_text("example-only-" + name)
+            (root / "status").write_text(json.dumps(dict(OK, web=False)))
+            self.assertFalse(beat.run(root, NOW))
+            self.assertEqual(send.call_args_list, [call("example-only-store", failure=True),
+                                                  call("example-only-backup", failure=False)])
