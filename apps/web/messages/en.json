@@ -1,4 +1,15 @@
 {
+  "privateBeta": {
+    "label": "Private beta",
+    "title": "We're getting the store ready",
+    "description": "The store is open to invited testers only. Public orders are not available yet.",
+    "login": "Sign in with an invitation",
+    "back": "Back",
+    "enter": "Enter the store",
+    "denied": "This account doesn't have access to the private beta.",
+    "switch": "Use another account",
+    "language": "العربية"
+  },
   "meta": {
     "title": "Mohamed Ali Computer Store",
     "shortName": "Mohamed Ali",
@@ -6389,7 +6400,7 @@
         "title": "Store controls",
         "hint": "Maintenance, the announcement bar and what the homepage shows.",
         "maintenance": "Maintenance mode",
-        "maintenanceHint": "The site closes and shows customers a message.",
+        "maintenanceHint": "Visitors see the maintenance screen and cannot place new orders. The owner and roles with maintenance preview permission retain access.",
         "announcement": "Announcement bar text",
         "announcementHint": "Empty means no bar.",
         "showSoldOut": "Show sold-out items (with a notify button)",
@@ -6431,7 +6442,7 @@
         },
         "risk": {
           "title": "Confirm the risky changes",
-          "maintenance": "The site closes to customers and shows them the maintenance message. Staff stay in.",
+          "maintenance": "New visitor orders will pause, including from open checkout pages. Existing orders stay intact. Admin and cashier access still follow staff permissions.",
           "guest": "Customers must create an account before ordering.",
           "confirm": "Continue"
         },

@@ -107,7 +107,7 @@ export async function SiteFrame({ children, previewLayout }: { children: ReactNo
         const me = await unwrap(createServerApi({ fresh: true, cookie }).GET("/api/v1/identity/me"));
         const perms = me?.permissions ?? [];
         canManageSettings = perms.includes("System.StoreSettings");
-        canBypassMaintenance = perms.includes("Storefront.PreviewMaintenance") || canManageSettings;
+        canBypassMaintenance = perms.includes("Storefront.PreviewMaintenance") || me?.roles.includes("Owner") === true;
       }
     } catch {
       canBypassMaintenance = false;

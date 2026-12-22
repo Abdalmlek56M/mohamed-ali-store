@@ -90,6 +90,27 @@ def probe(port, path, *markers):
         conn.close()
 
 
+def private_beta_ok():
+    """Verify the public gate through the normal hostname, without following redirects or signing in."""
+    host = "mohamedalistore.com"
+    for path, expected in (("/ar/products", 302), ("/api/v1/store/items?pageSize=1", 403), ("/ar/beta", 200)):
+        conn = http.client.HTTPSConnection(host, timeout=5)
+        try:
+            conn.request("GET", path)
+            response = conn.getresponse()
+            if response.status != expected or "no-store" not in response.getheader("Cache-Control", "").lower():
+                return False
+            if expected == 302 and response.getheader("Location") not in ("/ar/beta", "https://" + host + "/ar/beta"):
+                return False
+            if expected == 200 and b"data-private-beta" not in response.read(65536):
+                return False
+        except (OSError, http.client.HTTPException):
+            return False
+        finally:
+            conn.close()
+    return True
+
+
 def backup_state(path, now):
     try:
         record = json.loads(path.read_text())
@@ -169,6 +190,10 @@ def collect(now, previous):
         stats[key] = probe(port, path, *markers)
         if not stats[key]:
             alerts.append(key + ":probe")
+    if os.environ.get("MAS_WATCH_PRIVATE_BETA") == "1":
+        stats["private_beta_ok"] = private_beta_ok()
+        if not stats["private_beta_ok"]:
+            alerts.append("private-beta:probe")
     try:
         stats["nginx"], stats["partial_window"] = recent_http(ACCESS, now)
         for counter, issue in (("http5xx", "5xx"), ("products403", "products403")):

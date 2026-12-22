@@ -27,6 +27,21 @@ class WatchTests(unittest.TestCase):
         self.path = self.root / "access"
         self.path.write_bytes(b"")
 
+    def test_private_beta_requires_redirect_api_denial_and_real_landing_page(self):
+        def response(status, body=b"", location="/ar/beta", cache="private, no-store"):
+            headers = {"Location": location, "Cache-Control": cache}
+            return SimpleNamespace(status=status, getheader=headers.get, read=lambda size: body[:size])
+
+        with patch.object(watch.http.client, "HTTPSConnection") as connect:
+            get = connect.return_value.getresponse
+            redirect, denied, landing = response(302), response(403), response(200, b"<main data-private-beta>")
+            get.side_effect = [redirect, denied, landing]
+            self.assertTrue(watch.private_beta_ok())
+            for sequence in [[response(200)], [response(302, location="/")], [redirect, response(200)],
+                             [redirect, denied, response(200)], [response(302, cache="public")], [TimeoutError()]]:
+                get.side_effect = sequence
+                self.assertFalse(watch.private_beta_ok())
+
     def test_recent_errors_ignore_query_and_old_entries(self):
         self.path.write_bytes(
             b'- [22/Dec/2026:00:05:00 +0000] "GET /products HTTP/1.1" 500 1\n'

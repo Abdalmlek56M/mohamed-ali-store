@@ -438,6 +438,7 @@ public static class ApiErrorMessages
         ["The \"suitable for\" text is too long."] = "نص «مناسب لـ» طويل جدًا.",
         ["The FAQ category was not found."] = "فئة السؤال الشائع غير موجودة.",
         ["The FAQ was changed by another user."] = "تم تعديل السؤال الشائع بواسطة مستخدم آخر.",
+        ["New orders are paused during store maintenance."] = "استقبال الطلبات الجديدة متوقف مؤقتًا لصيانة المتجر.",
         ["The Terms policy is not published; ordering is unavailable."] = "سياسة الشروط غير منشورة، والطلب غير متاح.",
         ["The URL does not contain a supported YouTube video ID."] = "الرابط لا يحتوي على معرّف فيديو يوتيوب مدعوم.",
         ["The account balance is not enough."] = "رصيد الحساب غير كافٍ.",

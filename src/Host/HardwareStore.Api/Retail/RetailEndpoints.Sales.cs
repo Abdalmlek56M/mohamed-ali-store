@@ -491,6 +491,9 @@ public static partial class RetailEndpoints
     {
         var signedIn = context.TryGetUserId(out var accountId);
         var store = await settings.GetAdminAsync(ct);
+        // An already-open checkout may outlive the storefront page that showed it.
+        if (store.Controls.MaintenanceMode && !context.CanPreviewStore())
+            throw new RetailException(StatusCodes.Status409Conflict, "New orders are paused during store maintenance.");
         if (!signedIn && !store.Controls.GuestCheckoutEnabled) throw new UnauthenticatedException();
         string termsVersion;
         try

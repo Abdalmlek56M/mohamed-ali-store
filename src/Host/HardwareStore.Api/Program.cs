@@ -283,6 +283,15 @@ app.MapGet("/api/v1/identity/antiforgery", Ok<AntiforgeryTokenResponse> (HttpCon
 if (app.Environment.IsDevelopment())
     app.MapOpenApi("/openapi/{documentName}.json").AllowAnonymous();
 
+// Nginx auth_request checks the same session as a regular request, including revocation.
+// No account data is returned and no operation permissions are granted here.
+app.MapGet("/internal/beta-access", Results<NoContent, StatusCodeHttpResult> (HttpContext context) =>
+{
+    context.Response.Headers.CacheControl = "private, no-store";
+    if (context.CanPreviewStore()) return TypedResults.NoContent();
+    return TypedResults.StatusCode(StatusCodes.Status403Forbidden);
+}).AllowAnonymous().ExcludeFromDescription();
+
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("live")

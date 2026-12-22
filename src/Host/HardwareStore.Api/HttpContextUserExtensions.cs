@@ -5,6 +5,10 @@ using HardwareStore.Modules.Identity.Authorization;
 /// <summary>Reads the signed-in user from the request. The single place endpoints get the caller's id and permissions.</summary>
 internal static class HttpContextUserExtensions
 {
+    public static bool CanPreviewStore(this HttpContext context) =>
+        context.User.Identity?.IsAuthenticated == true && context.TryGetUserId(out _) &&
+        (context.User.IsInRole("Owner") || context.HasPermission("Storefront.PreviewMaintenance"));
+
     /// <summary>The signed-in account id; false when the request is anonymous or the id claim is missing/invalid.</summary>
     public static bool TryGetUserId(this HttpContext context, out Guid userId) =>
         Guid.TryParse(context.User.FindFirstValue(ClaimTypes.NameIdentifier), out userId) && userId != Guid.Empty;

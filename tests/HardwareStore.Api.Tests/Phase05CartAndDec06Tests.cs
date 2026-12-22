@@ -82,6 +82,62 @@ public sealed class Phase05CartAndDec06Tests(OwnerBootstrapPostgreSqlFixture fix
     }
 
     [Fact]
+    public async Task Maintenance_rechecks_open_checkouts_and_only_allows_preview_or_owner()
+    {
+        await using var env = await Env.StartAsync(fixture);
+        var guest = env.Anonymous;
+        var settingsOnly = env.NewClient();
+        await TestSignIn.SignInAsync(settingsOnly, env.Factory.Services, "p05-cart-setup@example.test");
+        await EmailCodeSignInTests.CreateAccountAsync(env.Database, "preview@example.test", verified: true,
+            active: true, roleCode: "maintenance-preview", "Storefront.PreviewMaintenance");
+        var preview = env.NewClient();
+        await TestSignIn.SignInAsync(preview, env.Factory.Services, "preview@example.test");
+        await EmailCodeSignInTests.CreateAccountAsync(env.Database, "beta-owner@example.test", verified: true,
+            active: true, roleCode: "Owner");
+        var owner = env.NewClient();
+        await TestSignIn.SignInAsync(owner, env.Factory.Services, "beta-owner@example.test");
+        async Task CheckGate(HttpClient client, HttpStatusCode status)
+        {
+            using var response = await client.GetAsync("/internal/beta-access");
+            Assert.Equal(status, response.StatusCode);
+            Assert.True(response.Headers.CacheControl?.NoStore);
+        }
+        await CheckGate(guest, HttpStatusCode.Forbidden);
+        await CheckGate(settingsOnly, HttpStatusCode.Forbidden);
+        await CheckGate(preview, HttpStatusCode.NoContent);
+        await CheckGate(owner, HttpStatusCode.NoContent);
+        using var scope = env.Factory.Services.CreateScope();
+        var settings = scope.ServiceProvider.GetRequiredService<StoreSettingsService>();
+        async Task SetMode(bool enabled)
+        {
+            var current = await settings.GetAdminAsync();
+            await settings.UpdateSectionAsync(current.Controls with { MaintenanceMode = enabled },
+                current.RowVersion, env.BootstrapActorId);
+        }
+        // Empty cart cannot create a sale. A permitted request reaches the normal cart validation.
+        async Task<HttpStatusCode> Submit(HttpClient client)
+        {
+            using var response = await TestSignIn.PostJsonAsync(client, "/api/v1/orders", new
+            {
+                customer = new { name = "Sample Buyer", phone = "01012340000", phoneHasWhatsApp = true },
+                fulfillmentMethod = OrderFulfillment.Pickup, paymentMethod = OrderPaymentMethod.CashOnDelivery,
+                termsAccepted = true, items = Array.Empty<object>()
+            });
+            if (response.StatusCode == HttpStatusCode.Conflict)
+                Assert.Contains("New orders are paused", await response.Content.ReadAsStringAsync());
+            return response.StatusCode;
+        }
+        Assert.Equal(HttpStatusCode.BadRequest, await Submit(guest));
+        await SetMode(true);
+        Assert.Equal(HttpStatusCode.Conflict, await Submit(guest));
+        Assert.Equal(HttpStatusCode.Conflict, await Submit(settingsOnly));
+        Assert.Equal(HttpStatusCode.BadRequest, await Submit(preview));
+        Assert.Equal(HttpStatusCode.BadRequest, await Submit(owner));
+        await SetMode(false);
+        Assert.Equal(HttpStatusCode.BadRequest, await Submit(guest));
+    }
+
+    [Fact]
     public async Task DEC_06_bundle_condition_loss_reprices_surviving_items_to_alone_removes_bundle_only_items_and_blocks_stale_in_build_checkout()
     {
         await using var env = await Env.StartAsync(fixture);
