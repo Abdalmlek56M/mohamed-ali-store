@@ -17,12 +17,48 @@ OK = dict(utc=NOW.isoformat(), alerts=[], api=True, web=True, catalog=True, orig
 
 
 class HeartbeatTests(unittest.TestCase):
+    @patch.object(beat.http.client, "HTTPSConnection")
+    def test_private_review_and_recovery_have_no_incident_payload(self, connect):
+        conn = connect.return_value
+        conn.getresponse.return_value.status = 200
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("store", "backup", "security"):
+                (root / name).write_text("example-only-" + name)
+            for review, suffix in [(["sensitive-change"], "/fail"), ([], "")]:
+                conn.request.reset_mock()
+                (root / "status").write_text(json.dumps(dict(OK, security={"resets": len(review)}, review=review)))
+                self.assertTrue(beat.run(root, NOW, security=True))
+                self.assertEqual(conn.request.call_count, 3)
+                self.assertEqual(conn.request.call_args_list[0].args,
+                                 ("GET", "/api/v1/heartbeat/example-only-security" + suffix))
+                self.assertNotIn("sensitive-change", str(conn.request.call_args_list))
+
+    @patch.object(beat, "send", return_value=True)
+    def test_missing_review_duplicate_token_and_stale_data_never_signal_security_success(self, send):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("store", "backup", "security"):
+                (root / name).write_text("example-only-" + name)
+            (root / "status").write_text(json.dumps(OK))
+            self.assertFalse(beat.run(root, NOW, security=True))
+            self.assertEqual(send.call_count, 2)
+            (root / "security").write_text("example-only-store")
+            (root / "status").write_text(json.dumps(dict(OK, security={"resets": 1}, review=["resets"])))
+            self.assertFalse(beat.run(root, NOW, security=True))
+            self.assertEqual(send.call_count, 4)
+            self.assertFalse(beat.run(root, NOW.replace(hour=13), security=True))
+            self.assertEqual(send.call_count, 4)
+
     def test_only_fresh_snapshots(self):
         self.assertEqual(beat.healthy(OK, NOW, True), (True, True))
         for stamp in ["2026-12-22T11:55:00+00:00", "2026-12-22T12:00:01+00:00", None, "bad"]:
             self.assertEqual(beat.healthy(dict(OK, utc=stamp), NOW, True), (False, False))
 
     def test_backup_and_store_have_separate_alerts(self):
+        login = dict(OK, alerts=["nginx:login-failures"])
+        self.assertEqual(beat.healthy(login, NOW, True, security=True), (True, True))
+        self.assertEqual(beat.healthy(login, NOW, True), (False, True))
         for flag in ["private_beta_ok", "origin_certificate", "web", "catalog", "api"]:
             self.assertEqual(beat.healthy({**OK, flag: False}, NOW, True), (False, True))
         self.assertEqual(beat.healthy(dict(OK, alerts=["backup:offsite"]), NOW, True), (True, False))
