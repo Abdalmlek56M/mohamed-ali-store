@@ -1,0 +1,19 @@
+[Unit]
+Description=Compare MAS proxy ranges with the Cloudflare publication
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mas-edge-check
+DynamicUser=yes
+StateDirectory=mas-edge-check
+StateDirectoryMode=0700
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+TimeoutStartSec=25s
+MemoryMax=64M

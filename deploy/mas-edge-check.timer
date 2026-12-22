@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily MAS edge address comparison
+
+[Timer]
+OnCalendar=*-*-* 08:10:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

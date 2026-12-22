@@ -197,6 +197,14 @@ class WatchTests(unittest.TestCase):
             self.assertFalse(watch.probe(3101, "/products", *markers))
             self.assertEqual(connection.return_value.close.call_count, 3)
 
+    def test_edge_list_change_and_stale_checks_are_not_healthy(self):
+        self.assertEqual(watch.edge_issue(self.path, 0), "edge:unreadable")
+        self.path.write_text(json.dumps(dict(ok=True, added=0, removed=0, checked=1)))
+        self.assertIsNone(watch.edge_issue(self.path, 2))
+        self.assertEqual(watch.edge_issue(self.path, 1 + 30*3600), "edge:stale")
+        self.path.write_text(json.dumps(dict(ok=False, added=1, removed=0, checked=1)))
+        self.assertEqual(watch.edge_issue(self.path, 2), "edge:review")
+
     def test_backup_status_requires_current_success_and_recent_archive(self):
         now = int(NOW.timestamp())
         for age, lag, ok, expected in [(60, 900, True, True), (27*3600, 1, True, False),

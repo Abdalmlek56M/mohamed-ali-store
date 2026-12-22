@@ -260,6 +260,18 @@ def serving_current_certificate(chain):
         return False
 
 
+def edge_issue(path, now):
+    try:
+        state = json.loads(path.read_text(encoding="ascii"))
+        if not 0 <= now - int(state["checked"]) < 30 * 3600:
+            return "edge:stale"
+        if state["ok"] is not True or state["added"] != 0 or state["removed"] != 0:
+            return "edge:review"
+    except (KeyError, OSError, ValueError, TypeError, OverflowError):
+        return "edge:unreadable"
+    return None
+
+
 def certificate_ok(chain, now):
     """Check the public origin chain on disk, including both storefront hostnames."""
     for timestamp in (int(now.timestamp()), int(now.timestamp()) + 14 * 86400):
@@ -276,6 +288,11 @@ def certificate_ok(chain, now):
 def collect(now, previous):
     alerts = []
     stats = {"utc": now.isoformat(timespec="seconds"), "window_seconds": WINDOW, "alerts": alerts}
+    if os.environ.get("MAS_WATCH_EDGE") == "1":
+        issue = edge_issue(Path("/var/lib/mas-edge-check/result.json"), int(now.timestamp()))
+        stats["edge_ranges"] = issue is None
+        if issue:
+            alerts.append(issue)
     if os.environ.get("MAS_WATCH_SECURITY") == "1":
         try:
             stats["security"] = security_counts()
