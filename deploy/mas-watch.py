@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import re
 import shutil
+import socket
+import ssl
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -237,10 +239,31 @@ def isolation_ok(name, info):
             and "ALL" in (info["drop"] or []))
 
 
+STORE_HOSTS = ("mohamedalistore.com", "www.mohamedalistore.com")
+
+
+def serving_current_certificate(chain):
+    """Match the leaf served by both local TLS virtual hosts, independently of Cloudflare."""
+    try:
+        first, sep, _ = Path(chain).read_text(encoding="ascii").partition("-----END CERTIFICATE-----")
+        if not sep:
+            return False
+        expected = ssl.PEM_cert_to_DER_cert(first + sep)
+        context = ssl.create_default_context()
+        for host in STORE_HOSTS:
+            with socket.create_connection(("127.0.0.1", 443), timeout=3) as raw:
+                with context.wrap_socket(raw, server_hostname=host) as tls:
+                    if tls.getpeercert(binary_form=True) != expected:
+                        return False
+        return True
+    except (OSError, ValueError):
+        return False
+
+
 def certificate_ok(chain, now):
     """Check the public origin chain on disk, including both storefront hostnames."""
     for timestamp in (int(now.timestamp()), int(now.timestamp()) + 14 * 86400):
-        for host in ("mohamedalistore.com", "www.mohamedalistore.com"):
+        for host in STORE_HOSTS:
             try:
                 subprocess.run(["/usr/bin/openssl", "verify", "-purpose", "sslserver",
                                 "-verify_hostname", host, "-attime", str(timestamp), "-untrusted", chain, chain],
@@ -264,6 +287,9 @@ def collect(now, previous):
         stats["origin_certificate"] = certificate_ok(chain, now)
         if not stats["origin_certificate"]:
             alerts.append("tls:origin")
+        elif not serving_current_certificate(chain):
+            stats["origin_certificate"] = False
+            alerts.append("tls:served-chain")
     if os.environ.get("MAS_WATCH_R2") == "1":
         stats["offsite_backup"] = backup_state(R2_STATUS, int(now.timestamp()))
         if not stats["offsite_backup"]:

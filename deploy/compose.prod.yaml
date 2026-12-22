@@ -4,6 +4,13 @@
 # Host nginx is the only public entry: it proxies mohamedalistore.com to the two loopback ports below.
 name: mas
 
+# Per-container runtime output only. Application audit tables and backups have independent retention.
+x-mas-logging: &mas-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
 x-api-environment: &api-environment
   ASPNETCORE_ENVIRONMENT: Production
   ASPNETCORE_URLS: http://+:8080
@@ -48,6 +55,7 @@ x-api-volumes: &api-volumes
 
 services:
   postgres:
+    logging: *mas-logging
     image: postgres:17-alpine
     restart: unless-stopped
     security_opt:
@@ -71,6 +79,7 @@ services:
     networks: [mas]
 
   migrate:
+    logging: *mas-logging
     image: mas-api:latest
     build: *api-build
     command: ["--migrate"]
@@ -89,6 +98,7 @@ services:
     networks: [mas]
 
   api:
+    logging: *mas-logging
     image: mas-api:latest
     build: *api-build
     restart: unless-stopped
@@ -108,6 +118,7 @@ services:
     networks: [mas]
 
   web:
+    logging: *mas-logging
     image: mas-web:latest
     build:
       context: ..

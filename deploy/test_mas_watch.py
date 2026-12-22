@@ -136,6 +136,24 @@ class WatchTests(unittest.TestCase):
                        dict(ports={**WEB["ports"], "extra": [{"HostIp": "127.0.0.1", "HostPort": "2"}]})]:
             self.assertFalse(watch.isolation_ok("mas-web-1", dict(WEB, **change)))
 
+    @patch.object(watch.socket, "create_connection")
+    @patch.object(watch.ssl, "create_default_context")
+    def test_local_tls_checks_both_sni_names_and_only_compares_leaf(self, context, connect):
+        self.path.write_text("-----BEGIN CERTIFICATE-----\nYWJj\n-----END CERTIFICATE-----\n"
+                             "-----BEGIN CERTIFICATE-----\nZGVm\n-----END CERTIFICATE-----\n")
+        wrap = context.return_value.wrap_socket
+        peer = wrap.return_value.__enter__.return_value.getpeercert
+        peer.side_effect = [b"abc", b"abc", b"abc", b"old"]
+        self.assertTrue(watch.serving_current_certificate(self.path))
+        self.assertEqual([call.kwargs["server_hostname"] for call in wrap.call_args_list],
+                         ["mohamedalistore.com", "www.mohamedalistore.com"])
+        self.assertTrue(all(call.args[0] == ("127.0.0.1", 443) for call in connect.call_args_list))
+        self.assertFalse(watch.serving_current_certificate(self.path))
+        connect.side_effect = TimeoutError()
+        self.assertFalse(watch.serving_current_certificate(self.path))
+        self.path.write_text("incomplete")
+        self.assertFalse(watch.serving_current_certificate(self.path))
+
     def test_certificate_requires_both_hostnames_and_never_reads_private_key(self):
         with patch.object(watch.subprocess, "run") as run:
             self.assertTrue(watch.certificate_ok("/public/fullchain.pem", NOW))
