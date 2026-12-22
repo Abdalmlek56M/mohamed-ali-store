@@ -1,0 +1,19 @@
+[Unit]
+Description=Verify latest scheduled store backup on private R2
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/mas-r2-daily
+EnvironmentFile=/etc/mas-r2/network.env
+StateDirectory=mas-r2-daily
+StateDirectoryMode=0700
+TimeoutStartSec=45min
+UMask=0077
+Nice=10
+MemoryMax=384M
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

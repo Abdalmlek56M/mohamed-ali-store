@@ -2,6 +2,7 @@
 """Interactive, host-only provisioning. No uploads, sync, public access or scheduling."""
 import argparse
 import getpass
+from ipaddress import IPv4Address
 import os
 from pathlib import Path
 import re
@@ -12,8 +13,8 @@ import warnings
 
 
 CONFIG = Path("/etc/mas-r2")
-BUCKETS = {"backup": "mas-backups-private", "media": "mas-media-stage"}
-RCLONE = "/usr/bin/rclone"
+BUCKETS = {"backup": "mas-backups-private", "media": "mas-media-stage", "media-live": "mas-media-private"}
+RCLONE = "/usr/local/lib/mas-r2/rclone" if Path("/usr/local/lib/mas-r2/rclone").is_file() else "/usr/bin/rclone"
 
 
 def validate(value, pattern):
@@ -23,10 +24,17 @@ def validate(value, pattern):
 
 
 def run(*args, password=None, capture=False):
+    env = {"PATH": "/usr/bin:/bin", "HOME": "/root"}
+    network = CONFIG / "network.env"
+    if network.exists():
+        binding = network.read_text(encoding="ascii").strip()
+        if not binding.startswith("RCLONE_BIND="):
+            raise ValueError("Expected a private IPv4 binding configuration.")
+        env["RCLONE_BIND"] = str(IPv4Address(binding.removeprefix("RCLONE_BIND=")))
     return subprocess.run(
         [RCLONE, *args], check=True, text=True, timeout=45, input=password,
         stdout=subprocess.PIPE if capture else subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        env={"PATH": "/usr/bin:/bin", "HOME": "/root"},
+        env=env,
     ).stdout
 
 

@@ -68,6 +68,13 @@ class WatchTests(unittest.TestCase):
             self.assertFalse(watch.probe(3101, "/products", *markers))
             self.assertEqual(connection.return_value.close.call_count, 3)
 
+    def test_backup_status_requires_current_success_and_recent_archive(self):
+        now = int(NOW.timestamp())
+        for age, lag, ok, expected in [(60, 900, True, True), (27*3600, 1, True, False),
+                                       (60, 75*60, True, False), (60, 1, False, False)]:
+            self.path.write_text(json.dumps(dict(created=now-age, checked=now-lag, ok=ok)))
+            self.assertEqual(watch.backup_state(self.path, now), expected)
+
     def test_journal_only_on_change_and_keep_last_alert(self):
         output = io.StringIO()
         bad = {"alerts": ["api:probe"]}

@@ -12,6 +12,7 @@ from datetime import datetime, timezone
 
 
 STATE = Path("/var/lib/mas-watch")
+R2_STATUS = Path("/var/lib/mas-r2-daily/status.json")
 ACCESS = Path("/var/log/nginx/mas.access.log")
 TAIL = 4 * 1024 * 1024
 WINDOW = 300
@@ -80,9 +81,22 @@ def probe(port, path, *markers):
         conn.close()
 
 
+def backup_state(path, now):
+    try:
+        record = json.loads(path.read_text())
+        return (record["ok"] is True and 0 <= now - int(record["checked"]) < 75 * 60
+                and 0 <= now - int(record["created"]) < 27 * 3600)
+    except (OSError, KeyError, TypeError, ValueError):
+        return False
+
+
 def collect(now, previous):
     alerts = []
     stats = {"utc": now.isoformat(timespec="seconds"), "window_seconds": WINDOW, "alerts": alerts}
+    if os.environ.get("MAS_WATCH_R2") == "1":
+        stats["offsite_backup"] = backup_state(R2_STATUS, int(now.timestamp()))
+        if not stats["offsite_backup"]:
+            alerts.append("backup:offsite")
     for name in CONTAINERS:
         try:
             status, restarts, started = docker(

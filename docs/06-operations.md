@@ -2,6 +2,8 @@
 
 ## A14 local health and error monitoring
 
+For the original VPS use the [R2 deployment and verification notes](a14-r2.md). The optional systemd drop-in enables the local offsite backup freshness alert. The legacy Google Drive example below is not the active R2 job.
+
 Run `python -B deploy/test_mas_watch.py` offline. On the original Linux host, install from the reviewed release directory containing `deploy/`. The monitor assumes the MAS Compose names, loopback ports 8181 and 3101, and the site's Nginx combined log. Its systemd service runs locally with Docker access. Keep the script and units root-owned.
 
 ```sh
