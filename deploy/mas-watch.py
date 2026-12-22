@@ -2,6 +2,7 @@
 """Local health and error snapshots for MAS. Never persist raw logs, URLs, headers or bodies."""
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -30,8 +31,97 @@ ACCESS_LINE = re.compile(rb'\[([^]]+)\] "([A-Z]+) ([^ ?"]+)[^"]* HTTP/[^"]+" (\d
 ERROR = re.compile(rb"\b(?:ERR|FTL|FATAL|PANIC)\b|(?:^|\s)(?:Type|Reference|Range)?Error:|Unhandled exception")
 
 
+ROUTES = {"page", "static", "media", "login", "identity", "orders", "admin", "api", "product", "beta", "health"}
+
+
+def parse_access(line):
+    """Read both formats during rotation. Never return identifiers, IPs, paths or query text."""
+    if line.startswith(b"{"):
+        item = json.loads(line)
+        if item["v"] != 1 or item["route"] not in ROUTES:
+            raise ValueError("unexpected record")
+        at = float(item["at"])
+        duration = float(item["duration"])
+        status = int(item["status"])
+        if not math.isfinite(at) or not math.isfinite(duration) or duration < 0 or not 100 <= status <= 599:
+            raise ValueError("invalid metrics")
+        return at, item["route"], status, duration, item["rate"] == "REJECTED", item["connections"] == "REJECTED"
+    match = ACCESS_LINE.search(line)
+    if not match:
+        return None
+    at = datetime.strptime(match[1].decode("ascii"), "%d/%b/%Y:%H:%M:%S %z").timestamp()
+    product = re.fullmatch(rb"(?:/ar)?/(?:products/?|p/[^/]+/?)", match[3]) is not None
+    return at, "product" if product else "legacy", int(match[4]), None, False, False
+
+
+def pressure_alerts(metrics):
+    alerts = []
+    denied = metrics.get("http429", 0)
+    if denied >= 150 or (denied >= 30 and denied * 10 >= metrics.get("requests", 0)):
+        alerts.append("nginx:throttling")
+    if metrics.get("login_failures", 0) >= 20:
+        alerts.append("nginx:login-failures")
+    if metrics.get("slow_dynamic", 0) >= 10 and metrics["slow_dynamic"] * 5 >= metrics["dynamic_samples"]:
+        alerts.append("nginx:slow")
+    if metrics.get("invalid_records", 0) >= 5:
+        alerts.append("nginx:log-format")
+    return alerts
+
+
+# Only counts leave PostgreSQL. Neither subject ids nor audit payloads are exported.
+SECURITY_FIELDS = ("sign_ins", "login_denied", "repeat_accounts", "step_up_denied", "roles_changed",
+                   "users_invited", "resets", "backup_downloads", "backup_deletions")
+SECURITY_QUERY = """
+BEGIN READ ONLY;
+SET LOCAL statement_timeout = '1500ms';
+SET LOCAL lock_timeout = '300ms';
+WITH recent AS MATERIALIZED (
+    SELECT event_type, outcome, subject_user_account_id FROM security_audit_events
+    WHERE occurred_at_utc >= now() - interval '5 minutes' AND occurred_at_utc <= now()
+), repeated AS (
+    SELECT 1 FROM recent WHERE event_type='Identity.Login.Failed' AND subject_user_account_id IS NOT NULL
+    GROUP BY subject_user_account_id HAVING count(*) >= 5
+)
+SELECT count(*) FILTER (WHERE event_type='Identity.Login.Succeeded'),
+       count(*) FILTER (WHERE event_type='Identity.Login.Failed'),
+       (SELECT count(*) FROM repeated),
+       count(*) FILTER (WHERE event_type='Identity.StepUp.Failed'),
+       count(*) FILTER (WHERE event_type IN ('Identity.RoleCreated','Identity.RolePermissionsChanged',
+                                             'Identity.UserRolesChanged') AND outcome='Succeeded'),
+       count(*) FILTER (WHERE event_type='Identity.UserInvited' AND outcome='Succeeded'),
+       count(*) FILTER (WHERE event_type='System.DataReset' AND outcome='Succeeded'),
+       count(*) FILTER (WHERE event_type='System.BackupDownloaded' AND outcome='Succeeded'),
+       count(*) FILTER (WHERE event_type='System.BackupDeleted' AND outcome='Succeeded')
+FROM recent;
+ROLLBACK;
+"""
+
+
+def security_counts():
+    row = subprocess.run([
+        "/usr/bin/docker", "exec", "-i", "mas-postgres-1", "sh", "-c",
+        'exec psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -XAtq -v ON_ERROR_STOP=1'
+    ], input=SECURITY_QUERY, capture_output=True, text=True, check=True, timeout=5).stdout.strip().split("|")
+    if len(row) != len(SECURITY_FIELDS) or not all(re.fullmatch("[0-9]{1,12}", value) for value in row):
+        raise ValueError("Unexpected audit summary")
+    return dict(zip(SECURITY_FIELDS, map(int, row)))
+
+
+def review_flags(counts):
+    flags = [name for name in ("roles_changed", "users_invited", "resets", "backup_downloads", "backup_deletions")
+             if counts[name]]
+    if counts["repeat_accounts"] or counts["login_denied"] >= 20:
+        flags.append("repeated_sign_in_failures")
+    if counts["step_up_denied"] >= 5:
+        flags.append("repeated_confirmation_failures")
+    return flags
+
+
 def recent_http(path, now):
     counts = {"http5xx": 0, "http429": 0, "products5xx": 0, "products403": 0}
+    stats = dict(requests=0, edge_rate=0, edge_concurrency=0, login_failures=0, dynamic_samples=0,
+                 slow_dynamic=0, invalid_records=0, by_route={})
+    end = now.timestamp()
     with path.open("rb") as log:
         log.seek(0, os.SEEK_END)
         clipped = log.tell() > TAIL
@@ -40,25 +130,36 @@ def recent_http(path, now):
             log.readline()
         scanned = False
         for line in log:
-            match = ACCESS_LINE.search(line)
-            if not match:
-                continue
             try:
-                at = datetime.strptime(match[1].decode("ascii"), "%d/%b/%Y:%H:%M:%S %z")
-            except ValueError:
+                row = parse_access(line)
+            except (ValueError, KeyError, TypeError, OverflowError, RecursionError):
+                stats["invalid_records"] += 1
                 continue
+            if not row:
+                continue
+            at, route, status, duration, rate, concurrency = row
             if not scanned:
-                clipped = clipped and (now - at).total_seconds() < WINDOW
+                clipped = clipped and end - at < WINDOW
                 scanned = True
-            if not 0 <= (now - at).total_seconds() < WINDOW:
+            if not 0 <= end - at < WINDOW:
                 continue
-            status = int(match[4])
-            is_product = re.fullmatch(rb"(?:/ar)?/(?:products/?|p/[^/]+/?)", match[3]) is not None
+            is_product = route == "product"
+            stats["requests"] += 1
+            stats["edge_rate"] += int(rate)
+            stats["edge_concurrency"] += int(concurrency)
+            stats["login_failures"] += int(route == "login" and status in (400, 401, 403))
+            if duration is not None and route in ("page", "product", "api", "beta", "orders", "health") and 200 <= status < 300:
+                stats["dynamic_samples"] += 1
+                stats["slow_dynamic"] += int(duration >= 3)
+            group = stats["by_route"].setdefault(route, {"count": 0, "limited": 0, "errors": 0})
+            group["count"] += 1
+            group["limited"] += int(status == 429)
+            group["errors"] += int(status >= 500)
             counts["http5xx"] += int(status >= 500)
             counts["http429"] += int(status == 429)
             counts["products5xx"] += int(status >= 500 and is_product)
             counts["products403"] += int(status == 403 and is_product)
-    return counts, clipped or not scanned
+    return {**counts, **stats}, clipped or not scanned
 
 
 def docker(*args):
@@ -152,6 +253,12 @@ def certificate_ok(chain, now):
 def collect(now, previous):
     alerts = []
     stats = {"utc": now.isoformat(timespec="seconds"), "window_seconds": WINDOW, "alerts": alerts}
+    if os.environ.get("MAS_WATCH_SECURITY") == "1":
+        try:
+            stats["security"] = security_counts()
+            stats["review"] = review_flags(stats["security"])
+        except (OSError, ValueError, subprocess.SubprocessError):
+            alerts.append("security:unreadable")
     chain = os.environ.get("MAS_WATCH_PUBLIC_CHAIN")
     if chain:
         stats["origin_certificate"] = certificate_ok(chain, now)
@@ -196,6 +303,7 @@ def collect(now, previous):
             alerts.append("private-beta:probe")
     try:
         stats["nginx"], stats["partial_window"] = recent_http(ACCESS, now)
+        alerts.extend(pressure_alerts(stats["nginx"]))
         for counter, issue in (("http5xx", "5xx"), ("products403", "products403")):
             if stats["nginx"][counter]:
                 alerts.append("nginx:" + issue)
@@ -215,6 +323,22 @@ def save(name, data):
     temp.replace(target)
 
 
+def operations_summary(data):
+    """Fixed private contract for a future read-only collector. No direct access to the store."""
+    metrics = data.get("nginx", {})
+    checks = ("api", "web", "catalog", "origin_certificate", "private_beta_ok", "offsite_backup")
+    counters = ("requests", "http5xx", "http429", "edge_rate", "edge_concurrency", "slow_dynamic", "dynamic_samples")
+    return {
+        "version": 1, "site": "mas", "observed_at": data["utc"], "stale_after_seconds": 300,
+        "window_seconds": WINDOW, "partial_window": data.get("partial_window", True),
+        "checks": {key: data.get(key) for key in checks},
+        "http": {key: metrics.get(key) for key in counters},
+        "security": {key: data.get("security", {}).get(key) for key in SECURITY_FIELDS},
+        "needs_review": bool(data.get("review")) if "security" in data else None,
+        "operational_alerts": len(data["alerts"]),
+    }
+
+
 def main():
     os.umask(0o077)
     if sys.argv[1:] == ["--check"]:
@@ -229,6 +353,13 @@ def main():
         previous = {}
     data = collect(datetime.now(timezone.utc), previous)
     save("status.json", data)
+    if os.environ.get("MAS_WATCH_SECURITY") == "1":
+        save("operations-v1.json", operations_summary(data))
+        flags = data.get("review", [])
+        if flags:
+            save("last-review.json", {"utc": data["utc"], "review": flags, "counts": data["security"]})
+        if flags != previous.get("review", []) and "security" in data:
+            print("<4>MAS security review " + ", ".join(flags) if flags else "<6>MAS review window cleared")
     issues = data["alerts"]
     if issues:
         save("last-alert.json", data)

@@ -27,6 +27,35 @@ class WatchTests(unittest.TestCase):
         self.path = self.root / "access"
         self.path.write_bytes(b"")
 
+    def test_security_query_only_accepts_counts_and_is_read_only(self):
+        with patch.object(watch.subprocess, "run", return_value=SimpleNamespace(stdout="7|5|1|5|1|0|0|0|1\n")) as run:
+            counts = watch.security_counts()
+            self.assertEqual(counts["sign_ins"], 7)
+            self.assertIn("BEGIN READ ONLY;", run.call_args.kwargs["input"])
+            self.assertIn("statement_timeout", run.call_args.kwargs["input"])
+            self.assertCountEqual(watch.review_flags(counts), ["roles_changed", "backup_deletions",
+                                  "repeated_confirmation_failures", "repeated_sign_in_failures"])
+            for bad in ("1|0", "7|5|1|5|1|0|0|0|email", "7|5|1|5|1|0|0|0|-1"):
+                run.return_value.stdout = bad
+                with self.assertRaises(ValueError):
+                    watch.security_counts()
+
+    def test_review_is_separate_from_outage_and_no_private_data_in_summary(self):
+        counts = dict.fromkeys(watch.SECURITY_FIELDS, 0)
+        counts["sign_ins"] = 120
+        self.assertEqual(watch.review_flags(counts), [])
+        counts["resets"] = 1
+        self.assertEqual(watch.review_flags(counts), ["resets"])
+        data = dict(utc=NOW.isoformat(), alerts=[], security=counts, review=["resets"],
+                    actor="synthetic-secret", nginx=dict(requests=45, url="synthetic-secret"))
+        summary = watch.operations_summary(data)
+        self.assertEqual(summary["operational_alerts"], 0)
+        self.assertTrue(summary["needs_review"])
+        self.assertIsNone(summary["checks"]["private_beta_ok"])
+        self.assertNotIn("synthetic-secret", json.dumps(summary))
+        del data["security"]
+        self.assertIsNone(watch.operations_summary(data)["needs_review"])
+
     def test_private_beta_requires_redirect_api_denial_and_real_landing_page(self):
         def response(status, body=b"", location="/ar/beta", cache="private, no-store"):
             headers = {"Location": location, "Cache-Control": cache}
@@ -51,9 +80,40 @@ class WatchTests(unittest.TestCase):
             b'- [22/Dec/2026:00:09:00 +0000] "POST /login HTTP/2.0" 429 1\n')
         counts, clipped = watch.recent_http(self.path, NOW)
         self.assertFalse(clipped)
-        self.assertEqual(counts, dict(http5xx=2, products5xx=1, products403=1, http429=1))
+        self.assertEqual({k: counts[k] for k in ("http5xx", "products5xx", "products403", "http429")},
+                         dict(http5xx=2, products5xx=1, products403=1, http429=1))
+        self.assertEqual(counts["requests"], 4)
+        self.assertNotIn("secret", json.dumps(counts))
         with patch.object(watch, "TAIL", 110):
             self.assertTrue(watch.recent_http(self.path, NOW)[1])
+
+    def test_edge_decisions_are_distinct_from_application_limits_and_exclude_identifiers(self):
+        base = dict(v=1, at=NOW.timestamp(), id="private-marker", route="orders", status=429,
+                    duration=0.3, rate="PASSED", connections="PASSED")
+        records = [base, dict(base, rate="REJECTED"), dict(base, connections="REJECTED"),
+                   dict(base, route="identity", status=401), dict(base, route="login", status=401),
+                   dict(base, at=NOW.timestamp()-301), dict(base, route="untrusted-secret")]
+        self.path.write_text("\n".join(map(json.dumps, records)))
+        stats, clipped = watch.recent_http(self.path, NOW)
+        self.assertFalse(clipped)
+        self.assertEqual((stats["edge_rate"], stats["edge_concurrency"], stats["http429"]), (1, 1, 3))
+        self.assertEqual(stats["by_route"]["orders"]["limited"], 3)
+        self.assertEqual(stats["login_failures"], 1)
+        self.assertEqual(stats["invalid_records"], 1)
+        self.assertEqual(watch.pressure_alerts(stats), [])
+        self.assertEqual(watch.pressure_alerts(dict(invalid_records=5)), ["nginx:log-format"])
+        self.assertNotIn("private-marker", json.dumps(stats))
+        self.assertNotIn("untrusted-secret", json.dumps(stats))
+
+    def test_alerts_need_a_pattern_and_clear_after_the_window(self):
+        base = dict(v=1, at=NOW.timestamp(), route="login", status=400,
+                    duration=0.3, rate="PASSED", connections="-")
+        records = [base] * 20 + [dict(base, status=429)] * 30 + [dict(base, route="beta", status=200, duration=3)] * 10
+        self.path.write_text("\n".join(map(json.dumps, records)))
+        stats, _ = watch.recent_http(self.path, NOW)
+        self.assertCountEqual(watch.pressure_alerts(stats), ["nginx:throttling", "nginx:login-failures", "nginx:slow"])
+        self.assertEqual(watch.pressure_alerts(watch.recent_http(self.path, NOW.replace(minute=16))[0]), [])
+        self.assertEqual(watch.pressure_alerts(dict(http429=31, requests=2000, login_failures=2)), [])
 
     def test_docker_logs_do_not_disclose_contents(self):
         with patch.object(watch.subprocess, "run", return_value=SimpleNamespace(

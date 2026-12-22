@@ -1,5 +1,6 @@
 """Exercise the deployed nginx include with loopback-only, synthetic upstreams. No store connection."""
 from http.client import HTTPConnection
+import json
 from pathlib import Path
 from subprocess import check_output, run
 from tempfile import TemporaryDirectory
@@ -8,6 +9,7 @@ import unittest
 
 SNIPPET = Path(__file__).resolve().parents[2] / "deploy/nginx/mas-private-beta.conf"
 CONFIG = """
+include /etc/nginx/mas-traffic-zones.conf;
 upstream mas_api { server 127.0.0.1:8001; }
 upstream mas_web { server 127.0.0.1:8002; }
 server {
@@ -26,7 +28,12 @@ server {
 }
 server {
     listen 8080;
+    include /etc/nginx/mas-traffic-policy.conf;
     include /etc/nginx/private-beta.conf;
+}
+server {
+    listen 8081;
+    location / { return 200 "neighbor"; }
 }
 """
 
@@ -38,11 +45,21 @@ class PrivateBeta(unittest.TestCase):
         cls.addClassCleanup(tmp.cleanup)
         config = Path(tmp.name) / "default.conf"
         config.write_text(CONFIG, encoding="utf-8")
-        container = check_output(["docker", "run", "--rm", "-d", "-p", "127.0.0.1::8080",
+        for name in ("mas-traffic-zones.conf", "mas-traffic-policy.conf"):
+            source = (SNIPPET.parent / name).read_text(encoding="utf8")
+            # Only the fixture's sign-in allowance is lowered to make rejection deterministic with three calls.
+            source = source.replace("zone=mas_login:1m rate=3r/s", "zone=mas_login:1m rate=1r/s")
+            source = source.replace("zone=mas_login burst=10", "zone=mas_login burst=1")
+            (config.parent / name).write_text(source, encoding="utf8")
+        container = check_output(["docker", "run", "--rm", "-d", "-p", "127.0.0.1::8080", "-p", "127.0.0.1::8081",
                                   "-v", f"{SNIPPET}:/etc/nginx/private-beta.conf:ro",
+                                  "-v", f"{config.parent / 'mas-traffic-zones.conf'}:/etc/nginx/mas-traffic-zones.conf:ro",
+                                  "-v", f"{config.parent / 'mas-traffic-policy.conf'}:/etc/nginx/mas-traffic-policy.conf:ro",
                                   "-v", f"{config}:/etc/nginx/conf.d/default.conf:ro",
                                   "nginx:alpine"], text=True).strip()
         cls.addClassCleanup(run, ["docker", "stop", container], stdout=-1, check=True)
+        cls.container = container
+        cls.neighbor = int(check_output(["docker", "port", container, "8081"], text=True).split(":")[-1])
         cls.port = int(check_output(["docker", "port", container, "8080"], text=True).split(":")[-1])
         for _ in range(40):
             try:
@@ -53,8 +70,8 @@ class PrivateBeta(unittest.TestCase):
         raise RuntimeError("nginx did not start")
 
     @classmethod
-    def request(cls, path, method="GET", session=None):
-        conn = HTTPConnection("127.0.0.1", cls.port, timeout=3)
+    def request(cls, path, method="GET", session=None, port=None):
+        conn = HTTPConnection("127.0.0.1", port or cls.port, timeout=3)
         try:
             headers = {"Cookie": f"mas_locale=en; __Host-HardwareStore.Session={session}"} if session else {}
             conn.request(method, path, b"{}" if method == "POST" else None, headers)
@@ -82,9 +99,27 @@ class PrivateBeta(unittest.TestCase):
             self.assertEqual(status, 200, path)
             self.assertEqual(headers.get_all("Cache-Control"), ["private, no-store"])
             self.assertIn("noindex", headers["X-Robots-Tag"])
-        for action in ["email-code/request", "email-code/verify", "google"]:
+        for action in ["email-code/request", "email-code/verify"]:
             self.assertEqual(self.request("/api/v1/identity/" + action, "POST")[0], 200)
         self.assertEqual(self.request("/api/v1/identity/sessions/current", "DELETE")[0], 200)
+
+    def test_rate_recovery_log_privacy_and_neighbor_isolation(self):
+        time.sleep(2.1)
+        path = "/api/v1/identity/google?example=synthetic-marker"
+        result = [self.request(path, "POST")[0] for _ in range(3)]
+        self.assertEqual(result, [200, 200, 429])
+        self.assertEqual(self.request(path, port=self.neighbor)[2], "neighbor")
+        self.assertEqual(self.request("/ar/beta")[0], 200)
+        self.assertEqual(self.request("/api/v1/catalog/media/sample", session="fixture-approved")[0], 200)
+        time.sleep(1.3)
+        self.assertEqual(self.request(path, "POST")[0], 200)
+        raw = check_output(["docker", "exec", self.container, "cat", "/var/log/nginx/mas.access.log"], text=True)
+        for marker in ("synthetic-marker", "fixture-approved", "/api/", "Session=", "127.0.0.1"):
+            self.assertNotIn(marker, raw)
+        records = [json.loads(line) for line in raw.splitlines()]
+        self.assertTrue(any(item["route"] == "media" for item in records))
+        self.assertTrue(any(item["route"] == "login" and item["rate"] == "REJECTED" and
+                            item["status"] == 429 for item in records))
 
 
 if __name__ == "__main__":
