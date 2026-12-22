@@ -14,6 +14,9 @@ spec = importlib.util.spec_from_file_location("watch", Path(__file__).with_name(
 watch = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(watch)
 NOW = watch.datetime(2026, 12, 22, 0, 10, tzinfo=watch.timezone.utc)
+WEB = dict(health="healthy", restarts=0, started="now", privileged=False, network="mas_mas",
+           user="node", drop=["ALL"], add=None, security=["no-new-privileges:true"],
+           ports={"3000/tcp": [{"HostIp": "127.0.0.1", "HostPort": "3101"}]})
 
 
 class WatchTests(unittest.TestCase):
@@ -43,17 +46,50 @@ class WatchTests(unittest.TestCase):
             self.assertEqual(watch.container_errors("web"), dict(
                 error_lines=3, pool_exhausted=True, deadlock=True, tail_limit=False))
 
+    def test_store_isolation_baseline(self):
+        self.assertTrue(watch.isolation_ok("mas-web-1", WEB))
+        api = dict(WEB, user="app", ports={"8080/tcp": [{"HostIp": "127.0.0.1", "HostPort": "8181"}]})
+        self.assertTrue(watch.isolation_ok("mas-api-1", api))
+        self.assertTrue(watch.isolation_ok("mas-postgres-1", dict(WEB, ports={"5432/tcp": None},
+                                                                  user="", drop=None)))
+        self.assertFalse(watch.isolation_ok("mas-postgres-1", WEB))
+
+    def test_drift_is_not_silently_accepted(self):
+        for change in [dict(privileged=True), dict(network="host"), dict(add=["X"]), dict(security=[]),
+                       dict(drop=None), dict(user="root"), dict(ports=None), dict(ports={}),
+                       dict(ports={"3000/tcp": [{"HostIp": "::", "HostPort": "3101"}]}),
+                       dict(ports={**WEB["ports"], "extra": [{"HostIp": "127.0.0.1", "HostPort": "2"}]})]:
+            self.assertFalse(watch.isolation_ok("mas-web-1", dict(WEB, **change)))
+
+    def test_certificate_requires_both_hostnames_and_never_reads_private_key(self):
+        with patch.object(watch.subprocess, "run") as run:
+            self.assertTrue(watch.certificate_ok("/public/fullchain.pem", NOW))
+            commands = [call.args[0] for call in run.call_args_list]
+            self.assertEqual([cmd[cmd.index("-verify_hostname")+1] for cmd in commands],
+                             ["mohamedalistore.com", "www.mohamedalistore.com"] * 2)
+            self.assertEqual([int(cmd[cmd.index("-attime")+1]) - int(NOW.timestamp()) for cmd in commands],
+                             [0, 0, 14 * 86400, 14 * 86400])
+            for command in commands:
+                self.assertEqual(command[-1], "/public/fullchain.pem")
+                self.assertIn("-attime", command)
+                self.assertNotIn("privkey", " ".join(command))
+        with patch.object(watch.subprocess, "run", side_effect=[None, watch.subprocess.CalledProcessError(2, "verify")]):
+            self.assertFalse(watch.certificate_ok("/public/fullchain.pem", NOW))
+
+    @patch.dict(watch.os.environ, {"MAS_WATCH_R2": "0", "MAS_WATCH_PUBLIC_CHAIN": ""})
     def test_unhealthy_and_unreadable_failures(self):
+        changed = json.dumps(dict(WEB, health="unhealthy", user="synthetic-user")).encode()
         with patch.object(watch, "ACCESS", self.root / "missing"), \
-                patch.object(watch, "docker", side_effect=[b"unhealthy 1 now", OSError(), OSError()]), \
+                patch.object(watch, "docker", side_effect=[changed, OSError(), OSError()]), \
                 patch.object(watch, "container_errors", return_value=dict(error_lines=1, pool_exhausted=True, deadlock=False)), \
                 patch.object(watch, "probe", return_value=False), \
                 patch.object(watch.shutil, "disk_usage", return_value=SimpleNamespace(total=100, free=12)):
             data = watch.collect(NOW, {"mas-web-1": {"started": "before"}})
         self.assertCountEqual(data["alerts"], ["mas-web-1:" + issue for issue in
-                              ("health", "restart", "error_lines", "pool_exhausted")] +
+                              ("health", "restart", "error_lines", "pool_exhausted", "isolation")] +
                               ["mas-api-1:unreadable", "mas-postgres-1:unreadable", "nginx:unreadable",
                                "web:probe", "api:probe", "catalog:probe", "disk:low"])
+        self.assertNotIn("synthetic-user", json.dumps(data))
 
     def test_catalog_probe_rejects_a_success_page_without_product_data(self):
         with patch.object(watch.http.client, "HTTPConnection") as connection:

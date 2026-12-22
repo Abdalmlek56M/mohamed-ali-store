@@ -17,6 +17,15 @@ ACCESS = Path("/var/log/nginx/mas.access.log")
 TAIL = 4 * 1024 * 1024
 WINDOW = 300
 CONTAINERS = ("mas-web-1", "mas-api-1", "mas-postgres-1")
+# Only inspect the store's selected fields. Never read environment variables or mount contents.
+INSPECT = (
+    '{"health":{{json .State.Health.Status}},"restarts":{{json .RestartCount}},'
+    '"started":{{json .State.StartedAt}},"privileged":{{json .HostConfig.Privileged}},'
+    '"security":{{json .HostConfig.SecurityOpt}},"drop":{{json .HostConfig.CapDrop}},'
+    '"add":{{json .HostConfig.CapAdd}},"user":{{json .Config.User}},'
+    '"network":{{json .HostConfig.NetworkMode}},"ports":{{json .NetworkSettings.Ports}}}'
+)
+APP_PORTS = {"mas-web-1": ("3000/tcp", "3101"), "mas-api-1": ("8080/tcp", "8181")}
 ACCESS_LINE = re.compile(rb'\[([^]]+)\] "([A-Z]+) ([^ ?"]+)[^"]* HTTP/[^"]+" (\d{3}) ')
 ERROR = re.compile(rb"\b(?:ERR|FTL|FATAL|PANIC)\b|(?:^|\s)(?:Type|Reference|Range)?Error:|Unhandled exception")
 
@@ -90,19 +99,56 @@ def backup_state(path, now):
         return False
 
 
+def isolation_ok(name, info):
+    if info["privileged"] is not False or info["network"] != "mas_mas" or info["add"]:
+        return False
+    if "no-new-privileges:true" not in (info["security"] or []):
+        return False
+    if not isinstance(info["ports"], dict):
+        return False
+    published = {key: bindings for key, bindings in info["ports"].items() if bindings}
+    if name == "mas-postgres-1":
+        return not published
+    port, host_port = APP_PORTS[name]
+    return (published == {port: [{"HostIp": "127.0.0.1", "HostPort": host_port}]}
+            and info["user"] == {"mas-web-1": "node", "mas-api-1": "app"}[name]
+            and "ALL" in (info["drop"] or []))
+
+
+def certificate_ok(chain, now):
+    """Check the public origin chain on disk, including both storefront hostnames."""
+    for timestamp in (int(now.timestamp()), int(now.timestamp()) + 14 * 86400):
+        for host in ("mohamedalistore.com", "www.mohamedalistore.com"):
+            try:
+                subprocess.run(["/usr/bin/openssl", "verify", "-purpose", "sslserver",
+                                "-verify_hostname", host, "-attime", str(timestamp), "-untrusted", chain, chain],
+                               check=True, timeout=3, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            except (OSError, subprocess.SubprocessError):
+                return False
+    return True
+
+
 def collect(now, previous):
     alerts = []
     stats = {"utc": now.isoformat(timespec="seconds"), "window_seconds": WINDOW, "alerts": alerts}
+    chain = os.environ.get("MAS_WATCH_PUBLIC_CHAIN")
+    if chain:
+        stats["origin_certificate"] = certificate_ok(chain, now)
+        if not stats["origin_certificate"]:
+            alerts.append("tls:origin")
     if os.environ.get("MAS_WATCH_R2") == "1":
         stats["offsite_backup"] = backup_state(R2_STATUS, int(now.timestamp()))
         if not stats["offsite_backup"]:
             alerts.append("backup:offsite")
     for name in CONTAINERS:
         try:
-            status, restarts, started = docker(
-                "inspect", "--format", "{{.State.Health.Status}} {{.RestartCount}} {{.State.StartedAt}}", name
-            ).decode().strip().split()
-            stats[name] = {"health": status, "restarts": int(restarts), "started": started, **container_errors(name)}
+            info = json.loads(docker("inspect", "--format", INSPECT, name))
+            status, started = info["health"], info["started"]
+            isolated = isolation_ok(name, info)
+            stats[name] = {"health": status, "restarts": int(info["restarts"]), "started": started,
+                           "isolation_ok": isolated, **container_errors(name)}
+            if not isolated:
+                alerts.append(name + ":isolation")
             prior = previous.get(name, {})
             if prior and prior.get("started") != started:
                 alerts.append(name + ":restart")
@@ -111,7 +157,7 @@ def collect(now, previous):
             for issue in ("error_lines", "pool_exhausted", "deadlock"):
                 if stats[name][issue]:
                     alerts.append(name + ":" + issue)
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except (OSError, KeyError, TypeError, ValueError, subprocess.SubprocessError):
             alerts.append(name + ":unreadable")
     for key, port, path, *markers in [
         ("api", 8181, "/health/ready", b"Healthy"),

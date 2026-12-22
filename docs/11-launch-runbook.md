@@ -57,22 +57,8 @@ sudo sshd -t && sudo systemctl reload ssh
 4. **SSL/TLS** ← **Overview**: شوف المكتوب.
    - لو مكتوب **Full (strict)**: تمام، كمّل.
    - لو حاجة تانية: **ماتغيّرهاش** (ممكن توقّع الدومينات الفرعية التانية). بدلها: **Rules** ← **Configuration Rules** ← **Create rule** ← الاسم `محمد علي strict SSL` ← **Custom filter expression**: Field `Hostname`، Operator `equals`، Value `mohamedalistore.com`، ودوس **Or** وزوّد نفس الشرط بـ `www.mohamedalistore.com` ← تحت **SSL** اختار **Full (strict)** ← Deploy.
-5. **SSL/TLS** ← **Edge Certificates**: شغّل **Always Use HTTPS**.
-6. **SSL/TLS** ← **Origin Server** ← **Create Certificate** ← سيب الاختيارات (RSA، `mohamedalistore.com` و`*.mohamedalistore.com`، 15 سنة) ← Create.
-7. هيظهرلك مربعين. على السيرفر:
-```bash
-sudo mkdir -p /etc/ssl/mas && sudo chmod 700 /etc/ssl/mas
-sudo nano /etc/ssl/mas/origin.pem
-```
-الصق **Origin Certificate** (المربع الأول كله) ← `Ctrl+O` Enter ← `Ctrl+X`.
-```bash
-sudo nano /etc/ssl/mas/origin.key
-```
-الصق **Private key** (المربع التاني) ← احفظ واقفل.
-```bash
-sudo chmod 600 /etc/ssl/mas/origin.key
-```
-> الـ Private key مابيظهرش تاني في Cloudflare. ماتبعتهوش لحد.
+5. احتفظ بالتوجيه إلى HTTPS للموقع وحده وبمسار تجديد الشهادة عبر HTTP. لا تغيّر قواعد المنطقة العامة لخدمة واحدة.
+6. الأصل الحالي يستعمل Let's Encrypt للاسمين. عند إعادة التأسيس على مضيف جديد، جهّز خدمة HTTP لمسار التحدي من `/var/www/certbot` وأصدر شهادة للاسمين قبل تفعيل قالب HTTPS. تحقّق من مسار الشهادة والمفتاح ومؤقت التجديد. لا تنسخ المفاتيح في الرسائل.
 
 ## 4. الكود والإعدادات على السيرفر
 **مفتاح القراءة من GitHub (deploy key):**
@@ -144,7 +130,14 @@ docker compose -f deploy/compose.prod.yaml logs --tail 80 migrate api web
 (اتأكد إن الناتج مافيهوش باسورد قبل ما تبعته. الـ logs مابتطبعش أسرار في العادي.)
 
 **ب. nginx:**
+
+الأوامر التالية لتثبيت جديد فقط. على المضيف القائم احتفظ بنسخة قابلة للرجوع وادمج فروق المتجر وحدها. تأكد من مطابقة قائمتي IPv4 وIPv6 مع [Cloudflare](https://www.cloudflare.com/ips/) ومن تفعيل Proxied للاسمين. احتفظ بالإعدادات الخاصة بتجديد الشهادة، وراجع [سجل S02](a14-security.md).
 ```bash
+set -e
+edge_file=$(mktemp)
+python3 -I deploy/nginx/render-store-edge.py > "$edge_file"
+sudo install -m 644 "$edge_file" /etc/nginx/snippets/mas-store-edge.conf
+unlink "$edge_file"
 sudo cp deploy/nginx/mas-cloudflare-real-ip.conf /etc/nginx/snippets/
 sudo cp deploy/nginx/mohamedalistore.com.conf /etc/nginx/sites-available/mohamedalistore.com
 sudo ln -s /etc/nginx/sites-available/mohamedalistore.com /etc/nginx/sites-enabled/mohamedalistore.com

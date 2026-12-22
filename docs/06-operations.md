@@ -4,6 +4,8 @@
 
 For the original VPS use the [R2 deployment and verification notes](a14-r2.md). The optional systemd drop-in enables the local offsite backup freshness alert. The legacy Google Drive example below is not the active R2 job.
 
+The original host also installs `deploy/mas-watch-tls.conf` as `/etc/systemd/system/mas-watch.service.d/tls.conf`. On change, reload systemd and run the oneshot service. Check `origin_certificate` and `isolation_ok` for the three store containers. The checks expect the current Compose network, loopback ports and service users. Review those expectations when moving to another environment. The public chain check validates both store names now and 14 days ahead. It does not prove Nginx reloaded the renewed certificate. See [S01–S02](a14-security.md).
+
 Run `python -B deploy/test_mas_watch.py` offline. On the original Linux host, install from the reviewed release directory containing `deploy/`. The monitor assumes the MAS Compose names, loopback ports 8181 and 3101, and the site's Nginx combined log. Its systemd service runs locally with Docker access. Keep the script and units root-owned.
 
 ```sh
@@ -159,7 +161,7 @@ With no destination, backups are off and the backup and reset endpoints answer 4
 Owner facts (18 Nov 2026):
 - **VPS:** Ubuntu 24.04, shared with two low-traffic sites: one served by host nginx, the other probably in Docker. The owner logs in over SSH with a user and password; the plan is an SSH key, then password login off (runbook §2). The server IP is never written in the repo (only in the owner's own notes / `deploy/.env` if ever needed).
 - **Proxy:** host nginx already holds ports 80 and 443. Mohamed Ali adds one server block for `mohamedalistore.com` that proxies to the Mohamed Ali compose services on loopback ports. No second reverse proxy, no Coolify. Before installing, the owner runs `sudo ss -tlnp` and `docker ps` (and the network list) and pastes the output, so nothing collides with the two live sites.
-- **DNS / TLS:** `mohamedalistore.com` is on Cloudflare (other subdomains already exist there). Records `@` and `www` are proxied; SSL mode Full (strict) for these two hostnames only (a Configuration Rule when the zone mode is not already Full (strict), so the other subdomains are untouched); nginx serves a Cloudflare Origin certificate (`/etc/ssl/mas/origin.pem` + `.key`); Always Use HTTPS on.
+- **DNS / TLS** The owner confirmed proxied apex and www records and Full (strict). The live origin uses Let's Encrypt with Certbot webroot under `/var/www/certbot`. Preserve the HTTP challenge path. The store HTTPS blocks use a generated Cloudflare peer list. Update both address files together. Do not change zone-wide policies for other applications.
 - **Email:** Gmail SMTP (`smtp.gmail.com:587`, STARTTLS) from `no-reply@mohamedalistore.com` with an App Password (needs 2-step verification). The owner puts it in the server `deploy/.env` themselves; it is never pasted in chat or committed. Domain mail later.
 - **Google sign-in:** a production OAuth client (Web application) in a Google Cloud project with no billing (the "Start free" trial is not needed for OAuth). Consent screen: name Mohamed Ali, support email, home page, privacy policy `/policies/privacy`, terms `/policies/terms`, authorized domain `mohamedalistore.com`, published (basic scopes need no review). The button is Google Identity Services (popup + ID token checked by the API), so the client needs the JavaScript origin `https://mohamedalistore.com` and **no redirect URI**; no client secret is stored anywhere.
 - **Sentry:** free Developer plan, projects `mas-api` (ASP.NET Core) and `mas-web` (Next.js), one uptime monitor on `https://mohamedalistore.com/health`.
@@ -170,7 +172,8 @@ Owner facts (18 Nov 2026):
 | `compose.prod.yaml` | project `mas`: `postgres` (no host port), `migrate` (one-shot `--migrate`, must exit 0), `api` (`127.0.0.1:${API_PORT:-8181}`), `web` (`127.0.0.1:${WEB_PORT:-3101}`); private network `${MAS_SUBNET}` whose gateway is the API's trusted proxy |
 | `production.env.example` | every setting; copied to `deploy/.env` (git-ignored, mode 600) |
 | `init-server.sh` | one-time, idempotent: `/srv/mas/backups` (owned by uid 1654, the image's `app` user), `/srv/mas/secrets/dataprotection.pfx` (self-signed, 10 years, password in `.env`), random DB passwords; prints no secret |
-| `nginx/mohamedalistore.com.conf` | port 80 → https apex, `www` → apex, `/api/` → API, `/health` → API `/health/ready`, rest → web; HSTS (no `includeSubDomains`, other subdomains exist); 15 MB bodies |
+| `nginx/mohamedalistore.com.conf` | Store template. Keep ACME on HTTP. HTTPS accepts Cloudflare peers. Review existing HSTS scope including subdomains before deploying. Preserve host-specific settings on an existing server. |
+| `nginx/render-store-edge.py` | Generate `/etc/nginx/snippets/mas-store-edge.conf` from reviewed [Cloudflare ranges](https://www.cloudflare.com/ips/) before testing Nginx configuration. |
 | `nginx/mas-cloudflare-real-ip.conf` | `set_real_ip_from` Cloudflare ranges + `CF-Connecting-IP`, included in the Mohamed Ali server block only |
 | `offsite-backup.sh` | root cron 03:30 server time: `rclone copy` new archives to `masbackup:` (rclone **crypt** over `gdrive:mas-backups`), deletes off-host copies older than 30 days, fails when none is there |
 | `apps/web/Dockerfile` | Next.js standalone build; `NEXT_PUBLIC_*` are build args (site URL, Google client id, Sentry DSN, GA id, pixel id), so changing one needs `up -d --build web` |
