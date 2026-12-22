@@ -70,20 +70,26 @@ def provision(kind, directory, config):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("kind", choices=BUCKETS)
-    kind = parser.parse_args().kind
+    parser.add_argument("--show-input", action="store_true",
+                        help="Display all values, including secrets, in this terminal for this run only.")
+    args = parser.parse_args()
+    kind = args.kind
     if os.geteuid() != 0 or not sys.stdin.isatty():
         raise ValueError("Use a private interactive administrator terminal.")
     os.umask(0o077)
     warnings.simplefilter("error", getpass.GetPassWarning)
     print("Private bucket with automatic location:", BUCKETS[kind])
-    account = getpass.getpass("Cloudflare Account ID: ")
-    key = getpass.getpass("R2 Access Key ID: ")
-    secret = getpass.getpass("R2 Secret Access Key: ")
+    if args.show_input:
+        print("Visible input: keys and passwords will appear in terminal scrollback. Do not share this screen.")
+    prompt = input if args.show_input else getpass.getpass
+    account = prompt("Cloudflare Account ID: ")
+    key = prompt("R2 Access Key ID: ")
+    secret = prompt("R2 Secret Access Key: ")
     password = ""
     if kind == "backup":
         print("Save a unique random 32-128 character password outside the VPS first. Printable ASCII, no spaces.")
-        password = getpass.getpass("Backup recovery password: ")
-        if password != getpass.getpass("Repeat recovery password: "):
+        password = prompt("Backup recovery password: ")
+        if password != prompt("Repeat recovery password: "):
             raise ValueError("Passwords did not match.")
     provision(kind, CONFIG, config_text(kind, account, key, secret, password))
     print("Configuration saved. List check passed. No files uploaded.")
